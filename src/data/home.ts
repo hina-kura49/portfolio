@@ -118,12 +118,12 @@ export const about = {
   title: { en: 'About Me', ja: 'About Me' },
   body: {
     en: "I'm a full-stack engineer with a strong foundation in security, systems, and open source. I enjoy exploring the deepest layers of software — from OS and networks to application logic — and turning that knowledge into real-world impact. I'm the founder and CEO of Reflex Hardware Security, a hardware security company for Physical AI, and I also lead a business at a startup.",
-    ja: 'セキュリティ・システム・オープンソースを土台にしたフルスタックエンジニアです。OS やネットワークからアプリケーションのロジックまで、ソフトウェアの深い層を探り、その知識を現実の成果につなげることが好きです。Physical AI のハードウェアセキュリティの会社 Reflex Hardware Security を立ち上げ、CEO を務めています。あわせて、スタートアップで事業責任者も務めています。',
+    ja: 'セキュリティ・システム・オープンソースを土台にしたフルスタックエンジニアです。OS やネットワークからアプリケーションのロジックまで、ソフトウェアの深い層を探り、その知識を現実の成果につなげることが好きです。Physical AI のハードウェアセキュリティの会社 Reflex Hardware Security を立ち上げ、代表を務めています。あわせて、スタートアップで事業責任者も務めています。',
   },
   tags: ['Rust', 'Security', 'Malware Analysis', 'Incident Response', 'Linux', 'Distributed Systems', 'Web Development', 'Open Source', 'System Design'],
   nowTitle: { en: 'Now', ja: 'Now' },
   now: [
-    { role: { en: 'Founder & CEO', ja: '創業者・CEO' }, place: { en: 'Reflex Hardware Security · since 2026', ja: 'Reflex Hardware Security・2026 年〜' } },
+    { role: { en: 'Founder & CEO', ja: '代表' }, place: { en: 'Reflex Hardware Security · since 2026', ja: 'Reflex Hardware Security・2026 年〜' } },
     { role: { en: 'Business Lead', ja: '事業責任者' }, place: { en: 'A startup · since 2026', ja: 'スタートアップ・2026 年〜' } },
     { role: { en: 'Software Engineer', ja: 'ソフトウェアエンジニア' }, place: { en: 'Web & mobile, full-stack', ja: 'Web・モバイル、フルスタック' } },
     { role: { en: 'Vulnerability Researcher', ja: '脆弱性リサーチャー' }, place: { en: 'Open source & companies', ja: 'オープンソース・企業への報告' } },
@@ -195,7 +195,7 @@ export const organizations = {
     },
     {
       id: 'reflex', name: 'Reflex Hardware Security', logo: '/images/logos/org-reflex.svg', url: 'https://reflex-hs.jp',
-      description: { en: 'A hardware security company for Physical AI: firmware, embedded devices and on-device AI. I am the CEO.', ja: 'Physical AI のハードウェアセキュリティの会社。ファームウェア・組込み機器・オンデバイス AI を診断します。CEO を務めています。' },
+      description: { en: 'A hardware security company for Physical AI: firmware, embedded devices and on-device AI. I am the CEO.', ja: 'Physical AI のハードウェアセキュリティの会社。ファームウェア・組込み機器・オンデバイス AI を診断します。代表を務めています。' },
     },
   ],
 }
