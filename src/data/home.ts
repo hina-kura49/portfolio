@@ -29,8 +29,8 @@ export const hero = {
   title: ['Full-Stack Engineer', 'for a More ', 'Secure', ' Internet'],
 
   lead: {
-    en: 'A software engineer and security researcher who loves building, breaking, and improving software.',
-    ja: 'ソフトウェアをつくり、壊し、より良くすることが好きな、ソフトウェアエンジニア・セキュリティリサーチャーです。',
+    en: 'A security researcher and engineer who loves building, breaking, and hardening systems — from hardware and firmware to software.',
+    ja: 'ハードウェアやファームウェアからソフトウェアまで、システムをつくり、壊し、より強くすることが好きなセキュリティリサーチャー・エンジニアです。',
   },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
@@ -117,8 +117,8 @@ export const clients = {
 export const about = {
   title: { en: 'About Me', ja: 'About Me' },
   body: {
-    en: "I'm a full-stack engineer with a strong foundation in security, systems, and open source. I enjoy exploring the deepest layers of software — from OS and networks to application logic — and turning that knowledge into real-world impact. I'm the founder and CEO of Reflex Hardware Security, a hardware security company for Physical AI, and I also lead a business at a startup.",
-    ja: 'セキュリティ・システム・オープンソースを土台にしたフルスタックエンジニアです。OS やネットワークからアプリケーションのロジックまで、ソフトウェアの深い層を探り、その知識を現実の成果につなげることが好きです。Physical AI のハードウェアセキュリティの会社 Reflex Hardware Security を立ち上げ、代表を務めています。あわせて、スタートアップで事業責任者も務めています。',
+    en: "I'm a security researcher and engineer with a strong foundation in low-level systems and open source. I enjoy exploring the deepest layers of a system — from hardware and firmware to the OS, networks, and application logic — and turning that knowledge into real-world impact. I'm the founder and CEO of Reflex Hardware Security, a hardware security company for Physical AI, and I also lead a business at a startup.",
+    ja: '低レイヤ・システム・オープンソースを土台にしたセキュリティリサーチャー・エンジニアです。ハードウェアやファームウェアから OS、ネットワーク、アプリケーションのロジックまで、システムの深い層を探り、その知識を現実の成果につなげることが好きです。Physical AI のハードウェアセキュリティの会社 Reflex Hardware Security を立ち上げ、代表を務めています。あわせて、スタートアップで事業責任者も務めています。',
   },
   tags: ['Rust', 'Security', 'Malware Analysis', 'Incident Response', 'Linux', 'Distributed Systems', 'Web Development', 'Open Source', 'System Design'],
   nowTitle: { en: 'Now', ja: 'Now' },
