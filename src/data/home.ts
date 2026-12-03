@@ -138,7 +138,7 @@ export const featured = {
   title: { en: 'Projects', ja: 'Projects' },
   note: { en: 'Tools I build and use every day.', ja: '自分でつくって、毎日使っている道具。' },
   soon: { en: 'Coming soon', ja: '近日公開' },
-  // Big cards with a live preview. The grid has two columns, so a fourth card fits without changes.
+  // Big cards with a live preview, two per row.
   items: [
     {
       id: 'ccbar',
@@ -169,9 +169,20 @@ export const featured = {
       title: { en: 'Hue — Recolor and unify your Mac app icons', ja: 'Hue — Mac のアイコンを、好きな色と見た目にそろえる' },
       roles: { en: ['Liquid Glass styles', 'Desktop widgets', 'Undo anytime', 'Swift · SwiftUI'], ja: ['Liquid Glass の見た目', 'デスクトップのウィジェット', 'いつでも元に戻せる', 'Swift・SwiftUI'] },
     },
+    {
+      id: 'hwntools',
+      icon: '/images/projects/hwntools-icon.svg',
+      url: 'https://github.com/reflex-hs/hwntools',
+      media: { kind: 'scene', scene: 'hwntools' },
+      // Built at Reflex Hardware Security (my company); the scene uses Reflex's own illustration and palette.
+      brand: { logo: '/images/logos/org-reflex.svg', text: { en: 'A Reflex Hardware Security project · authorized use only', ja: 'Reflex Hardware Security の道具 · 許可された機器の診断用' } },
+      tags: { en: ['Hardware security', 'Python · CLI'], ja: ['ハードウェアセキュリティ', 'Python・CLI'] },
+      title: { en: 'hwntools — pwntools for hardware', ja: 'hwntools — ハードウェアのための pwntools' },
+      roles: { en: ['UART · U-Boot · JTAG · SPI flash', 'Firmware triage', 'Simulator, no board needed', 'Python'], ja: ['UART・U-Boot・JTAG・SPI フラッシュ', 'ファームウェアの一次診断', '実機なしで試せる模擬機', 'Python'] },
+    },
   ] as {
-    id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>
-    media: { kind: 'gif'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' }
+    id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>; brand?: { logo: string; text: Record<Lang, string> }
+    media: { kind: 'gif'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' | 'hwntools' }
     tags: Record<Lang, string[]>; title: Record<Lang, string>; roles: Record<Lang, string[]>
   }[],
 }
