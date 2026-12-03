@@ -24,9 +24,11 @@ export const nav: { id: string; label: Text }[] = [
 
 export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
-  // The middle part is drawn in brand colors, one color per letter.
-  // Kept in English in both languages.
-  title: ['Full-Stack Engineer', 'for a More ', 'Secure', ' Internet'],
+  // Each line is [before, accent, after]; the accent is drawn in brand colors, one color per letter.
+  title: {
+    en: [['Security engineer who', '', ''], ['builds tools you ', 'actually use', '.']],
+    ja: [['', '毎日使える', '道具をつくる、'], ['セキュリティ\u200bエンジニア。', '', '']],
+  } as Record<Lang, [string, string, string][]>,
 
   lead: {
     en: 'A security researcher and engineer who loves building, breaking, and hardening systems — from hardware and firmware to software.',
@@ -134,18 +136,10 @@ export const about = {
 
 export const featured = {
   title: { en: 'Projects', ja: 'Projects' },
-  note: { en: 'Things I build and maintain.', ja: 'つくって、育てているもの。' },
+  note: { en: 'Tools I build and use every day.', ja: '自分でつくって、毎日使っている道具。' },
   soon: { en: 'Coming soon', ja: '近日公開' },
+  // Big cards with a live preview. The grid has two columns, so a fourth card fits without changes.
   items: [
-    {
-      id: 'jot',
-      icon: '/images/projects/jot-icon.png',
-      url: 'https://github.com/hina-kura49/jot',
-      media: { kind: 'video', src: '/images/projects/jot-demo.webm', poster: '/images/projects/jot-demo-poster.webp' },
-      tags: { en: ['Notes app', 'Desktop'], ja: ['ノートアプリ', 'デスクトップ'] },
-      title: { en: 'Jot — Markdown notes that stay yours', ja: 'Jot — 自分の手元に残る Markdown ノート' },
-      roles: { en: ['Plain .md files', 'Block editor', 'Vim mode', 'Tauri · React · Rust'], ja: ['ただの .md ファイル', 'ブロックエディタ', 'Vim モード', 'Tauri・React・Rust'] },
-    },
     {
       id: 'ccbar',
       icon: '/images/projects/ccbar-icon.png',
@@ -156,28 +150,66 @@ export const featured = {
       roles: { en: ['Menu bar app', 'Reset notifications', 'Swift · Rust'], ja: ['メニューバーのアプリ', '回復の通知', 'Swift・Rust'] },
     },
     {
-      id: 'mekiki',
-      icon: '/images/projects/mekiki-icon.svg',
-      url: 'https://github.com/RustSecJP/unforge',
-      media: { kind: 'video', src: '/images/projects/mekiki-demo.webm', poster: '/images/projects/mekiki-demo-poster.jpg' },
-      tags: { en: ['Reverse engineering', 'Desktop'], ja: ['リバースエンジニアリング', 'デスクトップ'] },
-      title: { en: 'Mekiki — See what is inside a Rust binary', ja: 'Mekiki — Rust のバイナリの中身を見抜く' },
-      roles: { en: ['Crates & functions by owner', 'Disassembly', 'Decompiler without Java', 'Tauri · Rust'], ja: ['crate ごとに関数を仕分け', '逆アセンブル', 'Java なしの逆コンパイル', 'Tauri・Rust'] },
+      id: 'agent-door',
+      icon: '/images/projects/agent-door-icon.svg',
+      url: 'https://github.com/hina-kura49/agent-door',
+      media: { kind: 'scene', scene: 'agentdoor' },
+      // ccblind (finds AI signatures in commits before a push) is being merged into agent-door.
+      note: { en: 'Push guard (coming soon) — ccblind is moving in', ja: 'Push guard（近日公開）— ccblind を取り込み中' },
+      tags: { en: ['Security tool', 'macOS'], ja: ['セキュリティツール', 'macOS'] },
+      title: { en: 'agent-door — A local guard for AI coding agents', ja: 'agent-door — AI エージェントの出入り口に、手元の番人を' },
+      roles: { en: ['Menu bar app', 'Asks before it blocks', 'MCP check-up', 'Rust · Swift'], ja: ['メニューバーのアプリ', '止める前に聞く', 'MCP の健康診断', 'Rust・Swift'] },
     },
     {
-      id: 'liwin',
-      icon: '/images/projects/liwin-icon.svg',
-      url: 'https://github.com/hina-kura49/liwin',
-      media: { kind: 'scene', scene: 'liwin' },
-      tags: { en: ['Window manager', 'Linux'], ja: ['ウィンドウ管理', 'Linux'] },
-      title: { en: 'liwin — i3-style tiling for GNOME', ja: 'liwin — GNOME に、i3 風のタイル配置を' },
-      roles: { en: ['Keyboard-driven', 'D-Bus daemon', 'GNOME Shell extension', 'Rust · TypeScript'], ja: ['キーボードで操作', 'D-Bus のデーモン', 'GNOME Shell の拡張', 'Rust・TypeScript'] },
+      id: 'hue',
+      icon: '/images/projects/hue-icon.png',
+      url: 'https://github.com/hina-kura49/hue',
+      media: { kind: 'scene', scene: 'hue' },
+      tags: { en: ['Customization', 'macOS'], ja: ['カスタマイズ', 'macOS'] },
+      title: { en: 'Hue — Recolor and unify your Mac app icons', ja: 'Hue — Mac のアイコンを、好きな色と見た目にそろえる' },
+      roles: { en: ['Liquid Glass styles', 'Desktop widgets', 'Undo anytime', 'Swift · SwiftUI'], ja: ['Liquid Glass の見た目', 'デスクトップのウィジェット', 'いつでも元に戻せる', 'Swift・SwiftUI'] },
     },
   ] as {
-    id: string; icon: string; url: string; soon?: boolean
-    media: { kind: 'gif'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' }
+    id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>
+    media: { kind: 'gif'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' }
     tags: Record<Lang, string[]>; title: Record<Lang, string>; roles: Record<Lang, string[]>
   }[],
+}
+
+// Smaller projects: one row each (icon, name, one line). Projects without an icon show their initial.
+export const moreProjects = {
+  title: { en: 'More projects', ja: 'そのほかの作品' },
+  items: [
+    {
+      id: 'jot', name: 'Jot', icon: '/images/projects/jot-icon.png', url: 'https://github.com/hina-kura49/jot',
+      line: { en: 'Local-first Markdown notes: plain .md files, block editor, Vim mode.', ja: '手元の .md ファイルで書く Markdown ノート。ブロックエディタと Vim モード。' },
+    },
+    {
+      id: 'wpware', name: 'WPware', icon: '/images/projects/wpware-icon.svg', url: 'https://github.com/hina-kura49/wpware',
+      line: { en: 'Finds web shells, backdoors and tampering in WordPress. Read-only.', ja: 'WordPress に仕込まれた Web シェル・裏口・改ざんを探す。読むだけ。' },
+    },
+    {
+      id: 'check', name: 'RustSecJP check', icon: '/images/logos/org-rustsecjp.png', url: 'https://github.com/RustSecJP/check',
+      line: { en: 'Checks Cargo.lock against RustSec and RustSecJP records, in Japanese.', ja: 'Cargo.lock を RustSec と RustSecJP の記録に照らして、日本語で知らせる。' },
+    },
+    {
+      id: 'acrun', name: 'acrun', icon: '/images/projects/list/acrun.svg', url: 'https://github.com/hina-kura49/acrun',
+      line: { en: 'Fetch AtCoder samples, test locally, get ready to submit. Neovim-ready.', ja: 'AtCoder の例を取ってきて手元で試し、提出の準備まで。Neovim から使える。' },
+    },
+    {
+      id: 'mekiki', name: 'Mekiki', icon: '/images/projects/mekiki-icon.svg', url: 'https://github.com/RustSecJP/mekiki',
+      line: { en: 'See what is inside a Rust binary: crates, disassembly, decompiler.', ja: 'Rust のバイナリの中身を見抜く。crate ごとの関数・逆アセンブル・逆コンパイル。' },
+    },
+    {
+      id: 'liwin', name: 'liwin', icon: '/images/projects/liwin-icon.svg', url: 'https://github.com/hina-kura49/liwin',
+      line: { en: 'i3-style tiling for GNOME, driven by the keyboard.', ja: 'GNOME に、キーボードで操る i3 風のタイル配置を。' },
+    },
+    {
+      id: 'sta', name: 'sta.', icon: '/images/projects/list/sta.png', url: 'https://github.com/hina-kura49/sta.',
+      badge: { en: 'App Store (coming soon)', ja: 'App Store（近日公開）' },
+      line: { en: 'Pick a subject, then scan. A simple iOS app for class handouts.', ja: '科目を選んで、撮るだけ。学生向けの iOS の資料整理アプリ。' },
+    },
+  ] as { id: string; name: string; icon?: string; url: string; badge?: Record<Lang, string>; line: Record<Lang, string> }[],
 }
 
 export const organizations = {

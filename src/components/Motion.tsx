@@ -5,12 +5,25 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 /** Split text into spans so each character can animate in with a stagger.
  *  With `gradient`, the characters share one gradient (each shows its own slice). */
 export function SplitText({ text, start = 0, gradient = false }: { text: string; start?: number; gradient?: boolean }) {
-  const chars = [...text]
-  return <>{chars.map((ch, i) => (
-    <span key={i} className={`char${gradient ? ' char-gradient' : ''}`} style={{ '--i': start + i, '--k': i, '--n': chars.length } as React.CSSProperties}>
-      {ch === ' ' ? '\u00a0' : ch}
+  // Latin words are kept together so a narrow screen breaks the line between words, not inside one.
+  // Katakana words stay together too; other Japanese letters may break on their own.
+  // A zero-width space (U+200B) marks where a long word may break. 、 and 。 never start a line.
+  const tokens = text.match(/[A-Za-z0-9.,'’-]+|[\u30A0-\u30FF]+[、。]?|\u200b|\s+|[^A-Za-z0-9.,'’\s\u30A0-\u30FF\u200b、。-][、。]?|[、。]/g) ?? []
+  const total = [...text].length
+  let k = 0
+  const letter = (ch: string) => {
+    const i = k++
+    return <span key={i} className={`char${gradient ? ' char-gradient' : ''}`} style={{ '--i': start + i, '--k': i, '--n': total } as React.CSSProperties}>
+      {/\s/.test(ch) ? '\u00a0' : ch}
     </span>
-  ))}</>
+  }
+  return <>{tokens.map((token, t) => {
+    const chars = [...token]
+    if (token === '\u200b') { k++; return <wbr key={`b${t}`} /> }
+    if (/^\s+$/.test(token)) return <span key={`s${t}`}>{chars.map(() => { k++; return ' ' }).join('')}</span>
+    if (chars.length > 1) return <span key={`w${t}`} className="word">{chars.map(letter)}</span>
+    return letter(token)
+  })}</>
 }
 
 /** Thin bar at the top of the page that fills as you scroll. */
