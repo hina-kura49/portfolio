@@ -208,8 +208,8 @@ export const moreProjects = {
       line: { en: 'Fetch AtCoder samples, test locally, get ready to submit. Neovim-ready.', ja: 'AtCoder の例を取ってきて手元で試し、提出の準備まで。Neovim から使える。' },
     },
     {
-      id: 'mekiki', name: 'Mekiki', icon: '/images/projects/mekiki-icon.svg', url: 'https://github.com/RustSecJP/mekiki',
-      line: { en: 'See what is inside a Rust binary: crates, disassembly, decompiler.', ja: 'Rust のバイナリの中身を見抜く。crate ごとの関数・逆アセンブル・逆コンパイル。' },
+      id: 'mekiki', name: 'Mekiki', icon: '/images/projects/mekiki-icon.svg', url: 'https://github.com/reflex-hs/mekiki',
+      line: { en: 'A desktop app that shows what is inside a Rust binary: crates, disassembly, decompiler.', ja: 'Rust のバイナリの中身を見るデスクトップアプリ。crate ごとの関数・逆アセンブル・逆コンパイル。' },
     },
     {
       id: 'liwin', name: 'liwin', icon: '/images/projects/liwin-icon.svg', url: 'https://github.com/hina-kura49/liwin',
