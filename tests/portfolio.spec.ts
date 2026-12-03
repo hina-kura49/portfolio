@@ -30,11 +30,12 @@ test('single page: sections, language switch, works and no detail pages', async 
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?lang=en')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Full-Stack Engineer for a More Secure Internet')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Security engineer who builds tools you actually use.')
   for (const name of ['About Me', 'Now', 'Projects', 'Organizations', 'Open Source', 'Translate', 'Contact']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   }
-  await expect(page.locator('.work')).toHaveCount(4)
+  await expect(page.locator('.work')).toHaveCount(3)
+  await expect(page.locator('.more-card')).toHaveCount(7)
   await expect(page.locator('.tr-item')).toHaveCount(33)
   await expect(page.locator('.org-card')).toHaveCount(3)
   await expect(page.locator('.client-track li')).toHaveCount(32)
