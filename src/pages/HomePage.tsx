@@ -1,10 +1,10 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { sitePath } from '../paths'
 import { contributions } from '../data/content'
-import { CcbarScene, CheckScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene } from '../components/PreviewScenes'
+import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene } from '../components/PreviewScenes'
 import { CursorRing, ScrollProgress, SplitText, WaveLines } from '../components/Motion'
 import {
-  about, clients, contact, featured, hero, nav, openSource, organizations, ossResearch, person, securityBand, translations, type Lang,
+  about, clients, contact, featured, hero, moreProjects, nav, openSource, organizations, ossResearch, person, securityBand, translations, type Lang,
 } from '../data/home'
 
 const LANG_KEY = 'portfolio-lang'
@@ -110,7 +110,7 @@ function WorkMedia({ work }: { work: Work }) {
         ? <img src={sitePath(work.media.src)} alt="" loading="lazy" />
         : work.media.kind === 'video'
         ? <WorkVideo src={work.media.src} poster={work.media.poster} />
-        : { jot: <JotScene />, ccbar: <CcbarScene />, liwin: <LiwinScene />, unforge: <UnforgeScene />, check: <CheckScene />, trail: <TrailScene />, wpware: <WpwareScene /> }[work.media.scene]}
+        : { jot: <JotScene />, ccbar: <CcbarScene />, agentdoor: <AgentDoorScene />, hue: <HueScene />, liwin: <LiwinScene />, unforge: <UnforgeScene />, check: <CheckScene />, trail: <TrailScene />, wpware: <WpwareScene /> }[work.media.scene]}
     </div>
   </div>
 }
@@ -122,7 +122,7 @@ export function HomePage() {
     document.documentElement.lang = lang
   }, [lang])
   const t = (text: Record<Lang, string>) => text[lang]
-  const [line1, before, colored, after] = hero.title
+  const titleLines = hero.title[lang]
 
   return (
     <div className="home">
@@ -153,9 +153,20 @@ export function HomePage() {
             <div className="hero-badges">
               <span className="status-dot">{t(hero.status)}</span>
             </div>
-            <h1 className="hero-title" aria-label={`${line1} ${before}${colored}${after}`}>
-              <span aria-hidden="true"><SplitText text={line1} /></span><br />
-              <span aria-hidden="true"><SplitText text={before} start={line1.length} /><span className="brand-word"><SplitText text={colored} start={line1.length + before.length} gradient /></span><SplitText text={after} start={line1.length + before.length + colored.length} /></span>
+            <h1 className="hero-title" aria-label={titleLines.map(line => line.join('')).join(' ').replace(/\u200b/g, '')}>
+              {titleLines.map((line, n) => {
+                // Letter index where this line starts, so the letters come in one after another across lines.
+                const start = titleLines.slice(0, n).reduce((sum, l) => sum + [...l.join('')].length, 0)
+                const [before, colored, after] = line
+                const b = [...before].length
+                const c = [...colored].length
+                return <span key={`${lang}-${n}`} aria-hidden="true">
+                  {n > 0 && <>{lang === 'en' && ' '}<br className="title-br" /></>}
+                  <SplitText text={before} start={start} />
+                  {colored && <span className="brand-word"><SplitText text={colored} start={start + b} gradient /></span>}
+                  <SplitText text={after} start={start + b + c} />
+                </span>
+              })}
             </h1>
             <p className="hero-lead">{t(hero.lead)}</p>
             <div className="hero-buttons">
@@ -217,6 +228,23 @@ export function HomePage() {
                     <span className="work-arrow" aria-hidden="true"><Arrow /></span>
                   </div>
                   <p className="work-roles">{work.roles[lang].join(' ・ ')}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <h3 className="more-title">{t(moreProjects.title)}</h3>
+          <ul className="more-grid">
+            {moreProjects.items.map(item => (
+              <li key={item.id}>
+                <a className="more-card" href={item.url} target="_blank" rel="noreferrer">
+                  {item.icon
+                    ? <img src={sitePath(item.icon)} alt="" width="36" height="36" loading="lazy" />
+                    : <span className="more-initial" aria-hidden="true">{item.name[0].toUpperCase()}</span>}
+                  <span className="more-text">
+                    <span className="more-name">{item.name}{item.badge && <span className="more-badge">{t(item.badge)}</span>}</span>
+                    <span className="more-line">{t(item.line)}</span>
+                  </span>
+                  <Arrow up />
                 </a>
               </li>
             ))}
