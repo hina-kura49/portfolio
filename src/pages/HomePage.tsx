@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { sitePath } from '../paths'
 import { contributions } from '../data/content'
-import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene } from '../components/PreviewScenes'
+import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene, HwntoolsScene } from '../components/PreviewScenes'
 import { CursorRing, ScrollProgress, SplitText, WaveLines } from '../components/Motion'
 import {
   about, clients, contact, featured, hero, moreProjects, nav, openSource, organizations, ossResearch, person, securityBand, translations, type Lang,
@@ -110,7 +110,7 @@ function WorkMedia({ work }: { work: Work }) {
         ? <img src={sitePath(work.media.src)} alt="" loading="lazy" />
         : work.media.kind === 'video'
         ? <WorkVideo src={work.media.src} poster={work.media.poster} />
-        : { jot: <JotScene />, ccbar: <CcbarScene />, agentdoor: <AgentDoorScene />, hue: <HueScene />, liwin: <LiwinScene />, unforge: <UnforgeScene />, check: <CheckScene />, trail: <TrailScene />, wpware: <WpwareScene /> }[work.media.scene]}
+        : { jot: <JotScene />, ccbar: <CcbarScene />, agentdoor: <AgentDoorScene />, hue: <HueScene />, liwin: <LiwinScene />, unforge: <UnforgeScene />, check: <CheckScene />, trail: <TrailScene />, wpware: <WpwareScene />, hwntools: <HwntoolsScene /> }[work.media.scene]}
     </div>
   </div>
 }
@@ -229,6 +229,7 @@ export function HomePage() {
                   </div>
                   <p className="work-roles">{work.roles[lang].join(' ・ ')}</p>
                   {work.note && <p className="work-note">{t(work.note)}</p>}
+                  {work.brand && <p className="work-note work-brand"><img src={sitePath(work.brand.logo)} alt="" width="18" height="14" />{t(work.brand.text)}</p>}
                 </a>
               </li>
             ))}

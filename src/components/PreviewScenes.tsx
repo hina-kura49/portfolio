@@ -376,3 +376,40 @@ export function WpwareScene({ lang = 'ja' }: { lang?: 'ja' | 'en' }) {
     <div className="wp-badges">{(en ? ['Read-only', 'Never runs PHP', 'Clear reports', 'JSON · SARIF'] : ['読むだけ', 'PHP を実行しない', '日本語の結果', 'JSON · SARIF']).map((b) => <span key={b}>{b}</span>)}</div>
   </div>
 }
+
+export function HwntoolsScene() {
+  // Output lines are copied from real hwntools 0.1.0 runs (U-Boot simulator + `hwn fw analyze` on a synthetic test image).
+  const findings: [string, string, string, string][] = [
+    ['crit', 'CRITICAL', 'BL-CMD-002', 'init replaced with a shell  …uboot-env.bin [bootargs]'],
+    ['crit', 'CRITICAL', 'CRED-001', 'Account without password  …/etc/shadow:1'],
+    ['crit', 'CRITICAL', 'SVC-005', 'Network shell listener (bind shell)  …/etc/init.d/rcS:2'],
+    ['high', 'HIGH', 'SVC-006', 'Serial console shell without authentication  …/etc/inittab:1'],
+    ['med', 'MEDIUM', 'BL-ENV-001', 'Autoboot can be interrupted without a stop key  [bootdelay]'],
+  ]
+  return <div className="scene scene-hwntools">
+    <img className="hw-ribbon" src={sitePath('/images/projects/hwntools/reflex-ribbon.svg')} alt="" />
+    <div className="hw-brand"><img src={sitePath('/images/logos/org-reflex.svg')} alt="" />Reflex Hardware Security</div>
+    <div className="hw-board">
+      <img src={sitePath('/images/projects/hwntools/reflex-chip.svg')} alt="" />
+      <span className="hw-uart">UART · 115200 8N1 · 3.3 V</span>
+    </div>
+    <div className="hw-summary">
+      <span className="hw-sum crit">critical 3</span><span className="hw-sum high">high 1</span><span className="hw-sum med">medium 3</span><span className="hw-sum low">low 3</span>
+    </div>
+    <div className="hw-terminal">
+      <div className="cc-dots"><i /><i /><i /></div>
+      <p className="hw-l l1"><b>$</b> python3 dump.py <span className="dim"># from hwntools import *</span></p>
+      <p className="hw-l l2"><span className="info">[*]</span> Opened serial port /dev/ttyUSB0 @ 115200</p>
+      <p className="hw-l l3 hw-swap"><span className="hw-a"><span className="wait">[x]</span> Interrupting U-Boot autoboot</span><span className="hw-b"><span className="ok">[+]</span> Interrupting U-Boot autoboot: got prompt b'=&gt; '</span></p>
+      <p className="hw-l l4 hw-env">sf probe; sf read 0x82000000 0x50000 0x300000; bootm 0x82000000</p>
+      <p className="hw-l l5 hw-swap"><span className="hw-a"><span className="wait">[x]</span> Dumping 0x1000000 bytes from 0x82000000 <i className="hw-bar"><i /></i></span><span className="hw-b"><span className="ok">[+]</span> Dumping 0x1000000 bytes from 0x82000000: 16777216 bytes</span></p>
+      <p className="hw-l l6"><b>$</b> hwn fw analyze flash.bin</p>
+      <p className="hw-l l7 dim">Found:    1 rootfs, 1 kernel(s), 1 DTB/FIT, 1 U-Boot env, 1 kernel config(s)</p>
+      <p className="hw-l l8">Findings: <span className="crit">critical 3</span>, <span className="high">high 1</span>, <span className="med">medium 3</span>, low 3</p>
+      {findings.map(([kind, sev, rule, text], i) => (
+        <p key={rule + i} className="hw-l hw-f" style={{ '--i': i } as React.CSSProperties}><span className={`hw-sev ${kind}`}>{sev}</span><span className="hw-rule">{rule}</span>{text}</p>
+      ))}
+    </div>
+    <span className="hw-auth">Authorized use only</span>
+  </div>
+}
