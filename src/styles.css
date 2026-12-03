@@ -1099,3 +1099,4 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .hero-title .word { display: inline-block; white-space: nowrap; }
 @media (max-width: 860px) { .more-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .hero-title .title-br { display: none; } }
+.work-note { display: inline-block; margin-top: 12px; padding: 3px 12px; font-size: 12px; font-weight: 600; color: #1a73e8; background: #e8f0fe; border-radius: 999px; }

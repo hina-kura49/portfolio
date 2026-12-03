@@ -228,6 +228,7 @@ export function HomePage() {
                     <span className="work-arrow" aria-hidden="true"><Arrow /></span>
                   </div>
                   <p className="work-roles">{work.roles[lang].join(' ・ ')}</p>
+                  {work.note && <p className="work-note">{t(work.note)}</p>}
                 </a>
               </li>
             ))}

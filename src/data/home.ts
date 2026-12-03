@@ -154,6 +154,8 @@ export const featured = {
       icon: '/images/projects/agent-door-icon.svg',
       url: 'https://github.com/hina-kura49/agent-door',
       media: { kind: 'scene', scene: 'agentdoor' },
+      // ccblind (finds AI signatures in commits before a push) is being merged into agent-door.
+      note: { en: 'Push guard (coming soon) — ccblind is moving in', ja: 'Push guard（近日公開）— ccblind を取り込み中' },
       tags: { en: ['Security tool', 'macOS'], ja: ['セキュリティツール', 'macOS'] },
       title: { en: 'agent-door — A local guard for AI coding agents', ja: 'agent-door — AI エージェントの出入り口に、手元の番人を' },
       roles: { en: ['Menu bar app', 'Asks before it blocks', 'MCP check-up', 'Rust · Swift'], ja: ['メニューバーのアプリ', '止める前に聞く', 'MCP の健康診断', 'Rust・Swift'] },
@@ -168,7 +170,7 @@ export const featured = {
       roles: { en: ['Liquid Glass styles', 'Desktop widgets', 'Undo anytime', 'Swift · SwiftUI'], ja: ['Liquid Glass の見た目', 'デスクトップのウィジェット', 'いつでも元に戻せる', 'Swift・SwiftUI'] },
     },
   ] as {
-    id: string; icon: string; url: string; soon?: boolean
+    id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>
     media: { kind: 'gif'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' }
     tags: Record<Lang, string[]>; title: Record<Lang, string>; roles: Record<Lang, string[]>
   }[],
@@ -181,10 +183,6 @@ export const moreProjects = {
     {
       id: 'jot', name: 'Jot', icon: '/images/projects/jot-icon.png', url: 'https://github.com/hina-kura49/jot',
       line: { en: 'Local-first Markdown notes: plain .md files, block editor, Vim mode.', ja: '手元の .md ファイルで書く Markdown ノート。ブロックエディタと Vim モード。' },
-    },
-    {
-      id: 'ccblind', name: 'ccblind', url: 'https://github.com/hina-kura49/ccblind',
-      line: { en: 'Finds AI signatures in your commits before you push.', ja: 'push の前に、コミットに残った AI の署名を見つける。' },
     },
     {
       id: 'wpware', name: 'WPware', icon: '/images/projects/wpware-icon.svg', url: 'https://github.com/hina-kura49/wpware',
@@ -228,7 +226,7 @@ export const organizations = {
       description: { en: 'An independent white-hat initiative for vulnerability response that does not depend on private companies.', ja: '民間企業にたよらない脆弱性対策を進める、独立したホワイトハットの取り組み。' },
     },
     {
-      id: 'reflex', name: 'Reflex Hardware Security', logo: '/images/logos/org-reflex.svg', url: 'https://github.com/reflex-hs',
+      id: 'reflex', name: 'Reflex Hardware Security', logo: '/images/logos/org-reflex.svg', url: 'https://reflex-hs.jp',
       description: { en: 'A hardware security company for Physical AI: firmware, embedded devices and on-device AI. I am the CEO.', ja: 'Physical AI のハードウェアセキュリティの会社。ファームウェア・組込み機器・オンデバイス AI を診断します。代表を務めています。' },
     },
   ],
