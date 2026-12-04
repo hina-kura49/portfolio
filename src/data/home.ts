@@ -41,7 +41,7 @@ export const hero = {
 
 // My company, shown as a large card right under the hero.
 export const reflex = {
-  label: { en: 'My company', ja: '経営している会社' },
+  label: { en: 'Company', ja: 'Company' },
   role: { en: 'Founder & CEO', ja: '代表' },
   name: 'Reflex Hardware Security',
   url: 'https://reflex-hs.jp',
