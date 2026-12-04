@@ -4,7 +4,7 @@ import { contributions } from '../data/content'
 import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene, HwntoolsScene } from '../components/PreviewScenes'
 import { CursorRing, ScrollProgress, SplitText, WaveLines } from '../components/Motion'
 import {
-  about, clients, contact, featured, hero, moreProjects, nav, openSource, organizations, ossResearch, person, reflex, securityBand, translations, type Lang,
+  about, clients, contact, featured, hero, nav, openSource, ossResearch, person, reflex, securityBand, translations, type Lang,
 } from '../data/home'
 
 const LANG_KEY = 'portfolio-lang'
@@ -151,7 +151,6 @@ export function HomePage() {
           <WaveLines />
           <div className="hero-copy">
             <div className="hero-badges">
-              <a className="pill reflex-pill" href="#reflex"><img src={sitePath(reflex.logo)} alt="" width="18" height="18" />{t(reflex.badge)}</a>
               <span className="status-dot">{t(hero.status)}</span>
             </div>
             <h1 className="hero-title" aria-label={titleLines.map(line => line.join('')).join(' ').replace(/\u200b/g, '')}>
@@ -175,19 +174,6 @@ export function HomePage() {
               <a className="button button-light" href="#contact"><svg className="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5" /><path d="m2 4 6 5 6-5" /></svg>{t(hero.secondary)}</a>
             </div>
           </div>
-        </section>
-
-        <section className="reflex-feature" id="reflex" aria-labelledby="reflex-title">
-          <div className="reflex-copy">
-            <p className="reflex-label"><img src={sitePath(reflex.logo)} alt="" width="40" height="40" /><span><strong>{reflex.name}</strong><em>{t(reflex.label)} · {t(reflex.role)}</em></span></p>
-            <h2 id="reflex-title">{t(reflex.heading)}</h2>
-            <p className="reflex-body">{t(reflex.body)}</p>
-            <ul className="reflex-points">{reflex.points.map(point => <li key={point.en}>{t(point)}</li>)}</ul>
-            <a className="button reflex-cta" href={reflex.url} target="_blank" rel="noreferrer">{t(reflex.cta)} <Arrow up /></a>
-          </div>
-          <a className="reflex-mark" href={reflex.url} target="_blank" rel="noreferrer" aria-hidden="true" tabIndex={-1}>
-            <img src={sitePath(reflex.logo)} alt="" width="220" height="172" />
-          </a>
         </section>
 
         <section className="security-band fancy" id="security" aria-label={t(securityBand.label)}>
@@ -248,38 +234,23 @@ export function HomePage() {
               </li>
             ))}
           </ul>
-          <h3 className="more-title">{t(moreProjects.title)}</h3>
-          <ul className="more-grid">
-            {moreProjects.items.map(item => (
-              <li key={item.id}>
-                <a className="more-card" href={item.url} target="_blank" rel="noreferrer">
-                  {item.icon
-                    ? <img src={sitePath(item.icon)} alt="" width="36" height="36" loading="lazy" />
-                    : <span className="more-initial" aria-hidden="true">{item.name[0].toUpperCase()}</span>}
-                  <span className="more-text">
-                    <span className="more-name">{item.name}{item.badge && <span className="more-badge">{t(item.badge)}</span>}</span>
-                    <span className="more-line">{t(item.line)}</span>
-                  </span>
-                  <Arrow up />
-                </a>
-              </li>
-            ))}
-          </ul>
         </section>
 
-        <section className="wide-section" id="organizations" aria-labelledby="orgs-title">
-          <div className="heading-with-note"><h2 id="orgs-title" className="section-heading">{t(organizations.title)}</h2><p>{t(organizations.note)}</p></div>
-          <ul className="org-grid">
-            {organizations.items.map(org => (
-              <li key={org.id}>
-                <a className="org-card" href={org.url} target="_blank" rel="noreferrer">
-                  <img src={sitePath(org.logo)} alt="" width="64" height="64" />
-                  <div><h3>{org.name}<span className="org-role">{t(organizations.founder)}</span></h3><p>{t(org.description)}</p></div>
-                  <Arrow up />
-                </a>
-              </li>
-            ))}
-          </ul>
+        <section className="clients reflex-band" id="reflex" aria-labelledby="reflex-title">
+          <div className="clients-copy">
+            <p className="band-label"><span className="dot" />{t(reflex.label)}</p>
+            <h2 id="reflex-title">{reflex.name}</h2>
+            <p className="band-total"><strong>{t(reflex.role)}</strong></p>
+            <p className="band-note">{t(reflex.body)}</p>
+            <a className="reflex-link" href={reflex.url} target="_blank" rel="noreferrer">{t(reflex.cta)} <Arrow up /></a>
+          </div>
+          <a className="reflex-card" href={reflex.url} target="_blank" rel="noreferrer">
+            <img className="reflex-ribbon" src={sitePath('/images/projects/hwntools/reflex-ribbon.svg')} alt="" />
+            <span className="reflex-brand"><img src={sitePath('/images/logos/reflex-mark.svg')} alt="" width="30" height="20" />Reflex <span>Hardware Security</span></span>
+            <span className="reflex-catch">{reflex.catch[lang].map(line => <span key={line}>{line}</span>)}</span>
+            <span className="reflex-tags">{reflex.points.map(point => <span key={point.en}>{t(point)}</span>)}</span>
+            <span className="reflex-btn">{t(reflex.cardCta)} <span aria-hidden="true">→</span></span>
+          </a>
         </section>
 
         <section className="wide-section" id="open-source" aria-labelledby="oss-title">
