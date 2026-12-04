@@ -151,7 +151,6 @@ export function HomePage() {
           <WaveLines />
           <div className="hero-copy">
             <div className="hero-badges">
-              <a className="pill" href="#reflex"><img src={sitePath(reflex.logo)} alt="" width="18" height="18" />{t(reflex.badge)}</a>
               <span className="status-dot">{t(hero.status)}</span>
             </div>
             <h1 className="hero-title" aria-label={titleLines.map(line => line.join('')).join(' ').replace(/\u200b/g, '')}>

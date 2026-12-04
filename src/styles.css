@@ -468,11 +468,9 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .reflex-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .reflex-tags span { padding: 5px 12px; font-size: 12px; color: #5b4ddb; background: #ece9ffcc; border-radius: 999px; }
 .reflex-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; padding: 11px 22px; font-size: 13px; font-weight: 500; color: #fff; background: #17172b; border-radius: 4px; }
-.hero-badges .pill img { border-radius: 4px; }
 @media (max-width: 720px) {
   .clients .reflex-card { padding: 28px 24px 30px; }
   .reflex-ribbon { width: 110%; right: -40%; opacity: .6; }
-  .hero-badges { flex-wrap: wrap; gap: 12px; }
 }
 
 .security-band { position: relative; z-index: 1; display: flex; align-items: center; gap: 24px; padding: 26px 0; border-block: 1px solid var(--line); font-size: 13px; }
