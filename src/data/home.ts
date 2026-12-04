@@ -15,6 +15,7 @@ export const person = {
 
 export const nav: { id: string; label: Text }[] = [
   { id: 'about', label: { en: 'About', ja: 'About' } },
+  { id: 'reflex', label: { en: 'Reflex', ja: 'Reflex' } },
   { id: 'security', label: { en: 'Security', ja: 'Security' } },
   { id: 'projects', label: { en: 'Projects', ja: 'Projects' } },
   { id: 'open-source', label: { en: 'Open Source', ja: 'Open Source' } },
@@ -36,6 +37,30 @@ export const hero = {
   },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
+}
+
+// My company, shown as a large card right under the hero.
+export const reflex = {
+  label: { en: 'My company', ja: '経営している会社' },
+  role: { en: 'Founder & CEO', ja: '代表' },
+  name: 'Reflex Hardware Security',
+  url: 'https://reflex-hs.jp',
+  logo: '/images/logos/org-reflex.svg',
+  heading: {
+    en: 'Hardware security for Physical AI',
+    ja: 'Physical AI のハードウェアセキュリティ',
+  },
+  body: {
+    en: 'I founded Reflex Hardware Security to test robots, drones, edge AI and IoT devices from the real hardware and firmware up — debug ports, update mechanisms and on-device AI models — and to help makers prepare for the EU Cyber Resilience Act.',
+    ja: 'ロボット・ドローン・エッジ AI・IoT 機器を、実機とファームウェアから診断する会社を立ち上げました。デバッグの口、更新の仕組み、機器の中の AI モデルまで確かめ、EU サイバーレジリエンス法（CRA）への備えを手伝います。',
+  },
+  points: [
+    { en: 'Firmware & embedded devices', ja: 'ファームウェア・組込み機器' },
+    { en: 'Robots, drones, edge AI', ja: 'ロボット・ドローン・エッジ AI' },
+    { en: 'EU CRA readiness', ja: 'EU CRA への備え' },
+  ],
+  cta: { en: 'Visit reflex-hs.jp', ja: 'reflex-hs.jp を見る' },
+  badge: { en: 'Founder & CEO, Reflex Hardware Security', ja: 'Reflex Hardware Security 代表' },
 }
 
 // Vulnerability reports by vendor, shown in the home band and on /case-study.
