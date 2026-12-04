@@ -185,13 +185,12 @@ export function HomePage() {
             <p className="band-note">{t(reflex.body)}</p>
             <a className="reflex-link" href={reflex.url} target="_blank" rel="noreferrer">{t(reflex.cta)} <Arrow up /></a>
           </div>
-          <a className="org-card reflex-card" href={reflex.url} target="_blank" rel="noreferrer">
-            <img src={sitePath(reflex.logo)} alt="" width="64" height="64" />
-            <div>
-              <h3>{t(reflex.heading)}</h3>
-              <ul className="tags">{reflex.points.map(point => <li key={point.en}>{t(point)}</li>)}</ul>
-            </div>
-            <Arrow up />
+          <a className="reflex-card" href={reflex.url} target="_blank" rel="noreferrer">
+            <img className="reflex-ribbon" src={sitePath('/images/projects/hwntools/reflex-ribbon.svg')} alt="" />
+            <span className="reflex-brand"><img src={sitePath('/images/logos/reflex-mark.svg')} alt="" width="30" height="20" />Reflex <span>Hardware Security</span></span>
+            <span className="reflex-catch">{reflex.catch[lang].map(line => <span key={line}>{line}</span>)}</span>
+            <span className="reflex-tags">{reflex.points.map(point => <span key={point.en}>{t(point)}</span>)}</span>
+            <span className="reflex-btn">{t(reflex.cardCta)} <span aria-hidden="true">→</span></span>
           </a>
         </section>
 

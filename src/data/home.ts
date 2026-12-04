@@ -59,6 +59,8 @@ export const reflex = {
     { en: 'Robots, drones, edge AI', ja: 'ロボット・ドローン・エッジ AI' },
     { en: 'EU CRA readiness', ja: 'EU CRA への備え' },
   ],
+  catch: { en: ['Securing Physical AI,', 'from the implementation up.'], ja: ['Physical AI の', '安全性を、実装から。'] },
+  cardCta: { en: 'Visit website', ja: 'HP を見る' },
   cta: { en: 'Visit reflex-hs.jp', ja: 'reflex-hs.jp を見る' },
   badge: { en: 'Founder & CEO, Reflex Hardware Security', ja: 'Reflex Hardware Security 代表' },
 }
