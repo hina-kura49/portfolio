@@ -151,7 +151,7 @@ export function HomePage() {
           <WaveLines />
           <div className="hero-copy">
             <div className="hero-badges">
-              <a className="pill reflex-pill" href="#reflex"><img src={sitePath(reflex.logo)} alt="" width="18" height="18" />{t(reflex.badge)}</a>
+              <a className="pill" href="#reflex"><img src={sitePath(reflex.logo)} alt="" width="18" height="18" />{t(reflex.badge)}</a>
               <span className="status-dot">{t(hero.status)}</span>
             </div>
             <h1 className="hero-title" aria-label={titleLines.map(line => line.join('')).join(' ').replace(/\u200b/g, '')}>
@@ -177,16 +177,21 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="reflex-feature" id="reflex" aria-labelledby="reflex-title">
-          <div className="reflex-copy">
-            <p className="reflex-label"><img src={sitePath(reflex.logo)} alt="" width="40" height="40" /><span><strong>{reflex.name}</strong><em>{t(reflex.label)} · {t(reflex.role)}</em></span></p>
-            <h2 id="reflex-title">{t(reflex.heading)}</h2>
-            <p className="reflex-body">{t(reflex.body)}</p>
-            <ul className="reflex-points">{reflex.points.map(point => <li key={point.en}>{t(point)}</li>)}</ul>
-            <a className="button reflex-cta" href={reflex.url} target="_blank" rel="noreferrer">{t(reflex.cta)} <Arrow up /></a>
+        <section className="clients reflex-band" id="reflex" aria-labelledby="reflex-title">
+          <div className="clients-copy">
+            <p className="band-label"><span className="dot" />{t(reflex.label)}</p>
+            <h2 id="reflex-title">{reflex.name}</h2>
+            <p className="band-total"><strong>{t(reflex.role)}</strong></p>
+            <p className="band-note">{t(reflex.body)}</p>
+            <a className="reflex-link" href={reflex.url} target="_blank" rel="noreferrer">{t(reflex.cta)} <Arrow up /></a>
           </div>
-          <a className="reflex-mark" href={reflex.url} target="_blank" rel="noreferrer" aria-hidden="true" tabIndex={-1}>
-            <img src={sitePath(reflex.logo)} alt="" width="220" height="172" />
+          <a className="org-card reflex-card" href={reflex.url} target="_blank" rel="noreferrer">
+            <img src={sitePath(reflex.logo)} alt="" width="64" height="64" />
+            <div>
+              <h3>{t(reflex.heading)}</h3>
+              <ul className="tags">{reflex.points.map(point => <li key={point.en}>{t(point)}</li>)}</ul>
+            </div>
+            <Arrow up />
           </a>
         </section>
 

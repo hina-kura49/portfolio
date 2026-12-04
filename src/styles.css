@@ -447,35 +447,20 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .button-dark { color: #fff !important; background: var(--ink); }
 .button-light { background: #fff; border: 1px solid #dadce0; }
 
-/* Reflex Hardware Security: my company, a large card under the hero */
-.hero-badges .reflex-pill, .hero-badges .reflex-pill:visited { color: #fff !important; }
-.reflex-pill { background: #0b0b1f; border-color: #0b0b1f; transition: transform 150ms ease; }
-.reflex-pill:hover { transform: translateY(-1px); }
-.reflex-pill img { border-radius: 4px; }
-.reflex-feature {
-  position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 40px;
-  margin: 8px 0 40px; padding: 44px 48px; overflow: hidden; color: #e9e7ff; border-radius: 24px;
-  background: radial-gradient(120% 140% at 100% 0%, #3b2fa8 0%, #16133f 45%, #0b0b1f 100%);
-}
-.reflex-feature::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px); background-size: 32px 32px; -webkit-mask-image: linear-gradient(to left, #000, transparent 70%); mask-image: linear-gradient(to left, #000, transparent 70%); }
-.reflex-copy { position: relative; z-index: 1; max-width: 680px; }
-.reflex-label { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
-.reflex-label img { border-radius: 10px; box-shadow: 0 0 0 1px #ffffff26; }
-.reflex-label span { display: flex; flex-direction: column; gap: 2px; }
-.reflex-label strong { font-size: 15px; font-weight: 500; color: #fff; }
-.reflex-label em { font-size: 12px; font-style: normal; color: #b8b2f0; letter-spacing: .04em; }
-.reflex-feature h2 { font-size: clamp(24px, 2.6vw, 34px); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; color: #fff; }
-.reflex-body { margin-top: 16px; font-size: 15px; line-height: 1.8; color: #d6d2fb; }
-.reflex-points { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; list-style: none; }
-.reflex-points li { padding: 6px 12px; font-size: 12.5px; color: #e9e7ff; border: 1px solid #ffffff2e; border-radius: 999px; background: #ffffff0d; }
-.reflex-cta { margin-top: 28px; color: #0b0b1f !important; background: #fff; }
-.reflex-cta .icon, .reflex-cta svg { stroke: currentColor; }
-.reflex-mark { position: relative; z-index: 1; display: block; }
-.reflex-mark img { display: block; width: 220px; height: auto; border-radius: 36px; box-shadow: 0 30px 80px #5b4ddb66, 0 0 0 1px #ffffff1f; transition: transform 300ms ease; }
-.reflex-mark:hover img { transform: rotate(-3deg) scale(1.03); }
+/* Reflex Hardware Security: same layout as the clients band, with one org card */
+.reflex-band { border-top: 1px solid var(--line); }
+.reflex-band .band-total strong { font-size: 22px; }
+.reflex-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 500; color: var(--blue); }
+.reflex-link .icon { width: 14px; height: 14px; }
+.clients .reflex-card { align-self: center; align-items: center; height: auto; padding: 32px 56px 32px 32px; }
+.reflex-card img { width: 96px; height: 96px; border-radius: 22px; }
+.reflex-card h3 { font-size: 22px; font-weight: 500; }
+.reflex-card .tags { margin-top: 14px; }
+.hero-badges .pill img { border-radius: 4px; }
 @media (max-width: 720px) {
-  .reflex-feature { grid-template-columns: 1fr; padding: 32px 24px; gap: 24px; }
-  .reflex-mark { display: none; }
+  .reflex-card { padding: 24px 44px 24px 20px; }
+  .reflex-card img { width: 64px; height: 64px; border-radius: 16px; }
+  .reflex-card h3 { font-size: 18px; }
   .hero-badges { flex-wrap: wrap; gap: 12px; }
 }
 
