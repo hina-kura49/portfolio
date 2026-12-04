@@ -15,9 +15,9 @@ export const person = {
 
 export const nav: { id: string; label: Text }[] = [
   { id: 'about', label: { en: 'About', ja: 'About' } },
-  { id: 'reflex', label: { en: 'Reflex', ja: 'Reflex' } },
   { id: 'security', label: { en: 'Security', ja: 'Security' } },
   { id: 'projects', label: { en: 'Projects', ja: 'Projects' } },
+  { id: 'reflex', label: { en: 'Reflex', ja: 'Reflex' } },
   { id: 'open-source', label: { en: 'Open Source', ja: 'Open Source' } },
   { id: 'translate', label: { en: 'Translate', ja: 'Translate' } },
   { id: 'contact', label: { en: 'Contact', ja: 'Contact' } },
