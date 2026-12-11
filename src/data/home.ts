@@ -68,19 +68,28 @@ export const reflex = {
 // Details of these reports are not published.
 export const securityBand = {
   label: { en: 'Security Research', ja: 'セキュリティリサーチ' },
-  note: { en: 'Reported vulnerabilities at Google, Meta, and more.', ja: 'Google・Meta などに脆弱性を報告しています。' },
+  note: { en: 'Reported vulnerabilities at Google, GitLab, ASUS, and more.', ja: 'Google・GitLab・ASUS などに脆弱性を報告しています。' },
   companies: { en: 'Companies', ja: '企業' },
   oss: { en: 'Open source', ja: 'オープンソース' },
   total: { en: 'reports', ja: '件の報告' },
   unit: { en: 'Reports ×', ja: '報告 ' },
   unitAfter: { en: '', ja: ' 件' },
+  // count: added to the total. showCount: false hides the ×N badge.
+  // wordmark: the logo already spells the name, so the name text is not shown.
   vendors: [
     { id: 'google', name: 'Google', count: 1, logo: '/images/logos/google.svg' },
+    { id: 'gemini', name: 'Gemini', count: 2, logo: '/images/logos/gemini.svg', showCount: false },
+    { id: 'gitlab', name: 'GitLab', count: 4, logo: '/images/logos/gitlab.svg', showCount: false },
     { id: 'meta', name: 'Meta', count: 2, logo: '/images/logos/meta.svg' },
+    { id: 'asus', name: 'ASUS', count: 1, logo: '/images/logos/asus.svg', showCount: false, wordmark: true },
     { id: 'openai', name: 'OpenAI', count: 1, logo: '/images/logos/openai.png' },
+    { id: 'elecom', name: 'ELECOM', count: 1, logo: '/images/logos/elecom.svg', showCount: false, wordmark: true },
     { id: 'line', name: 'LINE', count: 2, logo: '/images/logos/line.svg' },
-  ],
+    { id: 'buffalo', name: 'Buffalo', count: 1, logo: '/images/logos/buffalo.svg', showCount: false, wordmark: true },
+  ] as Vendor[],
 }
+
+type Vendor = { id: string; name: string; count: number; logo: string; showCount?: boolean; wordmark?: boolean }
 
 // OSS projects with submitted reports (tracked in Linear MYT: submitted / triage / in review / accepted).
 // Logos: the project's own logo, Simple Icons (CC0), or the organization's GitHub avatar.
