@@ -583,7 +583,6 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .logo-tile[data-vendor='gitlab']:hover { box-shadow: 0 12px 28px #fc6d2640; }
 .logo-tile[data-vendor='asus']:hover { box-shadow: 0 12px 28px #00539b40; }
 .logo-tile[data-vendor='elecom']:hover { box-shadow: 0 12px 28px #01409940; }
-.logo-tile[data-vendor='buffalo']:hover { box-shadow: 0 12px 28px #ff000040; }
 .logo-count { padding: 2px 8px; font-size: 12px; font-weight: 600; color: #fff; background: var(--ink); border-radius: 999px; }
 .oss-tile { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px 0 6px; font-size: 13px; color: #3c4043; background: #f8f9fa; border-radius: 999px; white-space: nowrap; }
 .monogram { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 700; color: #fff; border-radius: 999px; }

@@ -85,7 +85,6 @@ export const securityBand = {
     { id: 'openai', name: 'OpenAI', count: 1, logo: '/images/logos/openai.png' },
     { id: 'elecom', name: 'ELECOM', count: 1, logo: '/images/logos/elecom.svg', showCount: false, wordmark: true },
     { id: 'line', name: 'LINE', count: 2, logo: '/images/logos/line.svg' },
-    { id: 'buffalo', name: 'Buffalo', count: 1, logo: '/images/logos/buffalo.svg', showCount: false, wordmark: true },
   ] as Vendor[],
 }
 
