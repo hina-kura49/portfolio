@@ -36,6 +36,11 @@ const BURST_COLORS: Record<string, string[]> = {
   meta: ['#0866FF', '#0081FB', '#5AA0FF'],
   openai: ['#000000', '#6B7280', '#10A37F'],
   line: ['#06C755', '#4CD964', '#00B900'],
+  gemini: ['#4285F4', '#EA4335', '#FBBC04', '#34A853'],
+  gitlab: ['#E24329', '#FC6D26', '#FCA326'],
+  asus: ['#000000', '#00539B', '#6B7280'],
+  elecom: ['#014099', '#3A6FC4', '#727171'],
+  buffalo: ['#FF0000', '#E60012', '#FF6B6B'],
 }
 
 /** Throw a handful of colored dots out of the clicked tile. */
@@ -66,9 +71,13 @@ function LogoMarquee({ t }: { t: (text: Record<Lang, string>) => string }) {
         {[...companies, ...companies].map((vendor, i) => (
           <li key={i} aria-hidden={i >= securityBand.vendors.length || undefined}>
             <button type="button" className="logo-tile" data-vendor={vendor.id} onClick={event => burst(event, BURST_COLORS[vendor.id] ?? ['#1a73e8'])}>
-              <VendorMark logo={vendor.logo} />
-              <span className="vendor-name" data-vendor={vendor.id}>{vendor.name}</span>
-              <span className="logo-count">×{vendor.count}</span>
+              {vendor.wordmark
+                ? <img className="vendor-wordmark" src={sitePath(vendor.logo)} alt={vendor.name} height="16" />
+                : <>
+                  <VendorMark logo={vendor.logo} />
+                  <span className="vendor-name" data-vendor={vendor.id}>{vendor.name}</span>
+                </>}
+              {vendor.showCount !== false && <span className="logo-count">×{vendor.count}</span>}
             </button>
           </li>
         ))}

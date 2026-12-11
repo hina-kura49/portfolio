@@ -566,7 +566,7 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
   -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
 .marquee-row { overflow: hidden; }
-.marquee-track { display: flex; gap: 14px; width: max-content; list-style: none; animation: marquee 38s linear infinite; }
+.marquee-track { display: flex; gap: 14px; width: max-content; list-style: none; animation: marquee 80s linear infinite; }
 .marquee-row.reverse .marquee-track { animation-direction: reverse; animation-duration: 60s; }
 .marquee-row.slow .marquee-track { animation-duration: 70s; }
 .marquee { gap: 10px; }
@@ -579,6 +579,11 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .logo-tile[data-vendor='meta']:hover { box-shadow: 0 12px 28px #0866ff40; }
 .logo-tile[data-vendor='openai']:hover { box-shadow: 0 12px 28px #10a37f40; }
 .logo-tile[data-vendor='line']:hover { box-shadow: 0 12px 28px #06c75540; }
+.logo-tile[data-vendor='gemini']:hover { box-shadow: 0 12px 28px #1c7dff40; }
+.logo-tile[data-vendor='gitlab']:hover { box-shadow: 0 12px 28px #fc6d2640; }
+.logo-tile[data-vendor='asus']:hover { box-shadow: 0 12px 28px #00539b40; }
+.logo-tile[data-vendor='elecom']:hover { box-shadow: 0 12px 28px #01409940; }
+.logo-tile[data-vendor='buffalo']:hover { box-shadow: 0 12px 28px #ff000040; }
 .logo-count { padding: 2px 8px; font-size: 12px; font-weight: 600; color: #fff; background: var(--ink); border-radius: 999px; }
 .oss-tile { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px 0 6px; font-size: 13px; color: #3c4043; background: #f8f9fa; border-radius: 999px; white-space: nowrap; }
 .monogram { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 700; color: #fff; border-radius: 999px; }
@@ -593,6 +598,7 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
   .band-intro { padding-right: 0; border-right: 0; }
 }
 .vendor-logo { width: 24px; height: 24px; object-fit: contain; }
+.vendor-wordmark { width: auto; height: 16px; }
 .oss-logo { width: 28px; height: 28px; object-fit: contain; padding: 3px; background: #fff; border-radius: 50%; }
 .oss-initial { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #3c4043; border: 1px solid #dadce0; }
 
