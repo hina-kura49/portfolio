@@ -40,7 +40,6 @@ const BURST_COLORS: Record<string, string[]> = {
   gitlab: ['#E24329', '#FC6D26', '#FCA326'],
   asus: ['#000000', '#00539B', '#6B7280'],
   elecom: ['#014099', '#3A6FC4', '#727171'],
-  buffalo: ['#FF0000', '#E60012', '#FF6B6B'],
 }
 
 /** Throw a handful of colored dots out of the clicked tile. */
