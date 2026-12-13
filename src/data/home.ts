@@ -223,6 +223,10 @@ export const moreProjects = {
   title: { en: 'More projects', ja: 'そのほかの作品' },
   items: [
     {
+      id: 'atlas', name: 'Reflex Atlas', icon: '/images/projects/atlas-icon.svg', url: 'https://reflex-hs.jp/atlas/',
+      line: { en: 'Engagement and findings management for pentest and hardware security teams. MCP built in.', ja: '脆弱性診断・ハードウェア診断の案件と所見の管理ツール。MCP 内蔵。' },
+    },
+    {
       id: 'jot', name: 'Jot', icon: '/images/projects/jot-icon.png', url: 'https://github.com/hina-kura49/jot',
       line: { en: 'Local-first Markdown notes: plain .md files, block editor, Vim mode.', ja: '手元の .md ファイルで書く Markdown ノート。ブロックエディタと Vim モード。' },
     },
