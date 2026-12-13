@@ -94,9 +94,6 @@ type Vendor = { id: string; name: string; count: number; logo: string; showCount
 // Logos: the project's own logo, Simple Icons (CC0), or the organization's GitHub avatar.
 // Personal projects without a logo show the logo of their language (lang-*.svg).
 export const ossResearch: { id: string; name: string; logo?: string; counted?: boolean}[] = [
-  { id: 'dokku', name: 'Dokku', logo: '/images/logos/dokku.png' },
-  { id: 'dokploy', name: 'Dokploy', logo: '/images/logos/dokploy.png' },
-  { id: 'arcane', name: 'Arcane', logo: '/images/logos/arcane.png' },
   // Same report as OpenAI in the company row, so it is not counted twice.
   { id: 'codex', name: 'Codex', logo: '/images/logos/codex.png', counted: false },
   { id: 'maxun', name: 'Maxun', logo: '/images/logos/maxun.png' },
