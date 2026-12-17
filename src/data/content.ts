@@ -94,7 +94,7 @@ export const contributions: Contribution[] = [
     pullRequestUrl: 'https://github.com/rust-lang/rust-clippy/pull/17774',
     title: 'Avoid cloning cached test item names in `is_in_test`',
     description: 'Clippy内部のユーティリティで、キャッシュが当たるたびにVecを複製していた処理をArc<[Symbol]>の共有に置き換え、あわせて判定の順序を見直して不要な処理を省く性能改善。',
-    status: 'open',
+    status: 'closed',
     date: '2026-09-23',
     languages: ['Rust'],
   },
