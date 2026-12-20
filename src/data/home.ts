@@ -181,15 +181,13 @@ export const featured = {
       roles: { en: ['Menu bar app', 'Reset notifications', 'Swift · Rust'], ja: ['メニューバーのアプリ', '回復の通知', 'Swift・Rust'] },
     },
     {
-      id: 'agent-door',
-      icon: '/images/projects/agent-door-icon.svg',
-      url: 'https://github.com/hina-kura49/agent-door',
-      media: { kind: 'scene', scene: 'agentdoor' },
-      // ccblind (finds AI signatures in commits before a push) is being merged into agent-door.
-      note: { en: 'Push guard (coming soon) — ccblind is moving in', ja: 'Push guard（近日公開）— ccblind を取り込み中' },
-      tags: { en: ['Security tool', 'macOS'], ja: ['セキュリティツール', 'macOS'] },
-      title: { en: 'agent-door — A local guard for AI coding agents', ja: 'agent-door — AI エージェントの出入り口に、手元の番人を' },
-      roles: { en: ['Menu bar app', 'Asks before it blocks', 'MCP check-up', 'Rust · Swift'], ja: ['メニューバーのアプリ', '止める前に聞く', 'MCP の健康診断', 'Rust・Swift'] },
+      id: 'atlas',
+      icon: '/images/projects/atlas-icon.svg',
+      url: 'https://github.com/hina-kura49/atlas',
+      media: { kind: 'gif', src: '/images/projects/atlas/findings.webp' },
+      tags: { en: ['Security tool', 'Web app'], ja: ['セキュリティツール', 'Web アプリ'] },
+      title: { en: 'Atlas — Engagements and findings for security testing teams', ja: 'Atlas — 診断の案件と所見を、ひとつの地図に' },
+      roles: { en: ['Findings with severity · CVSS · CWE', 'Table and board', 'Automations', 'Built-in MCP server', 'TypeScript'], ja: ['深刻度・CVSS・CWE つきの所見', '表とボード', '自動化', 'MCP サーバー内蔵', 'TypeScript'] },
     },
     {
       id: 'hue',
@@ -203,7 +201,7 @@ export const featured = {
     {
       id: 'hwntools',
       icon: '/images/projects/hwntools-icon.svg',
-      url: 'https://github.com/reflex-hs/hwntools',
+      url: 'https://hina-kura49.github.io/hwntools/',
       media: { kind: 'scene', scene: 'hwntools' },
       // Built at Reflex Hardware Security (my company); the scene uses Reflex's own illustration and palette.
       brand: { logo: '/images/logos/org-reflex.svg', text: { en: 'A Reflex Hardware Security project · authorized use only', ja: 'Reflex Hardware Security の道具 · 許可された機器の診断用' } },
@@ -223,8 +221,8 @@ export const moreProjects = {
   title: { en: 'More projects', ja: 'そのほかの作品' },
   items: [
     {
-      id: 'atlas', name: 'Reflex Atlas', icon: '/images/projects/atlas-icon.svg', url: 'https://reflex-hs.jp/atlas/',
-      line: { en: 'Engagement and findings management for pentest and hardware security teams. MCP built in.', ja: '脆弱性診断・ハードウェア診断の案件と所見の管理ツール。MCP 内蔵。' },
+      id: 'agent-door', name: 'agent-door', icon: '/images/projects/agent-door-icon.svg', url: 'https://github.com/hina-kura49/agent-door',
+      line: { en: 'A local guard for AI coding agents: asks before it blocks, checks MCP servers.', ja: 'AI コーディングエージェントの出入り口に置く、手元の番人。止める前に聞き、MCP も点検する。' },
     },
     {
       id: 'jot', name: 'Jot', icon: '/images/projects/jot-icon.png', url: 'https://github.com/hina-kura49/jot',
