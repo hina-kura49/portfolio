@@ -25,9 +25,9 @@ export const hero = {
   // The name is the big line; each entry is [before, accent, after] and the accent is drawn in brand colors.
   title: {
     en: [['Hinata Kurashina', '', '']],
-    ja: [['蔵品 日向', '', '']],
+    ja: [['Hinata Kurashina', '', '']],
   } as Record<Lang, [string, string, string][]>,
-  role: { en: 'Software Engineer / Penetration Tester', ja: 'ソフトウェアエンジニア / ペネトレーションテスター' },
+  role: { en: 'Software Engineer / Penetration Tester', ja: 'Software Engineer / Penetration Tester' },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
 }
@@ -141,7 +141,7 @@ export const career = {
     },
     {
       since: '2026.10',
-      role: { en: 'Software Engineer / Penetration Tester', ja: 'ソフトウェアエンジニア / ペネトレーションテスター' },
+      role: { en: 'Software Engineer / Penetration Tester', ja: 'Software Engineer / Penetration Tester' },
     },
   ] as { since: string; role: Text }[],
 }
