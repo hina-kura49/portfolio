@@ -1,6 +1,6 @@
 # h.kurashina Portfolio
 
-Astro・React・TypeScript で作る個人サイトです。https://www.hkurashina.dev/ で公開しています。
+Astro・React・TypeScript で作る個人サイトです。https://hkurashina.dev/ で公開しています。
 
 - `/` … Home（実績・経歴・連絡先）
 - `/products/` … つくったもの
