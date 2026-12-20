@@ -46,3 +46,11 @@ GitHub Actionsでもビルドとブラウザテストを実行します。
 `public/images/clients/` は、ペネトレーションテストの取引先の各社サイトのアイコンです（各社の許可を得て掲載）。ドメインやサーバーなどの診断の中身は載せません。
 
 `public/images/translate/` は、翻訳元の組織・作者の GitHub のアイコンです（翻訳元を示すためだけに使っています）。
+
+## 編集画面（/admin/）
+
+`https://hkurashina.dev/admin/` で、ブラウザから記事を書けます（[Sveltia CMS](https://sveltiacms.app/)）。設定は `public/admin/config.yml` です。
+
+- ログインは「Sign In Using Access Token」から。このリポジトリに書き込める GitHub のアクセストークンを入れます。書き込みの権限が無いアカウントは入れません。
+- 保存すると `main` にコミットされ、サイトが作り直されます。「下書き」をオンにしているあいだは公開されません（ただしリポジトリは公開なので、下書きのファイルそのものは見えます）。
+- 手元では、`npm run dev` のあと `http://localhost:5173/admin/index.html` を開き、「Work with Local Repository」でこのフォルダを選びます。
