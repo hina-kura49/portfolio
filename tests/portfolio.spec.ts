@@ -30,7 +30,8 @@ test('home: sections, language switch and tabs', async ({ page }) => {
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?lang=en')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Software Engineer Penetration Tester')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Hinata Kurashina')
+  await expect(page.locator('.hero-role')).toHaveText('Software Engineer / Penetration Tester')
   for (const name of ['Career', 'Open Source', 'Translate', 'Contact']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   }
