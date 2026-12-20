@@ -239,6 +239,7 @@ export function HomePage({ page = 'home', hasArticles = false }: { page?: 'home'
                 </span>
               })}
             </h1>
+            <p className="hero-role">{t(hero.role)}</p>
             <div className="hero-buttons">
               <a className="button button-dark" href={sitePath('/products/')}>{t(hero.primary)} <Arrow /></a>
               <a className="button button-light" href="#contact"><svg className="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5" /><path d="m2 4 6 5 6-5" /></svg>{t(hero.secondary)}</a>

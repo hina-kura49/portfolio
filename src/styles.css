@@ -1230,3 +1230,6 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .article-back { display: inline-block; margin-top: 56px; font-size: 14px; color: var(--sub); }
 .article-back:hover { color: var(--ink); }
 @media (max-width: 640px) { .article-row { grid-template-columns: 1fr; } }
+
+/* Hero: the name is the headline, the roles sit under it in a quieter line */
+.hero-role { margin-top: 18px; font-size: clamp(17px, 1.9vw, 22px); line-height: 1.5; color: var(--sub); letter-spacing: .01em; }

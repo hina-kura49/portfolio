@@ -22,11 +22,12 @@ export const siteNav = [
 
 export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
-  // Each line is [before, accent, after]; the accent is drawn in brand colors, one color per letter.
+  // The name is the big line; each entry is [before, accent, after] and the accent is drawn in brand colors.
   title: {
-    en: [['Software Engineer', '', ''], ['', 'Penetration Tester', '']],
-    ja: [['ソフトウェア\u200bエンジニア', '', ''], ['', 'ペネトレーション\u200bテスター', '']],
+    en: [['Hinata Kurashina', '', '']],
+    ja: [['蔵品 日向', '', '']],
   } as Record<Lang, [string, string, string][]>,
+  role: { en: 'Software Engineer / Penetration Tester', ja: 'ソフトウェアエンジニア / ペネトレーションテスター' },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
 }
@@ -128,7 +129,7 @@ export const career = {
     },
     {
       since: '2026.02',
-      role: { en: 'Business Lead', ja: '事業責任者' },
+      role: { en: 'Business Lead, M Capital', ja: 'エムキャピタル株式会社 事業責任者' },
     },
     {
       since: '2026.05',
