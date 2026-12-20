@@ -15,7 +15,7 @@ export default defineConfig({
   site: 'https://hkurashina.dev',
   integrations: [
     react(),
-    sitemap({ filter: page => !page.includes('/404') && (hasPublishedArticles || !page.includes('/articles/')) }),
+    sitemap({ filter: page => !page.includes('/404') && !page.includes('/admin') && (hasPublishedArticles || !page.includes('/articles/')) }),
   ],
   devToolbar: { enabled: false },
 })

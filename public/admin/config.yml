@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+# The editor at /admin/. Only GitHub accounts with write access to the repository can sign in.
+# Saving commits to main, and the site is rebuilt and published from there.
+
+backend:
+  name: github
+  repo: hina-kura49/portfolio
+  branch: main
+  commit_messages:
+    create: '記事を足す: {{slug}}'
+    update: '記事を直す: {{slug}}'
+    delete: '記事を消す: {{slug}}'
+    uploadMedia: '画像を足す: {{path}}'
+    deleteMedia: '画像を消す: {{path}}'
+
+site_url: https://hkurashina.dev
+display_url: https://hkurashina.dev
+logo_url: /images/brand/kura-icon-square.svg
+
+media_folder: /public/images/articles
+public_folder: /images/articles
+
+collections:
+  - name: articles
+    label: Articles
+    label_singular: Article
+    folder: /src/content/articles
+    extension: md
+    format: frontmatter
+    create: true
+    slug: '{{fields.slug}}'
+    summary: '{{date}} · {{kind}} · {{title}}'
+    sortable_fields: [date, title]
+    preview_path: /articles/{{slug}}/
+    fields:
+      - { label: 題, name: title, widget: string }
+      - label: アドレスの名前
+        name: slug
+        widget: string
+        hint: 半角の英小文字・数字・ハイフンだけ。例 ccbar-menubar → /articles/ccbar-menubar/
+        pattern: ['^[a-z0-9]+(-[a-z0-9]+)*$', '半角の英小文字・数字・ハイフンだけで書いてください']
+      - { label: 日付, name: date, widget: datetime, type: date }
+      - label: 種類
+        name: kind
+        widget: select
+        options:
+          - { label: News, value: news }
+          - { label: Writeup, value: writeup }
+          - { label: Blog, value: blog }
+          - { label: Interview, value: interview }
+      - label: 分野
+        name: field
+        widget: select
+        options:
+          - { label: Security, value: security }
+          - { label: Development, value: development }
+      - label: 要約
+        name: summary
+        widget: text
+        hint: 一覧と検索結果に出る 1〜2 文。80〜120 字くらい
+      - { label: 下書き, name: draft, widget: boolean, default: true, hint: オンのあいだは公開されません }
+      - { label: 本文, name: body, widget: richtext }
