@@ -102,6 +102,23 @@ BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup
 - **ワーカーのログの `tenant_cleanup`**（`23:48:52Z`、同じ mount、`backup_helper.sh` を削除）: 後片づけの記録で、request ではない。
 - **同じ action のほかの request**: `set-template-autoupdate` は 9 件あるが、8 件はチケットがある。
 
+## フラグを組み立てる
+
+この問題では、フラグはどこかに書かれているわけではない。調べて決めた 4 つの値を、決められた順に `_` でつないで作る。
+
+| 順番 | 中身 | 値 | 決めた手順 |
+|---|---|---|---|
+| 1 | action 名 | `set-template-autoupdate` | 手順 2（ワーカーのログ） |
+| 2 | request の UUID | `7cd8c517-f0f7-443a-8a2e-c8a392e55dfd` | 手順 2（チケット台帳との差） |
+| 3 | サイトの UUID | `7712c972-ccd2-43b4-a30a-81f95b1c3845` | 手順 3（コンテナのラベル） |
+| 4 | 実行の UUID | `0b4b3b31-b846-47bd-b013-56cc23857efa` | 手順 7（journal の PID 4706） |
+
+つなぐと、こうなる。
+
+```
+shellmates{set-template-autoupdate_7cd8c517-f0f7-443a-8a2e-c8a392e55dfd_7712c972-ccd2-43b4-a30a-81f95b1c3845_0b4b3b31-b846-47bd-b013-56cc23857efa}
+```
+
 ## スクリプトの要点と実行結果
 
 - `carve.py`

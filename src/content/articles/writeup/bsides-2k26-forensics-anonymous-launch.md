@@ -119,6 +119,18 @@ BSides Algiers 2k26 CTF の forensics の問題「anonymous launch」の writeup
 - **許可リストにある外向き TLS**（`edge-cache-01.assets-cdn.test` など）: 名前が似ているが、許可済み。
 - **`keylog.txt.1.gz`**: 00:56:58 より前の分だけ。00:59 の通信の鍵は入っていない。
 
+## フラグを組み立てる
+
+この問題では、フラグはどこかに書かれているわけではない。調べて決めた 3 つの値を、決められた順に `_` でつないで作る。
+
+| 順番 | 中身 | 値 |
+|---|---|---|
+| 1 | オブジェクトストレージの宛先 | `s3://ec3-stage-6ae736f7/keytable-974347` |
+| 2 | サービス用の資格情報 | `svc-lakespan-etl:BpkGtBQRL7hcXbFkwLi7V99XaE9UpQCjgKLj` |
+| 3 | 事件の時点で有効な署名鍵 | `0ddfd562af3ad46486cc12b7fbc1bd209fe8fffc244e121e3ed20a9d98840237` |
+
+つなぐと、冒頭に書いたフラグになる。
+
 ## スクリプトの要点と実行結果
 
 - `carve.py`
