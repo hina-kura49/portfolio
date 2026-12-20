@@ -4,11 +4,13 @@ slug: bsides-2k26-last-mission
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "AppImage を開く → UPX を自前で展開 → 手順の表を読む → AES-GCM を復号"
+summary: "Qt の画面アプリが入った AppImage から、写真に隠されたフラグを取り出す問題。Linux の実機も upx も無い Mac の上で、AppImage を動かさずに開き、UPX を自前で展開して解いた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の reverse の問題「LastMission」の writeup。想定の道具が手元に無かったので、形式を読んで自分で展開する、という回り道をした。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > One last job, Rockey. The crew made the ferry. Find the flag in the dockside photo.
 >
