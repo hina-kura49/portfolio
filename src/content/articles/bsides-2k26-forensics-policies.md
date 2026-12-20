@@ -4,11 +4,13 @@ slug: bsides-2k26-forensics-policies
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[forensics_Policies]]"
+summary: "Windows のグループポリシーの基本設定（GPP）に残った cpassword を、公開されている AES-256 の鍵で復号し、出てきたパスワードで zip を開ける forensics の問題の記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の forensics の問題「Policies」の writeup。グループポリシーの設定に残った cpassword は、鍵が公開されているので誰でも元のパスワードに戻せる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Policies ... , hmm
 
@@ -66,8 +68,6 @@ when this policy snapshot was taken. Recover the handover.
 5. 得られた文字列を `handover.zip` のパスワードにして開く。
 
 ## スクリプトの要点と実行結果
-
-スクリプト: `/Users/kurashinahinata/ctf/bsides2k26/work/110/scripts/solve.sh`
 
 ```sh
 C='p0W3Om4Y...xaEk='

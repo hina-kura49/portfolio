@@ -4,11 +4,13 @@ slug: bsides-2k26-misc-patchwork
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[misc_Patchwork]]"
+summary: "連合学習で 10 のクライアントが送った勾配から、学習に使った絵を復元する問題。最後の層のバイアスの勾配で位置を決め、勾配が一致する絵を L-BFGS で探して並べ、文字を読むまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の misc の問題「Patchwork」の writeup。1 枚の絵だけで計算した勾配から、その絵を復元する（勾配からの復元）。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Ten clients trained one model together. Nobody shared a picture, only gradients. Recover what they trained on.
 
@@ -100,7 +102,7 @@ def local_update(net, patch, position):
 
 ## スクリプトの要点と実行結果
 
-スクリプト（`/Users/kurashinahinata/ctf/bsides2k26/work/121/scripts/`）:
+スクリプト:
 
 - `dlg.py` … 位置を決め、絵を復元して `recon.npz` に保存する
 - `stitch.py` … 位置の順に横に並べて `row.png` に保存する
@@ -134,7 +136,7 @@ cd613e30 label 3 loss 2.0178768056972846e-08 range -0.0005501559056104995 1.0015
 d8f16adf label 2 loss 1.413345927722932e-08 range -0.00016504997632757002 1.0007719738263772
 ```
 
-復元した絵: `/Users/kurashinahinata/ctf/bsides2k26/work/121/row.png`（320×32 を 4 倍に拡大したもの）。
+復元した 10 枚を位置の順に横に並べた絵（320×32）は、4 倍に拡大した `row.png` として保存し、そこから文字を読んだ。
 
 ## つまずいた点・学び
 

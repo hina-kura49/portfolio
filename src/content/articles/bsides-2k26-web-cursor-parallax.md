@@ -4,11 +4,13 @@ slug: bsides-2k26-web-cursor-parallax
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "498"
+summary: "スクリプトも外向きの通信も止められた審査ページから、フラグを 1 文字ずつ読み出す問題。合字フォントで次の 1 文字を幅に変え、アプリ自身が記録するカーソルの座標から読み取った記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Cursor Parallax」の writeup。フラグの文字を合字フォントで「幅」に変え、その幅をアプリ自身が記録するカーソルの座標から読み取る。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > our editorial team swears the review workspace is airtight
 > they took the scripting out and blocked every outbound request, so what is left to go wrong
@@ -26,18 +28,20 @@ draft: true
 
 ```html
 <link rel="stylesheet" href="/static/moderation.css">
-<link rel="stylesheet" href="/assets/theme/{{video.id}}.css">      <!-- 投稿者の CSS -->
+<link rel="stylesheet" href="/assets/theme/{{video.id}}.css">
 ...
 <div class="review-workspace">
   <aside class="review-audit"><div class="audit-inner">
     <span class="audit-label">Audit reference</span>
-    <span class="audit-mark">{{flag}}</span>                        <!-- フラグ -->
+    <span class="audit-mark">{{flag}}</span>
     <span class="audit-note">For internal review</span></div></aside>
   <action-text-attachment ... class="review-attachment">
-    <iframe title="Submitted video" src="{{frame_url}}"></iframe>   <!-- プレーヤー（別オリジン） -->
+    <iframe title="Submitted video" src="{{frame_url}}"></iframe>
   </action-text-attachment>
 </div>
 ```
+
+`/assets/theme/{{video.id}}.css` が投稿者の CSS、`.audit-mark` の中身がフラグ、iframe の中身が別オリジンのプレーヤー。
 
 審査ページの CSP（読み込んでよいものを決めるヘッダー。`app.py` 392〜397 行目）:
 
@@ -186,7 +190,7 @@ c = CHARS[w // STEP - 1]
 {'user': 'cp_a3fdb082de', 'vid': 1203, 'known': 'shellmates{th3_curs0r_kn0ws_th3_w4y}'}
 ```
 
-回ごとの出力（ジョブ ID と `cursor_x`）はファイルに残していなかった。動かし直して貼る。
+回ごとの出力（ジョブ ID と `cursor_x`）はファイルに残していない。
 
 フラグを送信して正解だった。
 

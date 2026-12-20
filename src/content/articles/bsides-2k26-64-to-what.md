@@ -4,11 +4,13 @@ slug: bsides-2k26-64-to-what
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "int 0x80 で seccomp をすり抜ける 38 バイトの機械語"
+summary: "seccomp で open・read・execve を禁じた上で 40 バイトの機械語を実行させる問題。規則が arch を見ていないので、int 0x80 で 32 ビットの open・read・write を呼ぶ 38 バイトの機械語でフラグを読んだ記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 解析: サブエージェント／実行: 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の pwn の問題「64ToWhat」の writeup。seccomp の規則がシステムコールの番号しか見ていないので、32 ビットの入口 `int 0x80` から素通りできる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > One shellcode to rule them all.
 >

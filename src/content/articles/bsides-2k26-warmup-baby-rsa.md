@@ -4,11 +4,13 @@ slug: bsides-2k26-warmup-baby-rsa
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[warmup_BabyRSA]]"
+summary: "2 つの素数がごく近い RSA の問題。フェルマー法で n を二乗の差の形に直して p と q に分け、秘密鍵を作って復号するまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup の問題「Baby RSA」の writeup。2 つの素数が近すぎる RSA は、フェルマー法ですぐに分けられる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Let's warm up for crypto
 
@@ -54,7 +56,7 @@ c = pow(m, e, n)
 
 ## スクリプトの要点と実行結果
 
-スクリプト: `/Users/kurashinahinata/ctf/bsides2k26/work/66/scripts/solve.py`（標準ライブラリだけで動く）
+スクリプトは標準ライブラリだけで動く。`output.txt` の値を写したあとの計算は、次のとおり。
 
 ```python
 from math import isqrt

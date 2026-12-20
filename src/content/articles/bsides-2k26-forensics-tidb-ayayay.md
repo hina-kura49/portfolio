@@ -4,11 +4,13 @@ slug: bsides-2k26-forensics-tidb-ayayay
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[forensics_TidbAyayay]]"
+summary: "共有の TiDB に、誰も作っていない全権限のアカウントができた事件を pcap とログから追う問題。認証に失敗した COM_CHANGE_USER のあと権限確認が効かなくなる欠陥を使った顧客と、書き換えられたサイトを特定した記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の forensics の問題「tidb ayayay」の writeup。失敗したユーザー切り替えのあとに権限確認が効かなくなる TiDB の欠陥を使った侵害を、pcap とログからたどる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Thornwick Sites hosts WordPress/WooCommerce stores. Every store's database lives on SiteDB, one shared
 > TiDB cluster, and each site's account is granted only its own schema. Tonight the hourly grant-drift
@@ -131,7 +133,7 @@ draft: true
 
 ## スクリプトの要点と実行結果
 
-この問題は自作のスクリプトを使っていない。tshark の書き出しと `grep`・`awk` だけ。書き出した結果は `/Users/kurashinahinata/ctf/bsides2k26/work/85/` にある。
+この問題は自作のスクリプトを使っていない。tshark の書き出しと `grep`・`awk` だけ。書き出した結果は次の 3 つ。
 
 - `mysql_meta.tsv`: 全接続のあいさつ（thread id）・ログイン名・`COM_CHANGE_USER`（10613 行）。
   - `awk -F'\t' '$7~/17/{print $4}' mysql_meta.tsv | sort | uniq -c` で、切り替えを送った送り元ごとの回数が出る。`10.84.17.43` は 4 回、`10.84.17.32` は 5 回。

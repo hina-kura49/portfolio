@@ -4,11 +4,13 @@ slug: bsides-2k26-rev-tricky-tricks
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "388"
+summary: "実行中に自分のコードを復号する、デバッガー嫌いの暗号化プログラムの問題。隠されたコードと文字列を動かさずに戻し、RC4 の鍵が OS 名の SHA-256 だと読み取って、名前の候補から当てるまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の rev の問題「TrickyTricks」の writeup。実行時に復号されるコードを動かさずに戻し、環境から来る鍵を当てる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > This binary encrypts my gamingpad. Can you reveal what it really does?
 

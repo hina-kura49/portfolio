@@ -4,11 +4,13 @@ slug: bsides-2k26-zucker
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "e=3・法 2 つ → CRT + 2 変数の Coppersmith"
+summary: "e = 3 の RSA で、同じフラグに別々の乱数を付け、違う法で暗号化した 2 つの暗号文から解く問題。CRT で 1 本にまとめ、乱数の差を未知数に加えた 2 変数の Coppersmith で解いた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = サブエージェント。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の crypto の問題「Zucker」の writeup。法の違う 2 つの暗号文を CRT で 1 本の式にまとめ、2 変数の Coppersmith で解く。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Aegroto dum anima est, spes est
 
@@ -52,7 +54,7 @@ c2 = ((m << 64) + r2)^3  mod n2
 
 ### 1. CRT で 1 本にまとめる
 
-N = n1·n2（2048 ビット）とし、
+N = n1·n2（約 2048 ビット）とし、
 
 - a1: n1 で割ると 1、n2 で割ると 0 になる数
 - a2: n2 で割ると 1、n1 で割ると 0 になる数
@@ -125,7 +127,7 @@ pow(u1, 3, n1) == c1  and  pow(u2, 3, n2) == c2
 - r1 = `0x7dce35cea58610aa`、r2 = `0xe4124519cfcaaf29`
 - フラグ: `shellmates{h1dd3n_h4rm0ny_b34ts_th3_0bv10us}`（44 バイト）
 
-（実行時の出力そのものは保存していない。書くときに動かし直して貼る。）
+（実行時の出力そのものは保存していない。）
 
 ## 道具
 
@@ -139,7 +141,7 @@ apt-get install -y python3-fpylll python3-sympy pari-gp
 - pari-gp: 終結式と整数根（`polresultant`、`nfroots`）
 - sympy: 自作の試験問題（46 バイト）を作るための素数生成
 
-格子を組む部分は、多項式を「(x の次数, d の次数) → 係数」の辞書で持って自分で書いた。
+格子を組む部分は、多項式を「(x の次数, d の次数) → 係数」の辞書で持つ形で、自前で実装した。
 
 ## つまずいた点
 

@@ -4,11 +4,13 @@ slug: bsides-2k26-rev-signal-ta3-bladi
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "103"
+summary: "Android 端末の写しから、メッセージアプリの暗号化された本文を読む問題。Hermes のバイトコードを逆コンパイルして鍵の作り方を読み、保存されないはずのリンクコードを画面の写しから拾って復号するまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の reverse の問題「SignalTa3Bladi」の writeup。アプリが保存しない秘密が、OS の残した画面の写しから漏れる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Some top-notch CTF participants managed to swipe t4k1's phone, and now they're coming for his flag.
 > Good thing he's on Signal. Well… Signal ta3 bladi. 🇩🇿 Prove him wrong.
@@ -156,7 +158,7 @@ DEVICE LINK CODE
 
 ## スクリプトの要点
 
-`pycryptodome` を使った。全文は `signal/scripts/decrypt.py`。
+`pycryptodome` を使った。スクリプトの名前は `decrypt.py`。
 
 ```python
 db, seed, code = sys.argv[1], bytes.fromhex(sys.argv[2]), sys.argv[3].replace('-','').replace(' ','').upper()

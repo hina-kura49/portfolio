@@ -4,11 +4,13 @@ slug: bsides-2k26-baby-bof
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "隣の変数 admin を上書きする"
+summary: "32 バイトの name に 48 バイト読み込む、スタックのあふれの入門問題。戻り先には触らず、すぐ隣にある変数 admin を 0 以外に書き換えて win() を呼ばせるまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyBof」の writeup。スタックのあふれで、戻り先ではなく隣の変数を書き換える。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Only admins get the flag. Tell me your name.
 

@@ -4,11 +4,13 @@ slug: bsides-2k26-web-library-vault
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[web_LibraryVault]]"
+summary: "返す列は絞るが並べ替えの列は絞らない API の問題。passwordhash での並び順を手がかりに admin のハッシュを二分探索で絞り、10 億通りの総当たりと合わせてパスワードを割り出した記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「LibraryVault」の writeup。値は返さなくても、その列で並べ替えられるだけで、並び順から中身が漏れる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The Head Librarian swears the vault is airtight
 
@@ -97,7 +99,7 @@ if cfg:
 
 ## スクリプトの要点と実行結果
 
-スクリプトは `/Users/kurashinahinata/ctf/bsides2k26/work/111/scripts/` にある。
+使ったスクリプトと、保存したファイル:
 
 - `p1.py` — 前半の二分探索（登録とオラクルの関数もここ）
 - `brute.c` — 10 億通りの総当たり
@@ -141,7 +143,7 @@ $ wc -l cands.txt
      413 cands.txt
 ```
 
-後半（`p2.py`）の出力は保存していない。動かし直して貼る。
+後半（`p2.py`）の出力は保存していない。
 
 `admin.html` の該当行:
 

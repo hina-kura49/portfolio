@@ -4,11 +4,13 @@ slug: bsides-2k26-rev-space-miner
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "421"
+summary: "1000 個掘ると勝ちになるゲームの問題。逆アセンブルから、点数をサーバーに申告するだけの作りだと読み取り、ゲームを動かさずに同じ HTTP の要求を curl で送ってフラグを受け取るまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の reverse の問題「Space Miner」の writeup。点数を数えるのがゲームの側だけなので、申告をまねて送れば済む。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Deep-space mining shift
 

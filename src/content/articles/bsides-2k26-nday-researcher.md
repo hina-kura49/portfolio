@@ -4,11 +4,13 @@ slug: bsides-2k26-nday-researcher
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "glibc の OUTPUT_CHARSET（CVE-2026-136270）で、カタカナを %s に化けさせる"
+summary: "setuid の道具が翻訳文を printf の書式に使っている問題。glibc が消し忘れる環境変数 OUTPUT_CHARSET で翻訳文を ISO-2022-JP に変換させ、カタカナを %s に化けさせてフラグの全文を読むまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 解析: サブエージェント／実行: 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の pwn の問題「NDayResearcher」の writeup。文字コードの変換で、翻訳文の中に `%s` が生まれてしまう。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The patch is out. The advisory is public. The PoC isn't.
 > Are you ready for your first n-day bug?
@@ -135,4 +137,4 @@ s = ctx.wrap_socket(socket.create_connection((host, 443), timeout=15), server_ho
 
 ## 確かめていないこと
 
-CVE 番号と対象の版は、サーバーに置かれていた `ADVISORY.txt` の写しと公開の勧告によるもの。公開する前に、一次情報（glibc の勧告と oss-security の投稿）を自分で読んで確かめる。
+CVE 番号と対象の版は、サーバーに置かれていた `ADVISORY.txt` の写しと公開の勧告によるもの。一次情報（glibc の勧告と oss-security の投稿）とは照らしていない。

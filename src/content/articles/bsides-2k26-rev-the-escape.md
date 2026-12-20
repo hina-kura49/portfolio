@@ -4,11 +4,13 @@ slug: bsides-2k26-rev-the-escape
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "50"
+summary: "ソース付きの pygame のカーゲームの問題。AES-GCM の鍵が運転の内容によらず 4 つの地点の値だけで決まることを読み取り、遊ばずに鍵を再現して復号するまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup の問題「TheEscape」の writeup。ゲームを遊ばずに、ソースから復号の鍵を作り直す。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Hey, Rockey, I hope you know how to drive. The cops are on our tail.
 > Get us to the dock before they catch us.
@@ -110,7 +112,8 @@ def run(ch):
 暗号ライブラリ（pycryptodome）は、仮の環境（venv）に入れて使った。配布物のフォルダとは別の場所に自分のスクリプトを置いて動かしている。
 
 ```python
-k = run(0x6d)
+ch0 = 0x6d
+k = run(ch0)
 print(hex(ch0), k.hex(), AES.new(k, AES.MODE_GCM, nonce=NONCE).decrypt_and_verify(MESSAGE, MAC).decode())
 ```
 

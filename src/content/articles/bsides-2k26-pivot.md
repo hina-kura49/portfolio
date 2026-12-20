@@ -1,14 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Pivot（misc・254 点）— 未解答"
+title: "BSides Algiers 2k26 CTF: Pivot（misc・254 点）（途中まで）"
 slug: bsides-2k26-pivot
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "**未解答**。相対パスの抜け道と宛先検査の甘さまで確認して中断"
+summary: "解き切れていない問題の、途中までの記録。read の相対パスの抜け道でファイルを読み、fetch の宛先検査の甘さと、中で待ち受ける管理用アプリを見つけたところで中断した。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = —。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の misc の問題「Pivot」の writeup。解き切れていない。途中までの記録で、ファイルを読める穴と宛先検査の甘さを確かめたところまでを書く。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > You said you can hack into any system, right?
 > Prove it.

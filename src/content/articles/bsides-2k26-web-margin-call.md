@@ -4,11 +4,13 @@ slug: bsides-2k26-web-margin-call
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "470"
+summary: "注入がすべてふさがれた確認画面で、ボットに押させるボタンを入れ替える問題。CSS のアンカー配置と reading-flow の動きを注釈の並べ方と右から左の見出しで操り、Tab の順を変えた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Margin Call」の writeup。HTML も CSS も入れられない画面で、置いてある CSS の動きだけを使い、ボットが Tab で選ぶボタンを入れ替える。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > our multilingual review team handles source passages and internal notes
 > usually the editor knows which actions belong in the margin
