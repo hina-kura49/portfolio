@@ -26,14 +26,9 @@ export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
   // Each line is [before, accent, after]; the accent is drawn in brand colors, one color per letter.
   title: {
-    en: [['Software engineer who', '', ''], ['builds tools you ', 'actually use', '.']],
-    ja: [['', '毎日使える', '道具をつくる、'], ['ソフトウェア\u200bエンジニア。', '', '']],
+    en: [['Software Engineer', '', ''], ['/ ', 'Penetration Tester', '']],
+    ja: [['ソフトウェア\u200bエンジニア', '', ''], ['/ ', 'ペネトレーション\u200bテスター', '']],
   } as Record<Lang, [string, string, string][]>,
-
-  lead: {
-    en: 'A software engineer with a security researcher\'s eye. I build web, mobile and developer tools, and I know how they break.',
-    ja: 'セキュリティに強いソフトウェアエンジニアです。Web・モバイル・開発者向けの道具をつくり、「壊す側の目」を設計と実装に生かします。',
-  },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
 }

@@ -440,7 +440,6 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .status-dot { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); }
 .status-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #34a853; }
 .hero-title { font-size: clamp(40px, 5vw, 64px); font-weight: 500; line-height: 1.12; letter-spacing: -0.02em; }
-.hero-lead { max-width: 640px; margin-top: 26px; font-size: 17px; line-height: 1.65; color: #3c4043; }
 .hero-buttons { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 32px; }
 .button { display: inline-flex; align-items: center; gap: 12px; height: 46px; padding: 0 26px; font-size: 14px; font-weight: 500; border-radius: 999px; transition: transform 150ms ease, box-shadow 150ms ease; }
 .button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px #0000001a; }
@@ -739,7 +738,6 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .hero { justify-content: center; text-align: center; min-height: 560px; }
 .hero-copy { max-width: 980px; margin-inline: auto; }
 .hero-badges, .hero-buttons { justify-content: center; }
-.hero-lead { margin-inline: auto; }
 .wave-lines { height: 220px; bottom: 0; }
 .hero { overflow: hidden; }
 
