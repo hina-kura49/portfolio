@@ -5,7 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "x・y・z を捨てた、だから p と q は戻せない、という RSA の問題。残されたトレースの式から x・y・z を順に解き直し、素数を作り直して復号するまでの記録。"
-draft: true
+draft: false
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Trails」の writeup。消したはずの値が、出力に残った式から全部戻せてしまう。
