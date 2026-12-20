@@ -4,7 +4,7 @@ import { contributions } from '../data/content'
 import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene, HwntoolsScene } from '../components/PreviewScenes'
 import { CursorRing, ScrollProgress, SplitText, WaveLines } from '../components/Motion'
 import {
-  about, clients, contact, featured, hero, nav, openSource, ossResearch, person, reflex, securityBand, translations, type Lang,
+  about, clients, contact, featured, hero, nav, openSource, ossResearch, person, securityBand, translations, type Lang,
 } from '../data/home'
 
 const LANG_KEY = 'portfolio-lang'
@@ -242,23 +242,6 @@ export function HomePage() {
               </li>
             ))}
           </ul>
-        </section>
-
-        <section className="clients reflex-band" id="reflex" aria-labelledby="reflex-title">
-          <div className="clients-copy">
-            <p className="band-label"><span className="dot" />{t(reflex.label)}</p>
-            <h2 id="reflex-title">{reflex.name}</h2>
-            <p className="band-total"><strong>{t(reflex.role)}</strong></p>
-            <p className="band-note">{t(reflex.body)}</p>
-            <a className="reflex-link" href={reflex.url} target="_blank" rel="noreferrer">{t(reflex.cta)} <Arrow up /></a>
-          </div>
-          <a className="reflex-card" href={reflex.url} target="_blank" rel="noreferrer">
-            <img className="reflex-ribbon" src={sitePath('/images/projects/hwntools/reflex-ribbon.svg')} alt="" />
-            <span className="reflex-brand"><img src={sitePath('/images/logos/reflex-mark.svg')} alt="" width="30" height="20" />Reflex <span>Hardware Security</span></span>
-            <span className="reflex-catch">{reflex.catch[lang].map(line => <span key={line}>{line}</span>)}</span>
-            <span className="reflex-tags">{reflex.points.map(point => <span key={point.en}>{t(point)}</span>)}</span>
-            <span className="reflex-btn">{t(reflex.cardCta)} <span aria-hidden="true">→</span></span>
-          </a>
         </section>
 
         <section className="wide-section" id="open-source" aria-labelledby="oss-title">

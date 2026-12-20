@@ -387,10 +387,9 @@ export function HwntoolsScene() {
     ['med', 'MEDIUM', 'BL-ENV-001', 'Autoboot can be interrupted without a stop key  [bootdelay]'],
   ]
   return <div className="scene scene-hwntools">
-    <img className="hw-ribbon" src={sitePath('/images/projects/hwntools/reflex-ribbon.svg')} alt="" />
-    <div className="hw-brand"><img src={sitePath('/images/logos/org-reflex.svg')} alt="" />Reflex Hardware Security</div>
+    <img className="hw-ribbon" src={sitePath('/images/projects/hwntools/ribbon.svg')} alt="" />
     <div className="hw-board">
-      <img src={sitePath('/images/projects/hwntools/reflex-chip.svg')} alt="" />
+      <img src={sitePath('/images/projects/hwntools/chip.svg')} alt="" />
       <span className="hw-uart">UART · 115200 8N1 · 3.3 V</span>
     </div>
     <div className="hw-summary">

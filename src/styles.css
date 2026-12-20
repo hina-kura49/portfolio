@@ -447,32 +447,6 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .button-dark { color: #fff !important; background: var(--ink); }
 .button-light { background: #fff; border: 1px solid #dadce0; }
 
-/* Reflex Hardware Security: same layout as the clients band, with one org card */
-.reflex-band { border-top: 1px solid var(--line); }
-.reflex-band .band-total strong { font-size: 22px; }
-.reflex-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 500; color: var(--blue); }
-.reflex-link .icon { width: 14px; height: 14px; }
-.clients .reflex-card {
-  position: relative; display: flex; flex-direction: column; gap: 22px; align-self: center; overflow: hidden;
-  padding: 36px 40px 40px; color: #17172b; border: 1px solid #e6e4f0; border-radius: 18px;
-  background: linear-gradient(135deg, #fff 0%, #fff 45%, #f8f7fd 100%);
-  font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif; transition: box-shadow 200ms ease, transform 200ms ease;
-}
-.clients .reflex-card:hover { transform: translateY(-2px); box-shadow: 0 18px 40px #5b4ddb1f; }
-.reflex-ribbon { position: absolute; top: -18%; right: -12%; width: 78%; height: 140%; object-fit: cover; opacity: .85; pointer-events: none; }
-.reflex-brand, .reflex-catch, .reflex-tags, .reflex-btn { position: relative; z-index: 1; }
-.reflex-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.reflex-brand img { width: 30px; height: auto; border-radius: 0; filter: none; }
-.reflex-brand span { font-weight: 400; }
-.reflex-catch { display: flex; flex-direction: column; font-size: clamp(26px, 2.6vw, 38px); font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; }
-.reflex-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.reflex-tags span { padding: 5px 12px; font-size: 12px; color: #5b4ddb; background: #ece9ffcc; border-radius: 999px; }
-.reflex-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; padding: 11px 22px; font-size: 13px; font-weight: 500; color: #fff; background: #17172b; border-radius: 4px; }
-@media (max-width: 720px) {
-  .clients .reflex-card { padding: 28px 24px 30px; }
-  .reflex-ribbon { width: 110%; right: -40%; opacity: .6; }
-}
-
 .security-band { position: relative; z-index: 1; display: flex; align-items: center; gap: 24px; padding: 26px 0; border-block: 1px solid var(--line); font-size: 13px; }
 .band-label { display: flex; align-items: center; gap: 10px; padding-right: 24px; font-size: 14px; font-weight: 500; border-right: 1px solid var(--line); white-space: nowrap; }
 .band-label .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); }
@@ -1132,11 +1106,9 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 @media (max-width: 600px) { .hero-title .title-br { display: none; } }
 .work-note { display: inline-block; margin-top: 12px; padding: 3px 12px; font-size: 12px; font-weight: 600; color: #1a73e8; background: #e8f0fe; border-radius: 999px; }
 
-/* hwntools: 12s loop on a Reflex Hardware Security backdrop. interrupt U-Boot over UART → printenv bootcmd → dump flash → hwn fw analyze findings */
+/* hwntools: 12s loop on an illustrated backdrop. interrupt U-Boot over UART → printenv bootcmd → dump flash → hwn fw analyze findings */
 .scene-hwntools { background: radial-gradient(70% 70% at 100% 0%, #ece9ff 0%, transparent 60%), linear-gradient(160deg, #ffffff, #f8f7fd); }
 .hw-ribbon { position: absolute; inset: -10% -6% auto auto; width: 92%; height: 90%; object-fit: cover; opacity: .9; pointer-events: none; }
-.hw-brand { position: absolute; left: 4cqw; top: 2.6cqw; display: flex; align-items: center; gap: 1cqw; padding: .6cqw 1.6cqw .6cqw .7cqw; font-size: 1.6cqw; font-weight: 600; color: #17172b; background: #ffffffcc; border: 1px solid #e6e4f0; border-radius: 99px; backdrop-filter: blur(1cqw); }
-.hw-brand img { width: 2.8cqw; height: 2.2cqw; border-radius: .5cqw; }
 .hw-board { position: absolute; right: 2cqw; top: 6cqw; width: 30cqw; display: flex; flex-direction: column; align-items: center; }
 .hw-board img { width: 100%; animation: hw-chip 12s infinite; }
 .hw-uart { margin-top: .6cqw; padding: .3cqw 1.2cqw; font: 600 1.25cqw/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5b4ddb; background: #ece9ffd9; border: 1px solid #d4ccf7; border-radius: 99px; white-space: nowrap; animation: hw-uart 12s infinite; }

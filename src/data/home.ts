@@ -17,7 +17,6 @@ export const nav: { id: string; label: Text }[] = [
   { id: 'about', label: { en: 'About', ja: 'About' } },
   { id: 'security', label: { en: 'Security', ja: 'Security' } },
   { id: 'projects', label: { en: 'Projects', ja: 'Projects' } },
-  { id: 'reflex', label: { en: 'Reflex', ja: 'Reflex' } },
   { id: 'open-source', label: { en: 'Open Source', ja: 'Open Source' } },
   { id: 'translate', label: { en: 'Translate', ja: 'Translate' } },
   { id: 'contact', label: { en: 'Contact', ja: 'Contact' } },
@@ -37,31 +36,6 @@ export const hero = {
   },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
-}
-
-// My company, shown as a large card right under the hero.
-export const reflex = {
-  label: { en: 'Company', ja: 'Company' },
-  role: { en: 'Founder & CEO', ja: '代表' },
-  name: 'Reflex Hardware Security',
-  url: 'https://reflex-hs.jp',
-  logo: '/images/logos/org-reflex.svg',
-  heading: {
-    en: 'Hardware security for Physical AI',
-    ja: 'Physical AI のハードウェアセキュリティ',
-  },
-  body: {
-    en: 'I founded Reflex Hardware Security to test robots, drones, edge AI and IoT devices from the real hardware and firmware up — debug ports, update mechanisms and on-device AI models — and to help makers prepare for the EU Cyber Resilience Act.',
-    ja: 'ロボット・ドローン・エッジ AI・IoT 機器を、実機とファームウェアから診断する会社を立ち上げました。デバッグの口、更新の仕組み、機器の中の AI モデルまで確かめ、EU サイバーレジリエンス法（CRA）への備えを手伝います。',
-  },
-  points: [
-    { en: 'Firmware & embedded devices', ja: 'ファームウェア・組込み機器' },
-    { en: 'Robots, drones, edge AI', ja: 'ロボット・ドローン・エッジ AI' },
-    { en: 'EU CRA readiness', ja: 'EU CRA への備え' },
-  ],
-  catch: { en: ['Securing Physical AI,', 'from the implementation up.'], ja: ['Physical AI の', '安全性を、実装から。'] },
-  cardCta: { en: 'Visit website', ja: 'HP を見る' },
-  cta: { en: 'Visit reflex-hs.jp', ja: 'reflex-hs.jp を見る' },
 }
 
 // Vulnerability reports by vendor, shown in the home band and on /case-study.
@@ -150,13 +124,13 @@ export const clients = {
 export const about = {
   title: { en: 'About Me', ja: 'About Me' },
   body: {
-    en: "I'm a security researcher and engineer with a strong foundation in low-level systems and open source. I enjoy exploring the deepest layers of a system — from hardware and firmware to the OS, networks, and application logic — and turning that knowledge into real-world impact. I'm the founder and CEO of Reflex Hardware Security, a hardware security company for Physical AI, and I also lead a business at a startup.",
-    ja: '低レイヤ・システム・オープンソースを土台にしたセキュリティリサーチャー・エンジニアです。ハードウェアやファームウェアから OS、ネットワーク、アプリケーションのロジックまで、システムの深い層を探り、その知識を現実の成果につなげることが好きです。Physical AI のハードウェアセキュリティの会社 Reflex Hardware Security を立ち上げ、代表を務めています。あわせて、スタートアップで事業責任者も務めています。',
+    en: "I'm a security researcher and engineer with a strong foundation in low-level systems and open source. I enjoy exploring the deepest layers of a system — from hardware and firmware to the OS, networks, and application logic — and turning that knowledge into real-world impact. I work as a freelance penetration tester and software engineer, and I also lead a business at a startup.",
+    ja: '低レイヤ・システム・オープンソースを土台にしたセキュリティリサーチャー・エンジニアです。ハードウェアやファームウェアから OS、ネットワーク、アプリケーションのロジックまで、システムの深い層を探り、その知識を現実の成果につなげることが好きです。フリーランスのペネトレーションテスター・ソフトウェアエンジニアとして活動し、あわせてスタートアップで事業責任者も務めています。',
   },
   tags: ['Rust', 'Security', 'Malware Analysis', 'Incident Response', 'Linux', 'Distributed Systems', 'Web Development', 'Open Source', 'System Design'],
   nowTitle: { en: 'Now', ja: 'Now' },
   now: [
-    { role: { en: 'Founder & CEO', ja: '代表' }, place: { en: 'Reflex Hardware Security · since 2026', ja: 'Reflex Hardware Security・2026 年〜' } },
+    { role: { en: 'Penetration Tester', ja: 'ペネトレーションテスター' }, place: { en: 'Freelance · web & apps', ja: 'フリーランス・Web とアプリ' } },
     { role: { en: 'Business Lead', ja: '事業責任者' }, place: { en: 'A startup · since 2026', ja: 'スタートアップ・2026 年〜' } },
     { role: { en: 'Software Engineer', ja: 'ソフトウェアエンジニア' }, place: { en: 'Web & mobile, full-stack', ja: 'Web・モバイル、フルスタック' } },
     { role: { en: 'Vulnerability Researcher', ja: '脆弱性リサーチャー' }, place: { en: 'Open source & companies', ja: 'オープンソース・企業への報告' } },
@@ -203,8 +177,6 @@ export const featured = {
       icon: '/images/projects/hwntools-icon.svg',
       url: 'https://hina-kura49.github.io/hwntools/',
       media: { kind: 'scene', scene: 'hwntools' },
-      // Built at Reflex Hardware Security (my company); the scene uses Reflex's own illustration and palette.
-      brand: { logo: '/images/logos/org-reflex.svg', text: { en: 'A Reflex Hardware Security project · authorized use only', ja: 'Reflex Hardware Security の道具 · 許可された機器の診断用' } },
       tags: { en: ['Hardware security', 'Python · CLI'], ja: ['ハードウェアセキュリティ', 'Python・CLI'] },
       title: { en: 'hwntools — pwntools for hardware', ja: 'hwntools — ハードウェアのための pwntools' },
       roles: { en: ['UART · U-Boot · JTAG · SPI flash', 'Firmware triage', 'Simulator, no board needed', 'Python'], ja: ['UART・U-Boot・JTAG・SPI フラッシュ', 'ファームウェアの一次診断', '実機なしで試せる模擬機', 'Python'] },
@@ -241,7 +213,7 @@ export const moreProjects = {
       line: { en: 'Fetch AtCoder samples, test locally, get ready to submit. Neovim-ready.', ja: 'AtCoder の例を取ってきて手元で試し、提出の準備まで。Neovim から使える。' },
     },
     {
-      id: 'mekiki', name: 'Mekiki', icon: '/images/projects/mekiki-icon.svg', url: 'https://github.com/reflex-hs/mekiki',
+      id: 'mekiki', name: 'Mekiki', icon: '/images/projects/mekiki-icon.svg', url: 'https://github.com/hina-kura49/mekiki',
       line: { en: 'A desktop app that shows what is inside a Rust binary: crates, disassembly, decompiler.', ja: 'Rust のバイナリの中身を見るデスクトップアプリ。crate ごとの関数・逆アセンブル・逆コンパイル。' },
     },
     {
@@ -268,10 +240,6 @@ export const organizations = {
     {
       id: 'minusone', name: 'MinusOne', logo: '/images/logos/org-minusone.png', url: 'https://github.com/0xFF-MinusOne',
       description: { en: 'An independent white-hat initiative for vulnerability response that does not depend on private companies.', ja: '民間企業にたよらない脆弱性対策を進める、独立したホワイトハットの取り組み。' },
-    },
-    {
-      id: 'reflex', name: 'Reflex Hardware Security', logo: '/images/logos/org-reflex.svg', url: 'https://reflex-hs.jp',
-      description: { en: 'A hardware security company for Physical AI: firmware, embedded devices and on-device AI. I am the CEO.', ja: 'Physical AI のハードウェアセキュリティの会社。ファームウェア・組込み機器・オンデバイス AI を診断します。代表を務めています。' },
     },
   ],
 }
