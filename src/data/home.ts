@@ -228,7 +228,7 @@ export const moreProjects = {
     },
     {
       id: 'sta', name: 'sta.', icon: '/images/projects/list/sta.png', url: 'https://github.com/hina-kura49/sta.',
-      badge: { en: 'App Store (coming soon)', ja: 'App Store（近日公開）' },
+      badge: { en: 'App Store', ja: 'App Store' },
       line: { en: 'Pick a subject, then scan. A simple iOS app for class handouts.', ja: '科目を選んで、撮るだけ。学生向けの iOS の資料整理アプリ。' },
     },
   ] as { id: string; name: string; icon?: string; url: string; badge?: Record<Lang, string>; line: Record<Lang, string> }[],
