@@ -1,10 +1,10 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { sitePath } from '../paths'
 import { contributions } from '../data/content'
 import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene, HwntoolsScene } from '../components/PreviewScenes'
 import { CursorRing, ScrollProgress, SplitText, WaveLines } from '../components/Motion'
 import {
-  about, clients, contact, featured, hero, nav, openSource, ossResearch, person, securityBand, translations, type Lang,
+  career, clients, contact, featured, hero, nav, openSource, ossResearch, person, securityBand, translations, type Lang,
 } from '../data/home'
 
 const LANG_KEY = 'portfolio-lang'
@@ -76,7 +76,6 @@ function LogoMarquee({ t }: { t: (text: Record<Lang, string>) => string }) {
                   <VendorMark logo={vendor.logo} />
                   <span className="vendor-name" data-vendor={vendor.id}>{vendor.name}</span>
                 </>}
-              {vendor.showCount !== false && <span className="logo-count">×{vendor.count}</span>}
             </button>
           </li>
         ))}
@@ -121,6 +120,31 @@ function WorkMedia({ work }: { work: Work }) {
         : { jot: <JotScene />, ccbar: <CcbarScene />, agentdoor: <AgentDoorScene />, hue: <HueScene />, liwin: <LiwinScene />, unforge: <UnforgeScene />, check: <CheckScene />, trail: <TrailScene />, wpware: <WpwareScene />, hwntools: <HwntoolsScene /> }[work.media.scene]}
     </div>
   </div>
+}
+
+// The dots fade in one after another, oldest first, the first time the list scrolls into view.
+function CareerLine({ t }: { t: (text: Record<Lang, string>) => string }) {
+  const list = useRef<HTMLOListElement>(null)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function') { setShown(true); return }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setShown(true)
+      observer.disconnect()
+    }, { threshold: 0.25 })
+    observer.observe(list.current!)
+    return () => observer.disconnect()
+  }, [])
+  return <ol ref={list} className={`career${shown ? ' is-in' : ''}`}>
+    {career.items.map((item, i) => (
+      <li key={item.since} style={{ '--i': i } as CSSProperties}>
+        <span className="career-dot" aria-hidden="true" />
+        <p className="career-when">{item.since}</p>
+        <h3>{t(item.role)}</h3>
+      </li>
+    ))}
+  </ol>
 }
 
 export function HomePage() {
@@ -208,22 +232,13 @@ export function HomePage() {
           </div>
         </section>
 
-        <div className="two-col">
-          <section id="about" aria-labelledby="about-title">
-            <h2 id="about-title" className="section-heading">{t(about.title)}</h2>
-            <p className="body-text">{t(about.body)}</p>
-            <ul className="tags">{about.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
-          </section>
-          <section aria-labelledby="now-title">
-            <h2 id="now-title" className="section-heading plain">{t(about.nowTitle)}</h2>
-            <ul className="now-list">
-              {about.now.map(item => <li key={item.role.en}><strong>{t(item.role)}</strong><span>{t(item.place)}</span></li>)}
-            </ul>
-          </section>
-        </div>
+        <section className="wide-section" id="career" aria-labelledby="career-title">
+          <h2 id="career-title" className="section-heading">{t(career.title)}</h2>
+          <CareerLine t={t} />
+        </section>
 
         <section className="wide-section" id="projects" aria-labelledby="projects-title">
-          <div className="heading-with-note"><h2 id="projects-title" className="section-heading">{t(featured.title)}</h2><p>{t(featured.note)}</p></div>
+          <h2 id="projects-title" className="section-heading">{t(featured.title)}</h2>
           <ul className="works">
             {featured.items.map(work => (
               <li key={work.id}>
@@ -244,7 +259,7 @@ export function HomePage() {
         </section>
 
         <section className="wide-section" id="open-source" aria-labelledby="oss-title">
-          <div className="heading-with-note"><h2 id="oss-title" className="section-heading">{t(openSource.title)}</h2><p>{t(openSource.note)}</p></div>
+          <h2 id="oss-title" className="section-heading">{t(openSource.title)}</h2>
           <ul className="card-grid">
             {contributions.map(item => (
               <li key={item.id}>
@@ -259,7 +274,7 @@ export function HomePage() {
         </section>
 
         <section className="wide-section" id="translate" aria-labelledby="translate-title">
-          <div className="heading-with-note"><h2 id="translate-title" className="section-heading">{t(translations.title)}</h2><p>{t(translations.note)}</p></div>
+          <h2 id="translate-title" className="section-heading">{t(translations.title)}</h2>
           {translations.groups.map(group => (
             <div key={group.org} className="tr-group">
               <p className="tr-group-title"><span>{group.label}</span><span className="tr-count">{group.items.length}</span><span className="tr-org">{group.org}</span></p>
