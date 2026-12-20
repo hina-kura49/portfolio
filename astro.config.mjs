@@ -5,8 +5,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 // Is there at least one published article? If not, /articles/ stays out of the sitemap.
 const articlesDir = new URL('./src/content/articles/', import.meta.url)
-const hasPublishedArticles = readdirSync(articlesDir)
-  .filter(name => name.endsWith('.md') && !name.startsWith('_'))
+const hasPublishedArticles = readdirSync(articlesDir, { recursive: true })
+  .map(String)
+  .filter(name => name.endsWith('.md') && !name.split('/').pop().startsWith('_'))
   .some(name => !/^draft:\s*true/m.test(readFileSync(new URL(name, articlesDir), 'utf8')))
 
 // Served from the root of the custom domain, so there is no sub-path.

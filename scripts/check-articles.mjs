@@ -9,7 +9,10 @@ const length = text => [...text].length
 
 let failed = 0
 let draftNotes = 0
-for (const name of readdirSync(dir).filter(name => name.endsWith('.md') && !name.startsWith('_')).sort()) {
+// Articles live in one folder per kind (writeup/, blog/, news/, interview/).
+const files = readdirSync(dir, { recursive: true }).map(String)
+  .filter(name => name.endsWith('.md') && !name.split('/').pop().startsWith('_')).sort()
+for (const name of files) {
   const text = readFileSync(new URL(name, dir), 'utf8')
   const match = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
   const problems = []
@@ -17,7 +20,8 @@ for (const name of readdirSync(dir).filter(name => name.endsWith('.md') && !name
   const [, head = '', body = ''] = match ?? []
   const get = key => head.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? ''
   const draft = get('draft') === 'true'
-  const fileSlug = name.replace(/\.md$/, '')
+  const fileSlug = name.split('/').pop().replace(/\.md$/, '')
+  const folder = name.includes('/') ? name.split('/')[0] : ''
   const slug = get('slug') || fileSlug
 
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) problems.push(`アドレスの名前「${slug}」は、半角の英小文字・数字・ハイフンだけにしてください`)
@@ -27,6 +31,7 @@ for (const name of readdirSync(dir).filter(name => name.endsWith('.md') && !name
   const summary = get('summary')
   if (length(summary) < 40 || length(summary) > 160) problems.push(`要約は 40〜160 字にしてください（今は ${length(summary)} 字）`)
   if (!/^\d{4}-\d{2}-\d{2}/.test(get('date'))) problems.push('日付は 2026-12-20 の形で書いてください')
+  if (folder !== get('kind')) problems.push(`種類「${get('kind')}」と、置いてあるフォルダ「${folder || '（直下）'}」が合っていません`)
   if (!kinds.includes(get('kind'))) problems.push(`種類は ${kinds.join('・')} のどれかにしてください`)
   if (!fields.includes(get('field'))) problems.push(`分野は ${fields.join('・')} のどちらかにしてください`)
   if (length(body.replace(/```[\s\S]*?```/g, '')) < 400) problems.push('本文が短すぎます（コードを除いて 400 字以上）')
