@@ -26,13 +26,13 @@ export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
   // Each line is [before, accent, after]; the accent is drawn in brand colors, one color per letter.
   title: {
-    en: [['Security engineer who', '', ''], ['builds tools you ', 'actually use', '.']],
-    ja: [['', '毎日使える', '道具をつくる、'], ['セキュリティ\u200bエンジニア。', '', '']],
+    en: [['Software engineer who', '', ''], ['builds tools you ', 'actually use', '.']],
+    ja: [['', '毎日使える', '道具をつくる、'], ['ソフトウェア\u200bエンジニア。', '', '']],
   } as Record<Lang, [string, string, string][]>,
 
   lead: {
-    en: 'A security researcher and engineer who loves building, breaking, and hardening systems — from hardware and firmware to software.',
-    ja: 'ハードウェアやファームウェアからソフトウェアまで、システムをつくり、壊し、より強くすることが好きなセキュリティリサーチャー・エンジニアです。',
+    en: 'A software engineer with a security researcher\'s eye. I build web, mobile and developer tools, and I know how they break.',
+    ja: 'セキュリティに強いソフトウェアエンジニアです。Web・モバイル・開発者向けの道具をつくり、「壊す側の目」を設計と実装に生かします。',
   },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
@@ -124,15 +124,15 @@ export const clients = {
 export const about = {
   title: { en: 'About Me', ja: 'About Me' },
   body: {
-    en: "I'm a security researcher and engineer with a strong foundation in low-level systems and open source. I enjoy exploring the deepest layers of a system — from hardware and firmware to the OS, networks, and application logic — and turning that knowledge into real-world impact. I work as a freelance penetration tester and software engineer, and I also lead a business at a startup.",
-    ja: '低レイヤ・システム・オープンソースを土台にしたセキュリティリサーチャー・エンジニアです。ハードウェアやファームウェアから OS、ネットワーク、アプリケーションのロジックまで、システムの深い層を探り、その知識を現実の成果につなげることが好きです。フリーランスのペネトレーションテスター・ソフトウェアエンジニアとして活動し、あわせてスタートアップで事業責任者も務めています。',
+    en: "I'm a software engineer with a strong foundation in security, low-level systems and open source. I build full-stack web and mobile products and developer tools in Rust, TypeScript and Swift. I bring an attacker's eye to design and code review: I report vulnerabilities to companies and open source projects, and take on penetration tests as a freelancer. I also lead a business at a startup.",
+    ja: 'セキュリティ・低レイヤ・オープンソースを土台にしたソフトウェアエンジニアです。Rust・TypeScript・Swift で、Web やモバイルのプロダクトと開発者向けの道具をフルスタックでつくっています。企業やオープンソースへの脆弱性報告と、フリーランスでのペネトレーションテストで培った「攻める側の目」を、設計とレビューに生かします。あわせて、スタートアップで事業責任者も務めています。',
   },
-  tags: ['Rust', 'Security', 'Malware Analysis', 'Incident Response', 'Linux', 'Distributed Systems', 'Web Development', 'Open Source', 'System Design'],
+  tags: ['Rust', 'TypeScript', 'Swift', 'Web Development', 'System Design', 'Security', 'Linux', 'Distributed Systems', 'Open Source', 'Incident Response', 'Malware Analysis'],
   nowTitle: { en: 'Now', ja: 'Now' },
   now: [
+    { role: { en: 'Software Engineer', ja: 'ソフトウェアエンジニア' }, place: { en: 'Web & mobile, full-stack', ja: 'Web・モバイル、フルスタック' } },
     { role: { en: 'Penetration Tester', ja: 'ペネトレーションテスター' }, place: { en: 'Freelance · web & apps', ja: 'フリーランス・Web とアプリ' } },
     { role: { en: 'Business Lead', ja: '事業責任者' }, place: { en: 'A startup · since 2026', ja: 'スタートアップ・2026 年〜' } },
-    { role: { en: 'Software Engineer', ja: 'ソフトウェアエンジニア' }, place: { en: 'Web & mobile, full-stack', ja: 'Web・モバイル、フルスタック' } },
     { role: { en: 'Vulnerability Researcher', ja: '脆弱性リサーチャー' }, place: { en: 'Open source & companies', ja: 'オープンソース・企業への報告' } },
     { role: { en: 'Incident Response & Malware Analysis', ja: 'インシデント対応・マルウェア解析' }, place: { en: 'Compromised websites (WordPress, PHP)', ja: 'WordPress などの Web サイト' } },
     { role: { en: 'Rust compiler contributor', ja: 'Rust コンパイラのコントリビューター' }, place: { en: 'rust-lang/rust', ja: 'rust-lang/rust' } },
