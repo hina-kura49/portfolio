@@ -1,16 +1,14 @@
 ---
-title: "BSides Algiers 2k26 CTF: Zucker（crypto・349 点）"
+title: 'BSides Algiers 2k26 CTF: Zucker（crypto・349 点）'
 slug: bsides-2k26-zucker
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "e = 3 の RSA で、同じフラグに別々の乱数を付け、違う法で暗号化した 2 つの暗号文から解く問題。CRT で 1 本にまとめ、乱数の差を未知数に加えた 2 変数の Coppersmith で解いた記録。"
-draft: true
+summary: e = 3 の RSA で、同じフラグに別々の乱数を付け、違う法で暗号化した 2 つの暗号文から解く問題。CRT で 1 本にまとめ、乱数の差を未知数に加えた 2 変数の Coppersmith で解いた記録。
+draft: false
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Zucker」の writeup。法の違う 2 つの暗号文を CRT で 1 本の式にまとめ、2 変数の Coppersmith で解く。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Aegroto dum anima est, spes est
 
@@ -37,7 +35,7 @@ for _ in range(2):
 
 RSA、e = 3。同じフラグ `m` に、毎回違う 8 バイトの乱数 `r` を下に付けて、違う法 `n1`・`n2` で暗号化したものが 2 つ出力されている。
 
-```
+```plain
 c1 = ((m << 64) + r1)^3  mod n1
 c2 = ((m << 64) + r2)^3  mod n2
 ```
@@ -68,13 +66,13 @@ N = n1·n2（約 2048 ビット）とし、
 
 とすると、2 本目の平文は u + d。CRT でまとめると、
 
-```
+```plain
 a1·u³ + a2·(u + d)³ ≡ C   (mod N)
 ```
 
 a1 + a2 ≡ 1 (mod N) なので、整理すると
 
-```
+```plain
 G(u, d) = u³ + a2·(3u²d + 3ud² + d³) − C ≡ 0   (mod N)
 ```
 
@@ -89,11 +87,12 @@ G(u, d) = u³ + a2·(3u²d + 3ud² + d³) − C ≡ 0   (mod N)
 - m = 2、全次数 8 以下の単項式 x^a·d^b（a + b ≤ 8）をすべて使う → **45 次元**
 - 単項式 (a, b) に対応する行: k = min(2, ⌊a/3⌋) として
 
-  ```
-  x^(a − 3k) · d^b · G^k · N^(2 − k)
-  ```
+```plain
+x^(a − 3k) · d^b · G^k · N^(2 − k)
+```
 
   どの行も、正しい (x, d) を入れると N² の倍数になる。G の x³ の係数が 1 なので、行列は三角になる。
+
 - 列には x → x·X、d → d·Y の重みを付ける。
 
 見積もり: 行列式の対数が約 178,104 ビット、上限（2·2048·45）が 184,320 ビットで、46 バイトでも余裕がある。m = 2・全次数 6（28 次元）では 46 バイトに足りない。
@@ -112,7 +111,7 @@ LLL は fpylll で約 12 秒。簡約後の先頭の行のノルムは約 2^3906
 
 u1 = K + x、u2 = u1 + d として、
 
-```
+```plain
 pow(u1, 3, n1) == c1  and  pow(u2, 3, n2) == c2
 ```
 
@@ -133,7 +132,7 @@ pow(u1, 3, n1) == c1  and  pow(u2, 3, n2) == c2
 
 手元（Mac）に sage が無かったので、`ubuntu:24.04` のコンテナに apt で 3 つ入れて使った。
 
-```
+```plain
 apt-get install -y python3-fpylll python3-sympy pari-gp
 ```
 
