@@ -4,11 +4,13 @@ slug: bsides-2k26-trails
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "トレースの式から x・y・z を戻して素数を作り直す"
+summary: "x・y・z を捨てた、だから p と q は戻せない、という RSA の問題。残されたトレースの式から x・y・z を順に解き直し、素数を作り直して復号するまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の crypto の問題「Trails」の writeup。消したはずの値が、出力に残った式から全部戻せてしまう。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > x, y and z are gone, there is no way to find p and q now
 

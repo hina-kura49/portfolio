@@ -4,11 +4,13 @@ slug: bsides-2k26-not-found
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "カナリアを漏らす → 下位 12 ビットで libc の版を特定 → ret2libc"
+summary: "libc が配られない ret2libc の問題。1 バイトのはみ出しでカナリアを漏らし、関数の番地の下位 12 ビットから libc の版を特定して、system(\"/bin/sh\") を呼ぶまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の pwn の問題「NotFound」の writeup。libc が配られないので、漏らした番地の下 3 桁から版を割り出すのが主題。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > I just started learning pwn. They said this one is easy, but we lost libc.
 > I don't know what to do. Can you help me?

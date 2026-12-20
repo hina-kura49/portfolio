@@ -4,11 +4,13 @@ slug: bsides-2k26-read-write-what
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "/proc/self/mem で実行中のコードを書き換える"
+summary: "好きなファイルを読み書きできる小さなエディタで、flag.txt だけが禁じられている問題。/proc/self/mem に書き込んで、実行中のコードそのものを書き換えてフラグを読むまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の pwn の問題「ReadWriteWhat」の writeup。`/proc/self/mem` は、読み取り専用のページにも書き込めてしまう、という性質を使う。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > A tiny file editor. View any file, edit any file.
 > Except the flag, of course.
