@@ -36,11 +36,21 @@ const website = {
   publisher: { '@id': person['@id'] },
 }
 const structured = [person, website, ...jsonLd]
+
+// Google tag (Analytics). Loaded only on the published site, never in `npm run dev`.
+const googleTagId = 'GTM-KTH9FDHP'
+const measure = import.meta.env.PROD
 ---
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
+    {measure && <script async src={`https://www.googletagmanager.com/gtm.js?id=${googleTagId}`}></script>}
+    {measure && <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/images/brand/kura-icon.svg" />

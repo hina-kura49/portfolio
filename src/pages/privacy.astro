@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro'
+import SiteHeader from '../components/SiteHeader.astro'
+---
+<Base title="Privacy — Hinata Kurashina" description="How this site measures visits: Google Analytics, what is collected, and how to opt out." path="/privacy/" lang="ja">
+  <div class="home articles-page">
+    <SiteHeader current="" />
+    <main class="article-body">
+      <h1>Privacy</h1>
+      <div class="prose">
+        <h2>アクセスの計測</h2>
+        <p>このサイトは、どのページがどれくらい読まれているかを知るために、Google アナリティクス（Google LLC）を使っています。Google アナリティクスは Cookie を使い、見たページ、おおよその地域、使っている端末やブラウザの種類、どこから来たかといった情報を集めます。名前やメールアドレスなど、個人を特定する情報は集めていません。</p>
+        <p>集めた情報は、サイトの改善のためだけに使います。Google による情報の扱いは、<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noreferrer">Google のポリシーと規約</a>をご覧ください。</p>
+        <h2>計測を止める方法</h2>
+        <p>ブラウザの設定で Cookie を無効にするか、Google が配っている<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noreferrer">オプトアウト アドオン</a>を入れると、計測されなくなります。</p>
+        <h2>Measurement (English)</h2>
+        <p>This site uses Google Analytics to see which pages are read. It sets cookies and collects the pages viewed, approximate location, device and browser type, and referrer. No names or email addresses are collected. You can opt out by disabling cookies or installing the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noreferrer">Google Analytics opt-out add-on</a>.</p>
+        <h2>連絡先</h2>
+        <p>この内容についての問い合わせは、<a href="/#contact">Contact</a> からお願いします。</p>
+      </div>
+    </main>
+  </div>
+</Base>

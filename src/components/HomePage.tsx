@@ -328,7 +328,7 @@ export function HomePage({ page = 'home', hasArticles = false }: { page?: 'home'
         </>}
       </main>
 
-      <footer className="home-footer"><small>© {new Date().getFullYear()} {person.handle} · <a href={person.xUrl} target="_blank" rel="noreferrer">X</a> · <a href={person.instagramUrl} target="_blank" rel="noreferrer">Instagram</a> · <a href={person.facebookUrl} target="_blank" rel="noreferrer">Facebook</a> · <a href={person.githubUrl} target="_blank" rel="noreferrer">GitHub</a></small></footer>
+      <footer className="home-footer"><small>© {new Date().getFullYear()} {person.handle} · <a href={person.xUrl} target="_blank" rel="noreferrer">X</a> · <a href={person.instagramUrl} target="_blank" rel="noreferrer">Instagram</a> · <a href={person.facebookUrl} target="_blank" rel="noreferrer">Facebook</a> · <a href={person.githubUrl} target="_blank" rel="noreferrer">GitHub</a> · <a href="/privacy/">Privacy</a></small></footer>
     </div>
   )
 }
