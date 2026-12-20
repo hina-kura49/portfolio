@@ -22,43 +22,97 @@ logo_url: /images/brand/kura-icon-square.svg
 media_folder: /public/images/articles
 public_folder: /images/articles
 
+# One list per kind of article, each in its own folder under src/content/articles/.
 collections:
-  - name: articles
-    label: Articles
-    label_singular: Article
-    folder: /src/content/articles
+  - &articles
+    name: writeup
+    label: Writeup
+    label_singular: Writeup
+    description: CTF や脆弱性の writeup
+    folder: /src/content/articles/writeup
     extension: md
     format: frontmatter
     create: true
     slug: '{{fields.slug}}'
-    summary: '{{date}} · {{kind}} · {{title}}'
+    # Each row starts with whether the article is live, so the list shows it at a glance.
+    summary: "{{draft | ternary('📝 下書き', '🟢 公開中')}} · {{date}} · {{title}}"
     sortable_fields: [date, title]
     preview_path: /articles/{{slug}}/
+    view_filters:
+      - { label: 公開中, field: draft, pattern: false }
+      - { label: 下書き, field: draft, pattern: true }
+    view_groups:
+      - { label: 公開の状態, field: draft }
     fields:
-      - { label: 題, name: title, widget: string }
-      - label: アドレスの名前
+      - &title { label: 題, name: title, widget: string, hint: 8〜60 字 }
+      - &slug
+        label: アドレスの名前
         name: slug
         widget: string
         hint: 半角の英小文字・数字・ハイフンだけ。例 ccbar-menubar → /articles/ccbar-menubar/
         pattern: ['^[a-z0-9]+(-[a-z0-9]+)*$', '半角の英小文字・数字・ハイフンだけで書いてください']
-      - { label: 日付, name: date, widget: datetime, type: date }
-      - label: 種類
-        name: kind
-        widget: select
-        options:
-          - { label: News, value: news }
-          - { label: Writeup, value: writeup }
-          - { label: Blog, value: blog }
-          - { label: Interview, value: interview }
-      - label: 分野
+      - &date { label: 日付, name: date, widget: datetime, type: date }
+      - { label: 種類, name: kind, widget: hidden, default: writeup }
+      - &field
+        label: 分野
         name: field
         widget: select
+        default: security
         options:
           - { label: Security, value: security }
           - { label: Development, value: development }
-      - label: 要約
+      - &summary
+        label: 要約
         name: summary
         widget: text
-        hint: 一覧と検索結果に出る 1〜2 文。80〜120 字くらい
-      - { label: 下書き, name: draft, widget: boolean, default: true, hint: オンのあいだは公開されません }
-      - { label: 本文, name: body, widget: richtext }
+        hint: 一覧と検索結果に出る 1〜2 文。40〜160 字
+      - &draft { label: 下書き, name: draft, widget: boolean, default: true, hint: オンのあいだは公開されません }
+      - &body { label: 本文, name: body, widget: richtext }
+
+  - <<: *articles
+    name: blog
+    label: Blog
+    label_singular: Blog
+    description: 作っているプロダクトの話
+    folder: /src/content/articles/blog
+    fields:
+      - *title
+      - *slug
+      - *date
+      - { label: 種類, name: kind, widget: hidden, default: blog }
+      - { <<: *field, default: development }
+      - *summary
+      - *draft
+      - *body
+
+  - <<: *articles
+    name: news
+    label: News
+    label_singular: News
+    description: 日々のニュース
+    folder: /src/content/articles/news
+    fields:
+      - *title
+      - *slug
+      - *date
+      - { label: 種類, name: kind, widget: hidden, default: news }
+      - *field
+      - *summary
+      - *draft
+      - *body
+
+  - <<: *articles
+    name: interview
+    label: Interview
+    label_singular: Interview
+    description: 話を聞きに行った記録
+    folder: /src/content/articles/interview
+    fields:
+      - *title
+      - *slug
+      - *date
+      - { label: 種類, name: kind, widget: hidden, default: interview }
+      - { <<: *field, default: development }
+      - *summary
+      - *draft
+      - *body
