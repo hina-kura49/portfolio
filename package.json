@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "astro dev --host localhost --port 5173",
-    "build": "astro sync && tsc --noEmit && astro build",
+    "build": "node scripts/check-articles.mjs && astro sync && tsc --noEmit && astro build",
+    "check:articles": "node scripts/check-articles.mjs",
     "build:pages": "npm run build",
     "preview": "astro preview --host 127.0.0.1",
     "test": "playwright test"

@@ -1,0 +1,49 @@
+// Checks every article before a build. Problems in a published article stop the build;
+// the same problems in a draft are only listed, so a draft never blocks a release.
+import { readdirSync, readFileSync } from 'node:fs'
+
+const dir = new URL('../src/content/articles/', import.meta.url)
+const kinds = ['news', 'writeup', 'blog', 'interview']
+const fields = ['security', 'development']
+const length = text => [...text].length
+
+let failed = 0
+let draftNotes = 0
+for (const name of readdirSync(dir).filter(name => name.endsWith('.md') && !name.startsWith('_')).sort()) {
+  const text = readFileSync(new URL(name, dir), 'utf8')
+  const match = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
+  const problems = []
+  if (!match) problems.push('先頭の「---」で囲んだ欄がありません')
+  const [, head = '', body = ''] = match ?? []
+  const get = key => head.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? ''
+  const draft = get('draft') === 'true'
+  const fileSlug = name.replace(/\.md$/, '')
+  const slug = get('slug') || fileSlug
+
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) problems.push(`アドレスの名前「${slug}」は、半角の英小文字・数字・ハイフンだけにしてください`)
+  if (get('slug') && get('slug') !== fileSlug) problems.push(`slug「${get('slug')}」がファイル名「${fileSlug}」と違います`)
+  const title = get('title')
+  if (length(title) < 8 || length(title) > 60) problems.push(`題は 8〜60 字にしてください（今は ${length(title)} 字）`)
+  const summary = get('summary')
+  if (length(summary) < 40 || length(summary) > 160) problems.push(`要約は 40〜160 字にしてください（今は ${length(summary)} 字）`)
+  if (!/^\d{4}-\d{2}-\d{2}/.test(get('date'))) problems.push('日付は 2026-12-20 の形で書いてください')
+  if (!kinds.includes(get('kind'))) problems.push(`種類は ${kinds.join('・')} のどれかにしてください`)
+  if (!fields.includes(get('field'))) problems.push(`分野は ${fields.join('・')} のどちらかにしてください`)
+  if (length(body.replace(/```[\s\S]*?```/g, '')) < 400) problems.push('本文が短すぎます（コードを除いて 400 字以上）')
+  if (!/^## /m.test(body)) problems.push('本文に見出し（## ）がありません')
+  if (/^# /m.test(body.replace(/```[\s\S]*?```/g, ''))) problems.push('本文に「# 」の大見出しがあります。題と重なるので「## 」から始めてください')
+  if (/<!--/.test(body)) problems.push('「<!-- -->」の書きかけの印が残っています')
+  if (/!\[\]\(/.test(body)) problems.push('説明（alt）の無い画像があります')
+
+  if (!problems.length) continue
+  if (draft) draftNotes += problems.length
+  else failed += problems.length
+  console.log(`${draft ? '下書き' : '公開'}  ${name}`)
+  for (const problem of problems) console.log(`  - ${problem}`)
+}
+if (draftNotes) console.log(`\n下書きの指摘 ${draftNotes} 件（公開するまでに直してください）`)
+if (failed) {
+  console.error(`\n公開する記事に ${failed} 件の問題があります。直してからもう一度ビルドしてください。`)
+  process.exit(1)
+}
+console.log('記事の点検: 公開する記事に問題はありません')
