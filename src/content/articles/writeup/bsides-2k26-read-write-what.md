@@ -1,16 +1,14 @@
 ---
-title: "BSides Algiers 2k26 CTF: ReadWriteWhat（pwn・50 点）"
+title: 'BSides Algiers 2k26 CTF: ReadWriteWhat（pwn・50 点）'
 slug: bsides-2k26-read-write-what
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "好きなファイルを読み書きできる小さなエディタで、flag.txt だけが禁じられている問題。/proc/self/mem に書き込んで、実行中のコードそのものを書き換えてフラグを読むまでの記録。"
+summary: 好きなファイルを読み書きできる小さなエディタで、flag.txt だけが禁じられている問題。/proc/self/mem に書き込んで、実行中のコードそのものを書き換えてフラグを読むまでの記録。
 draft: false
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「ReadWriteWhat」の writeup。`/proc/self/mem` は、読み取り専用のページにも書き込めてしまう、という性質を使う。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > A tiny file editor. View any file, edit any file.
 > Except the flag, of course.
@@ -70,7 +68,7 @@ Linux には、自分自身のメモリをファイルとして見せる `/proc/
 
 PIE なので番地は毎回変わる。「View」で `/proc/self/maps` を読むと、そのプロセスのメモリの地図が出る。
 
-```
+```plain
 5603989b2000-5603989b3000 r--p 00000000 00:22 34   /home/ctf/chall
 5603989b3000-5603989b4000 r-xp 00001000 00:22 34   /home/ctf/chall
 ...
@@ -82,7 +80,7 @@ PIE なので番地は毎回変わる。「View」で `/proc/self/maps` を読�
 
 書き込みのあと必ず実行される場所がよい。`main` のループが毎回呼ぶ `menu` にした。
 
-```
+```plain
 $ nm -n chall | grep -E ' t (menu)| T main'
 000000000000175f t menu
 00000000000017a6 T main
@@ -126,7 +124,7 @@ sc = bytes.fromhex(
 
 ## 実行結果
 
-```
+```plain
 base 0x5603989b2000
 Wrote 72 bytes.
 shellmates{pr0c_s3lf_m3m_d03snt_c4r3_4b0ut_p3rm1ss10ns}
