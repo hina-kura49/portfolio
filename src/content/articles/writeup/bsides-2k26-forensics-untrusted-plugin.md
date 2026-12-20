@@ -1,30 +1,28 @@
 ---
-title: "BSides Algiers 2k26 CTF: untrusted plugin（forensics）"
+title: 'BSides Algiers 2k26 CTF: untrusted plugin（forensics）'
 slug: bsides-2k26-forensics-untrusted-plugin
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "ノードの /var の ext4 イメージだけから、承認チケットの無い保守ジョブ・対象のサイト・実行の UUID をつなぐ問題。消された出力を空き領域から拾い、顧客の PHP がノード側で root として動いたことを示した記録。"
-draft: true
+summary: ノードの /var の ext4 イメージだけから、承認チケットの無い保守ジョブ・対象のサイト・実行の UUID をつなぐ問題。消された出力を空き領域から拾い、顧客の PHP がノード側で root として動いたことを示した記録。
+draft: false
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup。証拠ごとに違う ID をつないで、顧客のプラグインの PHP がどこで動いたかを突き止める。
 
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
-
-> A customer site rollout on sites-node-07 left a maintenance job that matches no approved change ticket.
-> The dashboard kept its completion state, but not the site it ran for. The provider runs customer PHP
-> sites in containers, customers manage their own plugins, and some maintenance jobs load a site's
-> enabled plugins. All that was preserved is a raw ext4 image of the node's /var. Find the request and
-> the site, and establish where that PHP code actually ran. Start with IR-BRIEF.md.
+A customer site rollout on sites-node-07 left a maintenance job that matches no approved change ticket.
+The dashboard kept its completion state, but not the site it ran for. The provider runs customer PHP
+sites in containers, customers manage their own plugins, and some maintenance jobs load a site's
+enabled plugins. All that was preserved is a raw ext4 image of the node's /var. Find the request and
+the site, and establish where that PHP code actually ran. Start with IR-BRIEF.md.
 
 - 配布物: `untrusted-plugin.zip`（`IR-BRIEF.md`・`checksums.txt`・`node07-var.img` = 仕切りのない ext4 の生イメージ、約 200 MB）
 - タグ: disk, docker, linux
 - フラグ: `shellmates{set-template-autoupdate_7cd8c517-f0f7-443a-8a2e-c8a392e55dfd_7712c972-ccd2-43b4-a30a-81f95b1c3845_0b4b3b31-b846-47bd-b013-56cc23857efa}`
-  - 1 つ目: 保守ジョブの action 名（ワーカーのログの書き方のまま）
-  - 2 つ目: 承認チケットのない request の UUID
-  - 3 つ目: そのジョブが対象にしたサイトの UUID
-  - 4 つ目: そのときの実行（execution）の UUID
+    - 1 つ目: 保守ジョブの action 名（ワーカーのログの書き方のまま）
+    - 2 つ目: 承認チケットのない request の UUID
+    - 3 つ目: そのジョブが対象にしたサイトの UUID
+    - 4 つ目: そのときの実行（execution）の UUID
 
 ## 最初に見たもの
 
@@ -39,7 +37,7 @@ BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup
 イメージの中身（`fls -r -p node07-var.img` で一覧。パスは `/var` からの相対）:
 
 | 場所 | 中身 |
-|---|---|
+| --- | --- |
 | `log/sitewarden/sitewarden-maint.log.2.gz`（inode 1218） | 保守ワーカーのログ。action・request_id・mount_id |
 | `log/sitewarden/portal-actions.log.1.gz`（inode 1212） | 管理画面からの操作の記録。request_id・principal |
 | `log/sitewarden/change-tickets.jsonl`（inode 1211） | 承認済みの変更チケット |
@@ -60,13 +58,12 @@ BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup
 ## 解き方
 
 1. **ファイルを取り出す。** `tsk_recover -e node07-var.img rec` で割り当て済みのファイルを全部取り出した（464 個）。journal だけは `icat node07-var.img 845 > system.journal` で取った。
-
 2. **チケットのない request を探す。** ワーカーのログの `maintenance_queued` は 43 件。チケット台帳は 42 件。`request_id` を並べて `comm -3` で差を取ると 1 件だけ残る。
 
-   ```
-   $ comm -3 maint_ids chg_ids
-   7cd8c517-f0f7-443a-8a2e-c8a392e55dfd
-   ```
+```plain
+$ comm -3 maint_ids chg_ids
+7cd8c517-f0f7-443a-8a2e-c8a392e55dfd
+```
 
    ワーカーのログのその行は `23:48:51Z`・`action=set-template-autoupdate`・`mount_id=560b0fb721d0…`。`portal-actions.log.1.gz` の最後の行にも同じ request がある（`template.auto_update.set`、principal `acct-50cafb6659`）。2 つの記録が一致するので、action と request はこれで決まり。
 
@@ -75,23 +72,21 @@ BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup
    裏付け: このコンテナのボリューム `v-4b026624e84cd0e0ed151178` だけに `plugins/asset-cache/bootstrap.php`（inode 1172）がある。`site.json` の `active_plugins` は `["asset-cache"]`。`site-admin-audit.jsonl`（inode 1173）に `23:48:42Z` のプラグイン有効化が残っている。ほかの 17 個のボリュームにプラグインはない。
 
 4. **プラグインが何をするか読む。** `bootstrap.php` は、環境変数 `SITEWARDEN_JOB` が `set-template-autoupdate` のときだけ動く。動くと、PID・実効 UID・`/proc/self/ns/` の mnt / pid / user・`/var/run/docker.sock` の有無を JSON にして、`.cache/diag-4b4c328275.json.gz` に gzip で書く。このファイルは一覧に無い（消されている）。
-
 5. **消された出力を空き領域から拾う。** イメージ全体から gzip の先頭（`1f 8b 08`）を探し、展開できたものだけ表示した（`scripts/carve.py`）。7 個見つかり、1 つが目的のもの。
 
-   ```
-   OFF 138977280 clen 137 len 168 eof True
-   {"ts":"2026-12-13T23:48:51Z","pid":4706,"euid":0,"egid":0,"mntns":"mnt:[4026533326]","pidns":"pid:[4026533330]","userns":"user:[4026531837]","host_docker_socket":true}
-   ```
+```plain
+OFF 138977280 clen 137 len 168 eof True
+{"ts":"2026-12-13T23:48:51Z","pid":4706,"euid":0,"egid":0,"mntns":"mnt:[4026533326]","pidns":"pid:[4026533330]","userns":"user:[4026531837]","host_docker_socket":true}
+```
 
    バイト位置 138977280 はブロック 33930（4096 バイト単位）。`blkstat` で `Not Allocated`、`ifind -d 33930` は `Inode not found`。つまり消されたファイルの残り。
 
 6. **名前空間を比べる。** `ns-baseline.jsonl` では、`mnt:[4026533326]`・`pid:[4026533330]` は `role: node-maintenance`（ノード側の保守プロセス）。コンテナ b007 は `mnt:[4026533398]`・`pid:[4026533401]`。プラグインの記録はノード側と一致し、UID は 0（root）、Docker のソケットも見えている。**顧客の PHP は、コンテナの中ではなくノード側で root として動いた。**
-
 7. **実行の UUID を決める。** journal を読み（`scripts/jrnl.py`）、`_PID` が 4706 の行を引く。
 
-   ```
-   82	2026-12-13T23:48:51.314171+00:00	4706	sitewarden-main	site_bootstrap execution_id=0b4b3b31-b846-47bd-b013-56cc23857efa
-   ```
+```plain
+82	2026-12-13T23:48:51.314171+00:00	4706	sitewarden-main	site_bootstrap execution_id=0b4b3b31-b846-47bd-b013-56cc23857efa
+```
 
    裏付け: journal の `site_bootstrap` は 43 件、ワーカーのログの queued も 43 件で、並び順が合う。問題の request は末尾から 9 番目、PID 4706 の行も末尾から 9 番目。
 
@@ -107,7 +102,7 @@ BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup
 この問題では、フラグはどこかに書かれているわけではない。調べて決めた 4 つの値を、決められた順に `_` でつないで作る。
 
 | 順番 | 中身 | 値 | 決めた手順 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | action 名 | `set-template-autoupdate` | 手順 2（ワーカーのログ） |
 | 2 | request の UUID | `7cd8c517-f0f7-443a-8a2e-c8a392e55dfd` | 手順 2（チケット台帳との差） |
 | 3 | サイトの UUID | `7712c972-ccd2-43b4-a30a-81f95b1c3845` | 手順 3（コンテナのラベル） |
@@ -115,19 +110,19 @@ BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup
 
 つなぐと、こうなる。
 
-```
+```plain
 shellmates{set-template-autoupdate_7cd8c517-f0f7-443a-8a2e-c8a392e55dfd_7712c972-ccd2-43b4-a30a-81f95b1c3845_0b4b3b31-b846-47bd-b013-56cc23857efa}
 ```
 
 ## スクリプトの要点と実行結果
 
 - `carve.py`
-  - イメージを丸ごと読み、`1f 8b 08` の位置ごとに `zlib.decompressobj(31)` で展開を試す。失敗したら飛ばす。成功したら、位置・圧縮後の長さ・展開後の長さ・先頭の中身を出す。
-  - 実行: `python3 -I scripts/carve.py ex/untrusted-plugin/node07-var.img 700 > carve.txt`
+    - イメージを丸ごと読み、`1f 8b 08` の位置ごとに `zlib.decompressobj(31)` で展開を試す。失敗したら飛ばす。成功したら、位置・圧縮後の長さ・展開後の長さ・先頭の中身を出す。
+    - 実行: `python3 -I scripts/carve.py ex/untrusted-plugin/node07-var.img 700 > carve.txt`
 - `jrnl.py`
-  - journal の最小限の読み取り。ヘッダーの incompatible フラグを見て compact 形式（項目の参照が 4 バイト）かどうかを決める。オブジェクトを先頭から順にたどり、種類 3（entry）ごとに、参照先の data オブジェクトの `KEY=value` を集めて 1 行の JSON にする。
-  - 実行: `python3 -I scripts/jrnl.py system.journal > journal.jsonl`（45 件。`incompat=28 hsize=272 compact=True`）
-  - 絞り込み: `jq -r 'select(._PID=="4706")|[.__seq,.__rt,._PID,._COMM,.MESSAGE]|@tsv' journal.jsonl`
+    - journal の最小限の読み取り。ヘッダーの incompatible フラグを見て compact 形式（項目の参照が 4 バイト）かどうかを決める。オブジェクトを先頭から順にたどり、種類 3（entry）ごとに、参照先の data オブジェクトの `KEY=value` を集めて 1 行の JSON にする。
+    - 実行: `python3 -I scripts/jrnl.py system.journal > journal.jsonl`（45 件。`incompat=28 hsize=272 compact=True`）
+    - 絞り込み: `jq -r 'select(._PID=="4706")|[.__seq,.__rt,._PID,._COMM,.MESSAGE]|@tsv' journal.jsonl`
 
 ## つまずいた点・学び
 
