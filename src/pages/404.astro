@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro'
+import { HomePage } from '../components/HomePage'
+import { publishedArticles } from '../articles'
+
+const hasArticles = (await publishedArticles()).length > 0
+---
+<Base>
+  <HomePage client:only="react" page="home" hasArticles={hasArticles} />
+</Base>

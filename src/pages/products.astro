@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro'
+import { HomePage } from '../components/HomePage'
+import { publishedArticles } from '../articles'
+
+const hasArticles = (await publishedArticles()).length > 0
+---
+<Base title="Products — h.kurashina" description="Tools and products built by h.kurashina: ccbar, Atlas, Hue, hwntools and more." path="/products/">
+  <HomePage client:only="react" page="products" hasArticles={hasArticles} />
+</Base>

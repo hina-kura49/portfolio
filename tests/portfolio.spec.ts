@@ -25,23 +25,24 @@ test('contribution finder skips own, company, listed and announced pull requests
   expect(issue.body).toContain("languages: ['Rust'],")
 })
 
-test('single page: sections, language switch, works and no detail pages', async ({ page }) => {
+test('home: sections, language switch and tabs', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?lang=en')
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Software Engineer Penetration Tester')
-  for (const name of ['Career', 'Projects', 'Open Source', 'Translate', 'Contact']) {
+  for (const name of ['Career', 'Open Source', 'Translate', 'Contact']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   }
-  await expect(page.locator('.work')).toHaveCount(4)
+  await expect(page.locator('.career li')).toHaveCount(6)
   await expect(page.locator('.tr-item')).toHaveCount(33)
   await expect(page.locator('.client-track li')).toHaveCount(32)
   await expect(page.locator('#contact a[href="mailto:h.kurashina49@gmail.com"]')).toBeVisible()
   await expect(page.locator('#open-source .info-card')).toHaveCount(7)
-  // Everything links out to GitHub or anchors; there are no internal detail routes.
-  const internal = await page.locator('a[href^="/"]').evaluateAll(links => links.map(link => link.getAttribute('href')).filter(href => href !== '/'))
-  expect(internal).toEqual([])
+  await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Home')
+  // The only internal pages are the tabs.
+  const internal = await page.locator('a[href^="/"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href')))].sort())
+  expect(internal.filter(href => !['/', '/products/', '/articles/'].includes(href!))).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('portfolio-home.png'), fullPage: true })
   await page.getByRole('button', { name: 'JA', exact: true }).click()
@@ -52,12 +53,34 @@ test('single page: sections, language switch, works and no detail pages', async 
   expect(errors).toEqual([])
 })
 
+test('products: big cards and the list of other projects', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/products/?lang=en')
+  await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible()
+  await expect(page.locator('.work')).toHaveCount(4)
+  expect(await page.locator('.more-card').count()).toBeGreaterThan(5)
+  await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Products')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect(errors).toEqual([])
+})
+
+test('articles: the list page renders', async ({ page }) => {
+  await page.goto('/articles/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeVisible()
+  await expect(page.locator('.home-logo')).toBeVisible()
+})
+
 test('mobile layout does not overflow', async ({ page }) => {
-  await page.goto('/?lang=en')
-  for (const width of [390, 375, 320]) {
-    await page.setViewportSize({ width, height: 800 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  for (const path of ['/?lang=en', '/products/?lang=en', '/articles/']) {
+    await page.goto(path)
+    for (const width of [390, 375, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${width}`).toBe(true)
+    }
   }
+  await page.goto('/?lang=en')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: test.info().outputPath('portfolio-mobile.png'), fullPage: true })
 })

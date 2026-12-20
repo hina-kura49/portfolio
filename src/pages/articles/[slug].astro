@@ -1,0 +1,35 @@
+---
+import { render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import SiteHeader from '../../components/SiteHeader.astro'
+import { fields, formatDate, kinds, publishedArticles } from '../../articles'
+
+export async function getStaticPaths() {
+  const articles = await publishedArticles()
+  return articles.map(article => ({ params: { slug: article.id }, props: { article } }))
+}
+
+const { article } = Astro.props
+const { Content } = await render(article)
+---
+<Base title={`${article.data.title} — h.kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article">
+  <div class="home article-page">
+    <SiteHeader current="articles" />
+    <main>
+      <article class="article-body">
+        <div class="article-meta">
+          <time datetime={article.data.date.toISOString()}>{formatDate(article.data.date)}</time>
+          <div class="article-tags" style="margin-top: 0">
+            <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
+            <span>{fields[article.data.field]}</span>
+            {article.data.draft && <span>Draft</span>}
+          </div>
+        </div>
+        <h1>{article.data.title}</h1>
+        <p class="article-lead">{article.data.summary}</p>
+        <div class="prose"><Content /></div>
+        <a class="article-back" href="/articles/">← Articles</a>
+      </article>
+    </main>
+  </div>
+</Base>
