@@ -6,6 +6,8 @@ backend:
   name: github
   repo: hina-kura49/portfolio
   branch: main
+  # The relay for "Sign In with GitHub" (Sveltia CMS Authenticator on Cloudflare Workers).
+  base_url: https://sveltia-cms-auth.h-kurashina49.workers.dev
   commit_messages:
     create: '記事を足す: {{slug}}'
     update: '記事を直す: {{slug}}'
