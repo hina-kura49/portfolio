@@ -5,7 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "libc が配られない ret2libc の問題。1 バイトのはみ出しでカナリアを漏らし、関数の番地の下位 12 ビットから libc の版を特定して、system(\"/bin/sh\") を呼ぶまでの記録。"
-draft: true
+draft: false
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「NotFound」の writeup。libc が配られないので、漏らした番地の下 3 桁から版を割り出すのが主題。
