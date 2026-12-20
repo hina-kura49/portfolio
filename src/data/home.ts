@@ -26,8 +26,8 @@ export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
   // Each line is [before, accent, after]; the accent is drawn in brand colors, one color per letter.
   title: {
-    en: [['Software Engineer', '', ''], ['/ ', 'Penetration Tester', '']],
-    ja: [['ソフトウェア\u200bエンジニア', '', ''], ['/ ', 'ペネトレーション\u200bテスター', '']],
+    en: [['Software Engineer', '', ''], ['', 'Penetration Tester', '']],
+    ja: [['ソフトウェア\u200bエンジニア', '', ''], ['', 'ペネトレーション\u200bテスター', '']],
   } as Record<Lang, [string, string, string][]>,
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
