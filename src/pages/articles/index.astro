@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro'
+import SiteHeader from '../../components/SiteHeader.astro'
+import { fields, formatDate, kinds, publishedArticles } from '../../articles'
+
+const articles = await publishedArticles()
+// Only offer filters for kinds that have at least one article.
+const used = kinds.filter(kind => articles.some(article => article.data.kind === kind.id))
+---
+<Base title="Articles — h.kurashina" description="News, writeups, blog posts and interviews by h.kurashina." path="/articles/" lang="ja">
+  <div class="home articles-page">
+    <SiteHeader current="articles" />
+    <main>
+      <h1 class="section-heading page-title">Articles</h1>
+      {used.length > 1 && (
+        <div class="kind-filter" role="group" aria-label="Kind">
+          <button type="button" data-kind="all" aria-pressed="true">All</button>
+          {used.map(kind => <button type="button" data-kind={kind.id} aria-pressed="false">{kind.label}</button>)}
+        </div>
+      )}
+      {articles.length === 0
+        ? <p class="article-empty">まだ記事はありません。</p>
+        : (
+          <ul class="article-list">
+            {articles.map(article => (
+              <li data-kind={article.data.kind}>
+                <a class="article-row" href={`/articles/${article.id}/`}>
+                  <time datetime={article.data.date.toISOString()}>{formatDate(article.data.date)}</time>
+                  <div>
+                    <h2>{article.data.title}</h2>
+                    <p>{article.data.summary}</p>
+                    <div class="article-tags">
+                      <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
+                      <span>{fields[article.data.field]}</span>
+                      {article.data.draft && <span>Draft</span>}
+                    </div>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+    </main>
+  </div>
+  <script>
+    // Show only the chosen kind. Without JavaScript every article stays visible.
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.kind-filter button')
+    const rows = document.querySelectorAll<HTMLLIElement>('.article-list li')
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const kind = button.dataset.kind
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
+        for (const row of rows) row.hidden = kind !== 'all' && row.dataset.kind !== kind
+      })
+    }
+  </script>
+</Base>

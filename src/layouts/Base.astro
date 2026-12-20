@@ -1,0 +1,38 @@
+---
+import '../styles.css'
+
+interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article' }
+const {
+  title = 'h.kurashina — Software Engineer / Penetration Tester',
+  description = 'h.kurashina — software engineer and penetration tester. Full-stack development, Rust tools, open source and penetration testing.',
+  path = '/',
+  lang = 'en',
+  type = 'website',
+} = Astro.props
+const url = new URL(path, Astro.site).href
+const image = new URL('/og.png', Astro.site).href
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/images/brand/kura-icon.svg" />
+    <link rel="canonical" href={url} />
+    <meta name="description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@hkurashina49" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

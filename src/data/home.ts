@@ -13,14 +13,12 @@ export const person = {
   email: 'h.kurashina49@gmail.com',
 }
 
-export const nav: { id: string; label: Text }[] = [
-  { id: 'career', label: { en: 'Career', ja: 'Career' } },
-  { id: 'security', label: { en: 'Security', ja: 'Security' } },
-  { id: 'projects', label: { en: 'Projects', ja: 'Projects' } },
-  { id: 'open-source', label: { en: 'Open Source', ja: 'Open Source' } },
-  { id: 'translate', label: { en: 'Translate', ja: 'Translate' } },
-  { id: 'contact', label: { en: 'Contact', ja: 'Contact' } },
-]
+// The tabs across the top of every page.
+export const siteNav = [
+  { id: 'home', label: 'Home', href: '/' },
+  { id: 'products', label: 'Products', href: '/products/' },
+  { id: 'articles', label: 'Articles', href: '/articles/' },
+] as const
 
 export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
@@ -148,7 +146,7 @@ export const career = {
 }
 
 export const featured = {
-  title: { en: 'Projects', ja: 'Projects' },
+  title: { en: 'Products', ja: 'Products' },
   soon: { en: 'Coming soon', ja: '近日公開' },
   // Big cards with a live preview, two per row.
   items: [

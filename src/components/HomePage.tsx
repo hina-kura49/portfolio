@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { sitePath } from '../paths'
 import { contributions } from '../data/content'
-import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene, HwntoolsScene } from '../components/PreviewScenes'
-import { CursorRing, ScrollProgress, SplitText, WaveLines } from '../components/Motion'
+import { AgentDoorScene, CcbarScene, CheckScene, HueScene, JotScene, LiwinScene, TrailScene, UnforgeScene, WpwareScene, HwntoolsScene } from './PreviewScenes'
+import { CursorRing, ScrollProgress, SplitText, WaveLines } from './Motion'
 import {
-  career, clients, contact, featured, hero, nav, openSource, ossResearch, person, securityBand, translations, type Lang,
+  career, clients, contact, featured, moreProjects, hero, openSource, ossResearch, person, siteNav, securityBand, translations, type Lang,
 } from '../data/home'
 
 const LANG_KEY = 'portfolio-lang'
@@ -147,7 +147,7 @@ function CareerLine({ t }: { t: (text: Record<Lang, string>) => string }) {
   </ol>
 }
 
-export function HomePage() {
+export function HomePage({ page = 'home', hasArticles = false }: { page?: 'home' | 'products'; hasArticles?: boolean }) {
   const [lang, setLang] = useState<Lang>(initialLang)
   useEffect(() => {
     localStorage.setItem(LANG_KEY, lang)
@@ -165,8 +165,8 @@ export function HomePage() {
           <img src={sitePath('/images/brand/kura-icon-square.svg')} alt="" width="52" height="52" />
           <span>{person.handle}</span>
         </a>
-        <nav className="home-nav" aria-label="Sections">
-          {nav.map(item => <a key={item.id} href={`#${item.id}`}>{t(item.label)}</a>)}
+        <nav className="home-nav" aria-label="Site">
+          {siteNav.filter(tab => tab.id !== 'articles' || hasArticles).map(tab => <a key={tab.id} href={sitePath(tab.href)} aria-current={tab.id === page ? 'page' : undefined}>{tab.label}</a>)}
         </nav>
         <div className="home-actions">
           <a className="icon-link" href={person.githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub"><GitHubIcon /></a>
@@ -179,6 +179,45 @@ export function HomePage() {
       </header>
 
       <main>
+        {page === 'products' ? <>
+        <section className="wide-section page-top" id="projects" aria-labelledby="projects-title">
+          <h1 id="projects-title" className="section-heading page-title">{t(featured.title)}</h1>
+          <ul className="works">
+            {featured.items.map(work => (
+              <li key={work.id}>
+                <a className={`work${work.soon ? ' is-soon' : ''}`} href={work.soon ? undefined : work.url} target="_blank" rel="noreferrer" aria-disabled={work.soon || undefined}>
+                  <div className="work-stage"><WorkMedia work={work} /></div>
+                  <p className="work-tags">{work.tags[lang].join(' ／ ')}{work.soon && <span className="work-soon">{t(featured.soon)}</span>}</p>
+                  <div className="work-title-row">
+                    <h3><img src={sitePath(work.icon)} alt="" width="28" height="28" />{t(work.title)}</h3>
+                    <span className="work-arrow" aria-hidden="true"><Arrow /></span>
+                  </div>
+                  <p className="work-roles">{work.roles[lang].join(' ・ ')}</p>
+                  {work.note && <p className="work-note">{t(work.note)}</p>}
+                  {work.brand && <p className="work-note work-brand"><img src={sitePath(work.brand.logo)} alt="" width="18" height="14" />{t(work.brand.text)}</p>}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <h3 className="more-title">{t(moreProjects.title)}</h3>
+          <ul className="more-grid">
+            {moreProjects.items.map(item => (
+              <li key={item.id}>
+                <a className="more-card" href={item.url} target="_blank" rel="noreferrer">
+                  {item.icon
+                    ? <img src={sitePath(item.icon)} alt="" width="36" height="36" loading="lazy" />
+                    : <span className="more-initial" aria-hidden="true">{item.name[0].toUpperCase()}</span>}
+                  <span className="more-text">
+                    <span className="more-name">{item.name}{item.badge && <span className="more-badge">{t(item.badge)}</span>}</span>
+                    <span className="more-line">{t(item.line)}</span>
+                  </span>
+                  <Arrow up />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        </> : <>
         <section className="hero" id="about-top">
           <WaveLines />
           <div className="hero-copy">
@@ -201,7 +240,7 @@ export function HomePage() {
               })}
             </h1>
             <div className="hero-buttons">
-              <a className="button button-dark" href="#projects">{t(hero.primary)} <Arrow /></a>
+              <a className="button button-dark" href={sitePath('/products/')}>{t(hero.primary)} <Arrow /></a>
               <a className="button button-light" href="#contact"><svg className="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5" /><path d="m2 4 6 5 6-5" /></svg>{t(hero.secondary)}</a>
             </div>
           </div>
@@ -237,26 +276,6 @@ export function HomePage() {
           <CareerLine t={t} />
         </section>
 
-        <section className="wide-section" id="projects" aria-labelledby="projects-title">
-          <h2 id="projects-title" className="section-heading">{t(featured.title)}</h2>
-          <ul className="works">
-            {featured.items.map(work => (
-              <li key={work.id}>
-                <a className={`work${work.soon ? ' is-soon' : ''}`} href={work.soon ? undefined : work.url} target="_blank" rel="noreferrer" aria-disabled={work.soon || undefined}>
-                  <div className="work-stage"><WorkMedia work={work} /></div>
-                  <p className="work-tags">{work.tags[lang].join(' ／ ')}{work.soon && <span className="work-soon">{t(featured.soon)}</span>}</p>
-                  <div className="work-title-row">
-                    <h3><img src={sitePath(work.icon)} alt="" width="28" height="28" />{t(work.title)}</h3>
-                    <span className="work-arrow" aria-hidden="true"><Arrow /></span>
-                  </div>
-                  <p className="work-roles">{work.roles[lang].join(' ・ ')}</p>
-                  {work.note && <p className="work-note">{t(work.note)}</p>}
-                  {work.brand && <p className="work-note work-brand"><img src={sitePath(work.brand.logo)} alt="" width="18" height="14" />{t(work.brand.text)}</p>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
 
         <section className="wide-section" id="open-source" aria-labelledby="oss-title">
           <h2 id="oss-title" className="section-heading">{t(openSource.title)}</h2>
@@ -305,6 +324,7 @@ export function HomePage() {
             <a className="button button-light" href={person.facebookUrl} target="_blank" rel="noreferrer">Facebook <Arrow up /></a>
           </div>
         </section>
+        </>}
       </main>
 
       <footer className="home-footer"><small>© {new Date().getFullYear()} {person.handle} · <a href={person.xUrl} target="_blank" rel="noreferrer">X</a> · <a href={person.instagramUrl} target="_blank" rel="noreferrer">Instagram</a> · <a href={person.facebookUrl} target="_blank" rel="noreferrer">Facebook</a> · <a href={person.githubUrl} target="_blank" rel="noreferrer">GitHub</a></small></footer>
