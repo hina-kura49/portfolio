@@ -1,18 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Trails（crypto・280 点）"
+title: 'BSides Algiers 2k26 CTF: Trails（crypto・280 点）'
 slug: bsides-2k26-trails
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "x・y・z を捨てた、だから p と q は戻せない、という RSA の問題。残されたトレースの式から x・y・z を順に解き直し、素数を作り直して復号するまでの記録。"
+summary: x・y・z を捨てた、だから p と q は戻せない、という RSA の問題。残されたトレースの式から x・y・z を順に解き直し、素数を作り直して復号するまでの記録。
 draft: false
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Trails」の writeup。消したはずの値が、出力に残った式から全部戻せてしまう。
 
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
-
-> x, y and z are gone, there is no way to find p and q now
+x, y and z are gone, there is no way to find p and q now
 
 - 配布物: `chall.py`・`output.txt`
 - フラグ: `shellmates{f3272c9f33b998f0c8b270486ef2cd46}`
@@ -46,7 +44,7 @@ RSA の素数 `p`・`q` は、78〜80 ビットの秘密 `x, y, z` から決ま�
 
 `t` の 3 つの式には見覚えのある形がある。行列
 
-```
+```plain
     | x  y  z |
 A = | z  x  y |
     | y  z  x |
@@ -66,7 +64,7 @@ A = | z  x  y |
 
 `x < 2^80` なので `3x < g`（g は 128 ビット）。mod を取っても変わらない。
 
-```
+```plain
 x = t[0] / 3 = 524591540917760430932741   （79 ビット）
 ```
 
@@ -74,7 +72,7 @@ x = t[0] / 3 = 524591540917760430932741   （79 ビット）
 
 x が分かったので、
 
-```
+```plain
 P  = y·z     ≡ (t[1] − 3x²) / 6           (mod g)
 S3 = y³ + z³ ≡ (t[2] − 3x³ − 18x·P) / 3   (mod g)
 ```
@@ -85,7 +83,7 @@ S3 = y³ + z³ ≡ (t[2] − 3x³ − 18x·P) / 3   (mod g)
 
 `y³ + z³ = (y+z)³ − 3yz(y+z)` なので、
 
-```
+```plain
 s³ − 3P·s − S3 ≡ 0   (mod g)
 ```
 
@@ -95,7 +93,7 @@ mod g の 3 次方程式。`s = y + z < 2^81` と小さいので、根のうち 
 
 y と z は `T² − s·T + P ≡ 0 (mod g)` の 2 つの根。y も z も g より小さいので、mod g の根がそのまま本物の値になる。
 
-```
+```plain
 y, z = 409484352007007919111006, 312352291219557374591306
 ```
 
@@ -123,7 +121,7 @@ p = nextprime(random.Random(seed).getrandbits(512))
 
 ## 実行結果
 
-```
+```plain
 x = 524591540917760430932741 79
 y,z = 409484352007007919111006 312352291219557374591306
 b'shellmates{f3272c9f33b998f0c8b270486ef2cd46}'
