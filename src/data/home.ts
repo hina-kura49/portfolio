@@ -14,7 +14,7 @@ export const person = {
 }
 
 export const nav: { id: string; label: Text }[] = [
-  { id: 'about', label: { en: 'About', ja: 'About' } },
+  { id: 'career', label: { en: 'Career', ja: 'Career' } },
   { id: 'security', label: { en: 'Security', ja: 'Security' } },
   { id: 'projects', label: { en: 'Projects', ja: 'Projects' } },
   { id: 'open-source', label: { en: 'Open Source', ja: 'Open Source' } },
@@ -26,14 +26,9 @@ export const hero = {
   status: { en: 'Available for opportunities', ja: 'お仕事のご相談を受け付けています' },
   // Each line is [before, accent, after]; the accent is drawn in brand colors, one color per letter.
   title: {
-    en: [['Software engineer who', '', ''], ['builds tools you ', 'actually use', '.']],
-    ja: [['', '毎日使える', '道具をつくる、'], ['ソフトウェア\u200bエンジニア。', '', '']],
+    en: [['Software Engineer', '', ''], ['', 'Penetration Tester', '']],
+    ja: [['ソフトウェア\u200bエンジニア', '', ''], ['', 'ペネトレーション\u200bテスター', '']],
   } as Record<Lang, [string, string, string][]>,
-
-  lead: {
-    en: 'A software engineer with a security researcher\'s eye. I build web, mobile and developer tools, and I know how they break.',
-    ja: 'セキュリティに強いソフトウェアエンジニアです。Web・モバイル・開発者向けの道具をつくり、「壊す側の目」を設計と実装に生かします。',
-  },
   primary: { en: 'View My Work', ja: '作品を見る' },
   secondary: { en: 'Contact Me', ja: 'お問い合わせ' },
 }
@@ -48,16 +43,16 @@ export const securityBand = {
   total: { en: 'reports', ja: '件の報告' },
   unit: { en: 'Reports ×', ja: '報告 ' },
   unitAfter: { en: '', ja: ' 件' },
-  // count: added to the total. showCount: false hides the ×N badge.
+  // count: added to the total.
   // wordmark: the logo already spells the name, so the name text is not shown.
   vendors: [
     { id: 'google', name: 'Google', count: 1, logo: '/images/logos/google.svg' },
-    { id: 'gemini', name: 'Gemini', count: 2, logo: '/images/logos/gemini.svg', showCount: false },
-    { id: 'gitlab', name: 'GitLab', count: 4, logo: '/images/logos/gitlab.svg', showCount: false },
+    { id: 'gemini', name: 'Gemini', count: 2, logo: '/images/logos/gemini.svg' },
+    { id: 'gitlab', name: 'GitLab', count: 4, logo: '/images/logos/gitlab.svg' },
     { id: 'meta', name: 'Meta', count: 2, logo: '/images/logos/meta.svg' },
-    { id: 'asus', name: 'ASUS', count: 1, logo: '/images/logos/asus.svg', showCount: false, wordmark: true },
+    { id: 'asus', name: 'ASUS', count: 1, logo: '/images/logos/asus.svg', wordmark: true },
     { id: 'openai', name: 'OpenAI', count: 1, logo: '/images/logos/openai.png' },
-    { id: 'elecom', name: 'ELECOM', count: 1, logo: '/images/logos/elecom.svg', showCount: false, wordmark: true },
+    { id: 'elecom', name: 'ELECOM', count: 1, logo: '/images/logos/elecom.svg', wordmark: true },
     { id: 'line', name: 'LINE', count: 2, logo: '/images/logos/line.svg' },
   ] as Vendor[],
 }
@@ -121,27 +116,39 @@ export const clients = {
   ] as { id: string; logo: string }[],
 }
 
-export const about = {
-  title: { en: 'About Me', ja: 'About Me' },
-  body: {
-    en: "I'm a software engineer with a strong foundation in security, low-level systems and open source. I build full-stack web and mobile products and developer tools in Rust, TypeScript and Swift. I bring an attacker's eye to design and code review: I report vulnerabilities to companies and open source projects, and take on penetration tests as a freelancer. I also lead a business at a startup.",
-    ja: 'セキュリティ・低レイヤ・オープンソースを土台にしたソフトウェアエンジニアです。Rust・TypeScript・Swift で、Web やモバイルのプロダクトと開発者向けの道具をフルスタックでつくっています。企業やオープンソースへの脆弱性報告と、フリーランスでのペネトレーションテストで培った「攻める側の目」を、設計とレビューに生かします。あわせて、スタートアップで事業責任者も務めています。',
-  },
-  tags: ['Rust', 'TypeScript', 'Swift', 'Web Development', 'System Design', 'Security', 'Linux', 'Distributed Systems', 'Open Source', 'Incident Response', 'Malware Analysis'],
-  nowTitle: { en: 'Now', ja: 'Now' },
-  now: [
-    { role: { en: 'Software Engineer', ja: 'ソフトウェアエンジニア' }, place: { en: 'Web & mobile, full-stack', ja: 'Web・モバイル、フルスタック' } },
-    { role: { en: 'Penetration Tester', ja: 'ペネトレーションテスター' }, place: { en: 'Freelance · web & apps', ja: 'フリーランス・Web とアプリ' } },
-    { role: { en: 'Business Lead', ja: '事業責任者' }, place: { en: 'A startup · since 2026', ja: 'スタートアップ・2026 年〜' } },
-    { role: { en: 'Vulnerability Researcher', ja: '脆弱性リサーチャー' }, place: { en: 'Open source & companies', ja: 'オープンソース・企業への報告' } },
-    { role: { en: 'Incident Response & Malware Analysis', ja: 'インシデント対応・マルウェア解析' }, place: { en: 'Compromised websites (WordPress, PHP)', ja: 'WordPress などの Web サイト' } },
-    { role: { en: 'Rust compiler contributor', ja: 'Rust コンパイラのコントリビューター' }, place: { en: 'rust-lang/rust', ja: 'rust-lang/rust' } },
-  ],
+export const career = {
+  title: { en: 'Career', ja: 'Career' },
+  // Oldest first; drawn as dots joined by a line. since: 'YYYY.MM'.
+  items: [
+    {
+      since: '2025.04',
+      role: { en: 'Entered Chuo University', ja: '中央大学 入学' },
+    },
+    {
+      since: '2025.08',
+      role: { en: 'Intern', ja: 'インターン' },
+    },
+    {
+      since: '2026.02',
+      role: { en: 'Business Lead', ja: '事業責任者' },
+    },
+    {
+      since: '2026.05',
+      role: { en: 'Vulnerability Research', ja: '脆弱性リサーチ' },
+    },
+    {
+      since: '2026.09',
+      role: { en: 'Open Source Contributions', ja: 'OSS への貢献' },
+    },
+    {
+      since: '2026.10',
+      role: { en: 'Software Engineer / Penetration Tester', ja: 'ソフトウェアエンジニア / ペネトレーションテスター' },
+    },
+  ] as { since: string; role: Text }[],
 }
 
 export const featured = {
   title: { en: 'Projects', ja: 'Projects' },
-  note: { en: 'Tools I build and use every day.', ja: '自分でつくって、毎日使っている道具。' },
   soon: { en: 'Coming soon', ja: '近日公開' },
   // Big cards with a live preview, two per row.
   items: [
@@ -247,7 +254,6 @@ export const organizations = {
 // Unofficial Japanese translations. Icons are the upstream organization's or author's GitHub avatar.
 export const translations = {
   title: { en: 'Translate', ja: 'Translate' },
-  note: { en: 'Unofficial Japanese translations of security docs and courses.', ja: 'セキュリティの文書と講座の、非公式な日本語訳。' },
   groups: [
     { org: 'RustSecJP', label: 'Rust security', items: [
       { repo: 'nomicon-ja', title: 'The Rustonomicon', icon: '/images/translate/rust-lang.png' },
@@ -291,7 +297,6 @@ export const translations = {
 
 export const openSource = {
   title: { en: 'Open Source', ja: 'Open Source' },
-  note: { en: 'Building tools for the community.', ja: 'コミュニティのための道具づくり。' },
 }
 
 export const contact = {

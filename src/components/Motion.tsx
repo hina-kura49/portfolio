@@ -89,25 +89,28 @@ export function WaveLines() {
     const draw = (time: number) => {
       const w = el.clientWidth, h = el.clientHeight, t = time / 1000
       ctx.clearRect(0, 0, w, h)
-      const lines = 36
+      const lines = 52
+      // On narrow screens the hero is short, so keep the waves low and under the title.
+      const narrow = w < 700
+      const base = narrow ? 0.6 : 0.42, spread = narrow ? 0.3 : 0.42, swing = narrow ? 0.1 : 0.15
       for (let i = 0; i < lines; i++) {
         const p = i / (lines - 1)
         ctx.beginPath()
         for (let x = 0; x <= w; x += 12) {
           const u = x / w
-          const y = h * (0.55 + 0.28 * p)
-            + Math.sin(u * 3.2 + t * 0.5 + p * 2.2) * h * 0.12 * (1 - u * 0.4)
-            + Math.sin(u * 7 - t * 0.3 + p * 4) * h * 0.025
+          const y = h * (base + spread * p)
+            + Math.sin(u * 3.2 + t * 0.5 + p * 2.2) * h * swing * (1 - u * 0.3)
+            + Math.sin(u * 7 - t * 0.3 + p * 4) * h * 0.035
           x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
         }
         const gradient = ctx.createLinearGradient(0, 0, w, 0)
-        // Faint behind the copy on the left, strongest under the artwork on the right.
+        // Fades in from the left edge, strongest toward the right.
         gradient.addColorStop(0, 'rgba(26, 115, 232, 0)')
-        gradient.addColorStop(0.35, `rgba(26, 115, 232, ${0.02 + 0.05 * (1 - p)})`)
-        gradient.addColorStop(0.7, `rgba(52, 168, 83, ${0.05 + 0.14 * (1 - p)})`)
-        gradient.addColorStop(1, `rgba(26, 115, 232, ${0.04 + 0.12 * (1 - p)})`)
+        gradient.addColorStop(0.3, `rgba(26, 115, 232, ${0.1 + 0.18 * (1 - p)})`)
+        gradient.addColorStop(0.7, `rgba(52, 168, 83, ${0.14 + 0.3 * (1 - p)})`)
+        gradient.addColorStop(1, `rgba(26, 115, 232, ${0.12 + 0.28 * (1 - p)})`)
         ctx.strokeStyle = gradient
-        ctx.lineWidth = 1
+        ctx.lineWidth = 1.6
         ctx.stroke()
       }
       if (visible && !reduced()) frame = requestAnimationFrame(draw)
