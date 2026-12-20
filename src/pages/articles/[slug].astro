@@ -12,6 +12,17 @@ export async function getStaticPaths() {
 const { article } = Astro.props
 const { Content } = await render(article)
 const url = new URL(`/articles/${article.id}/`, Astro.site).href
+const image = `/og/${article.id}.png`
+
+// Up to three other pieces to read next: same kind first, then same field, newest first.
+const others = (await publishedArticles()).filter(other => other.id !== article.id)
+const score = (other: typeof article) =>
+  (other.data.kind === article.data.kind ? 2 : 0) + (other.data.field === article.data.field ? 1 : 0)
+const related = others
+  .map((other, index) => ({ other, index }))
+  .sort((a, b) => score(b.other) - score(a.other) || a.index - b.index)
+  .slice(0, 3)
+  .map(({ other }) => other)
 const posting = {
   '@context': 'https://schema.org',
   '@type': article.data.kind === 'news' ? 'NewsArticle' : article.data.kind === 'blog' ? 'BlogPosting' : 'TechArticle',
@@ -19,13 +30,14 @@ const posting = {
   description: article.data.summary,
   datePublished: article.data.date.toISOString(),
   inLanguage: 'ja',
+  image: new URL(image, Astro.site).href,
   mainEntityOfPage: url,
   url,
   author: { '@id': new URL('/#person', Astro.site).href },
   publisher: { '@id': new URL('/#person', Astro.site).href },
 }
 ---
-<Base title={`${article.data.title} — Hinata Kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article" jsonLd={[posting]}>
+<Base title={`${article.data.title} — Hinata Kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article" image={image} jsonLd={[posting]}>
   <div class="home article-page">
     <SiteHeader current="articles" />
     <main>
@@ -41,6 +53,21 @@ const posting = {
         <h1>{article.data.title}</h1>
         <p class="article-lead">{article.data.summary}</p>
         <div class="prose"><Content /></div>
+        {related.length > 0 && (
+          <nav class="article-related" aria-label="ほかの記事">
+            <h2>ほかの記事</h2>
+            <ul>
+              {related.map(other => (
+                <li>
+                  <a href={`/articles/${other.id}/`}>
+                    <span class="title">{other.data.title}</span>
+                    <span class="meta">{kinds.find(kind => kind.id === other.data.kind)?.label} · {formatDate(other.data.date)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         <a class="article-back" href="/articles/">← Articles</a>
       </article>
     </main>

@@ -1,7 +1,7 @@
 ---
 import '../styles.css'
 
-interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article'; jsonLd?: object[] }
+interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article'; jsonLd?: object[]; image?: string }
 const {
   title = 'Hinata Kurashina — Software Engineer / Penetration Tester',
   description = 'Hinata Kurashina — software engineer and penetration tester. Full-stack development, Rust tools, open source and penetration testing.',
@@ -9,9 +9,11 @@ const {
   lang = 'en',
   type = 'website',
   jsonLd = [],
+  // Share image for this page; the site-wide one when omitted.
+  image: imagePath = '/og.png',
 } = Astro.props
 const url = new URL(path, Astro.site).href
-const image = new URL('/og.png', Astro.site).href
+const image = new URL(imagePath, Astro.site).href
 
 // Structured data: who the site is about, on every page, plus whatever the page adds (an article, a list).
 const person = {

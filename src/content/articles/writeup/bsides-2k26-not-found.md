@@ -1,5 +1,5 @@
 ---
-title: 'BSides Algiers 2k26 CTF: NotFound（pwn・50 点）'
+title: "libc なしの ret2libc を下位 12 ビットで解く（BSides 2k26 NotFound）"
 slug: bsides-2k26-not-found
 date: 2026-12-19
 kind: writeup
