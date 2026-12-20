@@ -4,11 +4,13 @@ slug: bsides-2k26-warmup-mechanical-keyboard
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[warmup_MechanicalKeyboard]]"
+summary: "タイピングの速さを競うページで、1 位の 50,000 wpm を超える問題。かかった時間を利用者側が申告している点を突き、API に duration_ms を 1 で直接送ってフラグを得るまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup の問題「mechanical keyboard」の writeup。かかった時間をブラウザが自分で測って送っているので、その値を書き換えるだけで記録を超えられる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > my keyboard has a gaming mode so this should be easy
 
@@ -67,8 +69,6 @@ curl -s -b mk.jar -X POST -H 'Content-Type: application/json' --data @res.json $
 ```
 
 247 文字を 1 ミリ秒で打ったことになり、2,964,000 wpm と計算された。
-
-作業フォルダ: `~/ctf/bsides2k26/work/`（`race.json`・`res.json`・`mk.jar`）
 
 ## つまずいた点・学び
 

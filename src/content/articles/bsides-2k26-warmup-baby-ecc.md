@@ -4,11 +4,13 @@ slug: bsides-2k26-warmup-baby-ecc
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[warmup_BabyECC]]"
+summary: "同じ nonce で 2 回署名してしまった ECDSA の問題。2 つの署名の式を引き算して nonce を求め、そこから秘密鍵（フラグそのもの）を計算するまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup の問題「Baby ECC」の writeup。ECDSA で同じ nonce を 2 回使うと、秘密鍵が計算で出てしまう。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Who cares if the nonce has been reused
 
@@ -58,7 +60,7 @@ r2, s2, z2 = sign(msg2, d, k) # Ops!
 
 ## スクリプトの要点と実行結果
 
-スクリプト: `/Users/kurashinahinata/ctf/bsides2k26/work/78/scripts/solve.py`（標準ライブラリだけで動く）
+スクリプトは標準ライブラリだけで動く。`output.txt` の値を写したあとの計算は、次の 3 行。
 
 ```python
 k = (z1 - z2) * pow(s1 - s2, -1, n) % n

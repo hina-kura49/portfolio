@@ -1,14 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: Messmer the Impaler（web・454 点）"
+title: "BSides Algiers 2k26 CTF: Elden Lord: Messmer（web・454 点）"
 slug: bsides-2k26-web-elden-lord-messmer
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "454"
+summary: "禁止語つきの Jinja2 テンプレート注入の問題。再生で検証される弾幕ゲームを先読みのプログラムで勝って入口を開け、禁止語をクエリ文字列に逃がして flag.txt を読むまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Elden Lord: Messmer the Impaler」の writeup。禁止語の検査をくぐる Jinja2 のテンプレート注入が主題で、そこへたどり着く前に、サーバーが再生して検証するゲームに勝つ必要がある。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Don the armor that does not burn, and stand before Messmer in the Shadow Keep.
 > His flame reads aloud what is written before it, yet recoils from every blasphemy.
@@ -184,7 +186,7 @@ docker run --rm --network none --memory 1g --cpus 2 -v .../sim:/sim:ro \
 
 5300 ティック（約 88 秒ぶん）・被弾 0・パリィ 7 回・必殺 4 回。`check` は、できた記録を `replay` で頭から再生し直したもので、結果と一致している。
 
-これを `{runId, log, hash}` として `finish` に送ると、鎧が手に入ったという応答（`armor` が `true`）が返った。この応答の本文は保存し忘れたので、動かし直して貼る。
+これを `{runId, log, hash}` として `finish` に送ると、鎧が手に入ったという応答（`armor` が `true`）が返った。この応答の本文は保存していない。
 
 「88 秒かかるはずの勝負を数秒で出したら怪しまれるかもしれない」と考えて、`begin` からゲーム内の経過時間ぶん待ってから送った。そういう検査が本当にあるかどうかは確かめていない。
 

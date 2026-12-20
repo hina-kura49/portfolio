@@ -4,11 +4,13 @@ slug: bsides-2k26-blockchain-dull-ride
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[blockchain_DullRide]]"
+summary: "ハッシュだけが書かれた「答えの数」を当てるコントラクトの問題。答えはタクシー数の 1729。起動前の計算問題（proof of work）を Python で解き、guess(1729) を送ってフラグをもらうまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の blockchain の問題「Dull Ride」の writeup。答えは有名な数で、手間がかかるのはチェーンを起動して呼び出しを送るまでの手続きのほう。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > If you don't solve this challenge, I won't author blockchain challenges anymore.
 
@@ -102,10 +104,13 @@ solved 0000000000000000000000000000000000000000000000000000000000000001
 {"flag":"shellmates{r4m4nuj4n_w0uld_b3_pr0ud}","message":"Congratulations!","success":true}
 ```
 
-- `~/ctf/bsides2k26/work/bc/pow.py`: 計算問題を解く
-- `~/ctf/bsides2k26/work/bc/launch.sh`: 計算問題 → 起動 → 接続情報の保存までをまとめたもの（引数はホスト名の先頭部分）
-- `~/ctf/bsides2k26/work/bc/dull.py`: 上の送信
-- `web3` は `~/ctf/bsides2k26/work/bc/venv` に入れた
+使ったスクリプトは 3 つ。
+
+- `pow.py`: 計算問題を解く
+- `launch.sh`: 計算問題 → 起動 → 接続情報の保存までをまとめたもの（引数はホスト名の先頭部分）
+- `dull.py`: 上の送信
+
+`web3` は Python の仮想環境（venv）に入れた。
 
 ## つまずいた点・学び
 

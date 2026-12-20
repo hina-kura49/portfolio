@@ -4,11 +4,13 @@ slug: bsides-2k26-misc-dead-air
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[misc_DeadAir]]"
+summary: "64 本の遅い HTTP/2 接続のうち 8 本だけが、CONTINUATION フレームの間隔を 4 段階にして情報を運んでいた。間隔を 2 ビットの記号に直し、表を縦に読んで隠された文を取り出すまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の misc の問題「Dead Air」の writeup。遅いヘッダ攻撃に紛れた、フレームの間隔で情報を運ぶ隠し通信を見つけて読む。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > A city signal gateway received 64 slow HTTP connections in about a minute. Nothing went down, so the incident was closed as a failed slow-header attack. Some of those connections were never part of an attack. Recover the phrase they carried.
 
@@ -84,7 +86,7 @@ pcap を読むと、TCP の接続は 104 本ある。相手の番地で 2 種類
 
 ## スクリプトの要点と実行結果
 
-スクリプト（`/Users/kurashinahinata/ctf/bsides2k26/work/120/scripts/`）:
+スクリプト:
 
 - `p.py` … pcap を自前で読み、接続ごとに荷物をまとめる（外部の道具なし）
 - `q3.py` … HTTP/2 のフレームを並べ、接続どうしの中身の違いを出す
@@ -102,7 +104,7 @@ pcap を読むと、TCP の接続は 104 本ある。相手の番地で 2 種類
 52 033f mean 37.8 sd 20.6 min 12.1 max 67.2 ...
 ```
 
-`q6.py` の結果（8 本の間隔、ミリ秒）:
+`q6.py` の結果（8 本の間隔、ミリ秒。各行の先頭の 1 個は接続の番号で、そのあとの 32 個が間隔）:
 
 ```
 50 52 21 33 19 35 32 35 35 22 31 20 27 30 30 14 30 33 35 13 30 44 13 30 59 20 14 18 58 49 31 29 30

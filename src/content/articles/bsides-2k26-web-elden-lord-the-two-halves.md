@@ -4,11 +4,13 @@ slug: bsides-2k26-web-elden-lord-the-two-halves
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[web_EldenLord_TheTwoHalves]]"
+summary: "検索条件をそのまま Prisma に渡す API の問題。つながった表のパスワードで絞り込めることを使い、商品が返るかどうかを手がかりに 1 文字ずつ二分探索して、ログインするまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Two Halves」の writeup。利用者の検索条件がそのまま ORM に渡るので、商品が返るかどうかだけを手がかりに、売り手のパスワードを 1 文字ずつ読み出せる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The Golden Order sundered Marika and Radagon, and swore their secret could never be read.
 > A patient merchant's ledger will whisper it back to thee, one letter at a time.
@@ -119,7 +121,7 @@ Marika は商品を持たないが、Radagon を経由すれば届く。
 
 ## スクリプトの要点と実行結果
 
-スクリプトは `/Users/kurashinahinata/ctf/bsides2k26/work/116/scripts/leak.py`。同じフォルダに結果（`out.txt`）、途中経過（`err.txt`）、2 つの部屋のページ（`prof_varre.html`、`prof_marika.html`）がある。
+スクリプトは `leak.py`。結果は `out.txt`、途中経過は `err.txt`、2 つの部屋のページは `prof_varre.html`・`prof_marika.html` に保存した。
 
 オラクル（商品が 1 件でも返れば「はい」）:
 
@@ -169,7 +171,7 @@ marika 6a54a19b6643e17fa9e7677bd2e3f593
 8eac0
 ```
 
-`/api/dynasty/audience` の応答は保存していない。動かし直して貼る。
+`/api/dynasty/audience` の応答は保存していない。
 
 ## つまずいた点・学び
 

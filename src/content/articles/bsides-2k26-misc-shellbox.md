@@ -4,11 +4,13 @@ slug: bsides-2k26-misc-shellbox
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[misc_Shellbox]]"
+summary: "動画配信サイトの有料動画を、区間を自由に指定できるプレビューの口から全編取り出す問題。動画に埋め込まれたフォントで字幕の X を描くと、フラグの文字が現れるまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の misc の問題「shellbox」の writeup。権限の確認が甘いプレビューの口から有料の動画を取り出し、埋め込みフォントに隠された文字を読む。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > FREEMIUM VIDS.
 
@@ -107,11 +109,9 @@ for i, seg in enumerate(['6b3d_0', '6b3d_15', '6b3d_30', '6b3d_45'], 1):
     ImageDraw.Draw(im).text((20, 60), 'X', font=font, fill=0)   # X を描くだけ
 ```
 
-- `~/ctf/bsides2k26/work/122_font.py`: フォントの収録文字と表の一覧
-- `~/ctf/bsides2k26/work/122_render.py`: 4 つの `X` を 1 枚に描く
-- `~/ctf/bsides2k26/work/122/glyphs.png`: 描いた結果（上から `shellm`・`ates{g`・`uessy_`・`nah?}`）
-- `~/ctf/bsides2k26/work/122/ex/`: 取り出した字幕とフォント
-- `fonttools` と `pillow` は `~/ctf/bsides2k26/work/bc/venv` に入れた
+- `122_font.py`: フォントの収録文字と表の一覧を出す
+- `122_render.py`: 4 つの `X` を 1 枚の画像（`glyphs.png`）に描く。描いた結果は、上から `shellm`・`ates{g`・`uessy_`・`nah?}`
+- 使ったライブラリは `fonttools` と `pillow`
 
 ## つまずいた点・学び
 

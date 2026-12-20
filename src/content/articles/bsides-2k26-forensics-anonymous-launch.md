@@ -4,11 +4,13 @@ slug: bsides-2k26-forensics-anonymous-launch
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[forensics_AnonymousLaunch]]"
+summary: "消された TLS の鍵ログをディスクの空き領域から拾って pcap を復号する forensics の問題。ワーカーを外へ向けた起動要求、そこで出した資格情報、漏れた署名鍵の 3 つを突き止めるまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の forensics の問題「anonymous launch」の writeup。消された TLS の鍵ログをディスクのイメージから拾い、通信を復号して、漏れた署名鍵までたどる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The egress monitor flagged TLS from the data-platform segment to a destination with no allowlist entry.
 > The alert detail expired before triage; all that is left is the minute. Jobs reach the orchestrator
@@ -119,13 +121,13 @@ draft: true
 
 ## スクリプトの要点と実行結果
 
-- `/Users/kurashinahinata/ctf/bsides2k26/work/97/scripts/carve.py`
+- `carve.py`
   - イメージから gzip の先頭を探して展開する。見つかったのは `keylog.txt.1.gz` と同じ中身 1 個だけで、消された鍵ログは gzip ではなく平文だと分かった。
-- `/Users/kurashinahinata/ctf/bsides2k26/work/97/scripts/dump.py`
+- `dump.py`
   - tshark が 16 進で出した HTTP の本文（`http.file_data`）を文字に戻して、フレーム番号つきで並べる。
   - 実行: `python3 -I scripts/dump.py http77.tsv > http77.txt`
   - 絞り込み: `grep -n -E "svc-00(15|16|41|42)" http77.txt`
-- 作業フォルダに残したもの（`/Users/kurashinahinata/ctf/bsides2k26/work/97/`）: `keylog_carved.txt`（拾った鍵ログ 305 行）、`http77.tsv`・`http77.txt`（復号した HTTP）、`ws_clients.tsv`（クライアント側の WebSocket の本文）。
+- 書き出したもの: `keylog_carved.txt`（拾った鍵ログ 305 行）、`http77.tsv`・`http77.txt`（復号した HTTP）、`ws_clients.tsv`（クライアント側の WebSocket の本文）。
 
 ## つまずいた点・学び
 

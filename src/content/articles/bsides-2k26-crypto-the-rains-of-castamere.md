@@ -4,11 +4,13 @@ slug: bsides-2k26-crypto-the-rains-of-castamere
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "50"
+summary: "線形の式の値の真ん中 59 ビットだけが、5 回もらえる問題。法が 2^127 − 1 なのでビットを回して未知を 1 かたまりにし、差を取って b を消し、8 次元の格子で近い点を数え上げて秘密を戻した記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の crypto の問題「The Rains of Castamere」の writeup。真ん中のビットだけが分かる 5 本の式から、格子で秘密を戻す隠れ数問題。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The server hints a little bit too much but it is okay right?
 
@@ -153,7 +155,7 @@ v − t = ( d_1, d_2, d_3, d_4 | s_0·w_0, …, s_3·w_3 )
 
 ## スクリプトの要点
 
-`ctf/bsides2k26/c51_castamere/scripts/solve.py`。LLL は `python-flint` の `fmpz_mat.lll()` を使い、数え上げは自分で書いた。
+`solve.py`。LLL は `python-flint` の `fmpz_mat.lll()` を使い、数え上げは自分で書いた。
 
 ```python
 c = [[sum(a[i]*M[i][j] for i in range(4)) % p for j in range(4)] for a, _ in hints]

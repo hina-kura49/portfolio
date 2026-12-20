@@ -4,11 +4,13 @@ slug: bsides-2k26-crypto-gauloises
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "50"
+summary: "RSA の p・q・dp・dq を 32 ビットずつ混ぜた値から、5 秒以内に p と q を答える問題。e = 17 が小さいことを使い、下位ビットから 1 ビットずつ決めて合わない候補を捨てる探索で解いた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の crypto の問題「Gauloises」の writeup。混ぜ合わされた 4 つの秘密を、下位ビットから 1 ビットずつ決めていく探索（branch and prune）で戻す。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Izouss would have loved this challenge
 

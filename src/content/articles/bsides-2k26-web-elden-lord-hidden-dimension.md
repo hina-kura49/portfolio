@@ -1,14 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: The Hidden Dimension（web・465 点）— 未解答"
+title: "BSides Algiers 2k26 CTF: Elden Lord: Hidden Dimension（途中まで）"
 slug: bsides-2k26-web-elden-lord-hidden-dimension
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "465（**未解答**。見立てと次の手順まで）"
+summary: "自作のプロキシが閉ざしているパスに届かせる問題の、解き切れていない途中までの記録。確かめられたことと、問題文から立てた HTTP リクエストスマグリングの見立て、次の手順をまとめた。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Hidden Dimension」の writeup。この問題は解き切れていない。途中までの記録で、プロキシとバックエンドで要求の区切りの数え方が食い違う点（HTTP リクエストスマグリング）を狙う、という見立てまでをまとめる。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The proxy bars every door marked for the hidden world. But the gate and the keep do not
 > count a request the same way, and in that seam a second request slips through, and the

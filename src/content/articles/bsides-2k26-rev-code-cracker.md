@@ -4,11 +4,13 @@ slug: bsides-2k26-rev-code-cracker
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "50"
+summary: "Electron 製の金庫アプリの問題。AppImage を起動せずに squashfs と app.asar を取り出し、JavaScript の 3 桁の番号による XOR を逆算してフラグを出すまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup（reverse） の問題「CodeCracker」の writeup。Electron のアプリを起動せずに中の JavaScript を取り出し、金庫の番号を逆算する。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Welcome to the crew, Rockey. You said you could crack any safe. Let's see you prove it.
 >

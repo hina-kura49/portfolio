@@ -4,11 +4,13 @@ slug: bsides-2k26-forensics-untrusted-plugin
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[forensics_UntrustedPlugin]]"
+summary: "ノードの /var の ext4 イメージだけから、承認チケットの無い保守ジョブ・対象のサイト・実行の UUID をつなぐ問題。消された出力を空き領域から拾い、顧客の PHP がノード側で root として動いたことを示した記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup。証拠ごとに違う ID をつないで、顧客のプラグインの PHP がどこで動いたかを突き止める。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > A customer site rollout on sites-node-07 left a maintenance job that matches no approved change ticket.
 > The dashboard kept its completion state, but not the site it ran for. The provider runs customer PHP
@@ -102,10 +104,10 @@ draft: true
 
 ## スクリプトの要点と実行結果
 
-- `/Users/kurashinahinata/ctf/bsides2k26/work/86/scripts/carve.py`
+- `carve.py`
   - イメージを丸ごと読み、`1f 8b 08` の位置ごとに `zlib.decompressobj(31)` で展開を試す。失敗したら飛ばす。成功したら、位置・圧縮後の長さ・展開後の長さ・先頭の中身を出す。
-  - 実行: `python3 -I scripts/carve.py ex/untrusted-plugin/node07-var.img 700 > carve.txt`（結果は `work/86/carve.txt`）
-- `/Users/kurashinahinata/ctf/bsides2k26/work/86/scripts/jrnl.py`
+  - 実行: `python3 -I scripts/carve.py ex/untrusted-plugin/node07-var.img 700 > carve.txt`
+- `jrnl.py`
   - journal の最小限の読み取り。ヘッダーの incompatible フラグを見て compact 形式（項目の参照が 4 バイト）かどうかを決める。オブジェクトを先頭から順にたどり、種類 3（entry）ごとに、参照先の data オブジェクトの `KEY=value` を集めて 1 行の JSON にする。
   - 実行: `python3 -I scripts/jrnl.py system.journal > journal.jsonl`（45 件。`incompat=28 hsize=272 compact=True`）
   - 絞り込み: `jq -r 'select(._PID=="4706")|[.__seq,.__rt,._PID,._COMM,.MESSAGE]|@tsv' journal.jsonl`

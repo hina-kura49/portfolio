@@ -4,11 +4,13 @@ slug: bsides-2k26-web-sing-the-access
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[web_SingTheAccess]]"
+summary: "資料変換サービスから他人の非公開資料を取る問題。資料の中の参照を書き換えてワーカーのログを読み、そこで分かったジョブの ID で、持ち主を確かめない口から変換結果を取った記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Sing the Access」の writeup。ワーカーのログを読める穴と、持ち主を確かめない取得の口の 2 つをつなぐ。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > whoever keeps uploading the company presentations to random online converters please stop
 
@@ -126,7 +128,7 @@ namespace.log_line(
 
 ## スクリプトの要点と実行結果
 
-スクリプトは `/Users/kurashinahinata/ctf/bsides2k26/work/68/scripts/mk.py`。落とした資料・変換結果は `/Users/kurashinahinata/ctf/bsides2k26/work/68/dl/` にある。
+スクリプトは `mk.py`。落とした資料と変換結果は `dl/` というフォルダに置いた。
 
 `mk.py` の要点（参照を 1 つ差し替えて詰め直す。`mimetype` だけは無圧縮のまま）:
 

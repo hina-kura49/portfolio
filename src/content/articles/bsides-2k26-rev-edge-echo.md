@@ -4,11 +4,13 @@ slug: bsides-2k26-rev-edge-echo
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "498"
+summary: "Edge に機械語を注入する Windows の exe の問題。exe は動かさず、XOR で隠された中身を取り出して逆アセンブルし、xorshift32 と RC4 を順に戻してフラグを出すまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の reverse の問題「Edge_echo」の writeup。ほかのプロセスに注入される機械語を取り出して、動かさずに読む。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > A strange module has started speaking through Microsoft Edge. Find out what it says.
 

@@ -4,11 +4,13 @@ slug: bsides-2k26-easy-gauloises
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "p・q を最下位ビットから 1 段ずつ復元する"
+summary: "RSA の p・q を 32 ビットずつに切り、区切りどうしの積・和・XOR だけが与えられる問題。どの演算も下位のビットだけで下位が決まることを使い、最下位ビットから 1 段ずつ復元して復号するまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の crypto の問題「Easy Gauloises」の writeup。積・和・XOR は下位のビットだけで下位が決まるので、最下位ビットから順に解ける。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > This is just an easy version of the Gauloises challenges, mainly for onsite players
 

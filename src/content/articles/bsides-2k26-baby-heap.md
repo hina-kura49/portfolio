@@ -4,11 +4,13 @@ slug: bsides-2k26-baby-heap
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "ヒープで隣のユーザー名を上書きする"
+summary: "malloc(0x20) の領域に 0x100 バイト読み込む、ヒープのあふれの入門問題。チャンクのサイズ欄を元の値で書き戻しつつ、隣のチャンクのユーザー名を admin に書き換えるまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: 解いた人 = 自分。AI の助けを借りた部分は、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyHeap」の writeup。ヒープの上で隣り合うチャンクを、あふれで書き換える。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Write a short bio. Only admin gets the flag.
 

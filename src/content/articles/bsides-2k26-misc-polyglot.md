@@ -4,11 +4,13 @@ slug: bsides-2k26-misc-polyglot
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[misc_Polyglot]]"
+summary: "同じ 1 つのファイルを python3・node・ruby・bash で実行し、それぞれに別の決まった出力をさせる問題。言語ごとの読み方の違いを使って、9 行のポリグロットを組み立てた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の misc の問題「Polyglot」の writeup。4 つの言語で同時に正しく動く 1 つのファイル（ポリグロット）を書く。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > You put "polyglot programmer" on your CV.
 > Time to prove it.
@@ -125,9 +127,9 @@ bash: 9
 [+] Everyone understood you: shellmates{0n3_f1l3_f0ur_t0ngu3s_r34l_p0lygl0t}
 ```
 
-- `~/ctf/bsides2k26/work/99/poly2`: 通ったファイル
-- `~/ctf/bsides2k26/work/99/poly`: 1 回目（bash だけ落ちた版）
-- `~/ctf/bsides2k26/work/99_send.py`: TLS でつないで base64 を送り、応答を表示する（引数はホスト名とファイル）
+- `poly2`: 通ったファイル（上の 9 行）
+- `poly`: 1 回目（bash だけ落ちた版）
+- `99_send.py`: TLS でつないで base64 を送り、応答を表示する（引数はホスト名とファイル）
 
 ## つまずいた点・学び
 

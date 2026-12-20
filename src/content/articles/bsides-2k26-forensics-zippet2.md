@@ -4,11 +4,13 @@ slug: bsides-2k26-forensics-zippet2
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[forensics_Zippet2]]"
+summary: "zip のローカルヘッダとセントラルディレクトリで、圧縮後の大きさが 47 バイト食い違う問題。余った 47 バイトを、展開済みの data.bin を履歴（辞書）にして deflate で展開し、フラグを得るまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の forensics の問題「Zippet2」の writeup。deflate の履歴（少し前に出たデータへの参照）を使って、zip の中に隠された続きのデータを読む。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Just learn how it works. What does ZIP even have to do with History ...?
 
@@ -55,8 +57,8 @@ zip の頭の部分（ローカルヘッダ）と、末尾の目次（セント�
 
 スクリプト:
 
-- `/Users/kurashinahinata/ctf/bsides2k26/work/73/scripts/inf.py` … deflate を 1 ビットずつ読み、終わりの位置を出す
-- `/Users/kurashinahinata/ctf/bsides2k26/work/73/scripts/tail.py` … 余りの 47 バイトを、`data.bin` を履歴にして展開する
+- `inf.py` … deflate を 1 ビットずつ読み、終わりの位置を出す
+- `tail.py` … 余りの 47 バイトを、`data.bin` を履歴にして展開する
 
 `inf.py` の実行結果（先頭）:
 

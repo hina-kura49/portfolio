@@ -4,11 +4,13 @@ slug: bsides-2k26-warmup-rock-paper-scammed
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "[[warmup_RockPaperScammed]]"
+summary: "相手がこちらの手を見てから出すじゃんけんで 7 連勝する問題。試合の状態が署名付きクッキーにあり、負けたら古いクッキーに巻き戻して別の手を出し直せることを使って解いた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の warmup の問題「rock paper scammed」の writeup。署名付きのクッキーは書き換えられないが、古い値の使い回しは止められていない、というのが主題。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > i swear this mf is looking at my hand
 
@@ -77,7 +79,7 @@ for rnd in range(12):
 6 rock 7 shellmates{1_CAME_T0_PLAY_R0CK_PAPER_SC1SS0RS_AND_LEFT_W1TH_A_DEGREE_1N_F1NANC1AL_FRAUD}
 ```
 
-`req` は `curl` を呼んで、応答の `set-cookie` からクッキーを取り出す小さな関数。スクリプトは保存していないので、使うときは上の要点から書き直す。
+`req` は `curl` を呼んで、応答の `set-cookie` からクッキーを取り出す小さな関数。スクリプトそのものは保存していない。
 
 ## つまずいた点・学び
 

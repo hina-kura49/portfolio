@@ -4,11 +4,13 @@ slug: bsides-2k26-crypto-ad-infinitum
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "50"
+summary: "フラグのバイト列を無限に繰り返す連分数の値が、乱数 k を掛けた二次無理数の形で与えられる問題。k を総当たりし、整数だけの計算で連分数に展開し直してフラグを読むまでの記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の crypto の問題「Ad Infinitum」の writeup。周期的な連分数と二次無理数の対応が、そのまま問題になっている。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > even a toddler can solve this
 
@@ -84,7 +86,7 @@ Q' = (D − P'²) / Q
 
 ## スクリプトと実行結果
 
-`~/ctf/bsides2k26/c93_adinfinitum/scripts/solve.py`
+`solve.py`:
 
 ```python
 import sys, re

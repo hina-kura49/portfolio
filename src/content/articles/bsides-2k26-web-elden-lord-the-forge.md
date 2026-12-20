@@ -4,11 +4,13 @@ slug: bsides-2k26-web-elden-lord-the-forge
 date: 2026-12-19
 kind: writeup
 field: security
-summary: "267"
+summary: "配布物なしのサイトから 3 つのかけらを集める問題。種の分かるミニゲームの先読み、選択肢に出ない番号の台詞、同時に斬る競合状態の 3 つの穴を順に突いてフラグを組み立てた記録。"
 draft: true
 ---
 
-<!-- 下書き。公開前に確かめること: この問題は別の作業（AI のエージェント）で解いた分。自分で解いた部分と AI の助けを借りた部分を、そのとおりに書く。 -->
+BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Forge」の writeup。フラグが 3 つのかけらに分かれていて、かけらごとに別の穴（先読みできるゲーム・隠れた番号・競合状態）を突く。
+
+解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Arise now, ye Tarnished, ye dead who yet live. Win the iron too great to be called a sword in Caelid,
 > wring a thief's forgotten oath from his silence, and fell the Fell Omen at Stormveil's gate.
