@@ -41,9 +41,9 @@ test('home: sections, language switch and tabs', async ({ page }) => {
   await expect(page.locator('#contact a[href="mailto:h.kurashina49@gmail.com"]')).toBeVisible()
   await expect(page.locator('#open-source .info-card')).toHaveCount(7)
   await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Home')
-  // The only internal pages are the tabs.
+  // The only internal pages are the tabs and the privacy page in the footer.
   const internal = await page.locator('a[href^="/"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href')))].sort())
-  expect(internal.filter(href => !['/', '/products/', '/articles/'].includes(href!))).toEqual([])
+  expect(internal.filter(href => !['/', '/products/', '/articles/', '/privacy/'].includes(href!))).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('portfolio-home.png'), fullPage: true })
   await page.getByRole('button', { name: 'JA', exact: true }).click()
