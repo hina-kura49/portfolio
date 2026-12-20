@@ -7,7 +7,7 @@ const articles = await publishedArticles()
 // Only offer filters for kinds that have at least one article.
 const used = kinds.filter(kind => articles.some(article => article.data.kind === kind.id))
 ---
-<Base title="Articles — h.kurashina" description="News, writeups, blog posts and interviews by h.kurashina." path="/articles/" lang="ja">
+<Base title="Articles — Hinata Kurashina" description="News, writeups, blog posts and interviews by Hinata Kurashina." path="/articles/" lang="ja">
   <div class="home articles-page">
     <SiteHeader current="articles" />
     <main>

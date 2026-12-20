@@ -5,7 +5,7 @@ type Text = Record<Lang, string>
 
 export const person = {
   name: 'Hinata Kurashina',
-  handle: 'h.kurashina',
+  handle: 'Hinata Kurashina',
   githubUrl: 'https://github.com/hina-kura49',
   xUrl: 'https://x.com/hkurashina49',
   instagramUrl: 'https://www.instagram.com/hina_kura49/',
