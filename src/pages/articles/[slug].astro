@@ -11,8 +11,21 @@ export async function getStaticPaths() {
 
 const { article } = Astro.props
 const { Content } = await render(article)
+const url = new URL(`/articles/${article.id}/`, Astro.site).href
+const posting = {
+  '@context': 'https://schema.org',
+  '@type': article.data.kind === 'news' ? 'NewsArticle' : article.data.kind === 'blog' ? 'BlogPosting' : 'TechArticle',
+  headline: article.data.title,
+  description: article.data.summary,
+  datePublished: article.data.date.toISOString(),
+  inLanguage: 'ja',
+  mainEntityOfPage: url,
+  url,
+  author: { '@id': new URL('/#person', Astro.site).href },
+  publisher: { '@id': new URL('/#person', Astro.site).href },
+}
 ---
-<Base title={`${article.data.title} — Hinata Kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article">
+<Base title={`${article.data.title} — Hinata Kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article" jsonLd={[posting]}>
   <div class="home article-page">
     <SiteHeader current="articles" />
     <main>

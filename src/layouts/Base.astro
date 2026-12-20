@@ -1,16 +1,41 @@
 ---
 import '../styles.css'
 
-interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article' }
+interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article'; jsonLd?: object[] }
 const {
   title = 'Hinata Kurashina — Software Engineer / Penetration Tester',
   description = 'Hinata Kurashina — software engineer and penetration tester. Full-stack development, Rust tools, open source and penetration testing.',
   path = '/',
   lang = 'en',
   type = 'website',
+  jsonLd = [],
 } = Astro.props
 const url = new URL(path, Astro.site).href
 const image = new URL('/og.png', Astro.site).href
+
+// Structured data: who the site is about, on every page, plus whatever the page adds (an article, a list).
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  '@id': new URL('/#person', Astro.site).href,
+  name: 'Hinata Kurashina',
+  alternateName: ['蔵品 日向', 'h.kurashina'],
+  url: new URL('/', Astro.site).href,
+  image: new URL('/images/brand/kura-icon-square.svg', Astro.site).href,
+  jobTitle: ['Software Engineer', 'Penetration Tester'],
+  knowsAbout: ['Software engineering', 'Penetration testing', 'Vulnerability research', 'Rust', 'TypeScript', 'Swift', 'Open source'],
+  sameAs: ['https://github.com/hina-kura49', 'https://x.com/hkurashina49', 'https://www.instagram.com/hina_kura49/'],
+}
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': new URL('/#website', Astro.site).href,
+  name: 'Hinata Kurashina',
+  url: new URL('/', Astro.site).href,
+  inLanguage: ['en', 'ja'],
+  publisher: { '@id': person['@id'] },
+}
+const structured = [person, website, ...jsonLd]
 ---
 <!doctype html>
 <html lang={lang}>
@@ -31,6 +56,8 @@ const image = new URL('/og.png', Astro.site).href
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@hkurashina49" />
     <title>{title}</title>
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    {structured.map(item => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
   </head>
   <body>
     <slot />

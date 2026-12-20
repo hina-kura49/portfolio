@@ -1,0 +1,33 @@
+// A plain-text guide to the site for AI assistants (/llms.txt).
+// The fixed part is written here; products and published articles are added from the site's own data.
+import type { APIRoute } from 'astro'
+import { featured, moreProjects } from '../data/home'
+import { fields, formatDate, kinds, publishedArticles } from '../articles'
+
+export const GET: APIRoute = async ({ site }) => {
+  const base = site!.href.replace(/\/$/, '')
+  const articles = (await publishedArticles()).filter(article => !article.data.draft)
+  const lines = [
+    '# Hinata Kurashina',
+    '',
+    '> Personal site of Hinata Kurashina (蔵品 日向, h.kurashina), a software engineer and penetration tester based in Tokyo, Japan. He builds web, mobile and developer tools in Rust, TypeScript and Swift, reports vulnerabilities to companies and open-source projects, and runs penetration tests as a freelancer.',
+    '',
+    '## Pages',
+    `- [Home](${base}/): profile, vulnerability reports, penetration testing clients, career, open-source contributions, translations, contact`,
+    `- [Products](${base}/products/): tools and products he builds`,
+    ...(articles.length ? [`- [Articles](${base}/articles/): news, writeups, blog posts and interviews (mostly in Japanese)`] : []),
+    '',
+    '## Products',
+    ...featured.items.map(item => `- [${item.title.en}](${item.url}): ${item.roles.en.join(', ')}`),
+    ...moreProjects.items.map(item => `- [${item.name}](${item.url}): ${item.line.en}`),
+  ]
+  if (articles.length) {
+    lines.push('', '## Articles')
+    for (const article of articles) {
+      const kind = kinds.find(k => k.id === article.data.kind)?.label
+      lines.push(`- [${article.data.title}](${base}/articles/${article.id}/) (${kind}, ${fields[article.data.field]}, ${formatDate(article.data.date)}): ${article.data.summary}`)
+    }
+  }
+  lines.push('', '## Contact', '- GitHub: https://github.com/hina-kura49', '- X: https://x.com/hkurashina49', '')
+  return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+}
