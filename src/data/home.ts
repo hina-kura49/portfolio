@@ -129,7 +129,7 @@ export const career = {
     },
     {
       since: '2026.02',
-      role: { en: 'Business Lead', ja: '事業責任者' },
+      role: { en: 'Business Lead, M Capital', ja: 'エムキャピタル株式会社 事業責任者' },
     },
     {
       since: '2026.05',
