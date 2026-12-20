@@ -1,5 +1,5 @@
 ---
-title: 'BSides Algiers 2k26 CTF: ReadWriteWhat（pwn・50 点）'
+title: "/proc/self/mem で実行中のコードを書き換える（BSides 2k26 ReadWriteWhat）"
 slug: bsides-2k26-read-write-what
 date: 2026-12-19
 kind: writeup

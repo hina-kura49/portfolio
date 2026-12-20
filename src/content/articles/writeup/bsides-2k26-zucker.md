@@ -1,5 +1,5 @@
 ---
-title: 'BSides Algiers 2k26 CTF: Zucker（crypto・349 点）'
+title: "e = 3 の RSA を 2 変数 Coppersmith で解く（BSides 2k26 Zucker）"
 slug: bsides-2k26-zucker
 date: 2026-12-19
 kind: writeup

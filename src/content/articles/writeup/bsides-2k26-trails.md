@@ -1,5 +1,5 @@
 ---
-title: 'BSides Algiers 2k26 CTF: Trails（crypto・280 点）'
+title: "捨てられた値をトレースから解き直して RSA を復号する（BSides 2k26 Trails）"
 slug: bsides-2k26-trails
 date: 2026-12-19
 kind: writeup

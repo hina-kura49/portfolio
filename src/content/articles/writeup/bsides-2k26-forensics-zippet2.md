@@ -1,5 +1,5 @@
 ---
-title: 'BSides Algiers 2k26 CTF: Zippet2（forensics）'
+title: "zip の余り 47 バイトを deflate の辞書で展開（BSides 2k26 Zippet2）"
 slug: bsides-2k26-forensics-zippet2
 date: 2026-12-19
 kind: writeup
