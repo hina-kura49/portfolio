@@ -1,5 +1,5 @@
 ---
-title: "libc なしの ret2libc を下位 12 ビットで解く（BSides 2k26 NotFound）"
+title: "libc なしで ret2libc を通す｜BSides Algiers 2k26 NotFound writeup"
 slug: bsides-2k26-not-found
 date: 2026-12-19
 kind: writeup

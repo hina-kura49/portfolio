@@ -1,5 +1,5 @@
 ---
-title: "e = 3 の RSA を 2 変数 Coppersmith で解く（BSides 2k26 Zucker）"
+title: "2 変数 Coppersmith で RSA 解読｜BSides Algiers 2k26 Zucker writeup"
 slug: bsides-2k26-zucker
 date: 2026-12-19
 kind: writeup

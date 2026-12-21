@@ -1,5 +1,5 @@
 ---
-title: "zip の余り 47 バイトを deflate の辞書で展開（BSides 2k26 Zippet2）"
+title: "zip の余りを deflate の辞書で展開｜BSides Algiers 2k26 Zippet2 writeup"
 slug: bsides-2k26-forensics-zippet2
 date: 2026-12-19
 kind: writeup
