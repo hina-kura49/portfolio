@@ -1,5 +1,5 @@
 ---
-title: "ext4 の空き領域から消された記録を拾う（BSides 2k26 untrusted plugin）"
+title: "ext4 の空き領域から復元｜BSides Algiers 2k26 untrusted plugin writeup"
 slug: bsides-2k26-forensics-untrusted-plugin
 date: 2026-12-19
 kind: writeup

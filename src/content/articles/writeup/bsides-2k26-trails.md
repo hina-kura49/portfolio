@@ -1,5 +1,5 @@
 ---
-title: "捨てられた値をトレースから解き直して RSA を復号する（BSides 2k26 Trails）"
+title: "トレースから値を解き直して RSA を復号｜BSides Algiers 2k26 Trails writeup"
 slug: bsides-2k26-trails
 date: 2026-12-19
 kind: writeup

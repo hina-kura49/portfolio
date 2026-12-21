@@ -1,5 +1,5 @@
 ---
-title: "/proc/self/mem で実行中のコードを書き換える（BSides 2k26 ReadWriteWhat）"
+title: "/proc/self/mem を悪用｜BSides Algiers 2k26 ReadWriteWhat writeup"
 slug: bsides-2k26-read-write-what
 date: 2026-12-19
 kind: writeup
