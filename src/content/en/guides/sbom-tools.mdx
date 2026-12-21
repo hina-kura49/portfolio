@@ -68,7 +68,7 @@ They fall into two groups depending on the information they use.
 
 ## What tools work from the build?
 
-If you build embedded Linux with [Yocto](/guides/yocto-security/), generate it with Yocto's features. According to the [Yocto documentation](https://docs.yoctoproject.org/dev-manual/sbom.html), OpenEmbedded builds generate an SPDX SBOM by default through the `create-spdx` class. When you build an image, `IMAGE-MACHINE.spdx.json` is created in `tmp/deploy/images/MACHINE/` in the build directory. Enabling `SPDX_INCLUDE_SOURCES` also includes information on the source files used.
+If you build embedded Linux with [Yocto](/guides/yocto-security/), generate it with Yocto's features. According to the [Yocto documentation](https://docs.yoctoproject.org/dev-manual/sbom.html), OpenEmbedded builds generate an SPDX SBOM by default through the `create-spdx` class. When you build an image, `IMAGE-MACHINE.rootfs.spdx.json` is created in `tmp/deploy/images/MACHINE/` in the build directory (in current versions, which use SPDX 3.0, `.rootfs` is appended to the image name; some parts of the documentation still say `IMAGE-MACHINE.spdx.json`). Enabling `SPDX_INCLUDE_SOURCES` also includes information on the source files used.
 
 For [Zephyr](/guides/zephyr-security/), an RTOS (real-time operating system) for microcontrollers, use `west spdx`. According to the [Zephyr documentation](https://docs.zephyrproject.org/latest/develop/west/zephyr-cmds.html), if you build with `CONFIG_BUILD_OUTPUT_META` enabled and run `west spdx -d BUILD_DIR`, four SBOMs are created in `BUILD_DIR/spdx/`: the app, Zephyr, the build artifacts, and module dependencies. The default format is SPDX 2.3.
 

@@ -8,7 +8,7 @@ keyPoints:
   - "★1 is a self-declaration of conformity. You assess the 16 items in-house, compile them in the checklist (Excel) and apply to IPA"
   - "The application fee is JPY 198,000 (tax included) per application. It must be paid within 60 days of the notice of acceptance and is not refunded once paid"
   - "The label is valid for up to 2 years from the date of issue. An extension application can extend it by up to 2 more years"
-  - "7 of the 16 items require device testing, checking things such as port scans and vulnerability scans, limits on brute force, and the state after power is cut"
+  - "6 of the 16 items require device testing, checking things such as port scans and vulnerability scans, limits on brute force, and the state after power is cut"
   - "Evidence is not submitted with the application, but it must be kept during the validity period, and you may be asked to explain it in an IPA investigation"
 faq:
   - q: "How much does JC-STAR ★1 cost?"
@@ -164,7 +164,7 @@ After updating, unplug the power and plug it back in, and check that the version
 
 ### Storage and communication (S1.1-11, 12) are checked by reading the firmware and the traffic
 
-These two are document assessments, but they are the items where technical evidence is most effective. Read the firmware to see whether passwords or keys are written in it as they are, and whether settings are stored in plaintext. Record the traffic and check that information to be protected is not sent unencrypted. How to extract firmware is covered in the research article "Extracting and reading the firmware of commercial IoT devices".
+These two are document assessments, but they are the items where technical evidence is most effective. Read the firmware to see whether passwords or keys are written in it as they are, and whether settings are stored in plaintext. Record the traffic and check that information to be protected is not sent unencrypted. How to extract firmware is covered in "[How to extract firmware](/guides/firmware-extraction/)".
 
 ### Evidence: not submitted, but kept
 
@@ -186,4 +186,4 @@ If you supply products to government agencies and similar organisations, it is w
 
 For ★3, requirements for network cameras and communication equipment have been published. They include requirements that ★1 does not have, such as disabling debug ports and [secure boot](/guides/secure-boot/), and a third-party evaluation body checks them on the device. The details are covered in "[Reading the JC-STAR ★3 network camera requirements from a technical perspective](/guides/jc-star-level3-camera/)".
 
-<KeyPoints title="Summary" items={["★1 is a self-declaration of conformity. You assess the 16 items in-house and record them in the checklist","The application fee is JPY 198,000 (tax included) per application and is not refunded. The assessment cost is separate","The validity period is up to 2 years, and an extension adds up to 2 more years","7 items require device testing. Checking the other items on the device too makes your explanation stronger","Evidence is not submitted, but must be kept during the validity period"]} />
+<KeyPoints title="Summary" items={["★1 is a self-declaration of conformity. You assess the 16 items in-house and record them in the checklist","The application fee is JPY 198,000 (tax included) per application and is not refunded. The assessment cost is separate","The validity period is up to 2 years, and an extension adds up to 2 more years","6 items require device testing. Checking the other items on the device too makes your explanation stronger","Evidence is not submitted, but must be kept during the validity period"]} />

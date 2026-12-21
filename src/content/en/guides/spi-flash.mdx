@@ -138,6 +138,6 @@ Do not store keys or passwords in plaintext in SPI flash. Use a different key fo
   Reading or rewriting the SPI flash of another company's device may violate laws or contracts. Attaching wires to a chip can also damage the device. Only do this on your own products or on devices you have permission to test.
 </Callout>
 
-How to extract and read the contents of SPI flash is introduced in "Extracting and reading the firmware of off-the-shelf IoT devices". Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+How to extract and read the contents of SPI flash is introduced in "[How to extract firmware](/guides/firmware-extraction/)". Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
 
 <KeyPoints title="Summary" items={["SPI flash is a storage component outside the main chip where firmware and keys are stored","Its entire contents can be read with defined commands, so design on the assumption that it will be read","The chip's protection features stop writes and erases, not reads","Protect it by combining encryption, signature verification at boot and per-device keys"]} />

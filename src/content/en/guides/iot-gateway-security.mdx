@@ -7,7 +7,7 @@ definition: >-
 keyPoints:
   - "A gateway reaches both the field network and outside networks and also holds the keys for connecting to the cloud, so the harm from a takeover is wide"
   - "The main entry points are four: the web management interface, the remote management mechanism, field-side communication and update distribution"
-  - "Vulnerabilities in a cellular gateway published in 2019 were added to CISA's KEV in 2025"
+  - "A cellular gateway vulnerability published in May 2019 (CVE-2018-4063) was added to CISA's KEV in December 2025"
   - "Because these devices stay in the field for a long time, keep updating and keeping an inventory on the assumption that old vulnerabilities will be exploited years later"
 faq:
   - q: "What is the difference between an IoT gateway and a router?"
@@ -52,7 +52,7 @@ In 2019, the US CISA published seven vulnerabilities in a family of cellular rou
 - A **hard-coded privileged account** usable when a specific feature is enabled.
 - Login information for the management interface **sent unencrypted**.
 
-According to the advisory, this product family was used worldwide in sectors such as water, energy, transportation and emergency services. And [CVE-2018-4063](https://www.cve.org/CVERecord?id=CVE-2018-4063) was added to CISA's [KEV](/guides/kev/) (the list of vulnerabilities confirmed as exploited) in December 2025, more than six years after it was published. **With gateways that stay in the field for years, old vulnerabilities get exploited later**, because many units keep running without being updated.
+According to the advisory, this product family was used worldwide in sectors such as water, energy, transportation and emergency services. And [CVE-2018-4063](https://www.cve.org/CVERecord?id=CVE-2018-4063) was added to CISA's [KEV](/guides/kev/) (the list of vulnerabilities confirmed as exploited) on 12 December 2025. Although its ID dates from 2018, it was published in May 2019, more than six years earlier. **With gateways that stay in the field for years, old vulnerabilities get exploited later**, because many units keep running without being updated.
 
 In a [2025 advisory](https://www.ipa.go.jp/security/anshin/heads-up/alert20250801.html), IPA (Information-technology Promotion Agency, Japan) also noted a series of attacks exploiting vulnerabilities in internet-connected devices, and cited the harm of hijacked devices being used as relays for attacks on other organisations.
 
@@ -105,4 +105,4 @@ The category of a gateway changes with its core functionality. This is not legal
 
 </Compare>
 
-<KeyPoints title="Summary" items={["An IoT gateway reaches both the field and the cloud, and also holds keys","The entry points are the management interface, remote management, field-side communication and update distribution","A vulnerability published in 2019 was added to KEV in 2025, showing that old holes get exploited later","The CRA category is determined by the core functionality; a gateway acting as a router or modem is Class I"]} />
+<KeyPoints title="Summary" items={["An IoT gateway reaches both the field and the cloud, and also holds keys","The entry points are the management interface, remote management, field-side communication and update distribution","CVE-2018-4063, published in May 2019, was added to KEV in December 2025, showing that old holes get exploited later","The CRA category is determined by the core functionality; a gateway acting as a router or modem is Class I"]} />

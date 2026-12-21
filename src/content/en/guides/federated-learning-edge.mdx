@@ -73,7 +73,7 @@ Zhu et al.'s "[Deep Leakage from Gradients](https://proceedings.neurips.cc/paper
 
 ### Inserting a backdoor into the shared model from a single device
 
-Bagdasaryan et al.'s "[How To Backdoor Federated Learning](https://proceedings.mlr.press/v108/bagdasaryan20a.html)" (AISTATS 2020) showed that a single participant sending a crafted update can insert a backdoor into the shared model. They report that if the device is selected in one training round, accuracy on the backdoor task reaches 100% in that round. The technique (model replacement) scales up the update so that it overwrites the other devices' updates. How backdoors themselves work will be covered in the article on [backdoors in image recognition](/guides/vision-model-backdoor/).
+Bagdasaryan et al.'s "[How To Backdoor Federated Learning](https://proceedings.mlr.press/v108/bagdasaryan20a.html)" (AISTATS 2020) showed that a single participant sending a crafted update can insert a backdoor into the shared model. They report that if the device is selected in one training round, accuracy on the backdoor task reaches 100% in that round. The technique (model replacement) scales up the update so that it overwrites the other devices' updates. How backdoors themselves work are covered in "[What is an image recognition backdoor](/guides/vision-model-backdoor/)".
 
 ### Aggregation methods robust to outliers are also targeted
 

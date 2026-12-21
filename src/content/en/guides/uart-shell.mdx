@@ -182,6 +182,6 @@ UART is closed not only by "hiding the port" but by making sure "nothing can be 
 
 </Compare>
 
-As the last rows of the table show, even with signed boot, fault injection, which physically skips the check itself, remains. For products that need to consider that, also read "[What is fault injection?](/guides/fault-injection/)".
+As the "Signed boot (`required`)" row of the table shows, even with signed boot, fault injection, which physically skips the check itself, remains. For products that need to consider that, also read "[What is fault injection?](/guides/fault-injection/)".
 
 <KeyPoints title="Summary" items={["Identify UART's three pins, GND, TX and RX, by their voltage behavior, then connect","Try 115200 bps first for the speed","If U-Boot can be stopped, it may be possible to read out flash and rewrite boot arguments","Close it by layering bootdelay=-2, a stop string, environment variable restrictions, login authentication and signed boot","Even after signed boot, the path of fault injection remains"]} />

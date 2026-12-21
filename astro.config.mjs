@@ -3,6 +3,7 @@ import react from '@astrojs/react'
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import { readdirSync, readFileSync } from 'node:fs'
+import unlinkUnpublished from './src/plugins/unlink-unpublished.mjs'
 
 // Is there at least one published article? If not, /articles/ stays out of the sitemap.
 const articlesDir = new URL('./src/content/articles/', import.meta.url)
@@ -18,7 +19,8 @@ export default defineConfig({
   integrations: [
     react(),
     // The hardware security guides (/guides/) are MDX.
-    mdx(),
+    // Links to guides that are not live yet become plain text (see the plugin).
+    mdx({ rehypePlugins: [unlinkUnpublished] }),
     sitemap({ filter: page => !page.includes('/404') && !page.includes('/privacy') && !page.includes('/admin') && (hasPublishedArticles || !page.includes('/articles/')) }),
   ],
   devToolbar: { enabled: false },

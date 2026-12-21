@@ -59,7 +59,7 @@ The entry points into a smart plug fall into four broad groups.
 | --- | --- | --- |
 | Local network communication (the app talks to the device directly) | Keys shared across all units, weakly designed encryption, replay of old commands | CVE-2019-15745, CVE-2023-38907 |
 | Management interfaces (Telnet or UPnP) | No authentication, no check on the length of received strings | CVE-2014-7279, CVE-2023-27217 |
-| Initial setup and the cloud | Information passed in plain text during initial setup, missing authorization checks that allow controlling other people's devices | See "Published cases" below |
+| Initial setup and the cloud | Information passed in plain text during initial setup, missing authorization checks that allow controlling other people's devices | Covered in the articles on [Wi-Fi provisioning](/guides/wifi-provisioning/) and [IoT cloud API vulnerabilities](/guides/iot-cloud-api/) |
 | Board-level ports | A shell (an interface for controlling the device) can be reached through [UART](/guides/uart-shell/) | CVE-2023-36160 |
 
 </Compare>
@@ -110,7 +110,7 @@ Checking in the following order before shipping reduces gaps.
   </Step>
 
   <Step title="Close board-level ports">
-    Make sure a shell cannot be reached without a password through ports such as UART. CVE-2023-36160 records that information could be obtained from the UART console of a Qubo smart plug.
+    Make sure a shell cannot be reached without a password through ports such as UART. [CVE-2023-36160](https://nvd.nist.gov/vuln/detail/CVE-2023-36160) records that information could be obtained from the UART console of a Qubo smart plug.
   </Step>
 </Steps>
 

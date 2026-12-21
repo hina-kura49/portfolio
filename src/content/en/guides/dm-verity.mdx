@@ -8,7 +8,7 @@ keyPoints:
   - "It protects only read-only areas. Keep writable settings and logs elsewhere"
   - "Security depends on the root hash. Protect the root hash with secure boot or a signature"
   - "You can choose what happens when corruption is detected (log only, restart, or halt), and log-only is no protection"
-  - "Root hash signature verification is available from 5.4. A setting that makes signatures mandatory was added in the 7.4 release candidate"
+  - "Root hash signature verification is available from 5.4. A setting that makes signatures mandatory was added in 7.4"
 faq:
   - q: "What is the difference between dm-verity and secure boot?"
     a: >-
@@ -67,7 +67,7 @@ There are three main things to decide in the configuration.
 
 **The second is how often blocks are verified.** With `check_at_most_once`, each block is verified only the first time it is read. The documentation warns that this is intended for resource-constrained devices, and that it detects only modifications made while the power is off, not modifications made while running.
 
-**The third is how signatures are handled.** Root hash signature verification is available from kernel 5.4. Whether signatures are mandatory is determined by the `dm_verity.require_signatures` parameter, which is disabled by default. The `DM_VERITY_VERIFY_ROOTHASH_SIG_FORCE` setting, which makes this impossible to switch off once enabled, is in the 7.4 release candidate (rc) as of December 2026, and is not in earlier versions.
+**The third is how signatures are handled.** Root hash signature verification is available from kernel 5.4. Whether signatures are mandatory is determined by the `dm_verity.require_signatures` parameter, which is disabled by default. The `DM_VERITY_VERIFY_ROOTHASH_SIG_FORCE` setting, which makes this impossible to switch off once enabled, was added in kernel 7.4, released on 20 December 2026, and is not in earlier versions.
 
 The documentation also states that adding FEC (a mechanism that repairs corrupted blocks) does not change the strength of protection, because repaired blocks are also verified against the hashes.
 
@@ -88,4 +88,4 @@ As a result, **there are a very large number of kernel CVEs**. The realistic app
   Only try modifying areas or changing the kernel command line on your company's own devices or devices whose owner has given permission.
 </Callout>
 
-<KeyPoints title="Summary" items={["dm-verity checks a read-only area against a hash tree on every read","Security depends on the root hash; protect it with secure boot or a signature","Decide the behaviour on corruption and how often blocks are verified to suit the product","Signature verification is available from 5.4, and the setting that makes signatures mandatory from the 7.4 release candidate","There are many kernel CVEs, so filter by version and enabled features when tracking them"]} />
+<KeyPoints title="Summary" items={["dm-verity checks a read-only area against a hash tree on every read","Security depends on the root hash; protect it with secure boot or a signature","Decide the behaviour on corruption and how often blocks are verified to suit the product","Signature verification is available from 5.4, and the setting that makes signatures mandatory from 7.4","There are many kernel CVEs, so filter by version and enabled features when tracking them"]} />

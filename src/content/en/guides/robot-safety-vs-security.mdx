@@ -8,7 +8,7 @@ keyPoints:
   - "Safety deals with random failures and misuse; security deals with deliberate attacks"
   - "IEC 61508, the basic functional safety standard, covers electrical and electronic systems that perform safety functions in general"
   - "IEC TS 63074 shows which parts of IEC 62443 to apply to safety-related control systems of machinery"
-  - "ISO 10218, the standard for industrial robots, was revised in 2025 and reportedly added cybersecurity requirements"
+  - "ISO 10218, the standard for industrial robots, was revised in 2025 and added a cybersecurity clause related to safety (5.1.16 in Part 1, 5.2.16 in Part 2)"
   - "The EU Machinery Regulation placed protection against corruption within the essential safety requirements"
 faq:
   - q: "If we have functional safety certification, is security covered too?"
@@ -69,7 +69,7 @@ What is out of scope also matters. According to the summary, **security aspects 
 
 ISO 10218 is the safety standard for industrial robots. Part 1 covers the robot itself (partly completed machinery), and Part 2 covers the workplaces that integrate robots (applications and cells). Both were revised in 2025.
 
-In terms of direction, ISO 10218 can be considered to treat security "to the extent that it affects robot safety." Security that is not related to safety, such as information leakage, is handled by IEC 62443 and product legislation (such as the EU [CRA](/guides/cra-overview/)).
+The revision added a "Cybersecurity" clause at 5.1.16 in Part 1 and at 5.2.16 in Part 2 (see the tables of contents of [Part 1](https://www.din.de/de/mitwirken/normenausschuesse/nam/veroeffentlichungen/wdc-beuth:din21:389604641/toc-3604872/download) and [Part 2](https://www.din.de/de/mitwirken/normenausschuesse/nam/veroeffentlichungen/wdc-beuth:din21:389604626/toc-3604870/download) published by DIN). A3, the industry association that publishes the standard in the United States, lists "cybersecurity requirements pertaining to industrial robot safety" as one of the key updates ([Automation World article](https://www.automationworld.com/factory/safety/news/55271049/a3-updates-industrial-robot-safety-standards)). In other words, ISO 10218 treats security to the extent that it affects robot safety. Security that is not related to safety, such as information leakage, is handled by IEC 62443 and product legislation (such as the EU [CRA](/guides/cra-overview/)).
 
 ## How did the EU Machinery Regulation connect the two?
 
@@ -108,4 +108,4 @@ The EU Machinery Regulation (Regulation (EU) 2023/1230) placed **protection agai
   </Step>
 </Steps>
 
-<KeyPoints title="Summary" items={["Safety deals with chance; security deals with deliberate attacks","IEC TS 63074 shows the path for applying IEC 62443 to safety-related control systems","ISO 10218 was revised in 2025 and reportedly added cybersecurity","The EU Machinery Regulation placed protection against corruption within the essential safety requirements","The basic approach is to separate safety functions from parts that could be taken over"]} />
+<KeyPoints title="Summary" items={["Safety deals with chance; security deals with deliberate attacks","IEC TS 63074 shows the path for applying IEC 62443 to safety-related control systems","ISO 10218 was revised in 2025 and added a cybersecurity clause related to safety","The EU Machinery Regulation placed protection against corruption within the essential safety requirements","The basic approach is to separate safety functions from parts that could be taken over"]} />

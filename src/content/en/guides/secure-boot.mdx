@@ -22,7 +22,7 @@ faq:
       The manufacturer's private key should be kept in an HSM (a dedicated device that signs without letting the key out) or similar, with tight limits on who can use it and how. Espressif's documentation states that if the private key leaks, the whole secure boot scheme is broken. Only the public key (or its hash) is placed on the device.
   - q: "What should be checked on embedded Linux devices?"
     a: >-
-      Check that the chain is unbroken from the ROM to the first loader, U-Boot, the kernel and the root file system. Configuration gaps specific to U-Boot are covered in detail in "Common gaps in embedded Linux secure boot and U-Boot signature verification".
+      Check that the chain is unbroken from the ROM to the first loader, U-Boot, the kernel and the root file system. Configuration gaps specific to U-Boot are covered in detail in "Common gaps in embedded Linux secure boot and U-Boot signature verification" (linked from the section "How do manufacturers protect it?" in the body).
 keywords:
   - "what is secure boot"
   - "how secure boot works"

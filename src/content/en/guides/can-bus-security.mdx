@@ -103,7 +103,7 @@ According to the [CAN XL overview](https://www.can-cia.org/can-knowledge/can-xl)
 
 First, draw a diagram of which components connect externally and which are safety-related. Then separate the external-facing components from the safety-related components with a gateway, and restrict the messages that pass by ID and direction. Add authentication such as SecOC to safety-related messages, and keep keys in a protected location in each component. Protect diagnostic ports with strong authentication and by limiting the situations in which they can be used.
 
-Much of the software in components that run on CAN runs on an RTOS (a small OS that finishes processing within a fixed time). Protection inside components is covered in "[RTOS security](/guides/rtos-security/)." Regulations and standards for vehicle cybersecurity will be covered in a separate article.
+Much of the software in components that run on CAN runs on an RTOS (a small OS that finishes processing within a fixed time). Protection inside components is covered in "[RTOS security](/guides/rtos-security/)." Regulations and standards for vehicle cybersecurity are covered in "[ISO/SAE 21434 vs. UN-R155](/guides/iso-21434/)."
 
 <Callout kind="danger" title="Only on your own devices or devices you are authorized to test. Never on a moving vehicle">
   Sending messages onto the CAN of someone else's vehicle or machine breaks the law and could cause an accident. Test only your own products or devices you have permission for, with them stopped or on a test bench.

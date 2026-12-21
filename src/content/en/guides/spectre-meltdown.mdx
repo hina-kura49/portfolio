@@ -89,7 +89,7 @@ Since then, new variants using the same "traces of speculative execution" have c
 
 1. **Keep secrets away from untrusted code on the same CPU.** Keeping secrets such as keys on a separate chip such as a [secure element](/guides/secure-element/), rather than handling them on the same CPU as applications, makes them less susceptible to this kind of leak.
 2. **Look at advisories and the cost of mitigations when choosing a CPU.** CERT/CC recommends that, for new machines, CPUs be chosen with the ongoing period of vulnerability and the performance loss from mitigations in mind.
-3. **Make the update path reach microcode and the kernel.** Make sure the device's [update mechanism](/guides/iot-patch-management/) reaches not only applications but also the kernel and the microcode inside the [bootloader](/guides/bootloader/).
+3. **Make the update path reach microcode and the kernel.** Make sure the device's [update mechanism](/guides/iot-patch-management/) reaches not only applications but also the kernel and the microcode. Microcode updates are shipped inside updates to boot [firmware](/guides/what-is-firmware/) such as the BIOS or UEFI, and are also delivered in a form that the OS loads early during boot.
 4. **Be careful with features that run other people's code.** Running a browser, third-party plug-ins or externally loaded AI model processing on the device means "untrusted code runs on the same CPU".
 
 ## What should be checked on today's devices?
