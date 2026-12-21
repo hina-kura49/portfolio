@@ -1,0 +1,135 @@
+---
+title: "How to read a vulnerability assessment report: the fields of a finding, and how to decide what to fix first"
+description: >-
+  Where to start when you receive a vulnerability assessment report. How reports are structured, how to read the fields of each finding, the difference between severity and fix order, and how to read what was not tested, from a device manufacturer's point of view.
+definition: >-
+  A vulnerability assessment report is a document that sets out the scope and methods of the assessment and, for each problem found (finding), its location, severity, reproduction steps and fix. The reader takes away both the order in which to fix the findings and the areas the assessment did not cover.
+keyPoints:
+  - "Reading a report in the order summary, scope and methods, list of findings, finding details, appendices makes it easier to follow"
+  - "Read each finding by checking that it has a location, severity, evidence, reproduction steps and a fix"
+  - "Severity and the CVSS base score are not, as they stand, your own fix order"
+  - "Read \"nothing found\" as distinct from \"not tested\". Always check the scope and version"
+faq:
+  - q: "Is the report meant for management or for developers?"
+    a: >-
+      Both. Most reports are split into a summary of the overall situation and finding details that developers use to fix things. Having management focus on the summary and the list of findings, and developers on the details and reproduction steps, makes it easier to divide the roles.
+  - q: "Should we fix things in order of highest CVSS score?"
+    a: >-
+      It is a useful guide, but it is safer not to decide on that alone. The CVSS base score reflects the severity of the vulnerability itself, and the FIRST specification also says that threat and environmental information should be added when judging risk for a given organization. Decide the order taking into account how the product is used and the effort needed to fix it.
+  - q: "If there are zero findings, is the product secure?"
+    a: >-
+      Not necessarily. It means nothing was found within the scope, methods, period and version that the assessment covered. Check the scope section of the report to see what was not tested.
+  - q: "What should we do if we do not understand something in the report?"
+    a: >-
+      The quickest route is to send questions back to the assessor, quoting the finding number. Issues such as not being able to reproduce a finding by following the steps, or a fix that does not fit your design, are worth confirming before you fix, to avoid rework.
+keywords:
+  - "how to read a vulnerability assessment report"
+  - "vulnerability assessment report contents"
+  - "penetration test report findings"
+  - "prioritizing vulnerability remediation"
+  - "IoT security assessment report"
+---
+A vulnerability assessment report is a document that sets out the scope and methods of the assessment and, for each problem found (finding), its location, severity, reproduction steps and fix. The recipient has two things to do: decide **in what order to fix** the findings, and learn **which areas the assessment did not cover**.
+
+Using a report for a device (IoT or embedded device) assessment as an example, this article covers the order in which to read it and how to read the fields of a finding. How assessors manage findings is covered in the [article on managing findings](/guides/findings-management/), and cost and duration in the [article on cost](/guides/iot-assessment-cost/).
+
+## What is in the report?
+
+The format differs from one assessment company to another, but the contents generally fall into the following sections.
+
+<Compare caption="Common report structure and who reads each part">
+
+| Section | Contents | Main readers |
+| --- | --- | --- |
+| Summary | Overall situation, summary of serious findings, immediate actions | Management and business owners |
+| Scope and methods | Target devices and versions, entry points examined, techniques, period, assumptions | Quality and development leads |
+| List of findings | A table of finding numbers, titles and severities | Everyone |
+| Finding details | Location, evidence, reproduction steps and fix for each finding | Developers who make the fixes |
+| Appendices | Tool output, evidence images, glossary | As needed |
+
+</Compare>
+
+The recommended reading order is summary → scope and methods → list of findings → finding details. Reading the scope first tells you how far the list of findings reaches.
+
+## How should you read a single finding?
+
+Finding details are normally written one at a time with the same fields. When reading, check that the following are present.
+
+- **Location.** Which device, which version, and which entry point or component. For [firmware](/guides/what-is-firmware/), it is easier to fix if file or function names are given.
+- **Severity and rationale.** A rating such as "High" or "Medium" and the reason for it. If there is a [CVSS](/guides/cvss/) (a scale that scores the severity of vulnerabilities) vector string, you can see under what conditions the score was calculated.
+- **Type.** A [CWE](/guides/cwe/) (a numbered classification of weakness types) helps when looking for similar weaknesses in other products.
+- **Reproduction steps and evidence.** Can you make the same thing happen yourselves? Are screenshots or logs attached?
+- **Fix.** Are the root-cause fix and an immediate workaround written separately?
+
+When trying the reproduction steps yourselves, do so only on your own devices or devices you are authorized to test.
+
+## Is severity the same as fix order?
+
+No. Severity is the weight of the vulnerability itself; fix order is decided by adding your own circumstances.
+
+The CVSS [v4.0 specification](https://www.first.org/cvss/v4.0/specification-document) describes the base score as the severity arising from the intrinsic characteristics of a vulnerability, and says that for an organization's own risk judgment, threat and environmental metrics should be added to produce the score. There is also a rule that when presenting a score, you state which metrics were used, such as "CVSS-B" (base only) or "CVSS-BTE" (base, threat and environmental). First check which kind of score the report uses.
+
+Points to add when deciding fix order include, for example:
+
+- Whether that feature is actually used in the shipped product
+- Whether the attack can be carried out over the network or requires disassembly
+- Whether it also applies to other products that use the same component
+- Whether it can be fixed with an update or requires a hardware redesign
+
+How severity itself is rated is covered in the [article on severity ratings](/guides/severity-rating/).
+
+## How do you tell "nothing found" from "not tested"?
+
+The section most often skipped in a report is scope and methods. When there are few findings, that does not mean "it was secure"; it means "nothing was found in this scope, with these methods, on this version".
+
+Points to check:
+
+- **Version.** Is the firmware version that was assessed the same as the version you ship now?
+- **Entry points.** Of the board's debug interfaces, wireless, companion apps and the cloud, which were examined and which were not?
+- **Techniques.** Was internal information provided ([black box vs white box](/guides/black-box-white-box/)), and did it go as far as static analysis, dynamic analysis, or both ([article on static and dynamic analysis](/guides/firmware-static-dynamic/))?
+- **Assumptions.** Caveats such as "a debug sample was used" or "this feature was not examined due to time constraints"
+
+## What should you do after reading it?
+
+<Steps>
+  <Step title="Assign an owner and deadline to each finding">
+    Copy each finding number into your own issue tracking (tickets) one by one, and assign an owner and a deadline.
+  </Step>
+
+  <Step title="Send back questions on anything unclear">
+    For findings you cannot reproduce, or whose fix does not fit your design, check with the assessor, quoting the finding number.
+  </Step>
+
+  <Step title="Fix, and keep a record of the fix">
+    Record for each finding which version it was fixed in and what was changed. For findings you accept without fixing, write down the reason.
+  </Step>
+
+  <Step title="Confirm with a retest">
+    Even when you think something is fixed, the same problem can occur through a different entry point. How to confirm a fix is covered in the [article on retesting](/guides/retest/).
+  </Step>
+</Steps>
+
+For a process that also covers vulnerabilities found after a product is released, the [article on PSIRT](/guides/psirt/) is the place to start.
+
+## What should you watch out for when circulating the report inside and outside the company?
+
+A report can also serve as a guide to attacking the product, because the finding details describe where the weaknesses are and how to reproduce them. When circulating it, choose which parts to give depending on the recipient.
+
+<Compare caption="Examples of what to share with each recipient">
+
+| Recipient | Parts to share | Points to watch |
+| --- | --- | --- |
+| Management and business owners | Summary and list of findings | Include not just severity but the fix plan and timing |
+| Developers making the fixes | Finding details and evidence | Limit where it is shared and narrow who can view it |
+| Business partners and certification bodies | Scope and methods, number and status of findings | Reproduction steps only when requested, under an agreement |
+| Component makers | Only findings that concern their component | Discuss the disclosure timing first |
+
+</Compare>
+
+Findings that also affect component makers or other products may need coordination before disclosure. The process of assigning an ID and disclosing is covered in the [article on CVE](/guides/cve/).
+
+Keeping reports by version gives you a record that can later show when, which version, and how far you checked.
+
+In the reports I write, I record not only the problems found, but also the places I checked and found nothing, writing "No issues were found here." Knowing where you looked and where there were no problems gives you material to show the scope you checked, for the next assessment or when explaining to regulators.
+
+<KeyPoints title="Summary" items={["Read a report in the order summary, scope and methods, list of findings, finding details","Read each finding by checking that it has a location, severity and rationale, type, reproduction steps and a fix","Severity and the CVSS base score are not the fix order itself","Even with few findings, check the scope and version to know what was not tested","After reading, assign owners, send back questions, fix, and confirm with a retest"]} />

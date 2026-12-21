@@ -1,0 +1,107 @@
+---
+title: "Robot security and vulnerabilities: the entry points for taking over a robot, and how to protect them"
+description: >-
+  Robot security vulnerabilities are found less in AI and more in long-standing entry points such as wireless setup, the robot's Linux system and board-level ports. Using published CVEs as examples, this covers what gets broken and what manufacturers should check.
+definition: >-
+  Robot security means protecting industrial arms, autonomous mobile robots, and quadruped and humanoid robots from takeover, malfunction and data theft. Robots combine the characteristics of embedded devices, network devices and AI devices, so they have many entry points, and when taken over they act in the physical world.
+keyPoints:
+  - "Robots have many entry points: wireless setup, apps and the cloud, the robot's Linux system, internal communication and board-level ports"
+  - "The vulnerabilities disclosed in 2025 across four Unitree models were a shared key in the BLE setup mechanism and command injection"
+  - "Using the same firmware across models lets a single hole spread to every model"
+  - "Takeover leads directly to safety problems. Treat safety functions and security protections separately"
+faq:
+  - q: "Are robot vulnerabilities mostly in the AI part?"
+    a: >-
+      Published examples show they are found more often in the same places as in ordinary IoT devices, such as wireless setup and the robot's Linux system, than in the AI. For example, the 2025 Unitree vulnerabilities were a shared encryption key and command injection in the BLE mechanism used to configure Wi-Fi.
+  - q: "Is a robot safe if it is only connected to the factory's internal network?"
+    a: >-
+      It cannot be called safe. If someone gets into the factory network through another device, they can reach the robot too. For industrial control equipment there are standards, such as IEC 62443, that define how to segment the network and protect devices.
+  - q: "What happens if a robot is taken over?"
+    a: >-
+      Beyond leaking camera and microphone data, the robot may move on the attacker's commands. With robots that work near people, this can lead to injuries. That is why it matters that the safety functions cannot be disabled from the control side once it is taken over.
+  - q: "Where should we start checking?"
+    a: >-
+      First, check the entry points that connect the robot to the outside (wireless, apps, the cloud, network services) for anything without authentication and for keys or passwords shared by all units. Next, check the robot's internal communication and its board-level ports.
+keywords:
+  - "robot security vulnerabilities"
+  - "robot hijacking"
+  - "industrial robot security"
+  - "Unitree vulnerability"
+  - "humanoid robot security"
+---
+
+Robot arms in factories, autonomous mobile robots in warehouses, quadruped robots used for inspection, robots shaped like people. A robot is an embedded device, a networked device and a device carrying AI. This article explains, using published examples, where robot vulnerabilities are being found, and summarizes what manufacturers should check. The big picture for devices that carry AI is covered in "[What is Physical AI security](/guides/physical-ai-security/)".
+
+## What entry points does a robot have?
+
+<Compare caption="The main entry points of a robot and the problems that commonly occur">
+
+| Entry point | Common problems | Related articles |
+| --- | --- | --- |
+| Wireless setup (BLE, Wi-Fi) | Setup without authentication, keys shared by all units | [BLE security](/guides/ble-security/), [Wi-Fi provisioning](/guides/wifi-provisioning/) |
+| Smartphone apps and the cloud | Being able to control someone else's robot, missing authentication | [Companion apps](/guides/iot-companion-app/), [Cloud APIs](/guides/iot-cloud-api/) |
+| Services on the robot's Linux system | Default passwords, ports left open | [Open ports](/guides/iot-open-ports/), [Hardening embedded Linux](/guides/embedded-linux-hardening/) |
+| Communication inside the robot | No authentication on communication between nodes and microcontrollers | [ROS 2 security](/guides/ros2-security/), [CAN bus](/guides/can-bus-security/) |
+| Board-level ports and storage | Intrusion through debug ports, firmware modification | [UART](/guides/uart-shell/), [JTAG and SWD](/guides/jtag-swd/) |
+| AI and sensors | Crafted inputs that cause errors, injected natural-language instructions | [Physical adversarial examples](/guides/adversarial-examples-physical/), [Prompt injection](/guides/llm-robot-prompt-injection/) |
+
+</Compare>
+
+The first four are the same kinds of entry points as in ordinary IoT devices. What is specific to robots is that there are several computers inside the robot (a board that runs the AI, a Linux board that runs the whole system, microcontrollers that drive the motors, and so on), and the communication between them is often left unprotected on the assumption that "it's internal, so it's safe".
+
+## What do the published vulnerabilities tell us?
+
+In September 2025, vulnerabilities shared by four Unitree models, the Go2 (quadruped), G1 and H1 (humanoid) and B2 (quadruped), were published as [CVEs](/guides/cve/) (identifiers for publicly disclosed vulnerabilities). The table below is based on the CVE records.
+
+<Compare caption="Vulnerabilities in Unitree robots (based on the CVE records)">
+
+| CVE | Type (CWE) | Details |
+| --- | --- | --- |
+| [CVE-2025-60250](https://www.cve.org/CVERecord?id=CVE-2025-60250) | Hard-coded cryptographic key (CWE-321) | In firmware up to 2025-09-20, data received over BLE was decrypted with a key and IV (initial value for encryption) shared by all units |
+| [CVE-2025-60251](https://www.cve.org/CVERecord?id=CVE-2025-60251) | Missing authentication (CWE-306) | For the handshake at the start of a BLE exchange, anything containing a fixed string was accepted |
+| [CVE-2025-60017](https://www.cve.org/CVERecord?id=CVE-2025-60017) | OS command injection (CWE-78) | Commands could be run with root privileges through the Wi-Fi network name or password values |
+| [CVE-2025-35027](https://www.cve.org/CVERecord?id=CVE-2025-35027) | OS command injection (CWE-78) | Through the values used when configuring Wi-Fi over BLE, commands could be run with root privileges when the Wi-Fi service restarted |
+
+</Compare>
+
+There are three takeaways.
+
+1. **The entry point was wireless setup, not AI.** Many IoT devices have a mechanism for configuring Wi-Fi over BLE. [Keys shared by all units](/guides/hardcoded-credentials/) and a design that passes received values straight into commands are long-known kinds of holes
+2. **One hole spread to every model.** The record for CVE-2025-35027 explains that Unitree models use [firmware](/guides/what-is-firmware/) built from the same underlying code. A hole in a shared component becomes a hole in every model that uses it
+3. **Being nearby is enough to reach it.** BLE can be accessed from anywhere within radio range, so it sits outside network protections
+
+In my assessments too, robots and autonomous mobile machines can often be entered through the device or communication side before the AI model. I also often see designs where communication inside the robot (such as between the AI board and the control microcontroller) is not protected.
+
+## Why is takeover a safety problem?
+
+Robots have safety functions to avoid hurting people (emergency stop, limits on speed and force, mechanisms that stop when a person is detected, and so on). But if these safety functions run on software that can be taken over, or can be switched off from that software, an attacker can remove them along with everything else.
+
+That is why it is important to keep safety functions independent of the parts that can be taken over. For example, the emergency stop can be made to work through a circuit that does not go through the software. The difference and relationship between safety and security are covered in "[Robot safety vs security](/guides/robot-safety-vs-security/)".
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="List the entry points that connect to the outside">
+    List BLE, Wi-Fi, apps, the cloud and network services, and check that each has authentication and that there are no keys or passwords shared by all units.
+  </Step>
+  <Step title="Check how received values are handled">
+    Check that setting values and commands are not passed straight into OS commands or scripts. In the Unitree case, this was the entry point.
+  </Step>
+  <Step title="Check communication inside the robot">
+    Check that communication between computers has authentication and separation of privileges. If you use ROS 2, enable security and run it in Enforce mode.
+  </Step>
+  <Step title="Check the board and the update mechanism">
+    Check that debug ports are sealed and that signatures are verified at boot and during updates ([secure boot](/guides/secure-boot/), [OTA updates](/guides/ota-update-security/)).
+  </Step>
+  <Step title="Check that safety functions are independent">
+    Check that the emergency stop and force limits cannot be disabled from the control side once it is taken over.
+  </Step>
+</Steps>
+
+For industrial robots used in factories, the approach of the control systems standard [IEC 62443](/guides/iec-62443/) (segmenting the network and deciding the strength of protection for each segment) is also useful. Humanoid robots are covered in "[Humanoid robot security](/guides/humanoid-robot-security/)", and home robots in "[Robot vacuum security](/guides/robot-vacuum-security/)".
+
+<Callout kind="warning" title="Only on your own robots or robots you are authorized to test">
+  Connecting wirelessly to someone else's robot or sending it commands can break the law. Testing a moving robot also carries a risk of injury. Do it on your own robots or robots you have permission to test, with a way to stop them ready.
+</Callout>
+
+<KeyPoints title="Summary" items={["Robots have many entry points: wireless, apps and the cloud, Linux, internal communication and board-level ports","Published holes are found more in long-standing entry points such as wireless setup than in AI","A hole in shared firmware spreads to every model","Keep safety functions independent of the parts that can be taken over"]} />

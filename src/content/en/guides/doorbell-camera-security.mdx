@@ -1,0 +1,131 @@
+---
+title: "Video doorbell security: what to check on a device installed outside the front door"
+description: >-
+  Video doorbell security, explained through what sets these devices apart: they sit outside the home and hold video, audio and the Wi-Fi password. Covers the most targeted entry points, cases disclosed through CVE and JVN, and what manufacturers and users should check.
+definition: >-
+  Video doorbell security means protecting a camera-equipped doorbell at the front door so that its video and audio cannot be spied on and it cannot be used as a way into the home Wi-Fi. It is designed on the assumption that the device sits outside the home, within anyone's reach.
+keyPoints:
+  - "A video doorbell sits outside the home, and anyone can touch the device. This is the biggest difference from other home appliances"
+  - "What it holds: video and audio of the front door, the home Wi-Fi password, and the cloud account"
+  - "Disclosed cases include setup buttons pressable from outside, leftover debug features, gaps in how encryption is handled, and secrets written to logs"
+  - "Manufacturers should design so that secrets do not leak even if the device is removed; users should pay attention to updates and how it is mounted"
+faq:
+  - q: "Can other people see the video from a video doorbell?"
+    a: >-
+      It is possible if there is a gap somewhere in the device, the app or the cloud. In one disclosed case, the video and audio stream sent to the app was not encrypted, so someone on the same network could capture the video and audio (CVE-2019-9483). The first countermeasure is to apply updates.
+  - q: "It is outside the front door, so is it dangerous if someone removes it?"
+    a: >-
+      It depends on the design. If the home Wi-Fi password is left in plaintext inside the device, it can leak when the device is removed and taken away. Manufacturers should store secrets encrypted and consider a mechanism that sends an alert when the device is removed.
+  - q: "What should I check when replacing an old intercom with a video doorbell?"
+    a: >-
+      Check how long the manufacturer will keep providing updates, whether it has a contact point for reporting vulnerabilities, and where video is stored. Japan's JC-STAR label is also a useful guide.
+keywords:
+  - "video doorbell security"
+  - "smart doorbell vulnerabilities"
+  - "doorbell camera security"
+  - "video doorbell hacking"
+---
+
+A video doorbell lets you see and talk to visitors at the front door from your smartphone. What sets it apart from other home appliances is that the device sits outside the home, where anyone can touch it. Starting from that characteristic, this article explains the most targeted entry points, disclosed cases, and what manufacturers and users should check.
+
+<Terms>
+  <Term name="Video doorbell">
+    A doorbell for the front door with a camera, microphone and speaker. It connects over Wi-Fi, and you can watch video and talk through an app.
+  </Term>
+
+  <Term name="JVN (Japan Vulnerability Notes)">
+    Japan's vulnerability disclosure site, run by JPCERT/CC and IPA.
+  </Term>
+
+  <Term name="Telnet">
+    An old mechanism for operating a device remotely through text. Its communication is not encrypted.
+  </Term>
+</Terms>
+
+## How is a video doorbell different from other cameras?
+
+Compared with a [network camera](/guides/network-camera-security/) placed inside the home, the people to defend against now include anyone who can stand in front of the door (any passer-by).
+
+<Compare caption="Differences between an indoor camera and a video doorbell">
+
+| Aspect | Indoor camera | Video doorbell |
+| --- | --- | --- |
+| Who can touch the device | Household members and visitors | Anyone who can stand in front of the door |
+| Secrets it holds | Video, Wi-Fi password | Video and audio, Wi-Fi password, visitor history |
+| What can be pressed from outside | Almost nothing | Doorbell button, setup button, mounting screws |
+| When it is removed | Easy to notice | Even if taken away, it may not be noticed right away |
+
+</Compare>
+
+For this reason, with a video doorbell it matters more than with other appliances that "the home Wi-Fi password and account do not leak even if the device is removed".
+
+## Which entry points are most targeted?
+
+Think of the entry points in these four groups.
+
+- **The outside of the device**: setup buttons, board interfaces (such as [UART](/guides/uart-shell/)), memory chips. Removing the device puts them within reach
+- **The home network**: leftover debug interfaces, [ports](/guides/iot-open-ports/) left open
+- **Video and audio communication**: communication that is not encrypted, or where encryption is handled poorly
+- **Cloud and apps**: gaps in permissions that let someone view another person's device video, secrets written to logs. Covered in detail in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)"
+
+## What do disclosed cases tell us?
+
+Here are examples of different kinds from NVD and JVN records. They are meant to show which kinds of weaknesses tend to appear, not to blame any particular company. Each is described only as far as the record states.
+
+### A setup button pressable from outside
+
+[CVE-2015-4400](https://nvd.nist.gov/vuln/detail/CVE-2015-4400) records that on Ring (formerly DoorBot) video doorbells, pressing the setup button and using the API of the Wi-Fi component made it possible to obtain the wireless network configuration. It is an example of how, on a device installed outside the home, a button that can be pressed from outside becomes an entry point.
+
+### How video and audio encryption is handled
+
+[CVE-2019-9483](https://nvd.nist.gov/vuln/detail/CVE-2019-9483) records a gap in how Ring video doorbells handled encryption, which could allow video and audio to be captured or fake video to be injected. NVD says "Ring Doorbell before 3.4.7", but according to the [report](https://web.archive.org/web/20190918024432/https://dojo.bullguard.com/dojo-by-bullguard/blog/ring/) by BullGuard, who found it, 3.4.7 is a version of the Ring app, and the video and audio stream sent to the app was not encrypted. The attacker needed to be on the same network, such as the home Wi-Fi.
+
+### Leftover debug features
+
+[JVN#67185535](https://jvn.jp/jp/JVN67185535/) discloses that SwitchBot's smart video doorbell, in [firmware](/guides/what-is-firmware/) versions before 2.01.078, still had a development debug feature, so someone on an adjacent network could connect over Telnet and get into the device (CVE-2025-64983). According to JVN, updating the firmware of both the main unit and the sub unit to the latest version fixes it, and automatic updates are also provided.
+
+### Secrets written to logs
+
+[CVE-2025-56675](https://nvd.nist.gov/vuln/detail/CVE-2025-56675) records that EKEN's T6 video doorbell periodically sent debug logs containing the Wi-Fi name and password to the cloud. What gets written to operation logs is also something that needs protecting.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Consider the case where the device is removed">
+    Check that Wi-Fi passwords and account keys cannot be obtained from board interfaces, memory chips or the setup button. Store secrets encrypted, and make sure the interfaces do not give a shell without a password.
+  </Step>
+
+  <Step title="Remove debug features from production builds">
+    Check that Telnet and debug interfaces are not left in shipped builds, using both the list of open ports and the contents of the firmware.
+  </Step>
+
+  <Step title="Check video and audio communication">
+    Check that video and audio are encrypted, that keys are exchanged securely, and that fake video cannot be injected.
+  </Step>
+
+  <Step title="Decide what goes into logs">
+    Check that operation logs and data sent to the cloud do not contain passwords or keys.
+  </Step>
+
+  <Step title="Provide updates and a contact point">
+    Provide signed [firmware updates](/guides/ota-update-security/) and a contact point for vulnerability reports ([PSIRT](/guides/psirt/)), and state the support period.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Examining someone else's video doorbell or another company's devices without permission can violate laws or contracts. Do this checking only on your own products or on devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Update the app and firmware. Turn on automatic updates if available
+- Make the device harder to remove, for example by tightening the mounting screws with the special tool supplied
+- If the device goes missing or is damaged, change the home Wi-Fi password and remove it from the app
+- Check where video is stored (on the device or in the cloud) and for how long
+- When giving it up because of a move or replacement, remove it from your account and reset it
+
+## Which regulations apply?
+
+Consumer video doorbells are covered by IoT rules in many countries. In Japan, consumer devices can carry the JC-STAR [★1](/guides/jc-star-level1/) conformity label. The ★3 requirements for network cameras procured by government agencies and similar bodies are covered in "[JC-STAR ★3 requirements for network cameras](/guides/jc-star-level3-camera/)". Some items, such as physical protection, are useful references even for consumer designs. If you sell in the EU, the [CRA](/guides/cra-overview/) and [EN 18031](/guides/en-18031/) apply; in the UK, the [PSTI Act](/guides/uk-psti/). For devices that recognize people with AI, also see "[AI camera security](/guides/ai-camera-security/)".
+
+<KeyPoints title="Summary" items={["A video doorbell sits outside the home, and anyone can touch the device","The secrets it holds are video and audio, the Wi-Fi password, and the cloud account","Disclosed cases involve outside buttons, leftover debug features, encryption handling, and secrets written to logs","Manufacturers should design so that secrets do not leak even if the device is removed; users should pay attention to updates and mounting"]} />

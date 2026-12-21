@@ -1,0 +1,107 @@
+---
+title: "Preparing to commission a vulnerability assessment: test units, documents, contracts and internal team"
+description: >-
+  What to prepare when commissioning a vulnerability assessment of an IoT device: the number and condition of test units, documents and accounts to hand over, contracts on confidentiality and analysis scope, an internal contact, and a team ready to fix what is reported.
+definition: >-
+  Preparing to commission a vulnerability assessment means getting the test units, documents, accounts, contracts and internal contacts ready in advance, so that the assessment company can proceed without stumbling from the start. How well you prepare changes how much can be checked in the same amount of time.
+keyPoints:
+  - "In IoT device assessments, the number, condition and version of the test units shape the results. Decide on them, including spares that are allowed to break"
+  - "Handing over design documents, firmware files and test accounts reduces time spent working blind"
+  - "Settle confidentiality, the permitted scope of analysis, and how test units and information are handled in the contract first"
+  - "Appoint one internal contact so that questions during the assessment can be answered quickly"
+  - "Secure the people and time to fix what is reported before the assessment starts"
+faq:
+  - q: "How many test units should we prepare?"
+    a: >-
+      It depends on the assessment methods. For assessments that involve opening the board or removing chips, having spares in case a unit breaks lets the work continue without stopping. Agree on how many are needed with the assessment company when deciding the scope.
+  - q: "Do we have to hand over source code or design documents?"
+    a: >-
+      It is not required. Some assessments check the product from the outside without them. However, if you can hand them over, the assessors spend less time investigating blind and can put that time into the parts that matter. What to hand over and how it is handled is decided in the contract.
+  - q: "When should we sign a non-disclosure agreement?"
+    a: >-
+      Sign it before handing over device documents or test units. It is common to start the first consultation within the scope of publicly available information, and to sign the agreement before moving on to specific documents.
+  - q: "Can we consult even if our preparations are not complete?"
+    a: >-
+      Yes. Tell the assessment company which points are still undecided, and decide them together.
+keywords:
+  - "how to prepare for a vulnerability assessment"
+  - "IoT security assessment preparation"
+  - "penetration test preparation checklist"
+  - "vulnerability assessment NDA"
+  - "IoT test unit requirements"
+---
+
+A vulnerability assessment does not always let the assessment company get to work on the day you commission it. Test units have not arrived, login details are missing, nobody is available to answer questions: for reasons like these, several days of a fixed assessment period can be lost. This article lists what to get ready in advance when commissioning a vulnerability assessment of an IoT device, in the order of things, information, contracts and people.
+
+What to decide internally for a quote (purpose, what you want to protect, budget and so on) is covered in "[Cost and duration of an IoT device vulnerability assessment](/guides/iot-assessment-cost/)", and how to decide what to look at and how far is covered in "[How to define the scope of an IoT vulnerability assessment](/guides/assessment-scope/)". This article focuses on the "things and people to prepare" once the scope has been decided.
+
+## What needs to be prepared for the request?
+
+<Compare caption="What to prepare before commissioning an IoT device vulnerability assessment (example)">
+
+| Category | What to prepare | Why it is needed |
+| --- | --- | --- |
+| Things | Test units (same version as production), spare units, power supplies and accessories, devices they connect to | They are the core of the assessment. If they break, work stops |
+| Information | Design documents, firmware files and versions, communication specifications, test accounts | Reduces time spent working blind |
+| Contracts | Confidentiality, permitted scope of analysis, how test units and information are returned or deleted | Decides in advance what may be handed over |
+| People | Internal contact, someone to answer technical questions, people to fix what is reported | Keeps things moving during and after the assessment |
+| Schedule | Date to ship test units, date to receive the report, period for fixes | Avoids results arriving just before shipment |
+
+</Compare>
+
+## How should test units be prepared?
+
+In IoT device assessments, the condition of the test units directly affects the results.
+
+- **Match the version.** Prototype and production versions can differ in how debug interfaces are handled and in [firmware](/guides/what-is-firmware/) settings. Provide test units of the same version as the product you ship, and note the version.
+- **Plan for spares.** Checking the [debug interfaces](/guides/jtag-swd/) on the board or reading out the [flash chip](/guides/spi-flash/) can leave a test unit unable to work. Decide in advance whether units may be broken and how many spares there will be.
+- **Keep them in working condition.** Having both a unit that has completed initial setup and one straight out of the box makes it possible to check the initial registration flow as well. Do not forget to include the devices they connect to (gateways, charging docks and so on).
+
+## What documents and accounts should be handed over?
+
+OWASP's firmware assessment methodology, the "[Firmware Security Testing Methodology](https://github.com/scriptingxss/owasp-fstm)" (FSTM), makes information gathering its first stage. If the commissioning side can hand over documents, this stage gets shorter and that time can go into analysis.
+
+<Steps>
+  <Step title="Documents that show the architecture">
+    The board's component layout, the chips used, the OS, a list of interfaces to the outside, and so on. Even if not everything exists, hand over what you have.
+  </Step>
+
+  <Step title="Firmware files">
+    Update files and their version numbers. Skipping [firmware extraction](/guides/firmware-extraction/) leaves more time for reading the contents. When you want to check whether extraction is possible at all, you may deliberately not hand them over.
+  </Step>
+
+  <Step title="Test accounts and environments">
+    If companion apps or the cloud are in scope, prepare test accounts and an environment that may be tested (a separate environment from production, if you have one).
+  </Step>
+</Steps>
+
+## What should be decided in the contract?
+
+Sign a non-disclosure agreement before handing over documents or test units. Then decide the following points in writing.
+
+- The permitted scope of analysis (including methods, such as whether the device may be disassembled or chips removed)
+- How test units and documents are handled (how they are stored, and whether they are returned or deleted after the assessment)
+- How the report is handled (how widely it is circulated internally, whether it may be shown to business partners)
+- How to communicate if a serious problem is found during the assessment
+
+The basic approach is to decide the scope, methods and duration of the assessment at the quoting stage, and to state the permitted scope of analysis and the handling of test units and information explicitly in the contract.
+
+For planning technical security testing, NIST's "[SP 800-115](https://csrc.nist.gov/pubs/sp/800/115/final)" (September 2008) in the U.S. is a guide for organizations covering the planning and execution of tests through analysis of results and countermeasures. It is an old document, but it is useful for reviewing what to decide at the planning stage.
+
+## What does the commissioning side do during the assessment?
+
+The commissioning side still has a role after the assessment begins.
+
+- **Answer questions quickly.** The sooner questions such as "Is this port also open in production?" or "Is this setting intended?" are answered, the faster the assessment progresses. Also decide who to pass questions to when the contact cannot answer them.
+- **Receive reports of serious problems.** During the assessment, problems may be found that bear on whether to stop shipment. Decide in advance who to contact so that a decision can be made.
+- **Be ready to replace test units.** Decide what to do if a test unit breaks or the firmware version is updated partway through.
+
+## What should be decided in advance for after the report?
+
+An assessment completes one cycle only when the report has been received and the problems are fixed. If nobody has been designated to receive the report, the problems found will stall inside the company.
+
+- Secure the people to fix the problems and the time to do it, together with the assessment schedule
+- Decide where to track the problems found ("[Managing vulnerability assessment findings](/guides/findings-management/)")
+- Agree on how to read severity and in what order to fix things ("[How to rate vulnerability severity](/guides/severity-rating/)")
+
+<KeyPoints title="Summary" items={["Prepare five things: things, information, contracts, people and schedule","Provide test units of the same version as production, and plan for spares in case they break","Handing over documents and files moves time from working blind to analysis","Decide confidentiality and the permitted scope of analysis in the contract before handing over documents","Secure the people and time for fixes before the assessment"]} />
