@@ -40,6 +40,9 @@ const guides = defineCollection({
     // Other guides to read next (file names without .mdx).
     related: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
+    // Place in the publishing queue (smaller goes first; one goes live each day). Only for drafts.
+    // See scripts/guide-queue.mjs.
+    queue: z.number().optional(),
   }),
 })
 

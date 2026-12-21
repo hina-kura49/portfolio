@@ -40,6 +40,8 @@ related:
   - factory-key-provisioning
   - device-certificates
   - fault-injection
+draft: true
+queue: 42
 ---
 
 IoT の機器をクラウドにつなぐとき、機器ごとの秘密鍵をどこに置くかが問題になります。マイコンのフラッシュに置くと、[ファームウェアの取り出し](/guides/firmware-extraction/)で鍵ごと持ち出されます。そこで使われるのが、Microchip の ATECC608 のような[セキュアエレメント](/guides/secure-element/)です。この記事では、ATECC608 を設計に入れるときの使い方と、量産で抜けやすい所をまとめます。

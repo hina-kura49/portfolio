@@ -40,6 +40,8 @@ related:
   - afl-embedded
   - rtos-security
   - openocd
+draft: true
+queue: 186
 ---
 
 マイコンの[ファームウェア](/guides/what-is-firmware/)を、実機なしで動かして確かめたい。けれど、Linux の機器と違って、マイコンのファームウェアはタイマーや UART（文字をやり取りする部品）などの部品に直接触るので、CPU だけまねても止まってしまいます。そこで使われる道具の 1 つが Renode です。この記事では、[公式のリポジトリ](https://github.com/renode/renode)と[公式の文書](https://renode.readthedocs.io/)から、Renode の仕組みと、セキュリティの確かめに使える機能をまとめます。エミュレーション全体の考え方と限界は「[ファームウェアのエミュレーション](/guides/firmware-emulation/)」で説明しています。

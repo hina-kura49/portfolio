@@ -85,7 +85,7 @@ if (data.faq.length) {
           <div class="article-tags" style="margin-top: 0">
             <span class="kind">{pillar.label}</span>
             {data.audience.map(key => <span>{audiences[key]}向け</span>)}
-            {data.draft && <span>Draft</span>}
+            {data.draft && <span>{data.queue === undefined ? 'Draft' : `公開待ち ${data.queue}`}</span>}
             {isScheduled(guide) && <span>予約 {formatDate(data.published)}</span>}
           </div>
         </div>

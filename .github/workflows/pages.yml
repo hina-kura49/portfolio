@@ -2,7 +2,8 @@ name: Deploy Pages
 on:
   push:
     branches: [main]
-  # Every day at 00:05 JST, so guides scheduled for that day (a future `published` date) go live.
+  # Every day at 00:05 JST, so a guide given a fixed future `published` date goes live on that day.
+  # (Guides in the queue are published by publish-guide.yml, which starts this deploy itself.)
   schedule:
     - cron: '5 15 * * *'
   workflow_dispatch:
