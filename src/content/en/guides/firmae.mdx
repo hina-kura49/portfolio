@@ -112,7 +112,15 @@ A way to run it with Docker is also provided. Build the image with `./docker-ini
 
 ## How do you toggle the 5 arbitrations?
 
-Arbitrations are toggled one by one with 5 variables in `firmae.config`. Use this when you want to know which arbitration made the firmware run, or to check whether an arbitration is causing behavior that differs from the real device.
+Arbitrations are toggled one by one with 5 variables in `firmae.config`. Looking at the scripts in the repository, each one works on the following part.
+
+- `FIRMAE_BOOT`: the boot sequence (such as how init is found)
+- `FIRMAE_NET`: network configuration
+- `FIRMAE_NVRAM`: reading and writing NVRAM (the area that stores settings)
+- `FIRMAE_KERNEL`: the kernel (such as which kernel is used in the emulator)
+- `FIRMAE_ETC`: everything else (such as longer timeouts and handling a web server that does not start)
+
+Use this when you want to know which arbitration made the firmware run, or to check whether an arbitration is causing behavior that differs from the real device.
 
 Be careful here: the README excerpt and the current configuration file do not match. In the master `firmae.config` as of December 2026, the network variable is `FIRMAE_NET`, and the wait time when `FIRMAE_ETC` is enabled is `360`. The README excerpt still shows `FIRMAE_NETWORK` and `240`. When changing settings, look at your local `firmae.config` rather than the README.
 

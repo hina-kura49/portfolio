@@ -83,7 +83,7 @@ status: "⏳ 2027/07/03 公開予定"
 
 ## ビルドから作る道具には、何があるのか
 
-組込み Linux を [Yocto](/guides/yocto-security/) で作っているなら、Yocto の機能で作ります。[Yocto の文書](https://docs.yoctoproject.org/dev-manual/sbom.html)によると、OpenEmbedded のビルドは、`create-spdx` のクラスを通して、既定で SPDX の SBOM を作ります。イメージをビルドすると、ビルドのフォルダの `tmp/deploy/images/MACHINE/` に `IMAGE-MACHINE.spdx.json` ができます。`SPDX_INCLUDE_SOURCES` を有効にすると、使ったソースのファイルの情報も入ります。
+組込み Linux を [Yocto](/guides/yocto-security/) で作っているなら、Yocto の機能で作ります。[Yocto の文書](https://docs.yoctoproject.org/dev-manual/sbom.html)によると、OpenEmbedded のビルドは、`create-spdx` のクラスを通して、既定で SPDX の SBOM を作ります。イメージをビルドすると、ビルドのフォルダの `tmp/deploy/images/MACHINE/` に `IMAGE-MACHINE.rootfs.spdx.json` ができます（SPDX 3.0 を使う今の版では、イメージの名前の後ろに `.rootfs` が付きます。文書の中には `IMAGE-MACHINE.spdx.json` と書かれたところが残っています）。`SPDX_INCLUDE_SOURCES` を有効にすると、使ったソースのファイルの情報も入ります。
 
 マイコン向けの RTOS（リアルタイム OS）の [Zephyr](/guides/zephyr-security/) なら、`west spdx` を使います。[Zephyr の文書](https://docs.zephyrproject.org/latest/develop/west/zephyr-cmds.html)によると、`CONFIG_BUILD_OUTPUT_META` を有効にしてビルドし、`west spdx -d BUILD_DIR` を動かすと、アプリ・Zephyr・ビルドの成果物・モジュールの依存の 4 つの SBOM が `BUILD_DIR/spdx/` にできます。既定の形式は SPDX 2.3 です。
 

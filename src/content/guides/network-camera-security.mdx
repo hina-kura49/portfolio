@@ -76,7 +76,7 @@ status: "⏳ 2027/01/06 公開予定"
 
 ### Web サーバーのコマンドインジェクション
 
-[CVE-2021-36260](https://nvd.nist.gov/vuln/detail/CVE-2021-36260) は、あるメーカーの一部の製品の Web サーバーで、入力の確かめが足りず、細工した通信でコマンドを動かせた弱点です（[Hikvision の勧告](https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-notification-command-injection-vulnerability-in-some-hikvision-products/)）。見つけた研究者の[報告](https://watchfulip.github.io/2021/09/18/Hikvision-IP-Camera-Unauthenticated-RCE.html)によると、ID やパスワードが無くても、Web サーバーのポート（ふつうは 80 番か 443 番）に届けば狙えました。米国の CISA は 2022 年 1 月 10 日に、[KEV](https://www.cisa.gov/known-exploited-vulnerabilities)（悪用が確認された脆弱性の一覧）に加えました。認証の前に届く処理の弱点は、パスワードを知らなくても狙えるので、ネットに出ているカメラでは影響が大きくなります。この事例は「[CVE-2021-36260](/guides/hikvision-cve-2021-36260/)」の記事で詳しく扱う予定です。
+[CVE-2021-36260](https://nvd.nist.gov/vuln/detail/CVE-2021-36260) は、あるメーカーの一部の製品の Web サーバーで、入力の確かめが足りず、細工した通信でコマンドを動かせた弱点です（[Hikvision の勧告](https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-notification-command-injection-vulnerability-in-some-hikvision-products/)）。見つけた研究者の[報告](https://watchfulip.github.io/2021/09/18/Hikvision-IP-Camera-Unauthenticated-RCE.html)によると、ID やパスワードが無くても、Web サーバーのポート（ふつうは 80 番か 443 番）に届けば狙えました。米国の CISA は 2022 年 1 月 10 日に、[KEV](https://www.cisa.gov/known-exploited-vulnerabilities)（悪用が確認された脆弱性の一覧）に加えました。認証の前に届く処理の弱点は、パスワードを知らなくても狙えるので、ネットに出ているカメラでは影響が大きくなります。この事例は「[CVE-2021-36260](/guides/hikvision-cve-2021-36260/)」の記事で詳しく扱います。
 
 ### 中継の仕組みでの、機器のなりすまし
 

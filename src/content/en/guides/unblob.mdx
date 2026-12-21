@@ -139,9 +139,9 @@ After extraction, search inside for keys, passwords and old component versions. 
 | Aspect | unblob | binwalk (v3) |
 | --- | --- | --- |
 | Main role | Extracts, and also keeps unknown chunks | Lists the contents, and extracts if needed |
-| End of a chunk | Calculated from the format specification | See the article "How to use binwalk" |
+| End of a chunk | Calculated from the format specification | Each format's parser works out the size; if unknown, it is assumed to run to the next signature or the end of the file |
 | Hint of encryption | Entropy of unknown chunks | Entropy graph (`-E`) |
-| Report | JSON (`--report`) | See the article "How to use binwalk" |
+| Report | JSON (`--report`) | JSON (`-l` / `--log`) |
 
 </Compare>
 

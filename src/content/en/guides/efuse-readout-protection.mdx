@@ -85,7 +85,7 @@ According to ST's [AN5156](https://www.st.com/resource/en/application_note/an515
 
 AN5156 says consumer products should use at least Level 1. It also notes a drawback: Level 2 can make it impossible to analyse returned devices. In addition, even at Level 1 or 2 the program running inside the chip can still rewrite flash, so the update mechanism is provided inside the device.
 
-For ESP32, [Espressif's security documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) explains that enabling the security features keeps JTAG closed, and recommends closing unneeded entry points such as the UART programming mode in mass production. The debug port itself is covered in "[What are JTAG and SWD](/guides/jtag-swd/)", and getting in through UART in "[Getting a shell over UART](/guides/uart-shell/)".
+For ESP32, [Espressif's security documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) explains that JTAG stays closed if any of the security features is enabled. In the same document's secure boot best practices, Espressif recommends programming the eFuses correctly, including disabling the debug interfaces, and disabling unneeded boot entry points such as the UART programming mode. The debug port itself is covered in "[What are JTAG and SWD](/guides/jtag-swd/)", and getting in through UART in "[Getting a shell over UART](/guides/uart-shell/)".
 
 ## Why does it matter for security?
 

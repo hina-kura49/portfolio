@@ -53,7 +53,7 @@ The features described here are only those listed in the README (0.3.0) of the [
 
 The README introduces hwntools as "pwntools for hardware" and describes it as scripting the first day of assessing IoT, embedded Linux and edge AI devices. You can write exchanges with a device using the same style as pwntools, such as `recvuntil` (wait for a given string) and `sendline` (send one line).
 
-As of December 2026, the latest version on PyPI is 0.3.0 (5 December 2026). The table below lists the scope given in the README.
+This article is based on 0.3.0 (published on PyPI on 5 December 2026). Version 0.4.0 was released on 17 December 2026, so check PyPI for the latest version before use. The table below lists the scope given in the README.
 
 <Compare caption="What hwntools can do (from the README)">
 
@@ -126,7 +126,7 @@ The README states that the built-in unpacker never writes outside the output fol
 
 Yes. `hwntools.sim` includes a fake U-Boot and a fake Linux shell, which also run on a real pseudo-terminal. You can write and test scripts before the hardware arrives.
 
-Version 0.3.0 added `hwn learn`. It is a practice feature where you solve challenges in order against a practice router on the simulator: reading UART, finding the baud rate, stopping U-Boot, dumping flash, analysing firmware, getting a shell, [JTAG](/guides/jtag-swd/), and a final CTF.
+Version 0.3.0 added `hwn learn`. It is a practice feature where you solve 9 challenges in order against a practice router on the simulator, starting with a setup challenge: reading UART, finding the baud rate, stopping U-Boot, dumping flash, analysing firmware, getting a shell, [JTAG](/guides/jtag-swd/), and a final CTF.
 
 ## How are irreversible operations blocked?
 

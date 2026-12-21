@@ -101,7 +101,7 @@ ST の資料 [AN5156](https://www.st.com/resource/en/application_note/an5156-int
 
 AN5156 は、一般向けの製品では少なくともレベル 1 にすべきだとしています。一方で、レベル 2 は返品された機器を調べられなくすることがある、という欠点も書いています。また、レベル 1 や 2 でも、チップの中で動くプログラム自身による書き換えはできるので、更新の仕組みは機器の中に用意します。
 
-ESP32 では、[Espressif のセキュリティの文書](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) が、セキュリティの機能を有効にすると JTAG が閉じたままになること、量産では書き込み用の UART のモードなど要らない入口を閉じることを勧めています。デバッグ端子そのものの話は「[JTAG と SWD とは](/guides/jtag-swd/)」、UART から入られる話は「[UART からシェルを取る](/guides/uart-shell/)」にまとめています。
+ESP32 では、[Espressif のセキュリティの文書](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) は、セキュリティの機能を 1 つでも有効にすると JTAG が閉じたままになると説明しています。同じ文書のセキュアブートの勧めの項で、Espressif はデバッグ端子を閉じる設定を含めて eFuse を正しく書くことと、書き込み用の UART のモードのような要らない起動の入口を閉じることを勧めています。デバッグ端子そのものの話は「[JTAG と SWD とは](/guides/jtag-swd/)」、UART から入られる話は「[UART からシェルを取る](/guides/uart-shell/)」にまとめています。
 
 ## なぜセキュリティで大事なのか
 
