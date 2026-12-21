@@ -1,7 +1,8 @@
 ---
 // The main points, from items or a list written inside.
+import { isEn } from '../../i18n'
 interface Props { items?: readonly string[]; title?: string }
-const { items = [], title = 'この記事の要点' } = Astro.props
+const { items = [], title = isEn(Astro.url.pathname) ? 'Key points' : 'この記事の要点' } = Astro.props
 ---
 <section class="g-keypoints" aria-label={title}>
   <p class="g-keypoints-title">{title}</p>

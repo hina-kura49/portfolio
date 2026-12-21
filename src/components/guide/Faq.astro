@@ -1,11 +1,13 @@
 ---
 // Questions and answers at the end. The FAQPage structured data is made from the same items by the page.
+import { isEn } from '../../i18n'
 interface Props { items: readonly { q: string; a: string }[] }
 const { items } = Astro.props
+const en = isEn(Astro.url.pathname)
 ---
 {items.length > 0 && (
   <section class="g-faq" id="faq">
-    <h2>よくある質問</h2>
+    <h2>{en ? 'Frequently asked questions' : 'よくある質問'}</h2>
     {items.map(item => (
       <details open>
         <summary>{item.q}</summary>

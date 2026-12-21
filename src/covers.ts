@@ -35,8 +35,10 @@ const logo = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3
  */
 export async function cover({ title, label, color }: { title: string; label: string; color: string }) {
   const [background, accent] = coverColors[color] ?? coverColors.blog
-  const bar = ['｜', '：'].map(mark => title.indexOf(mark)).find(at => at > 0) ?? -1
-  const [main, sub] = bar > 0 ? [title.slice(0, bar), title.slice(bar + 1)] : [title, '']
+  // The first of: a full-width bar, a full-width colon, ' | ', ': ' (English titles).
+  const marks = ['｜', '：', ' | ', ': ']
+  const hit = marks.map(mark => ({ mark, at: title.indexOf(mark) })).find(({ at }) => at > 0)
+  const [main, sub] = hit ? [title.slice(0, hit.at), title.slice(hit.at + hit.mark.length)] : [title, '']
   const size = main.length > 40 ? 52 : main.length > 26 ? 60 : main.length > 16 ? 70 : 84
   const tree = el('div', {
     width: 1200, height: 630, display: 'flex', position: 'relative', overflow: 'hidden', fontFamily: 'Noto Sans JP', color: '#ffffff',

@@ -1,13 +1,15 @@
 ---
 // Table of contents from the guide's ## and ### headings.
 import type { MarkdownHeading } from 'astro'
+import { isEn } from '../../i18n'
 interface Props { headings: MarkdownHeading[] }
+const en = isEn(Astro.url.pathname)
 const items = Astro.props.headings.filter(heading => heading.depth === 2 || heading.depth === 3)
 ---
 {items.length >= 2 && (
-  <nav class="g-toc" aria-label="目次">
+  <nav class="g-toc" aria-label={en ? 'Contents' : '目次'}>
     <details open>
-      <summary>目次</summary>
+      <summary>{en ? 'Contents' : '目次'}</summary>
       <ol>
         {items.map(heading => <li class={`d${heading.depth}`}><a href={`#${heading.slug}`}>{heading.text}</a></li>)}
       </ol>

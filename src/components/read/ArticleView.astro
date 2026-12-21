@@ -1,0 +1,96 @@
+---
+// One article, in Japanese (/articles/x/) or English (/en/articles/x/). The English page uses the translation's
+// title, summary and text, and everything else (date, kind, field) from the Japanese file.
+import { render, type CollectionEntry } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import SiteHeader from '../SiteHeader.astro'
+import PageToc from '../PageToc.astro'
+import { fields, formatDate, kinds, publishedArticles } from '../../articles'
+import { englishArticles, readingIn, ui, type ArticleEn, type Lang } from '../../i18n'
+
+interface Props { article: CollectionEntry<'articles'>; english?: ArticleEn; lang: Lang }
+const { article, english, lang } = Astro.props
+const t = ui[lang]
+const en = lang === 'en'
+const words = en ? english! : article
+const { Content, headings } = await render(words)
+const title = words.data.title
+const summary = words.data.summary
+const reading = readingIn(lang, words.body)
+const prefix = en ? '/en' : ''
+const path = `${prefix}/articles/${article.id}/`
+const url = new URL(path, Astro.site).href
+const image = `/og/${en ? 'en/' : ''}${article.id}.png`
+const translations = await englishArticles()
+
+// Up to three other pieces to read next: same kind first, then same field, newest first (English ones only on English pages).
+const others = (await publishedArticles()).filter(other => other.id !== article.id && (!en || translations.has(other.id)))
+const score = (other: typeof article) => (other.data.kind === article.data.kind ? 2 : 0) + (other.data.field === article.data.field ? 1 : 0)
+const related = others
+  .map((other, index) => ({ other, index }))
+  .sort((a, b) => score(b.other) - score(a.other) || a.index - b.index)
+  .slice(0, 3)
+  .map(({ other }) => ({ id: other.id, date: other.data.date, title: en ? translations.get(other.id)!.data.title : other.data.title }))
+const posting = {
+  '@context': 'https://schema.org',
+  '@type': article.data.kind === 'news' ? 'NewsArticle' : article.data.kind === 'blog' ? 'BlogPosting' : 'TechArticle',
+  headline: title,
+  description: summary,
+  datePublished: article.data.date.toISOString(),
+  inLanguage: lang,
+  image: new URL(image, Astro.site).href,
+  mainEntityOfPage: url,
+  url,
+  author: { '@id': new URL('/#person', Astro.site).href },
+  publisher: { '@id': new URL('/#person', Astro.site).href },
+}
+const hasEnglish = translations.has(article.id)
+const alternates = { ja: `/articles/${article.id}/`, en: hasEnglish ? `/en/articles/${article.id}/` : undefined }
+const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(article.data.date).replaceAll('-', '/')
+---
+<Base title={`${title} — Hinata Kurashina`} description={summary} path={path} lang={lang} type="article" image={image} jsonLd={[posting]} alternates={alternates}>
+  <div class="home article-page read-page">
+    <SiteHeader current="articles" lang={lang} other={en ? alternates.ja : alternates.en} />
+    <main>
+      <div class="read-hero">
+        <img class="read-cover" src={image} alt="" width="1200" height="630" />
+      </div>
+      <div class="read-grid">
+        <article class="article-body read-body">
+          <h1>{title}</h1>
+          <div class="read-meta">
+            <time datetime={article.data.date.toISOString()}>{date}</time>
+            <span>{t.minutes(reading.minutes)}</span>
+            <span>{t.length(reading.size)}</span>
+            <span class="article-tags" style="margin-top: 0">
+              <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
+              <span>{fields[article.data.field]}</span>
+              {article.data.draft && <span>Draft</span>}
+            </span>
+          </div>
+          {!en && hasEnglish && <p class="lang-note"><a href={alternates.en} hreflang="en" lang="en">Read this in English →</a></p>}
+          {en && <p class="lang-note"><a href={alternates.ja} hreflang="ja" lang="ja">日本語で読む →</a></p>}
+          <p class="article-lead">{summary}</p>
+          <div class="prose"><Content /></div>
+          <a class="article-back" href={`${prefix}/articles/`}>{t.back}</a>
+        </article>
+        <PageToc headings={headings} />
+      </div>
+      {related.length > 0 && (
+        <nav class="read-more" aria-label={t.more}>
+          <h2>{t.more}</h2>
+          <ul class="article-list cards">
+            {related.map(other => (
+              <li>
+                <a class="card-link" href={`${prefix}/articles/${other.id}/`}>
+                  <span class="cover-frame"><img src={`/og/${en ? 'en/' : ''}${other.id}.png`} alt="" width="1200" height="630" loading="lazy" decoding="async" /><time class="cover-date" datetime={other.date.toISOString()}>{formatDate(other.date).replaceAll('-', '/')}</time></span>
+                  <span class="card-title">{other.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </main>
+  </div>
+</Base>

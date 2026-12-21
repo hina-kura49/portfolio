@@ -1,0 +1,16 @@
+---
+// English guides: only the ones published in Japanese and translated. Their list, related guides and
+// previous / next links stay among the English ones.
+import GuideView from '../../../components/read/GuideView.astro'
+import { inNavOrder, publishedGuides, relatedOf } from '../../../guides'
+import { englishGuides } from '../../../i18n'
+
+export async function getStaticPaths() {
+  const english = await englishGuides()
+  const guides = (await publishedGuides()).filter(guide => english.has(guide.id))
+  const ordered = inNavOrder(guides)
+  return ordered.map((guide, index) => ({ params: { slug: guide.id }, props: { guide, english: english.get(guide.id), related: relatedOf(guide, guides), all: ordered, prev: ordered[index - 1], next: ordered[index + 1] } }))
+}
+const props = Astro.props
+---
+<GuideView {...props} lang="en" />

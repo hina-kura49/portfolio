@@ -1,0 +1,147 @@
+---
+// One guide, in Japanese (/guides/x/) or English (/en/guides/x/). The English page takes its words from
+// src/content/en/guides/x.mdx and everything else (date, topic, audience, related) from the Japanese file.
+import { render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import SiteHeader from '../SiteHeader.astro'
+import PageToc from '../PageToc.astro'
+import Definition from '../guide/Definition.astro'
+import KeyPoints from '../guide/KeyPoints.astro'
+import Callout from '../guide/Callout.astro'
+import Steps from '../guide/Steps.astro'
+import Step from '../guide/Step.astro'
+import Compare from '../guide/Compare.astro'
+import Terms from '../guide/Terms.astro'
+import Term from '../guide/Term.astro'
+import Figure from '../guide/Figure.astro'
+import CodeBlock from '../guide/CodeBlock.astro'
+import GuideLink from '../guide/GuideLink.astro'
+import Toc from '../guide/Toc.astro'
+import Faq from '../guide/Faq.astro'
+import { audiences, formatDate, isScheduled, pillars, type Guide } from '../../guides'
+import { audiencesEn, englishGuides, pillarsEn, readingIn, ui, type GuideEn, type Lang } from '../../i18n'
+
+interface Props { guide: Guide; english?: GuideEn; lang: Lang; related: Guide[]; all?: Guide[]; prev?: Guide; next?: Guide }
+const { guide, english, lang, related, prev, next } = Astro.props
+const t = ui[lang]
+const en = lang === 'en'
+const { data } = guide
+const words = en ? english! : guide
+const { Content, headings } = await render(words)
+const title = words.data.title
+const description = words.data.description
+const definition = words.data.definition
+const keyPoints = words.data.keyPoints
+const faq = words.data.faq
+// The parts the guides use, passed in so the MDX files need no imports.
+const parts = { Definition, KeyPoints, Callout, Steps, Step, Compare, Terms, Term, Figure, CodeBlock, a: GuideLink }
+const prefix = en ? '/en' : ''
+const href = (id: string) => `${prefix}/guides/${id}/`
+const path = href(guide.id)
+const url = new URL(path, Astro.site).href
+const pillar = en ? pillarsEn[data.pillar] : pillars[data.pillar]
+const date = data.updated ?? data.published
+const { minutes } = readingIn(lang, words.body)
+const image = `/og/guides/${en ? 'en/' : ''}${guide.id}.png`
+const translations = await englishGuides()
+const titleOf = (other: Guide) => (en ? translations.get(other.id)?.data.title ?? other.data.title : other.data.title)
+const alternates = { ja: `/guides/${guide.id}/`, en: translations.has(guide.id) ? `/en/guides/${guide.id}/` : undefined }
+
+const person = { '@id': new URL('/#person', Astro.site).href }
+const jsonLd: object[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: title,
+    description,
+    datePublished: data.published.toISOString(),
+    dateModified: date.toISOString(),
+    inLanguage: lang,
+    articleSection: pillar.label,
+    keywords: (en ? english!.data.keywords : [...data.keywords, ...data.tags]).join(', ') || undefined,
+    image: new URL(image, Astro.site).href,
+    mainEntityOfPage: url,
+    url,
+    author: person,
+    publisher: person,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Guides', item: new URL(`${prefix}/guides/`, Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: pillar.label, item: new URL(`${prefix}/guides/`, Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: title, item: url },
+    ],
+  },
+]
+if (faq.length) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map(item => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+  })
+}
+const shown = en ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(date).replaceAll('-', '/')
+---
+<Base title={`${title} — Hinata Kurashina`} description={description} path={path} lang={lang} type="article" image={image} jsonLd={jsonLd} alternates={alternates}>
+  <div class="home article-page read-page guide-page">
+    <SiteHeader current="articles" lang={lang} other={en ? alternates.ja : alternates.en} />
+    <main>
+      <div class="read-hero">
+        <img class="read-cover" src={image} alt="" width="1200" height="630" />
+      </div>
+      <div class="read-grid">
+      <article class="article-body read-body guide-body">
+        <nav class="g-crumbs" aria-label={t.crumbs}>
+          <a href={`${prefix}/articles/`}>Articles</a><span aria-hidden="true">›</span><a href={`${prefix}/guides/`}>Guides</a><span aria-hidden="true">›</span><span>{pillar.label}</span>
+        </nav>
+        <h1>{title}</h1>
+        <div class="read-meta">
+          <time datetime={date.toISOString()}>{shown}{data.updated && t.updated}</time>
+          <span>{t.minutes(minutes)}</span>
+          <span class="article-tags" style="margin-top: 0">
+            <span class="kind">{pillar.label}</span>
+            {data.audience.map(key => <span>{en ? audiencesEn[key] : `${audiences[key]}向け`}</span>)}
+            {data.draft && <span>{data.queue === undefined ? 'Draft' : `公開待ち ${data.queue}`}</span>}
+            {isScheduled(guide) && <span>予約 {formatDate(data.published)}</span>}
+          </span>
+        </div>
+        {!en && alternates.en && <p class="lang-note"><a href={alternates.en} hreflang="en" lang="en">Read this in English →</a></p>}
+        {en && <p class="lang-note"><a href={alternates.ja} hreflang="ja" lang="ja">日本語で読む →</a></p>}
+        <p class="article-lead">{description}</p>
+        {definition && <Definition>{definition}</Definition>}
+        {keyPoints.length > 0 && <KeyPoints items={keyPoints} />}
+        <div class="inline-toc"><Toc headings={headings} /></div>
+        <div class="prose g-prose">
+          <Content components={parts} />
+          <Faq items={faq} />
+        </div>
+        {related.length > 0 && (
+          <nav class="article-related" aria-label={t.related}>
+            <h2>{t.related}</h2>
+            <ul>
+              {related.map(other => (
+                <li>
+                  <a href={href(other.id)}>
+                    <span class="title">{titleOf(other)}</span>
+                    <span class="meta">{(en ? pillarsEn : pillars)[other.data.pillar].label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {(prev || next) && (
+          <nav class="pager" aria-label={`${t.prev} / ${t.next}`}>
+            {prev ? <a class="prev" href={href(prev.id)}><span class="small">{t.prev}</span><span class="t">{titleOf(prev)}</span></a> : <span></span>}
+            {next ? <a class="next" href={href(next.id)}><span class="small">{t.next}</span><span class="t">{titleOf(next)}</span></a> : <span></span>}
+          </nav>
+        )}
+        <a class="article-back" href={`${prefix}/guides/`}>{t.backGuides}</a>
+      </article>
+      <PageToc headings={headings} />
+      </div>
+    </main>
+  </div>
+</Base>

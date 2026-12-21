@@ -51,4 +51,22 @@ const guides = defineCollection({
   }),
 })
 
-export const collections = { articles, guides }
+// English versions (src/content/en/): only the words; the date, kind, topic and queue come from the Japanese file of the same name.
+const byFileName = ({ entry }: { entry: string }) => entry.split('/').pop()!.replace(/\.mdx?$/, '')
+const articlesEn = defineCollection({
+  loader: glob({ pattern: '[^_]*.md', base: './src/content/en/articles', generateId: byFileName }),
+  schema: z.object({ title: z.string(), summary: z.string() }),
+})
+const guidesEn = defineCollection({
+  loader: glob({ pattern: '[^_]*.{md,mdx}', base: './src/content/en/guides', generateId: byFileName }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    definition: z.string().optional(),
+    keyPoints: z.array(z.string()).default([]),
+    faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
+    keywords: z.array(z.string()).default([]),
+  }),
+})
+
+export const collections = { articles, guides, articlesEn, guidesEn }

@@ -1,0 +1,169 @@
+---
+title: "What is firmware: why the software inside devices is a target, and how to protect it"
+description: >-
+  What firmware is, explained by how it differs from other software. Why it matters for security, the risks of it being extracted and read or modified, and the protections manufacturers use, based on NIST and ETSI documents.
+definition: >-
+  Firmware is software written into a device's memory that runs the device's hardware. It is the first thing to run at power-on and controls everything the device does, so if it is compromised, the whole device can be taken over.
+keyPoints:
+  - "Firmware is software built into a device. It controls how the device behaves, from the boot sequence to networking and the display"
+  - "Its contents can be extracted and read. If keys or passwords are written into it, they become a way in to every unit"
+  - "If the update mechanism does not verify signatures, modified firmware can be installed"
+  - "The basics of protection are three: protect, detect, recover. NIST SP 800-193 is organized this way"
+faq:
+  - q: "What is the difference between firmware and software?"
+    a: >-
+      Firmware is a kind of software. The difference is where it lives and what it does: firmware is written into a device's memory and is used to run that device's hardware. Unlike apps on a PC, users are not expected to swap it out freely.
+  - q: "What goes wrong if firmware is not updated?"
+    a: >-
+      Publicly known vulnerabilities stay in place. Firmware contains many components, such as OSS libraries, and each time a flaw is found in one of them it needs to be fixed. ETSI EN 303 645 also requires devices to have a secure update mechanism.
+  - q: "Is encrypting firmware enough to make it secure?"
+    a: >-
+      It makes the firmware harder to read, but that alone is not enough. Preventing modification needs separate signature verification (secure boot), and if the keys are stored weakly, the encryption can be removed too. Encryption, signing and key protection need to be considered together.
+  - q: "How can we check whether our own firmware has risky design choices?"
+    a: >-
+      Extract the contents from a production unit or from the update files you distribute, and look for embedded keys or passwords, outdated components, and missing signature checks. It is important to check what you actually ship, not just your internal design documents.
+keywords:
+  - "what is firmware"
+  - "firmware security"
+  - "firmware tampering"
+  - "firmware analysis"
+  - "firmware vs software"
+---
+
+Routers, network cameras, smart home appliances, industrial equipment. Each has a small computer inside, and the program running on it is what makes the device work. That program is firmware. This article explains, in order, what firmware is, why it matters for security, what risks it faces, and how manufacturers protect it.
+
+<Terms>
+  <Term name="Firmware">
+    Software written into a device's memory that runs the device's hardware.
+  </Term>
+
+  <Term name="Flash memory">
+    A storage component that keeps its contents when the power is off. It is often where firmware is stored.
+  </Term>
+
+  <Term name="Digital signature">
+    A mark the author adds with a secret key. The device checks it with the matching public key to confirm that the firmware is genuine, released by the author, and has not been modified along the way.
+  </Term>
+</Terms>
+
+## What firmware is, and what it does
+
+Firmware is software written into a device so that it can run the device's hardware. It is the first thing to start when the power comes on; it prepares the hardware and determines how the device behaves, including networking, the display and sensors.
+
+What it contains varies by device. On a small microcontroller (a part that combines computation and memory on a single chip), one program does everything. On larger devices such as routers and cameras, it is split into layers: a [bootloader](/guides/bootloader/) that handles startup, an OS such as Linux, and applications on top. The whole set is often called firmware.
+
+### How is it different from software?
+
+Firmware is a kind of software. The difference lies in where it lives and how it is replaced.
+
+<Compare caption="Firmware compared with apps on PCs and smartphones">
+
+| Aspect | Firmware | Apps on PCs and smartphones |
+| --- | --- | --- |
+| Where it lives | Flash memory or similar inside the device | General-purpose storage (SSD, etc.) |
+| Role | Runs that device's hardware | Does the task the user wants |
+| Replacement | Replaced as a whole through manufacturer updates | Users install and remove them freely |
+| Visibility to users | Almost invisible | Visible on screen |
+| How long it runs | For the many years the device is in use | Only when needed |
+
+</Compare>
+
+Being almost invisible to users and running for years are also weaknesses from a security point of view.
+
+## Why firmware matters for security
+
+Because every protection on the device sits on top of the firmware. Password checks and encrypted communication are both performed by the firmware. If the firmware is modified, these protections can all be removed at once.
+
+NIST (the U.S. National Institute of Standards and Technology), in its guideline on platform firmware, [SP 800-193](https://csrc.nist.gov/pubs/sp/800/193/final) (May 2018), states that a successful attack on firmware can render a device unusable, sometimes permanently.
+
+Regulations look at firmware too. The European standard for consumer IoT, [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3, September 2024), requires things such as the following.
+
+- Passwords must be unique per device or set by the user (5.1-1)
+- Have a secure update mechanism (5.3-2)
+- Do not embed critical keys or passwords in source code (5.4-3)
+- Disable debug interfaces or protect them with authentication (5.6-4A)
+
+How this maps to the requirements of the EU [Cyber Resilience Act](/guides/cra-overview/) (CRA) is covered in "[13 checks for CRA Annex I, applied to firmware](/guides/cra-annex-i-firmware/)".
+
+## What risks does firmware face?
+
+Broadly, there are three: being read, being modified, and being left outdated.
+
+<Compare caption="The main risks to firmware and what they lead to">
+
+| Risk | How it happens | What follows |
+| --- | --- | --- |
+| Contents are read | Opening update files, reading directly from memory on the board | Embedded keys, passwords and design weaknesses become known |
+| Modified | Updates without signature checks, writing directly to memory, debug interfaces | The device is taken over with fake firmware |
+| Left outdated | No updates released, updates not delivered, users not installing them | Publicly known vulnerabilities are exploited |
+| Rolled back to an old version | Updates that do not check version numbers | Flaws that were supposedly fixed come back |
+
+</Compare>
+
+### What is the problem with the contents being read?
+
+Because **a secret taken from one unit can work on every unit of the same product**. Firmware can often be extracted from update files the manufacturer distributes, or from the [SPI flash](/guides/spi-flash/) on the board. If it contains keys or passwords shared by all units, anyone who learns them can get into other devices too. ETSI [EN 303 645](/guides/etsi-en-303-645/) also warns that such embedded keys and passwords are easy to find through reverse engineering (working out how a program works by analyzing it).
+
+### What happens if it is modified?
+
+The device does what the attacker wants. It can eavesdrop on traffic or be used as a stepping stone to attack other devices, all while appearing normal. Paths for modification include the update mechanism, writing directly to memory, and debug interfaces such as [JTAG and SWD](/guides/jtag-swd/). Getting into the bootloader through the board's UART is covered in "[Getting a shell over UART](/guides/uart-shell/)".
+
+### What is the problem with it being left outdated?
+
+Publicly known vulnerabilities are exploited as they are. Firmware contains many components brought in from outside, such as OSS libraries and the Linux kernel. Even when a flaw in a component is made public, the device is not fixed unless an update is released. An [SBOM](/guides/sbom/), which lists which version of which component is included, lets you check the impact quickly.
+
+## How do manufacturers protect firmware?
+
+NIST SP 800-193 organizes protection into three parts: Protect, Detect and Recover. The idea is to prevent unauthorized modification, notice when it happens, and restore the device quickly and safely. Common protections are listed below along these lines.
+
+<Compare caption="Firmware protections, following the three principles of NIST SP 800-193">
+
+| Principle | Main protections | What it prevents |
+| --- | --- | --- |
+| Protect | Verifying update signatures, [secure boot](/guides/secure-boot/), sealing debug interfaces | Modification |
+| Protect | Using a different key per device, storing keys in a protected area inside the chip | Damage spreading from a single unit |
+| Protect | Flash encryption | Reading |
+| Detect | Verifying signatures at every boot, checking version numbers | Modification and rollback |
+| Recover | Having two partitions and booting the previous version if one is corrupted | Recovery from failed updates and modification |
+| Recover | A process for receiving and fixing vulnerability reports ([PSIRT](/guides/psirt/)) | Being left outdated |
+
+</Compare>
+
+No single one is enough. For example, encryption alone does not prevent modification, and signature verification alone does not prevent rollback to an old version that was correctly signed. ETSI EN 303 645 also gives, as an example of secure updates, preventing rollback using version numbers in addition to verifying the author and contents of the update.
+
+In my firmware assessments, I often see the following two.
+
+- The same key or password is embedded in every device
+- Debug ports (UART, JTAG) are still open on shipped products
+
+In both cases, what is learned by examining one unit applies to every device of the same model.
+
+## Where to start checking your own firmware
+
+First, look at the contents of what you ship yourselves. The design documents and what is actually flashed can differ.
+
+<Steps>
+  <Step title="Extract the contents">
+    Extract the firmware from the update files you distribute, or from the memory of an actual production unit. Being able to extract it is itself a confirmation that outsiders can do the same.
+  </Step>
+
+  <Step title="Look for embedded secrets">
+    Check whether keys, passwords, certificates and so on are included in plain text, and whether they are the same across all units.
+  </Step>
+
+  <Step title="List component versions">
+    List the versions of the OSS and kernel inside, and check whether any match publicly known vulnerabilities ([CVE](/guides/cve/)).
+  </Step>
+
+  <Step title="Test update and boot verification">
+    Check that unsigned updates and updates to old versions are rejected, and that signatures are verified at boot.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Analyzing another company's firmware without permission can violate laws or contracts. Use the checks described here only on your own products or on devices you have permission to test.
+</Callout>
+
+The extraction workflow is introduced in "Extracting and reading the firmware of an off-the-shelf IoT device". Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["Firmware is software built into a device that determines how the device behaves","The risks are four: being read, being modified, being left outdated, and being rolled back to an old version","Protection combines NIST SP 800-193's Protect, Detect and Recover","First, extract and check the contents of what you ship yourselves"]} />

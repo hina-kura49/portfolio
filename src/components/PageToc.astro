@@ -2,12 +2,14 @@
 // "On this page": the ## and ### headings on the right of a long read, with the one being read marked.
 // Shown only on wide screens (the guides keep their own table of contents in the text for narrow ones).
 import type { MarkdownHeading } from 'astro'
+import { isEn, ui } from '../i18n'
 interface Props { headings: MarkdownHeading[] }
+const t = ui[isEn(Astro.url.pathname) ? 'en' : 'ja']
 const items = Astro.props.headings.filter(heading => heading.depth === 2 || heading.depth === 3)
 ---
 {items.length >= 2 && (
-  <aside class="page-toc" aria-label="このページの内容">
-    <p class="page-toc-title">このページの内容</p>
+  <aside class="page-toc" aria-label={t.onThisPage}>
+    <p class="page-toc-title">{t.onThisPage}</p>
     <ol>
       {items.map(heading => <li class={`d${heading.depth}`}><a href={`#${heading.slug}`} data-slug={heading.slug}>{heading.text}</a></li>)}
     </ol>

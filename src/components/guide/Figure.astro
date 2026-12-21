@@ -1,6 +1,8 @@
 ---
 // A picture with a caption. src is a path under public/; or put the drawing (an SVG) inside.
+import { isEn } from '../../i18n'
 interface Props { src?: string; alt?: string; caption?: string; width?: number; height?: number; source?: string; sourceUrl?: string }
+const en = isEn(Astro.url.pathname)
 const { src, alt = '', caption, width, height, source, sourceUrl } = Astro.props
 ---
 <figure class="g-figure">
@@ -8,7 +10,7 @@ const { src, alt = '', caption, width, height, source, sourceUrl } = Astro.props
   {(caption || source) && (
     <figcaption>
       {caption}
-      {source && <span class="g-figure-source">出典: {sourceUrl ? <a href={sourceUrl} rel="noopener">{source}</a> : source}</span>}
+      {source && <span class="g-figure-source">{en ? 'Source: ' : '出典: '}{sourceUrl ? <a href={sourceUrl} rel="noopener">{source}</a> : source}</span>}
     </figcaption>
   )}
 </figure>

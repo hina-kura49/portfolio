@@ -1,7 +1,7 @@
 ---
 import '../styles.css'
 
-interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article'; jsonLd?: object[]; image?: string }
+interface Props { title?: string; description?: string; path?: string; lang?: string; type?: 'website' | 'article'; jsonLd?: object[]; image?: string; alternates?: { ja: string; en?: string } }
 const {
   title = 'Hinata Kurashina — Software Engineer / Penetration Tester',
   description = 'Hinata Kurashina — software engineer and penetration tester. Full-stack development, Rust tools, open source and penetration testing.',
@@ -11,6 +11,8 @@ const {
   jsonLd = [],
   // Share image for this page; the site-wide one when omitted.
   image: imagePath = '/og.png',
+  // The same page in the other language, so search engines show each reader their own (hreflang).
+  alternates,
 } = Astro.props
 const url = new URL(path, Astro.site).href
 const image = new URL(imagePath, Astro.site).href
@@ -57,6 +59,10 @@ const measure = import.meta.env.PROD
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/images/brand/kura-icon.svg" />
     <link rel="canonical" href={url} />
+    {alternates?.en && <link rel="alternate" hreflang="ja" href={new URL(alternates.ja, Astro.site).href} />}
+    {alternates?.en && <link rel="alternate" hreflang="en" href={new URL(alternates.en, Astro.site).href} />}
+    {alternates?.en && <link rel="alternate" hreflang="x-default" href={new URL(alternates.ja, Astro.site).href} />}
+    <meta property="og:locale" content={lang === 'ja' ? 'ja_JP' : 'en_US'} />
     <meta name="description" content={description} />
     <meta property="og:type" content={type} />
     <meta property="og:url" content={url} />

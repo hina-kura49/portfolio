@@ -1,7 +1,8 @@
 ---
 // The one or two sentences that say what the topic is.
+import { isEn } from '../../i18n'
 interface Props { label?: string }
-const { label = 'ひとことで言うと' } = Astro.props
+const { label = isEn(Astro.url.pathname) ? 'In short' : 'ひとことで言うと' } = Astro.props
 ---
 <div class="g-definition">
   <p class="g-definition-label">{label}</p>
