@@ -24,9 +24,16 @@ export const audienceKeys = Object.keys(audiences) as [AudienceKey, ...AudienceK
 
 export const guideHref = (guide: Guide) => `/guides/${guide.id}/`
 
-/** Published guides, most recently updated first. Drafts are included only while developing. */
+
+/** Today in Japan (YYYY-MM-DD). The site is rebuilt every day just after midnight JST (.github/workflows/pages.yml). */
+const todayInJapan = () => formatDate(new Date(Date.now() + 9 * 60 * 60 * 1000))
+
+/** Scheduled: not a draft, but its publish date is still in the future. It goes live on that date. */
+export const isScheduled = (guide: Guide) => !guide.data.draft && formatDate(guide.data.published) > todayInJapan()
+
+/** Published guides, most recently updated first. Drafts and scheduled guides are included only while developing. */
 export async function publishedGuides() {
-  const all = await getCollection('guides', ({ data }) => import.meta.env.DEV || !data.draft)
+  const all = await getCollection('guides', guide => import.meta.env.DEV || (!guide.data.draft && !isScheduled(guide)))
   const date = (guide: Guide) => (guide.data.updated ?? guide.data.published).getTime()
   return all.sort((a, b) => date(b) - date(a))
 }

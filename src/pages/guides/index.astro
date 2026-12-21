@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro'
 import SiteHeader from '../../components/SiteHeader.astro'
-import { formatDate, guideHref, pillarKeys, pillars, publishedGuides } from '../../guides'
+import { formatDate, guideHref, isScheduled, pillarKeys, pillars, publishedGuides } from '../../guides'
 
 const guides = await publishedGuides()
 // Only offer topics that have at least one guide.
@@ -39,6 +39,7 @@ const list = {
                 <div class="article-tags">
                   <span class="kind">{pillars[guide.data.pillar].label}</span>
                   {guide.data.draft && <span>Draft</span>}
+                  {isScheduled(guide) && <span>予約 {formatDate(guide.data.published)}</span>}
                 </div>
               </div>
             </a>

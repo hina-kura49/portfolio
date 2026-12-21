@@ -2,8 +2,7 @@
 title: CAN バスのセキュリティ：認証の無い通信が狙われる理由と守り方
 description: >-
   CAN バスのセキュリティを、なぜ「なりすまし」に弱いのかから説明します。偽のメッセージ・通信の妨害・診断の口の悪用と、メッセージ認証（AUTOSAR SecOC）、ゲートウェイでの分離、CAN XL の CANsec をまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-02-15
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - usb-attack-surface
   - jtag-swd
   - fault-injection
-draft: true
 ---
 
 車には数十の制御の部品（ECU）が載り、その多くが CAN でつながっています。産業機械やロボットの中でもよく使われます。CAN は丈夫で安く、決まった時間で届く優れた仕組みですが、作られた頃は「中の部品はみな味方」という前提でした。この記事では、その前提が今どこで崩れるのか、どう守るのかを説明します。

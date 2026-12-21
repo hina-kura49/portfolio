@@ -2,8 +2,7 @@
 title: STM32 セキュリティ：RDP・TrustZone・H5 の守りと弱点
 description: >-
   STM32 セキュリティの守りを、RDP・PCROP・HDP・TrustZone、STM32H5 の製品の状態まで品種ごとに整理します。SBSFU・TF-M・STiRoT の違い、出荷前の設定、公開された弱点、量産で抜けやすい所もまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-09-03
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - jtag-swd
   - trustzone
   - secure-boot
-draft: true
 ---
 
 STM32 は、産業機器・家電・IoT の機器に広く使われる ST のマイコンの系列です。守りの仕組みは多く、品種によって名前も動きも違います。この記事では、STM32 セキュリティの部品を品種ごとに整理し、出荷前にどう設定するか、どんな弱点が公開されているか、量産でどこが抜けやすいかを、ST の公式文書をもとに説明します。

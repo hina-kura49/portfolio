@@ -2,8 +2,7 @@
 title: hwntools の使い方：機器の診断の作業を Python で書く
 description: >-
   hwntools の使い方を、README と公式のドキュメント（0.3.0）でまとめます。入れ方、シリアルと U-Boot の操作、ファームウェアの展開と確かめ、実機の無いところで練習できるシミュレーター、取り消せない操作の止め方を説明します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-04
 pillar: tools
 audience: [maker]
 tags:
@@ -43,7 +42,6 @@ related:
   - uboot-secure-boot
   - openocd
   - flashrom
-draft: true
 ---
 
 ハードウェアの診断の最初の 1 日は、だいたい同じ流れです。UART を見つけ、U-Boot を止め、フラッシュを手で読み出し、展開して、パスワードを探します。hwntools は、この流れを Python のスクリプトにするための道具で、私が作って公開しています。この記事では、hwntools でできることと、使い方の基本を説明します。

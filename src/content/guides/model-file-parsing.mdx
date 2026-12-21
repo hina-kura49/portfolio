@@ -2,8 +2,7 @@
 title: ONNX・TFLite の脆弱性：モデルのファイルを読むだけで起きること
 description: >-
   ONNX や TFLite のモデルのファイルは、読み込むだけで機器の中のファイルを読まれたり、メモリを壊されたりすることがあります。公表された CVE から、読み込みのどこが弱いのかと、エッジ AI の機器での守り方をまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-03-26
 pillar: ai-security
 audience: [maker]
 tags:
@@ -37,7 +36,6 @@ related:
   - edge-ai-model-extraction
   - on-device-model-protection
   - sbom
-draft: true
 ---
 
 エッジ AI の機器は、ONNX や TFLite の形式のモデルのファイルを読み込んで推論します。このとき、**モデルのファイルは、読み込む部品から見ると「外から来た入力」**です。画像や通信のデータと同じく、細工されていれば読み込む部品の不具合を突けます。

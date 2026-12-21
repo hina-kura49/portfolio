@@ -2,8 +2,7 @@
 title: I2C EEPROM の読み出し：小さな部品に残る設定と秘密の守り方
 description: >-
   I2C EEPROM の読み出しの仕組みを、I2C の 2 本の線と部品のアドレスから説明します。中に置かれやすいもの、書き込み保護で守れること・守れないこと、秘密を置かない設計を、規格とデータシートで確かめてまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-06-24
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - firmware-extraction
   - efuse-readout-protection
   - what-is-firmware
-draft: true
 ---
 
 基板の上には、[SPI フラッシュ](/guides/spi-flash/)よりさらに小さな、足が 8 本ほどの記憶の部品が載っていることがあります。その多くが I2C EEPROM です。[ファームウェア](/guides/what-is-firmware/)そのものではなく、設定や機器ごとの値の置き場所として使われます。この記事では、I2C EEPROM の読み出しの仕組み、中に置かれやすいもの、メーカーの守り方を説明します。

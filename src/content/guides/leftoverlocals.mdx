@@ -2,8 +2,7 @@
 title: LeftoverLocals とは：GPU から AI の答えが漏れた事例
 description: >-
   LeftoverLocals（CVE-2023-4969）は、GPU のローカルメモリが消されずに残り、別のプログラムから読めた脆弱性です。何が起きたか、どこが弱かったか、AI を載せた機器への教訓を一次の資料からまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-03-16
 pillar: ai-security
 audience: [maker]
 tags:
@@ -38,7 +37,6 @@ related:
   - on-device-llm-security
   - edge-ai-model-extraction
   - side-channel-attack
-draft: true
 ---
 LeftoverLocals とは、2024 年 1 月に公表された、一部の GPU でローカルメモリ（GPU の中で、計算の途中に使う小さな作業用のメモリ）が使い終わっても消されず、別のプログラムから読めた脆弱性です。CVE-2023-4969 が付きました。研究者は、手元で動かす大規模言語モデル（LLM）の答えを、別のプログラムから読み取れることを示しました。
 

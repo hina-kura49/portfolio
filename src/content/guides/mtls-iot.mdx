@@ -2,8 +2,7 @@
 title: IoT の mTLS とは：機器とサーバーがお互いを確かめる仕組み
 description: >-
   IoT で使う mTLS（相互 TLS）とは何かを、普通の TLS との違い、つながるときの流れ、パスワードとの比べ方、よくある抜けに分けて説明します。RFC 8446 と AWS IoT Core の文書に沿ってまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-07-25
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - tls-on-microcontrollers
   - certificate-pinning
   - mqtt-security
-draft: true
 ---
 
 機器をクラウドにつなぐとき、「この接続は本当に自社の機器か」をどう確かめるかは大事な問題です。パスワードやトークンを機器に持たせる作りは、漏れたら終わりです。そこで多くの IoT のクラウドが使っているのが mTLS（相互 TLS）です。この記事では、mTLS の仕組みと、設計と実装でよくある抜けを説明します。証明書そのものの話は「[デバイス証明書](/guides/device-certificates/)」にまとめています。

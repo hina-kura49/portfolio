@@ -2,8 +2,7 @@
 title: UEFI セキュアブートとは：PK・KEK・db・dbx の鍵の仕組み
 description: >-
   UEFI セキュアブートとは何かを、PK・KEK・db・dbx の 4 つの鍵と一覧、セットアップモードとユーザーモードから説明します。機器メーカーが鍵をどう持ち、取り消しの一覧をどう更新するかを、UEFI の仕様に沿った公式文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-09-13
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - pkfail
   - blacklotus
   - logofail
-draft: true
 ---
 
 UEFI（PC やサーバーで、電源を入れてから OS を起動するまでを受け持つ[ファームウェア](/guides/what-is-firmware/)の決まり）には、起動の途中で読み込むものの署名を確かめる仕組みがあります。それが UEFI セキュアブートです。考え方は[セキュアブート](/guides/secure-boot/)の一般の話と同じですが、鍵と一覧の形、書き換えの手順が仕様で決まっています。この記事では、その鍵の仕組みと、メーカーが気をつけることを説明します。

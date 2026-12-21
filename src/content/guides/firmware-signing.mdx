@@ -2,8 +2,7 @@
 title: ファームウェアの署名とは：鍵の守り方と確かめの抜けを防ぐ基本
 description: >-
   ファームウェアの署名とは何かを、作る側の手順から説明します。何に署名するか、署名の鍵をどう守り、漏れたときにどう替えるか、RSA・ECDSA・EdDSA と量子計算機への備え、よくある失敗を、NIST の文書をもとにまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-06-04
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - ota-update-security
   - firmware-encryption
   - uboot-secure-boot
-draft: true
 ---
 
 機器の[ファームウェア](/guides/what-is-firmware/)を更新するとき、機器は「届いたものが本当にメーカーのものか」をどう知るのでしょうか。その答えが署名です。この記事では、作る側から見た署名の手順、何に署名するか、署名の鍵の守り方、方式の選び方、よくある失敗をまとめます。起動のたびに署名を確かめる仕組みは「[セキュアブートとは](/guides/secure-boot/)」で扱っています。

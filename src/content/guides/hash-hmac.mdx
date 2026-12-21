@@ -2,8 +2,7 @@
 title: HMAC とは：ハッシュとの違いと機器での正しい使い方
 description: >-
   HMAC とは何かを、ハッシュ関数との違い、なぜ「鍵とデータをつないでハッシュする」だけではだめなのか、機器での使いどころと実装の注意から説明します。SHA-2・SHA-3・SHA-1 の扱いも、NIST・CRYPTREC の文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-06-16
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - aes-embedded
   - device-key-management
   - constant-time-code
-draft: true
 ---
 
 クラウドへ送るメッセージや、フラッシュに置いた設定の値が書き換えられていないかを確かめたい。そんなときに使うのが HMAC です。ただ、「ハッシュを付ければ十分」「鍵とデータをつないでハッシュすればよい」と考えた実装が、診断ではよく見つかります。この記事では、HMAC とは何か、ハッシュと何が違うのか、機器でどう使うかを説明します。暗号の全体の地図は「[組込みの暗号の基本](/guides/embedded-crypto-basics/)」にまとめています。

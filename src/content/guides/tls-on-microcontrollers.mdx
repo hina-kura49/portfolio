@@ -2,8 +2,7 @@
 title: マイコンの TLS：小さな機器で安全に使うための設定と注意
 description: >-
   マイコンで TLS を使うときの壁（メモリ・計算・乱数・時計）と越え方を説明します。版と方式の選び方、メモリを減らす拡張、省いてはいけない確かめ、DTLS との使い分けを RFC に沿ってまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-09-07
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - mtls-iot
   - certificate-pinning
   - coap-security
-draft: true
 ---
 
 Wi-Fi やセルラーでクラウドにつながるマイコンの機器が増え、TLS は小さな機器でも当たり前になりました。一方で、メモリが足りないからと設定を削った結果、確かめが抜けている機器も少なくありません。この記事では、マイコンで TLS を使うときの壁と、削ってよい所・削ってはいけない所を説明します。暗号の全体の地図は「[組込みの暗号の基本](/guides/embedded-crypto-basics/)」にまとめています。

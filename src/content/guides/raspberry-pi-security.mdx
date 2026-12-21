@@ -2,8 +2,7 @@
 title: Raspberry Pi セキュリティ：製品に組み込む前の守りの設定
 description: >-
   Raspberry Pi を製品に組み込むときの守りを、公式の文書でまとめます。CM4・CM5 のセキュアブートと OTP、JTAG と EEPROM の閉じ方、暗号化、RP2350 の破られ方、量産で抜けやすい所を説明します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-17
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -41,7 +40,6 @@ related:
   - efuse-readout-protection
   - fault-injection
   - embedded-linux-hardening
-draft: true
 ---
 
 Raspberry Pi は試作だけでなく、Compute Module（CM4・CM5）を中心に、製品の中身としても使われています。ところが、開発でいつも使う SD カードの Raspberry Pi OS のまま出荷すると、機器を手にした人は中身を読むのも書き換えるのも簡単です。この記事では、Raspberry Pi を製品に組み込むときの守りの機能と、出荷前の設定の考え方、公表された弱点を、Raspberry Pi の公式の文書からまとめます。

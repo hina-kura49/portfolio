@@ -2,8 +2,7 @@
 title: ロジックアナライザの使い方：UART・SPI・I2C の信号を読む手順
 description: >-
   ロジックアナライザの使い方を、機器の診断の流れに沿って説明します。つなぐ前の電圧の確かめ方、サンプリングの速さの決め方、UART・SPI・I2C の読み解き、sigrok-cli での記録の残し方を、公式の文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-24
 pillar: tools
 audience: [maker]
 tags:
@@ -43,7 +42,6 @@ related:
   - spi-flash
   - flashrom
   - hwntools
-draft: true
 ---
 
 基板の上で何が話されているのかを知りたいとき、最初に手に取る道具の 1 つがロジックアナライザです。[UART（文字をやり取りする端子）](/guides/uart-shell/)のピンを探すとき、[SPI フラッシュ](/guides/spi-flash/)の読み出しを見るとき、チップどうしの I2C の通信を追うときに使います。この記事では、診断の流れに沿って、つなぐ前の準備から記録・読み解き・記録の残し方までを説明します。

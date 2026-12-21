@@ -2,8 +2,7 @@
 title: 機器のログのセキュリティ：何を記録し、どう守って外に送るか
 description: >-
   組込み機器・IoT 機器のログを、セキュリティの目で設計する方法を説明します。記録する出来事、書いてはいけない秘密、時刻の合わせ方、書き換えからの守り、外への送り方を、NIST・ETSI・OWASP の文書からまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-02-16
 pillar: assessment
 audience: [maker, user]
 tags:
@@ -39,7 +38,6 @@ related:
   - iot-incident-response
   - embedded-forensics
   - cra-annex-i-firmware
-draft: true
 ---
 
 機器で何かがおかしいと気づいたとき、最初に見るのはログ（機器が出来事を書き残した記録）です。ところが組込み機器では、ログが無い、時刻がでたらめ、再起動で消える、パスワードがそのまま書かれている、といったことがよくあります。この記事では、機器のログをセキュリティの目で設計するときの決めごとを説明します。集めたログを見張る仕組みは「[IoT 機器の監視](/guides/iot-security-monitoring/)」、起きた後の対応は「[IoT のインシデント対応](/guides/iot-incident-response/)」、機器を調べる手順は「[組込み機器のフォレンジック](/guides/embedded-forensics/)」で扱います。

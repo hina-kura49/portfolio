@@ -2,8 +2,7 @@
 title: GPU の機密コンピューティングとは：AI の処理を管理者から隠す
 description: >-
   GPU の機密コンピューティングは、AI のモデルとデータを、使っている最中も守られた領域に閉じ込める仕組みです。NVIDIA の Hopper・Blackwell を例に、何を守り、何を守らないのかを公式の文書から整理します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-01-25
 pillar: ai-security
 audience: [maker, user]
 tags:
@@ -39,7 +38,6 @@ related:
   - trustzone
   - root-of-trust
   - gpu-rowhammer
-draft: true
 ---
 
 データの守りは、よく「保存しているとき」と「送っているとき」に分けて考えます。どちらも暗号化で守れます。ところが、計算するときには、データを平文でメモリに置く必要があります。この「使っている最中」を守るのが**機密コンピューティング**です。

@@ -2,8 +2,7 @@
 title: IoT のデバイス証明書とは：仕組み・発行の流れ・期限の決め方
 description: >-
   IoT のデバイス証明書とは何かを、X.509 の仕組み、IEEE 802.1AR の IDevID と LDevID、工場での発行の流れ、有効期限と取り消し、機器の時計の問題に分けて、RFC などに沿って説明します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-03-22
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - device-key-management
   - factory-key-provisioning
   - rsa-vs-ecc
-draft: true
 ---
 
 クラウドにつながる機器が増え、パスワードの代わりに「証明書」で機器を見分ける作りが広がっています。ただ、証明書をいつ・どこで・どう作り、期限が切れたらどうするかまで決めておかないと、出荷の後で困ります。この記事では、IoT のデバイス証明書の仕組みと、メーカーが決めておくことを説明します。鍵そのものの扱いは「[IoT の鍵管理](/guides/device-key-management/)」にまとめています。

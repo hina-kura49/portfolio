@@ -2,8 +2,7 @@
 title: OpenOCD の使い方：JTAG・SWD でつないで中身を読む基本
 description: >-
   OpenOCD の使い方を、公式の手引き（0.12.0）で確かめてまとめます。設定ファイルの組み合わせ方、telnet と GDB でのつなぎ方、止める・読む・フラッシュを読み出す命令、使うときの注意を、診断の流れに沿って説明します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-05-09
 pillar: tools
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - efuse-readout-protection
   - ghidra-firmware
   - hwntools
-draft: true
 ---
 
 基板に [JTAG や SWD](/guides/jtag-swd/) のデバッグの端子が開いていると、チップを止めて、中のメモリや内蔵のフラッシュを読めることがあります。そのとき PC の側で使うのが OpenOCD（Open On-Chip Debugger）です。この記事では、OpenOCD の起動のしかた、つなぎ方、よく使う命令を、診断の流れに沿って説明します。

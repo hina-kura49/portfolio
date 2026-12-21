@@ -2,8 +2,7 @@
 title: 電力解析攻撃とは：SPA・DPA・CPA の違いと鍵を守る対策
 description: >-
   電力解析攻撃（SPA・DPA・CPA）の違いを、消費電力がデータで変わる理由から説明します。測るための準備の考え方、マスキングなどの守り方、守りが効いているかを確かめる TVLA という試験の方法を、論文と公開資料でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-14
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -43,7 +42,6 @@ related:
   - emfi
   - tamper-resistance
   - fault-injection
-draft: true
 ---
 
 電力解析攻撃は、[サイドチャネル攻撃](/guides/side-channel-attack/)（処理の「脇道」から漏れる情報を使う攻撃）の中で、もっとも研究が進んだ手法です。サイドチャネル攻撃の全体像や公開された事例は、そちらの記事にまとめています。この記事では電力解析に絞って、SPA・DPA・CPA の違い、消費電力から鍵が分かる理由、守り方と、守りが効いているかの確かめ方を説明します。

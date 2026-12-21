@@ -15,7 +15,7 @@ import CodeBlock from '../../components/guide/CodeBlock.astro'
 import GuideLink from '../../components/guide/GuideLink.astro'
 import Toc from '../../components/guide/Toc.astro'
 import Faq from '../../components/guide/Faq.astro'
-import { audiences, formatDate, guideHref, pillars, publishedGuides, relatedOf } from '../../guides'
+import { audiences, formatDate, guideHref, isScheduled, pillars, publishedGuides, relatedOf } from '../../guides'
 
 export async function getStaticPaths() {
   const guides = await publishedGuides()
@@ -86,6 +86,7 @@ if (data.faq.length) {
             <span class="kind">{pillar.label}</span>
             {data.audience.map(key => <span>{audiences[key]}向け</span>)}
             {data.draft && <span>Draft</span>}
+            {isScheduled(guide) && <span>予約 {formatDate(data.published)}</span>}
           </div>
         </div>
         {data.definition && <Definition>{data.definition}</Definition>}

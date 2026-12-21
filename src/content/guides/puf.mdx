@@ -2,8 +2,7 @@
 title: PUF とは：チップの個体差から鍵を作る仕組みと弱点
 description: >-
   PUF とは何かを、チップごとの小さなばらつきを指紋のように使う考え方、SRAM PUF などの種類、揺らぎを直して鍵にする仕組みから説明します。機械学習で真似される弱点と使いどころも、元になった論文でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-16
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - efuse-readout-protection
   - secure-element
   - side-channel-attack
-draft: true
 ---
 
 機器の鍵をどこにしまうかは、組込みのセキュリティで一番悩むところです。外の記憶の部品に置けば読まれ、チップの中の [eFuse](/guides/efuse-readout-protection/) に置いても、チップを開けて読もうとする攻撃があります。PUF は、そもそも鍵をしまわずに、チップの「生まれつきの個性」から毎回作り直すという考え方です。この記事では、PUF の仕組みと種類、弱点を説明します。

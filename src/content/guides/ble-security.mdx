@@ -2,8 +2,7 @@
 title: BLE セキュリティの脆弱性：ペアリングの選び方と GATT の守り方
 description: >-
   BLE セキュリティで起きやすい脆弱性を、ペアリングの方式・保護の段階・GATT の権限から説明します。Just Works の限界、LE Secure Connections を選ぶ理由、公開された CVE の例をまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-01-31
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - wifi-provisioning
   - what-is-firmware
   - cve
-draft: true
 ---
 
 体重計、鍵、見守りのセンサー、医療の機器。スマートフォンとつながる小さな機器の多くが、BLE で話しています。BLE の暗号は規格としては強いのに、診断では「誰でも書き込める」「設定を盗み聞きできる」といった[所見](/guides/findings-management/)がよく出ます。この記事では、BLE の守りがどこで決まり、どこで抜けやすいのかを説明します。

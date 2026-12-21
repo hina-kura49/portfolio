@@ -2,8 +2,7 @@
 title: JTAGulator とは：基板のデバッグ端子のピンを探し当てる道具
 description: >-
   JTAGulator とは何かを、公式のページと GitHub のリポジトリから説明します。基板の上の端子から JTAG・SWD・UART のピンを探す仕組み、つなぐ前に確かめる電圧、見つけたあとに使う道具、作り手が端子をどう閉じるかをまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-14
 pillar: tools
 audience: [maker]
 tags:
@@ -37,7 +36,6 @@ related:
   - openocd
   - uart-shell
   - tigard
-draft: true
 ---
 
 基板を開けると、並んだ穴や小さな丸い金属の点（テストパッド）が見つかることがあります。そのどれかが [JTAG や SWD](/guides/jtag-swd/) のデバッグ端子かもしれませんが、印が無ければ、どのピンが何なのかは分かりません。JTAGulator は、この「どれが何のピンか」を探し当てるための道具です。

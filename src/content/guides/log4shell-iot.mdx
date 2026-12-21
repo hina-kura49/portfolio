@@ -2,8 +2,7 @@
 title: Log4Shell の組込み機器への影響と、作り手が学ぶこと
 description: >-
   2021 年 12 月に公表された Log4Shell（CVE-2021-44228）が、機器やその周りのソフトにどう影響したかを、何が起きたか・どこが弱かったか・影響の広がり・作り手への教訓の順に、一次の資料からまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-06-01
 pillar: assessment
 audience: [maker]
 tags:
@@ -37,7 +36,6 @@ related:
   - kev
   - iot-gateway-security
   - iot-patch-management
-draft: true
 ---
 Log4Shell とは、2021 年 12 月に公表された、Java の記録の部品 Apache Log4j 2 の脆弱性（CVE-2021-44228）の呼び名です。記録（ログ）に残す文字列の中身しだいで、外の場所からプログラムを読み込ませて動かせるおそれがありました。記録の部品はあらゆるソフトに入っているため、世界中で「自分のどこに入っているのか」を探す騒ぎになりました。
 

@@ -2,8 +2,7 @@
 title: CoAP セキュリティの基本：DTLS と OSCORE の守り方
 description: >-
   CoAP セキュリティを RFC 7252 と RFC 8613 から説明します。DTLS の守りのモード、中継をまたいで守る OSCORE、増幅攻撃などの設定の抜け、libcoap の CVE、作り手が確かめることをまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-03-12
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - thread-security
   - device-key-management
   - embedded-randomness
-draft: true
 ---
 
 電池で動くセンサーのような小さな機器は、HTTP では重すぎることがあります。そこで使われるのが CoAP です。Web と同じ GET や POST の考え方を、軽い UDP の上で実現します。ただし、何も設定しなければ守りは無く、UDP ならではの弱点もあります。この記事では、CoAP の守りの仕組みと、抜けやすい所を、IETF の RFC からまとめます。

@@ -2,8 +2,7 @@
 title: IoT クラウド API の脆弱性：機器・アプリ・クラウドのどこで抜けるか
 description: >-
   IoT クラウド API の脆弱性を、機器の側とアプリの側の 2 つの入口から説明します。他人の機器を操作できる権限の抜け、機器のなりすまし、全台共通の鍵、MQTT の購読の範囲を、OWASP の一覧と公表された CVE でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-22
 pillar: assessment
 audience: [maker]
 tags:
@@ -41,7 +40,6 @@ related:
   - wifi-provisioning
   - pentest-vs-vulnerability-assessment
   - iot-assessment-cost
-draft: true
 ---
 
 IoT の製品は、機器だけでは完結しません。機器はクラウドにデータを送り、利用者はアプリからクラウドを通して機器を操作します。このクラウドの窓口（API）に抜けがあると、1 台どころか、同じ製品の全台が他人に見られたり、動かされたりします。この記事では、IoT クラウド API のどこに脆弱性が出やすいのか、どう確かめるのかを説明します。

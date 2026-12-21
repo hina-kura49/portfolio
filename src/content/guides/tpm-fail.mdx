@@ -2,8 +2,7 @@
 title: TPM-FAIL とは：認証済みの TPM から署名の時間で鍵が漏れた事例
 description: >-
   TPM-FAIL は、TPM の署名の処理時間の差から ECDSA の秘密鍵を取り出せた 2019 年の事例です。Intel と STMicroelectronics の TPM の何が弱かったか、作り手の教訓を一次の資料でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-03
 pillar: assessment
 audience: [maker]
 tags:
@@ -37,7 +36,6 @@ related:
   - side-channel-attack
   - constant-time-code
   - eucleak
-draft: true
 ---
 TPM-FAIL とは、2019 年に公表された、[TPM](/guides/tpm/)（鍵を守り、起動の状態を記録する部品）の署名の処理時間の差から、中の秘密鍵を取り出せることを示した研究と、その脆弱性の呼び名です。鍵を守るための部品そのものから鍵が漏れた例として、組込み機器の作り手にも学ぶことが多い事例です。
 

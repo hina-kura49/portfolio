@@ -2,8 +2,7 @@
 title: AI モデルの暗号化とデバイスでの保護：鍵の置き場所で決まる守り方
 description: >-
   機器に載せた AI モデルを暗号化しても、鍵の置き場所と復号したあとの扱いが甘いと抜かれます。暗号化・安全な領域での実行・署名の確かめ・専用チップの使い分けと、それぞれの破られ方、設計の順番を公式文書と論文からまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-15
 pillar: ai-security
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - trustzone
   - secure-element
   - firmware-encryption
-draft: true
 ---
 
 機器に載せた AI モデルが[抜き取られる道](/guides/edge-ai-model-extraction/)は、保存されたファイル・実行中のメモリ・外からの推定の 3 つでした。この記事では、その守り方を扱います。結論から言うと、「暗号化したかどうか」より「鍵をどこに置き、復号したモデルを誰が読めるか」で守りの強さが決まります。

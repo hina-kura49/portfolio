@@ -2,8 +2,7 @@
 title: RSA と ECC の違い：機器で選ぶときの鍵の長さ・速さ・注意
 description: >-
   RSA と ECC（楕円曲線暗号）の違いを、同じ強さに要る鍵の長さ、署名の大きさ、計算の速さ、実装の落とし穴から比べます。組込み機器でどちらを選ぶか、量子計算機に備えた廃止の予定も、NIST・BSI・CRYPTREC の文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-21
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - firmware-signing
   - device-certificates
   - post-quantum-iot
-draft: true
 ---
 
 公開鍵暗号を使う場面は、機器にいくつもあります。[ファームウェアの署名](/guides/firmware-signing/)の確かめ、クラウドとの通信での機器の名乗り、鍵の取り決めなどです。ここで必ず出てくるのが「RSA と ECC のどちらにするか」です。この記事では、2 つの違いを、機器を作る側が気にする点で比べます。暗号の全体の地図は「[組込みの暗号の基本](/guides/embedded-crypto-basics/)」にまとめています。

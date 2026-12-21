@@ -2,8 +2,7 @@
 title: SELinux を組込みで使う：モード・ポリシー・ラベルの基本
 description: >-
   SELinux を組込み機器で使うときの基本を、強制モードと許可モード、ポリシーの作り方の違い、ファイルのラベル付けから説明します。Android と OpenWrt の例を、SELinux の公式の手引きと Android の公式文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-26
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - linux-kernel-lockdown
   - android-verified-boot
   - openwrt-security
-draft: true
 ---
 
 組込み Linux の機器では、Web の管理画面・通信の受け口・更新の仕組みなど、多くのプログラムが root で動いていることがよくあります。そのどれか 1 つが乗っ取られると、機器のすべてに手が届きます。SELinux は、プログラムごとにできることを決めて、乗っ取られたときの被害を、そのプログラムに許した範囲に閉じ込めます。この記事では、組込み機器で SELinux を使うときに決めることを説明します。設定の見直しの全体は「[組込み Linux のセキュリティ設定](/guides/embedded-linux-hardening/)」で扱っています。

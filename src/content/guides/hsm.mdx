@@ -2,8 +2,7 @@
 title: HSM とは：機器メーカーが署名の鍵を守る専用装置の役割と選び方
 description: >-
   HSM とは何かを、TPM やセキュアエレメントとの違いから説明します。機器メーカーが HSM に置くべき鍵（ファームウェアの署名・製造用の認証局）、FIPS 140-3 の認証の読み方、鍵の儀式や控えの取り方など運用の要点をまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-06-20
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - secure-element
   - tpm
   - root-of-trust
-draft: true
 ---
 
 機器を守る鍵のうち、いちばん大事なものは機器の中ではなく、メーカーの手元にあります。全台の[ファームウェア](/guides/what-is-firmware/)に署名する鍵や、全台の証明書を作る認証局の鍵です。これが漏れると、偽のファームウェアも偽の機器も「本物」として通ります。その鍵を守る専用の装置が HSM です。この記事では、HSM の役割と、機器メーカーがどう使うかを説明します。暗号の全体の地図は「[組込み機器の暗号の基本](/guides/embedded-crypto-basics/)」にまとめています。

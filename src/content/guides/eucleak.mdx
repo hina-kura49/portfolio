@@ -2,8 +2,7 @@
 title: EUCLEAK とは：YubiKey の秘密鍵が電磁波で漏れた事例
 description: >-
   EUCLEAK は、Infineon の暗号ライブラリの逆数の計算から、電磁波で ECDSA の秘密鍵を取り出せた 2024 年の事例です。YubiKey などへの影響、どこが弱かったか、作り手の教訓をまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-03-08
 pillar: assessment
 audience: [maker]
 tags:
@@ -37,7 +36,6 @@ related:
   - side-channel-attack
   - tpm-fail
   - constant-time-code
-draft: true
 ---
 EUCLEAK とは、2024 年 9 月に NinjaLab の Thomas Roche が公表した、Infineon の暗号ライブラリの弱点です。[セキュアエレメント](/guides/secure-element/)（鍵を守る専用のチップ）の中で ECDSA の署名を作るときの計算の時間が一定でなく、チップから出る電磁波を測ると秘密鍵を取り出せました。代表的な影響先が、ログインに使う鍵の YubiKey 5 シリーズです。
 

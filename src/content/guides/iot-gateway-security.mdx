@@ -2,8 +2,7 @@
 title: IoT ゲートウェイのセキュリティ：現場とクラウドの境目を守る
 description: >-
   IoT ゲートウェイのセキュリティを、狙われやすい入口・KEV に載った携帯回線のゲートウェイの事例・作り手が確かめること・導入する側の注意・CRA などの扱いの順にまとめます。境目の機器が狙われる理由が分かります。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-07-06
 pillar: hardware-basics
 audience: [maker, user]
 tags:
@@ -36,7 +35,6 @@ related:
   - mqtt-security
   - device-certificates
   - industrial-iot-security
-draft: true
 ---
 
 IoT ゲートウェイは、現場のセンサーや機器と、クラウドや社内の網をつなぐ中継の機器です。工場・ビル・農場・店舗などに置かれ、[BLE](/guides/ble-security/)・[Zigbee](/guides/zigbee-security/)・Modbus など現場の通信を受け、[MQTT](/guides/mqtt-security/)（IoT でよく使うデータの送り方）などでクラウドへ送ります。携帯回線のモデムを内蔵し、[ルーター](/guides/router-security/)の役目を兼ねる型も多くあります。**現場とクラウドの両方に届き、クラウドにつなぐ鍵も持つ**ので、ゲートウェイを取られると両側に害が広がります。

@@ -2,8 +2,7 @@
 title: PKfail とは：試験用の鍵のまま出荷されたセキュアブート
 description: >-
   PKfail は、2024 年に Binarly が公表した、UEFI のファームウェアに試験用の Platform Key が本番の鍵として残っていた問題です。何が起き、どこが弱く、作り手は鍵の管理で何を確かめるべきかをまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-06-21
 pillar: assessment
 audience: [maker]
 tags:
@@ -36,7 +35,6 @@ related:
   - firmware-signing
   - boothole
   - uboot-secure-boot
-draft: true
 ---
 PKfail（ピーケーフェイル）とは、2024 年 7 月に[ファームウェア](/guides/what-is-firmware/)のセキュリティの会社 Binarly が公表した、UEFI のファームウェアに試験用の鍵が本番の鍵として残っていた問題です。UEFI は、パソコンやサーバーの電源を入れたときに最初に動き、OS を起動するまでを受け持つファームウェアの決まりです。その中の[セキュアブート](/guides/secure-boot/)（決まった鍵で署名された物だけを起動する仕組み）の、いちばん上の鍵に試験用の物が使われていました。
 

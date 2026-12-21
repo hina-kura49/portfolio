@@ -2,8 +2,7 @@
 title: 電磁波故障注入（EMFI）とは：コイルで狙う仕組みと電圧グリッチとの違い
 description: >-
   電磁波故障注入（EMFI）とは何かを、コイルとパルスで命令を狂わせる仕組み、電圧グリッチとの違い、狙う場所と時刻の探し方の考え方から説明します。ESP32 の公開事例と、メーカーが打てる守りも一次の資料でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-05-01
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - clock-glitch
   - side-channel-attack
   - tamper-resistance
-draft: true
 ---
 
 [故障注入](/guides/fault-injection/)の手法のうち、電源ではなく電磁波を使うのが EMFI です。故障注入の記事では電圧グリッチを中心に説明しました。この記事では EMFI に絞り、何が起きているのか、電圧グリッチと何が違うのか、守る側は何を考えればよいのかを深掘りします。

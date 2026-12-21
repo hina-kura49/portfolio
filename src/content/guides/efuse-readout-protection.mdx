@@ -2,8 +2,7 @@
 title: eFuse と読み出し保護とは：マイコンの中身と鍵を守る仕組みと限界
 description: >-
   一度しか書けない記憶「eFuse」と、デバッグ端子からプログラムを読めなくする「読み出し保護」。ESP32 と STM32 の公式資料をもとに、仕組み・段階の違い・破られた事例・量産で確かめる点を入門向けにまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-11
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - uart-shell
   - secure-boot
   - side-channel-attack
-draft: true
 ---
 
 機器の中のプログラムや鍵を守るとき、最後の砦になるのがチップの中の設定です。この記事では、その設定を支える **eFuse** と、中身を外から読めなくする **読み出し保護** を、[ESP32](/guides/esp32-security/) と STM32 の公式資料を例に説明します。

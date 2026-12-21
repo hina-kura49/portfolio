@@ -2,8 +2,7 @@
 title: ROS 2 セキュリティとは：SROS2 の仕組みと設定の落とし穴
 description: >-
   ROS 2 セキュリティの仕組みを、DDS-Security・セキュリティのエンクレーブ・6 つのファイル・環境変数から説明します。既定では無効なことなど、ロボットの開発で見落としやすい所を公式文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-04-25
 pillar: ai-security
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - physical-ai-security
   - device-certificates
   - embedded-linux-hardening
-draft: true
 ---
 
 ROS 2（Robot Operating System 2）は、ロボットのソフトウェアを部品（ノード）に分けて作るための、広く使われているオープンソースの土台です。カメラの画像を受け取るノード、地図を作るノード、モーターに指示を出すノードが、互いに通信して 1 台のロボットとして動きます。この記事では、その通信を守る ROS 2 のセキュリティの仕組みと、設定で見落としやすい所を、ROS 2 の公式文書（[ROS 2 Security](https://github.com/ros2/ros2_documentation/blob/rolling/source/Developer-Tools/Launch/Security/About-Security.rst)）から説明します。ロボット全体の守りは「[ロボットのセキュリティ](/guides/robot-security/)」で扱います。

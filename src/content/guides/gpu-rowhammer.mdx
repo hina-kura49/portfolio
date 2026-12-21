@@ -2,8 +2,7 @@
 title: GPUHammer とは：GPU のメモリの反転で AI が壊れる仕組み
 description: >-
   GPUHammer は、GPU のメモリ（GDDR6）で Rowhammer のビット反転を起こし、別の利用者の AI モデルの精度を落とせると示した研究です。何が示されたのか、どの GPU が当てはまるのか、ECC での守り方を論文から整理します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-02-24
 pillar: ai-security
 audience: [maker]
 tags:
@@ -37,7 +36,6 @@ related:
   - gpu-security
   - leftoverlocals
   - confidential-computing-gpu
-draft: true
 ---
 
 [Rowhammer](/guides/rowhammer/) は、メモリの同じ行を素早く何度も読むと、隣の行のビットが反転する現象です。これまでは主に CPU につながる DDR のメモリで研究されてきました。

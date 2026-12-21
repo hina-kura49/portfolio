@@ -2,8 +2,7 @@
 title: AES の組込み実装：モードの選び方と IV・鍵の落とし穴
 description: >-
   組込み機器で AES を使うときの基本を、鍵の長さ、モード（ECB・CBC・CTR・GCM・CCM）の違い、IV と nonce の扱い、暗号の回路とサイドチャネルの注意に分けて、NIST などの文書に沿って説明します。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2026-12-27
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - hash-hmac
   - firmware-encryption
   - side-channel-attack
-draft: true
 ---
 
 AES は、組込み機器で一番よく使われる暗号です。多くのマイコンには AES の回路があり、ライブラリの関数を呼べば動きます。ところが、診断で見つかる暗号の誤りの多くは、AES そのものではなく使い方にあります。この記事では、機器で AES を使うときに決めること、つまずく所を順に説明します。暗号の全体の地図は「[組込みの暗号の基本](/guides/embedded-crypto-basics/)」にまとめています。

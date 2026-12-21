@@ -2,8 +2,7 @@
 title: UPnP セキュリティ：ルーターに穴を開ける仕組みの弱点と守り方
 description: >-
   UPnP セキュリティの要点を、機器どうしが自動でつながる仕組み・ルーターのポートの自動開放・CallStranger などの公開された弱点から説明します。作り手が初期の設定と待ち受けで確かめることを、CERT/CC と OCF の文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-09-14
 pillar: hardware-basics
 audience: [maker, user]
 tags:
@@ -40,7 +39,6 @@ related:
   - iot-open-ports
   - smart-home-hub-security
   - realtek-sdk-vulnerability
-draft: true
 ---
 
 家庭のルーター・NAS・テレビ・ゲーム機の多くは、UPnP という仕組みで、設定なしに互いを見つけ、ルーターに「このポートを外に開けて」と頼めます。便利な反面、作り手の初期の設定しだいで、機器が気づかないうちに外へ出たり、乗っ取りの入口になったりします。この記事では、UPnP の守りの仕組み、よくある設定の抜け、公開された弱点、作り手が確かめることをまとめます。

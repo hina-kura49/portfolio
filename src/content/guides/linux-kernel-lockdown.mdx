@@ -2,8 +2,7 @@
 title: Linux カーネル lockdown とは：root から守る仕組み
 description: >-
   Linux カーネル lockdown とは何かを、2 つの段階・止まる機能・有効にする設定から説明します。組込み機器でセキュアブートの守りを起動のあとまで続ける使い方を、カーネルの公式文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-07-13
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -39,7 +38,6 @@ related:
   - embedded-linux-hardening
   - selinux-embedded
   - dm-verity
-draft: true
 ---
 
 Linux では長い間、root（管理者の権限）を持つプログラムは、カーネル（OS の中心の部分）の中身まで触れる、と考えられてきました。`/dev/mem` からメモリを直接読み書きしたり、好きなモジュールを読み込んだりできるからです。これでは、[セキュアブート](/guides/secure-boot/)で起動のときにカーネルの署名を確かめても、起動のあとに root を取られればカーネルを書き換えられてしまいます。この穴をふさぐのが lockdown です。

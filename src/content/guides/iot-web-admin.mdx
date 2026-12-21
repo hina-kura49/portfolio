@@ -2,8 +2,7 @@
 title: IoT 機器の管理画面の脆弱性：よくある弱点と設計での守り方
 description: >-
   ルーターやカメラの Web の管理画面は、IoT 機器でいちばん狙われる入口の 1 つです。コマンドインジェクション・認証の抜け・CSRF など、よくある弱点と公開事例、米国 CISA が勧める設計の変え方、診断で見ることをまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-05-20
 pillar: assessment
 audience: [maker]
 tags:
@@ -40,7 +39,6 @@ related:
   - owasp-iot-top10
   - cwe
   - embedded-linux-hardening
-draft: true
 ---
 
 ルーター・カメラ・録画機・プリンターなど、多くの IoT 機器は、ブラウザから設定を変えるための Web の管理画面を持っています。便利な一方で、ここは機器でいちばん狙われる入口の 1 つです。この記事では、管理画面によくある弱点と、メーカーが設計で減らす方法を説明します。管理画面がどのポートで開いているかの確かめ方は「[IoT 機器の開放ポートと telnet](/guides/iot-open-ports/)」で扱っています。

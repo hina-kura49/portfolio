@@ -2,8 +2,7 @@
 title: nRF52 セキュリティと APPROTECT：改版で変わる閉じ方
 description: >-
   nRF52 の APPROTECT（デバッグの入口の保護）を、改版で変わった仕組みから説明します。ACL・BPROT・CryptoCell 310、CVE-2020-27211 へのメーカーの対応、量産の注意を Nordic の文書でまとめます。
-published: 2026-12-13
-updated: 2026-12-13
+published: 2027-08-02
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -42,7 +41,6 @@ related:
   - efuse-readout-protection
   - fault-injection
   - secure-boot
-draft: true
 ---
 
 Nordic Semiconductor の nRF52 系列は、Bluetooth Low Energy の機器で広く使われているチップです。基板に [SWD](/guides/jtag-swd/)（デバッグ用の 2 本の線）が残っていれば、閉じ方しだいで中のプログラムや鍵を読まれます。この記事では、nRF52 の守りの機能を一覧にし、改版で変わった APPROTECT の閉じ方と、量産で抜けやすい所をまとめます。品種は主に nRF52832・nRF52833・nRF52840 を扱います。
