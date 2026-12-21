@@ -1,0 +1,166 @@
+---
+title: Raspberry Pi セキュリティ：製品に組み込む前の守りの設定
+description: >-
+  Raspberry Pi を製品に組み込むときの守りを、公式の文書でまとめます。CM4・CM5 のセキュアブートと OTP、JTAG と EEPROM の閉じ方、暗号化、RP2350 の破られ方、量産で抜けやすい所を説明します。
+published: 2027-08-17
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - Raspberry Pi
+  - セキュアブート
+  - OTP
+keywords:
+  - Raspberry Pi セキュリティ 製品
+  - Raspberry Pi セキュアブート
+  - Compute Module セキュリティ
+  - RP2350 セキュリティ
+definition: >-
+  Raspberry Pi のセキュリティ（製品向け）とは、Raspberry Pi のボードや Compute Module、RP2350 のマイコンを製品に組み込むときに、起動するソフトの正しさ・保存したデータ・鍵を守るための設定と運用のことです。守りの機能の多くは初期の状態では有効ではなく、メーカーが鍵を作って OTP（一度だけ書ける記憶）に書き込んで、初めて効きます。
+keyPoints:
+  - Raspberry Pi 4/5・CM4/CM5 のセキュアブートは、OTP に置いた公開鍵のハッシュで、EEPROM のブートローダーと boot.img の署名を確かめる。初期の状態では有効ではない
+  - OTP への書き込みは戻せない。鍵のハッシュ・JTAG の閉じ方・古いブートローダーの拒否は、手順と順番を決めてから書く
+  - Raspberry Pi の文書は、カーネルの権限で動くコードは OTP を直接読めると書いている。OTP の機器ごとの鍵は、セキュアブートと組み合わせて初めて意味がある
+  - RP2350 は 2024 年のハッキングチャレンジで、電圧・電磁波・レーザーによる誤動作の誘発と、OTP の物理的な読み出しが公表された。A4 の改版で一部が直り、OTP の読み出しは直っていない
+  - 量産では、SD カードの汎用の OS のまま・既定のユーザーのまま・USB の書き込みの入口が開いたままの出荷が抜けやすい
+faq:
+  - q: Raspberry Pi を製品に使っても、セキュアブートは効いていますか？
+    a: >-
+      初期の状態では効いていません。公開鍵のハッシュを OTP に書き込み、署名した EEPROM のブートローダーと boot.img を用意して、初めて有効になります。Raspberry Pi は量産の設定に Secure Boot Provisioner（rpi-sb-provisioner）を勧めています。
+  - q: セキュアブートを有効にした後で、鍵を変えたり無効に戻したりできますか？
+    a: >-
+      できません。Raspberry Pi の文書は、OTP に書いたセキュアブートの設定は戻せず、鍵のハッシュも変えられないと書いています。署名の鍵を無くすと、信頼できるブートローダーの更新も復旧もできなくなるので、鍵は安全に保管し、控えを取ります。
+  - q: Raspberry Pi OS のまま、セキュアブートを使えますか？
+    a: >-
+      Raspberry Pi の config.txt の文書は、セキュアブートは自分で作る OS イメージ向けで、Raspberry Pi OS と組み合わせることは勧めないと書いています。製品の OS は、必要なものだけを入れて作ります。
+  - q: RP2350 のセキュアブートは破られたのですか？
+    a: >-
+      2024 年のハッキングチャレンジで、守りをすべて有効にした RP2350 に対して、誤動作の誘発で署名の確かめを飛ばす方法などが公表されました。Raspberry Pi は A4 の改版で E16・E20・E21・E24 を直したと発表し、OTP の物理的な読み出しは直っていないので、秘密の置き方で守るよう案内しています。
+related:
+  - secure-boot
+  - efuse-readout-protection
+  - fault-injection
+  - embedded-linux-hardening
+---
+
+Raspberry Pi は試作だけでなく、Compute Module（CM4・CM5）を中心に、製品の中身としても使われています。ところが、開発でいつも使う SD カードの Raspberry Pi OS のまま出荷すると、機器を手にした人は中身を読むのも書き換えるのも簡単です。この記事では、Raspberry Pi を製品に組み込むときの守りの機能と、出荷前の設定の考え方、公表された弱点を、Raspberry Pi の公式の文書からまとめます。
+
+品種によって仕組みが違うので、チップ名で書き分けます。BCM2711 は Raspberry Pi 4・Raspberry Pi 400・CM4・CM4S、BCM2712 は Raspberry Pi 5・Raspberry Pi 500/500+・CM5 に載っているチップです（[Raspberry Pi のハードウェアの文書](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)）。RP2350 は Raspberry Pi Pico 2 などに載るマイコンで、別の節で扱います。
+
+<Terms>
+  <Term name="OTP" en="One-Time Programmable memory">
+    チップの中にある、一度だけ書ける記憶の場所。ビットを 0 から 1 にすると戻せない。鍵のハッシュや守りの設定を書く。eFuse と同じ役目。
+  </Term>
+
+  <Term name="EEPROM のブートローダー" en="Bootloader EEPROM">
+    Raspberry Pi 4 以降・CM4 以降の基板の上の小さな記憶の部品に入っている、起動の最初の方を受け持つプログラム。
+  </Term>
+
+  <Term name="rpiboot / usbboot" en="RPIBOOT">
+    USB でつないだパソコンから、Raspberry Pi に起動用のプログラムを送り込む仕組みと道具。CM4/CM5 の書き込みや、[EEPROM](/guides/i2c-eeprom/) の書き直しに使う。
+  </Term>
+</Terms>
+
+## Raspberry Pi 4/5・CM4/CM5 には、どんな守りの機能があるのか
+
+起動の順に、前の段が次の段の署名を確かめる仕組みです。[セキュアブート](/guides/secure-boot/)の一般の話は別の記事に譲り、ここでは Raspberry Pi ならではの点を表にします。出典は [Security architecture](https://www.raspberrypi.com/documentation/security/security-architecture.html)、usbboot の [secure-boot の説明](https://github.com/raspberrypi/usbboot/blob/master/docs/secure-boot.md)、[config.txt の Secure Boot の節](https://www.raspberrypi.com/documentation/computers/config_txt.html)、[OTP の定義](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)です。
+
+<Compare caption="Raspberry Pi 4/5・CM4/CM5 の守りの機能（公式の文書から整理）">
+
+| 機能 | 何をするか | 品種による違い |
+| --- | --- | --- |
+| セキュアブート（`program_pubkey`） | お客様の RSA 2048 ビットの公開鍵のハッシュを OTP に書き、署名した EEPROM の設定と boot.img（カーネルなどをまとめた FAT のイメージ）だけを起動する | BCM2711 は ROM が Raspberry Pi の鍵だけを確かめ、お客様の鍵はブートローダーが確かめる。BCM2712 は ROM がお客様の鍵の副署も求める |
+| 古いブートローダーの拒否（`revoke_devkey`） | セキュアブートに対応しない古いブートローダーに戻して守りを外す手を止める | Raspberry Pi 4 系のみ。2025/05/16 以降の recovery.bin では `program_pubkey=1` で自動で設定される |
+| JTAG を閉じる（`program_jtag_lock`） | VideoCore（GPU 側のコア）の JTAG を OTP で止める | `program_pubkey` と `revoke_devkey` を設定したときだけ効く |
+| EEPROM の書き込み保護（`eeprom_write_protect`） | ブートローダーの EEPROM の全体を書き込み保護にする | /WP のピンと組み合わせて使う。CM4 は `EEPROM_nWP`、Raspberry Pi 4 は TP5、Raspberry Pi 5 は既定で /WP が low |
+| 機器ごとの秘密（device private key） | OTP に機器ごとの鍵を置き、`rpi-otp-private-key` で読む | BCM2711 は 8 行（256 ビット）、BCM2712 は 16 行（512 ビット） |
+| お客様の OTP | 自由に使える 32 ビット × 8 行 | BCM2711 は 36〜43 行、BCM2712 は 77〜84 行 |
+| ディスクの暗号化 | LUKS（Linux のディスク暗号化の形式）で root の領域を暗号化し、OTP の機器ごとの秘密で開ける | ROM と firmware には無く、OS の initramfs で行う。BCM2711/BCM2712 は既定で AES-XTS |
+
+</Compare>
+
+### 守れないものは何か
+
+usbboot の文書は、Raspberry Pi のコンピューターには安全な区画（セキュアエンクレーブ）が無く、カーネルの権限で動くコードが OTP を直接読むのは止められない、と書いています。つまり、OTP の機器ごとの鍵は「中身を書き換えられない」ことが前提です。セキュアブートなしで鍵だけ置いても、root を取られれば読まれます。鍵を守る専用の部品が要るなら、[セキュアエレメント](/guides/secure-element/)を足すことを考えます。
+
+## 出荷前の設定は、どんな順で考えるのか
+
+OTP は戻せないので、試しの機器で順を決めてから量産に入ります。Raspberry Pi は量産の設定に [Secure Boot Provisioner（rpi-sb-provisioner）](https://www.raspberrypi.com/documentation/security/secure-boot-provisioner.html)を勧めています。対応は CM5・CM4・CM4S・Raspberry Pi 5/500/500+ です。設定の型は、全部入りの `secure-boot`、暗号化だけの `fde-only`、何もしない `naked` の 3 つで、`fde-only` は「暗号化の鍵を第三者が読める」ので勧めないと書かれています。
+
+<Steps>
+  <Step title="署名の鍵を作り、置き場所を決める">
+    RSA 2048 ビットの鍵の組を作ります。秘密鍵は機器の OS イメージに入れず、安全に保管して控えを取ります。usbboot の文書は、[HSM](/guides/hsm/)（鍵を守る専用の機械）で署名するためのつなぎ方も説明しています。鍵の扱いは「[工場での鍵の書き込み](/guides/factory-key-provisioning/)」も参考にしてください。
+  </Step>
+
+  <Step title="OS を製品用に作る">
+    Raspberry Pi の文書は、セキュアブートは自分で作る OS イメージ向けで、Raspberry Pi OS との組み合わせは勧めないと書いています。署名された boot.img に、カーネルと必要なものだけを入れます。OS の締め方は「[組込み Linux の堅牢化](/guides/embedded-linux-hardening/)」で扱っています。
+  </Step>
+
+  <Step title="試しの機器で、起動と更新と復旧を確かめる">
+    署名した EEPROM と boot.img で起動すること、署名の無いものが起動しないこと、tryboot（試しの起動）を使った更新が通ることを確かめます。セキュアブートが有効なとき、tryboot では boot.img の代わりに tryboot.img が読まれます。
+  </Step>
+
+  <Step title="OTP に書く項目と順番を決める">
+    公開鍵のハッシュ、古い[ブートローダー](/guides/bootloader/)の拒否、JTAG を閉じる、EEPROM の書き込み保護を、どの段で書くかを決めます。config.txt の文書は、JTAG を閉じると故障の解析ができなくなるので、機器を十分に試してから設定するよう注意しています。
+  </Step>
+
+  <Step title="量産で書き込み、結果を記録する">
+    rpiboot でつないで書き込み、機器ごとに何を書いたかを記録します。署名の鍵を無くすと、信頼できるブートローダーの更新も復旧もできなくなります。
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="OTP の書き込みは戻せません">
+  Raspberry Pi の文書は、OTP の変更は永久で、セキュアブートの鍵のハッシュも変えられないと繰り返し注意しています。必ず試しの機器で手順を確かめ、自社の製品か許可を得た機器だけで行ってください。
+</Callout>
+
+## RP2350 には、どんな守りがあり、どう破られたのか
+
+RP2350 は Linux の載るボードとは別の、マイコンのチップです（RP2350A/B、フラッシュを積んだ RP2354A/B があります）。[製品のページ](https://www.raspberrypi.com/products/rp2350/)によると、守りの機能は、Arm の [TrustZone](/guides/trustzone/)、マスク ROM（書き換えられない起動のプログラム）による署名の確かめ（鍵の指紋は OTP）、起動のときの復号の鍵を置く守られた OTP、SHA-256 の計算回路、誤動作の誘発に対するハードウェアの対策です。[picotool](https://github.com/raspberrypi/picotool/blob/master/README.md) では署名の鍵に secp256k1 の楕円曲線の鍵を使い、`SECURE_BOOT_ENABLE` を立てて鍵を書かないと、チップが使えなくなるおそれがあると注意しています。
+
+Raspberry Pi は 2024 年に、守りを有効にした RP2350 の OTP の秘密を読み出す[ハッキングチャレンジ](https://github.com/raspberrypi/rp2350_hacking_challenge)を開き、2025 年 1 月 14 日に[結果](https://www.raspberrypi.com/news/security-through-transparency-rp2350-hacking-challenge-results-are-in/)を公表しました。中身は USENIX WOOT '25 の論文「[Security through Transparency: Tales from the RP2350 Hacking Challenge](https://www.usenix.org/conference/woot25/presentation/muench)」にもまとめられています。考え方は「[フォールトインジェクション](/guides/fault-injection/)」「[電磁波による誤動作の誘発](/guides/emfi/)」で扱っています。
+
+<Compare caption="RP2350 で公表された弱点（Raspberry Pi の発表から整理）">
+
+| 番号 | 手口の種類 | 何ができたか | Raspberry Pi の対応 |
+| --- | --- | --- | --- |
+| E16 | OTP の電源の操作 | OTP の読み出し中の電源の乱れで、守りの設定を読み違えさせ、デバッグが開いた RISC-V のコアで起動させる | A4 の改版で OTP の回路を直した |
+| E20 | 電源電圧の誤動作の誘発 | 再起動の処理の 1 命令を飛ばし、署名を確かめずに好きなコードを動かす | A4 で直した。それ以前は OTP の `BOOT_FLAGS0.DISABLE_WATCHDOG_SCRATCH` で緩和 |
+| E21 | 電磁波の 2 回の誤動作の誘発 | OTP のページのロックを外し、禁止された OTP を読み書きする | A4 で直した。それ以前は USB の書き込みの入口（PICOBOOT・MSD）を OTP で止めて緩和 |
+| E24 | 裏面からのレーザー | 署名の計算の対象をすり替え、署名の無いファームウェアを動かす | A4 で直した |
+| 番号なし | FIB（集束イオンビーム）による解析 | OTP の隣り合う 2 ビットの OR を読む | A4 でも直っていない。値を {0,1}/{1,0} の組で置くなど、置き方で守る |
+
+</Compare>
+
+A4 での修正は「[RP2350 A4, RP2354 and a new Hacking Challenge](https://www.raspberrypi.com/news/rp2350-a4-rp2354-and-a-new-hacking-challenge/)」（2025 年 7 月）で発表されました。同じ記事で、起動時の[ファームウェア](/guides/what-is-firmware/)の復号に使う AES の実装へのサイドチャネル攻撃（消費電力などから秘密を推し量る攻撃。[サイドチャネル攻撃](/guides/side-channel-attack/)）を狙う 2 回目のチャレンジも始まっています。製品では、使うチップの改版（A2 か A4 か）を部品の手配の段階で確かめ、A2 なら上の緩和の設定を入れます。
+
+## 公表された弱点は、Linux のボード側にもあるのか
+
+2026 年 12 月の時点で、Raspberry Pi の[セキュリティのページ](https://www.raspberrypi.com/security/)に載っている公表は 1 件です。
+
+<Compare caption="Raspberry Pi のボードの公表（セキュリティのページから）">
+
+| 番号 | 対象 | 中身 | 直った版 |
+| --- | --- | --- | --- |
+| CVE-2026-13199 | Raspberry Pi 5・CM5 の rpi-eeprom 28.22-1 より前 | 起動のファームウェアが、カーネルに予測できる `kaslr-seed` と `rng-seed` を渡していた | rpi-eeprom 28.22-1（`pieeprom-2026-05-26`） |
+
+</Compare>
+
+EEPROM のブートローダーも更新の対象です。出荷した機器で EEPROM を更新できる作りにし、セキュアブートを有効にしたなら、署名した更新を配れるように鍵を保っておきます。更新の仕組みは「[OTA 更新のセキュリティ](/guides/ota-update-security/)」で扱っています。
+
+## 量産で抜けやすいのはどこか
+
+<Compare caption="Raspberry Pi の製品で抜けやすい所">
+
+| 抜けやすい所 | なぜ困るか | 確かめ方の例 |
+| --- | --- | --- |
+| SD カードの Raspberry Pi OS のまま出荷 | SD カードを抜けば中身を読める・書き換えられる。署名の確かめも無い | 製品用の OS イメージと boot.img の署名を使っているか |
+| 既定のユーザー・パスワード | 2022 年 4 月の[更新](https://www.raspberrypi.com/news/raspberry-pi-bullseye-update-april-2022/)で既定の `pi` ユーザーは無くなったが、自前のイメージで全台共通の名前とパスワードにしがち | 機器ごとに違う認証か、パスワードでのログインを止めているか |
+| USB の書き込みの入口（rpiboot） | CM4 は nRPIBOOT のジャンパー、Raspberry Pi 4B/400 は `program_rpiboot_gpio` で選んだ GPIO から書き込みに入れる | セキュアブート・`revoke_devkey`・EEPROM の書き込み保護まで済ませたか |
+| `fde-only`（暗号化だけ）で出荷 | 暗号化の鍵を第三者が読める、と公式の文書が書いている | セキュアブートと暗号化を両方使っているか |
+| デバッグの端子とコンソール | UART のコンソールや、config.txt の `enable_jtag_gpio` で Arm の JTAG が開く | 出荷の設定で無効か。開け方は「[JTAG と SWD](/guides/jtag-swd/)」 |
+| RP2350 の USB の起動の入口 | E21 の緩和では、USB の書き込みを止める必要がある | 改版と OTP の `BOOT_FLAGS0` の設定 |
+
+</Compare>
+
+他社の機器や、許可を得ていない機器で OTP を読んだり誤動作を誘発したりすると、法律や契約に触れることがあります。試すのは自社の製品か、許可を得た機器だけにしてください。工場での手順の全体は「[安全な製造の工程](/guides/secure-manufacturing/)」、鍵の置き場所の考え方は「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」で扱っています。
+
+<KeyPoints title="まとめ" items={["Raspberry Pi 4/5・CM4/CM5 のセキュアブートは、OTP の公開鍵のハッシュで EEPROM と boot.img の署名を確かめる。初期の状態では効いていない","OTP の書き込みは戻せない。鍵のハッシュ・古いブートローダーの拒否・JTAG・EEPROM の書き込み保護の順番を試しの機器で決める","OTP の機器ごとの鍵はカーネルから読めるので、セキュアブートと組み合わせて使う","RP2350 は誤動作の誘発による破り方が公表され、A4 で一部が直った。OTP の物理的な読み出しは置き方で守る","SD カードの汎用の OS・共通のパスワード・USB の書き込みの入口が、量産で抜けやすい"]} />

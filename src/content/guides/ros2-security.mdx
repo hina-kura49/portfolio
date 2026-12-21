@@ -1,0 +1,120 @@
+---
+title: ROS 2 セキュリティとは：SROS2 の仕組みと設定の落とし穴
+description: >-
+  ROS 2 セキュリティの仕組みを、DDS-Security・セキュリティのエンクレーブ・6 つのファイル・環境変数から説明します。既定では無効なことなど、ロボットの開発で見落としやすい所を公式文書でまとめます。
+published: 2027-04-25
+pillar: ai-security
+audience: [maker]
+tags:
+  - ROS 2
+  - ロボット
+  - DDS
+keywords:
+  - ROS 2 セキュリティ
+  - SROS2
+  - DDS Security
+definition: >-
+  ROS 2 のセキュリティとは、ロボットの部品（ノード）どうしの通信を、DDS-Security という仕様の仕組みで認証・暗号化し、どのノードが何を送受信してよいかを決める機能です。設定を作る道具は SROS2 と呼ばれ、既定では無効なので、使うには明示して有効にします。
+keyPoints:
+  - ROS 2 のセキュリティは、通信の下の層の DDS が持つ DDS-Security の仕組みで動く
+  - 守りの単位はエンクレーブ。身元の 3 つと権限の 3 つ、合わせて 6 つのファイルで決まる
+  - 既定では無効。ROS_SECURITY_ENABLE=true で有効にする
+  - ROS_SECURITY_STRATEGY=Enforce にしないと、設定に誤りがあっても守りなしで起動してしまう
+  - 守れるのは ROS の通信まで。機体のほかの入口は別に守る
+faq:
+  - q: ROS 2 は、入れただけで通信が暗号化されますか？
+    a: >-
+      されません。ROS 2 の公式文書は、セキュリティは既定で無効で、正しいファイルがあっても ROS_SECURITY_ENABLE を true にしない限り有効にならないと説明しています。
+  - q: ROS_SECURITY_STRATEGY を設定しないと、どうなりますか？
+    a: >-
+      公式文書によると、既定では、設定が正しくない参加者もセキュリティなしで起動に成功します。設定の誤りで守りが外れたことに気づけないので、本番の機体では Enforce にして、守りなしでは起動しないようにします。
+  - q: 違う会社の DDS を混ぜても、暗号化した通信はできますか？
+    a: >-
+      できません。SROS2 の説明は、Fast DDS・Cyclone DDS・RTI Connext で試されているとしたうえで、違う会社の実装どうしの暗号化した通信は使えないとしています。機体の中で使う DDS をそろえます。
+  - q: 証明書の秘密鍵は、ロボットのどこに置けばよいですか？
+    a: >-
+      各エンクレーブの秘密鍵（key.pem）は、そのエンクレーブだけが読めるようにします。証明書を発行する側（CA）の秘密鍵は、ロボットに載せないのが基本です。載っていると、機体を手にした人が新しいノードを勝手に仲間に加えられます。
+related:
+  - robot-security
+  - physical-ai-security
+  - device-certificates
+  - embedded-linux-hardening
+---
+
+ROS 2（Robot Operating System 2）は、ロボットのソフトウェアを部品（ノード）に分けて作るための、広く使われているオープンソースの土台です。カメラの画像を受け取るノード、地図を作るノード、モーターに指示を出すノードが、互いに通信して 1 台のロボットとして動きます。この記事では、その通信を守る ROS 2 のセキュリティの仕組みと、設定で見落としやすい所を、ROS 2 の公式文書（[ROS 2 Security](https://github.com/ros2/ros2_documentation/blob/rolling/source/Developer-Tools/Launch/Security/About-Security.rst)）から説明します。ロボット全体の守りは「[ロボットのセキュリティ](/guides/robot-security/)」で扱います。
+
+<Terms>
+  <Term name="ノード" en="Node">
+    ROS 2 の中で 1 つの役目を受け持つプログラムの単位。
+  </Term>
+
+  <Term name="トピック" en="Topic">
+    ノードどうしがデータをやり取りする名前つきの通り道。送る側（publish）と受ける側（subscribe）がある。
+  </Term>
+
+  <Term name="DDS" en="Data Distribution Service">
+    ROS 2 が通信の下の層に使う、OMG（業界団体）の通信の仕様。いくつかの会社や団体が実装を出している。
+  </Term>
+</Terms>
+
+## ROS 2 のセキュリティは、何をしてくれるのか
+
+ROS 2 の公式文書によると、ROS 2 のセキュリティは、ノードの間の通信の暗号化、データを送るノードの認証（本物かどうかの確かめ）、データが途中で書き換えられていないことの確かめ、そしてドメイン全体の権限の管理（アクセス制御）を行います。
+
+仕組みそのものは ROS 2 の中ではなく、下の層の DDS にあります。DDS の仕様に沿った実装は、[DDS Security の仕様](https://www.omg.org/spec/DDS-SECURITY/)が定めるセキュリティのプラグインを持ち、ROS 2 はそれを使います。設定のファイルを作る道具が [SROS2](https://github.com/ros2/sros2) です。SROS2 の説明によると、eProsima Fast DDS・Eclipse Cyclone DDS・RTI Connext で試されていますが、違う会社の DDS どうしの暗号化した通信は使えません。
+
+## エンクレーブと 6 つのファイル
+
+守りの単位は「セキュリティのエンクレーブ（enclave）」です。1 つのエンクレーブが 1 つの守りの決まりを持ち、1 つのノードにも、複数のノードにも、機体全体にも割り当てられます。エンクレーブは、同じフォルダに置いた 6 つのファイルで決まります。
+
+<Compare caption="エンクレーブの 6 つのファイル（ROS 2 の公式文書から整理）">
+
+| ファイル | 種類 | 役目 |
+| --- | --- | --- |
+| identity_ca.cert.pem | 身元 | 参加者の身元を確かめるときの、信頼の起点になる証明書 |
+| cert.pem | 身元 | そのエンクレーブの証明書。上の CA が署名する |
+| key.pem | 身元 | そのエンクレーブの秘密鍵。外には渡さない |
+| permissions_ca.cert.pem | 権限 | 権限のファイルの署名を確かめる、信頼の起点 |
+| governance.p7s | 権限 | ドメイン全体の守りの決まり（署名つきの XML） |
+| permissions.p7s | 権限 | そのエンクレーブが何をしてよいか（署名つきの XML） |
+
+</Compare>
+
+権限のファイルでは、どのトピックに送ってよいか、どのトピックを受けてよいかを決められます。公式の手順（[Access Controls](https://github.com/ros2/ros2_documentation/blob/rolling/source/Developer-Tools/Launch/Security/Access-Controls.rst)）では、talker のノードが `chatter` のトピックにだけ送れるように絞る例が示されています。証明書の扱いの考え方は「[デバイス証明書](/guides/device-certificates/)」も参考になります。
+
+## 設定で見落としやすい所はどこか
+
+<Compare caption="ROS 2 のセキュリティの環境変数（公式文書から整理）">
+
+| 環境変数 | 何を決めるか | 見落としやすい点 |
+| --- | --- | --- |
+| ROS_SECURITY_ENABLE | セキュリティ全体の入り切り | 既定は無効。`true`（小文字）にしない限り、ファイルがあっても守られない |
+| ROS_SECURITY_STRATEGY | 設定に問題があったときの扱い | 既定では、設定の正しくない参加者も守りなしで起動する。`Enforce` にすると起動しない |
+| ROS_SECURITY_KEYSTORE | ファイルを置いた場所（キーストア） | 機体の中で、誰がこのフォルダを読めるか |
+
+</Compare>
+
+一番の落とし穴は 2 つめです。**`Enforce` にしていないと、証明書の期限切れやファイルの置き忘れで、気づかないうちに守りなしの通信に戻ります。** 開発中は便利ですが、出荷する機体では `Enforce` にします。
+
+ほかにも、次の点を確かめます。
+
+- **CA の秘密鍵を機体に載せていないか**: 公式文書によると、新しいエンクレーブを仲間に加えるには、身元の CA の秘密鍵で署名します。機体にこの鍵があれば、機体を手にした人が自分のノードを仲間に加えられます
+- **権限を広く取りすぎていないか**: 開発のときの「すべて許す」の権限のまま出荷していないか
+- **キーストアを読める人を絞っているか**: 機体の Linux の上で、ROS を動かす利用者以外が秘密鍵を読めないか（[組込み Linux の堅牢化](/guides/embedded-linux-hardening/)）
+
+## ROS 2 のセキュリティだけで、ロボットは守れるのか
+
+守れません。ROS 2 のセキュリティが守るのは、ROS の通信です。機体には、ほかにも入口があります。
+
+- 設定のための無線（[BLE](/guides/ble-security/) や Wi-Fi）やスマートフォンのアプリ
+- 機体の Linux のサービス（SSH・ウェブの管理画面など）
+- 基板のデバッグ端子や、取り外せる記憶装置
+- ROS を通らずにモーターを動かす制御のマイコンとの通信（[CAN バス](/guides/can-bus-security/)など）
+
+たとえば 2025 年に公表された Unitree のロボットの脆弱性（[CVE-2025-35027](https://www.cve.org/CVERecord?id=CVE-2025-35027)）は、Wi-Fi の設定に使う BLE の仕組みからの侵入でした。ROS の通信を固めても、こうした入口が開いていれば機体ごと乗っ取られます。機体全体の見方は「[Physical AI セキュリティとは](/guides/physical-ai-security/)」にまとめています。
+
+<Callout kind="warning" title="自社の機体か、許可された機体だけで">
+  他人のロボットの通信に割り込んだり、設定を書き換えたりすると、法律に触れることがあり、動く機体ではけがのおそれもあります。試験は自社の機体か許可を得た機体で、止める手段を用意して行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["ROS 2 のセキュリティは、DDS-Security の仕組みで通信を認証・暗号化し、権限を管理する","守りの単位はエンクレーブで、身元と権限の 6 つのファイルで決まる","既定では無効。ROS_SECURITY_ENABLE=true と ROS_SECURITY_STRATEGY=Enforce を設定する","CA の秘密鍵を機体に載せない","ROS の通信の外の入口（無線・Linux・端子）は別に守る"]} />

@@ -1,0 +1,195 @@
+---
+title: STM32 セキュリティ：RDP・TrustZone・H5 の守りと弱点
+description: >-
+  STM32 セキュリティの守りを、RDP・PCROP・HDP・TrustZone、STM32H5 の製品の状態まで品種ごとに整理します。SBSFU・TF-M・STiRoT の違い、出荷前の設定、公開された弱点、量産で抜けやすい所もまとめます。
+published: 2027-09-03
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - STM32
+  - 読み出し保護
+  - TrustZone
+  - セキュアブート
+keywords:
+  - STM32 セキュリティ
+  - STM32 RDP
+  - STM32H5 product state
+  - STM32 TrustZone TZEN
+definition: >-
+  STM32 セキュリティとは、ST の STM32 系列のマイコンが持つ、中身の読み出し・書き換え・デバッグを止める仕組みと、起動のときにファームウェアを確かめる仕組みの組み合わせです。どの仕組みが使えるかは品種で違い、出荷前に設定して初めて効きます。
+keyPoints:
+  - 守りの土台は読み出し保護（RDP）。STM32H5 などでは、RDP に代わって「製品の状態（product state）」で段階を管理する
+  - PCROP・WRP・HDP は、フラッシュの一部を「実行だけ」「書き換え不可」「起動直後だけ」にする部分の守り。使える品種が違う
+  - TrustZone を持つ品種（STM32L5・U5・H5 など）は、TZEN を入れると RDP 0.5 の段階が増え、TZEN を戻すには RDP を下げる必要がある
+  - セキュアブートは X-CUBE-SBSFU・TF-M・STiRoT/OEMiRoT（STM32H5）から品種に合わせて選ぶ
+  - 量産では、段階の上げ忘れ・BOOT_LOCK の入れ忘れ・全台共通の鍵・戻し方の決め忘れが抜けやすい
+faq:
+  - q: STM32 は、RDP をレベル 1 にしておけば十分ですか？
+    a: >-
+      ST の AN5156 は、民生品では少なくともレベル 1 にするよう求め、より高い守りが要るアプリにはレベル 2 が必須としています。レベル 1 でも、STM32F0 の論文や電圧の故障注入の公開例のように破られた例があるため、鍵を機器ごとに変える・セキュアブートを重ねるといった守りと組み合わせます。
+  - q: STM32H5 には RDP が無いのですか？
+    a: >-
+      STM32H5 では、RDP に代わって製品の状態（Open・Provisioning・iRoT-Provisioned・TZ-Closed・Closed・Locked）で段階を管理します。AN5156 によると、Closed はレベル 2 に当たりますが正しい許可があれば戻せ、Locked はもう移れない最後の状態です。
+  - q: PCROP と TrustZone は一緒に使えますか？
+    a: >-
+      AN5156 によると、PCROP は TrustZone を持つ品種には無く、別の守り（安全な領域の分離など）に置き換えられています。品種のリファレンスマニュアルで、使える守りを確かめてください。
+  - q: 一度 RDP レベル 2 にした STM32 を、故障解析のために戻せますか？
+    a: >-
+      多くの品種では戻せません。AN5156 によると、STM32C5・STM32U0・STM32U5 の系列では、前もって書いた鍵（パスワード）をデバッグ端子に示せば戻せます。STM32H5 では、製品の状態を Closed にしておけば、許可を示して戻せます。
+related:
+  - efuse-readout-protection
+  - jtag-swd
+  - trustzone
+  - secure-boot
+---
+
+STM32 は、産業機器・家電・IoT の機器に広く使われる ST のマイコンの系列です。守りの仕組みは多く、品種によって名前も動きも違います。この記事では、STM32 セキュリティの部品を品種ごとに整理し、出荷前にどう設定するか、どんな弱点が公開されているか、量産でどこが抜けやすいかを、ST の公式文書をもとに説明します。
+
+主な出典は、ST の STM32 のセキュリティの入門のアプリケーションノート [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf)（Rev 15、2026 年 10 月）です。
+
+<Terms>
+  <Term name="オプションバイト" en="Option bytes">
+    STM32 のフラッシュの中の、設定を置く特別な場所。読み出し保護の段階や守る範囲をここに書く。
+  </Term>
+
+  <Term name="RDP" en="Readout Protection">
+    デバッグ端子や書き込み用のモードから、中身を読めなくする STM32 の読み出し保護。段階（レベル）で選ぶ。
+  </Term>
+
+  <Term name="TZEN" en="TrustZone Enable">
+    TrustZone を持つ STM32 で、安全な世界と普通の世界の分離を有効にするオプションバイトのビット。
+  </Term>
+</Terms>
+
+## STM32 には、どんな守りの仕組みがあるのか
+
+大きく、全体を守る仕組み（RDP や製品の状態）と、フラッシュの一部を守る仕組み、動いている間の分離の仕組みに分かれます。AN5156 から主なものを整理します。
+
+<Compare caption="STM32 の主な守り（AN5156 Rev 15 から整理）">
+
+| 仕組み | 何をするか | 使える品種の例 |
+| --- | --- | --- |
+| RDP（読み出し保護） | デバッグ・SRAM からの起動・内蔵のブートローダーから中身を読めなくする | 製品の状態に置き換えた品種を除く全品種 |
+| 製品の状態（product state） | RDP に代わる段階の管理。許可を示して戻す・一時的にデバッグを開ける | STM32H5（先行して導入）、STM32H7Rx/Sx など |
+| WRP（書き込み保護） | ページやセクタごとに消去と書き換えを止める | 内蔵フラッシュを持つ全品種 |
+| PCROP | フラッシュの一部を「実行だけ」にし、読み書きを禁止する | TrustZone を持たない品種 |
+| HDP（安全な隠し領域） | 起動直後だけ入れて、その後はどんな方法でも入れなくする領域 | STM32H7・G0・G4・L5・N6・U0・U3・U5・H5 |
+| ファイアウォール | 決まった入口からだけ呼べる、コードとデータの守られた領域 | STM32L0・L4 のみ（TrustZone に置き換え） |
+| TrustZone | 安全な世界と普通の世界を、メモリと周辺の部品ごとに分ける | Cortex-M33 などの品種（L5・U5・H5 など） |
+| 起動の入口の固定（BOOT_LOCK） | 起動の場所を 1 つに固定し、ほかから起動させない | STM32Ux・Gx・Hx・Cx・WBA |
+
+</Compare>
+
+HDP は、品種によって名前が違います。AN5156 によると、STM32L5 では secure hide protection、STM32H7 では secure user memory、STM32G0 では securable memory と呼びます。PCROP を使うときは、定数をプログラムの中に置かない設定でコンパイルしないと、自分のコードの実行で守りに引っかかる、とも注意しています。
+
+## RDP の段階は、どう選ぶのか
+
+段階（レベル 0・1・2）と、それぞれで何が止まるかは「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」に表があります。デバッグ端子の閉じ方としての比べ方は「[JTAG と SWD](/guides/jtag-swd/)」で扱っています。ここでは、選ぶときの要点だけを書きます。
+
+- AN5156 は、民生品では少なくともレベル 1 にするよう求めている
+- レベル 1 からレベル 0 に戻すと、フラッシュが全部消える（中身は守られるが、機器は使えなくなる）
+- レベル 2 は戻せない。例外は、前もって鍵を書いた STM32C5・STM32U0・STM32U5 の系列で、レベル 2 から戻す鍵とレベル 1 から戻す鍵が別にある
+- RDP をかけても、チップの中で動くプログラム自身による書き換えはできる。だから更新の仕組みは機器の中に用意する
+
+### TrustZone を持つ品種では、何が変わるのか
+
+TZEN を入れた品種（STM32L5・U5 など）では、段階に **レベル 0.5** が増えます。普通の世界のデバッグはでき、安全な世界へのデバッグは禁止される段階です。仕組みそのものは「[TrustZone とは](/guides/trustzone/)」で説明しています。
+
+TZEN と RDP は結びついています。ST の [AN5347](https://www.st.com/content/st_com/en/technical-documents/an5347-introduction-to-arm-trustzone-features-on-stm32l5-stm32u5-and-stm32u3-mcus-stmicroelectronics_asset/chunk-004-topic-an5347-tz-rdp-deactivation-stm32cubeprogr.html) によると、TrustZone を外せるのは RDP をレベル 0 に戻すときだけで、レベル 0.5 から 0 に戻せるのは STM32L5 だけです。BOOT_LOCK を入れている間は RDP を戻せず、STM32L5 の BOOT_LOCK は一度入れると消せません。開発の途中で試しに入れると、そのボードは元に戻せなくなることがあります。
+
+## STM32H5 の「製品の状態」とは何か
+
+STM32H5 では、RDP の代わりに製品の状態で段階を管理します。AN5156 は、主な状態を次のように説明しています。
+
+<Compare caption="STM32H5 の製品の状態（AN5156 Rev 15 から整理）">
+
+| 状態 | 意味 | RDP で言うと |
+| --- | --- | --- |
+| Open | 開発用。デバッグできる | レベル 0 に近い |
+| Provisioning | 信頼の起点（iRoT）を入れている途中 | — |
+| iRoT-Provisioned | 信頼の起点を入れ終えた | レベル 0.5 に近い |
+| TZ-Closed | 安全な世界を閉じ、普通の世界のデバッグだけ許す | — |
+| Closed | 外からはレベル 2 と同じ。正しい許可があれば戻せる | レベル 2（戻せる） |
+| Locked | 最後の状態。もう移れない | レベル 2 |
+
+</Compare>
+
+戻すときやデバッグを一時的に開けるときは、許可（デバッグの認証）を示します。AN5156 は、許可に証明書を使う状態がある、と書いています。[ST の wiki](https://wiki.st.com/stm32mcu/wiki/Security:Product_state_for_STM32H5) によると、TrustZone の無い STM32H503 では TZ-Closed の無い一部の状態だけを使います。
+
+## STM32 のセキュアブートは、何を使うのか
+
+起動のたびに[ファームウェア](/guides/what-is-firmware/)の署名を確かめる仕組み（[セキュアブート](/guides/secure-boot/)）は、品種によって選べるものが違います。
+
+<Compare caption="STM32 のセキュアブートの選び方（AN5156 Rev 15 から整理）">
+
+| 仕組み | どういうものか | 主な品種 |
+| --- | --- | --- |
+| X-CUBE-SBSFU | ST のセキュアブートと安全な更新の見本。RDP・PCROP・WRP・HDP・ファイアウォールなど、品種の守りを組み合わせて使う | TrustZone の無い品種を中心に広く |
+| TF-M | Arm の安全な世界のソフトの見本。鍵の階層・安全な保管・巻き戻しを防ぐ数え上げを持つ | STM32L5・U3・U5・H5 |
+| STiRoT | チップに入った、書き換えられない ST の信頼の起点 | STM32H5 のうち暗号の部品を持つ品種 |
+| OEMiRoT | メーカー（OEM）が用意して入れる信頼の起点 | STM32H5（H563・H573 など） |
+| Secure Manager | ST が配る、認証に向けた閉じた作りの安全な世界のソフト | STM32H5 の対応品種 |
+
+</Compare>
+
+AN5156 によると、TF-M は信頼の起点を書き換えられない部分と更新できる部分に分けられ、SBSFU の TrustZone 版より機能が多いぶん、メモリを使います。STiRoT は、[ST の wiki](https://wiki.st.com/stm32mcu/wiki/Security:STiRoT_for_STM32H5) で、ハードウェアの暗号の部品が要るため STM32H573 と STM32H533 の系列だけで使えると説明されています。詳しくは ST の [AN6007](https://www.st.com/resource/en/application_note/an6007-getting-started-with-stirot-st-immutable-root-of-trust-for-stm32h5-mcus-stmicroelectronics.pdf) にあります。信頼の起点の考え方は「[ルートオブトラスト](/guides/root-of-trust/)」で説明しています。
+
+## 出荷前の設定は、どう進めるのか
+
+順番を間違えると、戻せない設定で止まります。考え方を手順にまとめます。
+
+<Steps>
+  <Step title="品種で使える守りを確かめる">
+    リファレンスマニュアルで、RDP か製品の状態か、HDP・BOOT_LOCK・TrustZone の有無を確かめ、どの守りを使うかを決めます。
+  </Step>
+
+  <Step title="戻し方を先に決める">
+    返品の調べ（故障解析）をどうするかを決めます。戻す鍵が使える品種なら、鍵を機器ごとに作り、安全に保管する手順まで決めます。STM32H5 なら Closed と Locked のどちらで止めるかを決めます。
+  </Step>
+
+  <Step title="書き込みは工場の中でも守る">
+    AN5156 によると、STM32L4・L5・U3・U5・G5・H5・N6・WBA・WL・H7 などは、暗号化した中身を工場の [HSM](/guides/hsm/)（鍵を守る専用の機械）で書き込む SFI に対応しています。鍵の入れ方は「[工場での鍵の書き込み](/guides/factory-key-provisioning/)」で扱います。
+  </Step>
+
+  <Step title="部分の守りを入れてから、全体の段階を上げる">
+    WRP・HDP・BOOT_LOCK などを書いてから、RDP や製品の状態を最後に上げます。RDP レベル 2 ではほとんどのオプションバイトが固まるため、後から直せません。
+  </Step>
+
+  <Step title="量産品の実物で確かめる">
+    出荷する状態の機器で、デバッグ端子から読めないこと・内蔵の[ブートローダー](/guides/bootloader/)から読めないこと・段階が正しいことを確かめます。
+  </Step>
+</Steps>
+
+## STM32 では、どんな弱点が公開されているのか
+
+チップの守りが破られた例と、ST の付属ソフトの弱点の注意書きがあります。
+
+<Compare caption="STM32 に関わる公開された弱点の例">
+
+| 対象 | 何が起きたか | 出典 |
+| --- | --- | --- |
+| STM32F0 の RDP | 段階を下げる設計の弱さなどで、保護された中身が読まれた。詳しくは別の記事へ | Obermaier・Tatschner（[WOOT '17](https://www.usenix.org/conference/woot17/workshop-program/presentation/obermaier)）、表は「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」 |
+| STM32F429ZI の RDP レベル 1 | 電圧の故障注入で、内蔵のブートローダーの RDP の確かめを飛ばし、中身を読んだ公開の実験 | SEC Consult「[SECGlitcher (Part 1)](https://sec-consult.com/blog/detail/secglitcher-part-1-reproducible-voltage-glitching-on-stm32-microcontrollers/)」（2024 年 1 月） |
+| STM32Cube の USB の部品（HAL PCD） | 受け取るデータの大きさを確かめず、範囲の外に書けた。SRAM の実行を止めていないと、任意のコードを動かされるおそれ | ST のセキュリティの注意書き [SA0035](https://st.com/resource/en/security_advisory/sa0035-stm32cube-software-usb-driver-buffer-overflow-issues-stmicroelectronics.pdf)（Rev 1、2025 年 2 月。STM32CubeF0〜H5・U5 など多くの版が対象） |
+| STM32Cube に入る lwIP | 外の部品（lwIP）の CVE-2020-22283・CVE-2020-22284 の影響 | ST の注意書き [SA0037](https://www.st.com/resource/en/security_advisory/sa0037-impacts-of-lwip-cve202022283-and-cve202022284-on-stm32-embedded-software-stmicroelectronics.pdf) |
+
+</Compare>
+
+故障注入の仕組みと対策は「[故障注入攻撃](/guides/fault-injection/)」にまとめています。AN5156 は、RDP レベル 2 でも、起動の入口の固定（BOOT_LOCK）が故障注入に対する守りを足す、と書いています。ST の注意書きの一覧は、ST の[脆弱性の報告のページ](https://www.st.com/content/st_com/en/security/report-vulnerabilities.html)から見られます。付属のソフトの弱点は、チップの守りとは別に、使っている STM32Cube の版で確かめます。
+
+## 量産で抜けやすいのは、どこか
+
+- **段階の上げ忘れ**: 開発中のレベル 0（STM32H5 なら Open）のまま出荷する。書き込みの手順の最後に段階を上げ、検査で読めないことを確かめる
+- **起動の入口の固定の入れ忘れ**: セキュアブートをフラッシュに置いても、BOOT_LOCK が無いとほかの場所から起動される余地が残る
+- **全台共通の鍵**: 署名や暗号の鍵、戻す鍵を全台で同じにすると、1 台から漏れたとき全台に広がる。鍵の扱いは「[機器の鍵の管理](/guides/device-key-management/)」へ
+- **戻し方の決め忘れ**: レベル 2 や Locked にした後で、返品を調べられないと分かる。逆に、調べたさにレベル 1 で止めると守りが弱くなる
+- **付属ソフトの版が古い**: SA0035 のように、STM32Cube の USB やネットワークの部品の弱点で、チップの守りの内側に入られる
+- **TrustZone の分け方の誤り**: TZEN を入れても、安全な世界に置くべき鍵や周辺の部品を普通の世界に残すと意味が薄れる
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器の保護を外そうとしたり、中身を読み出したりすると、法律や契約に触れることがあります。故障注入の実験は機器を壊すおそれもあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+ほかのチップの例は「[ESP32 のセキュリティ](/guides/esp32-security/)」「[nRF52 のセキュリティ](/guides/nrf52-security/)」で扱っています。
+
+<KeyPoints title="まとめ" items={["STM32 の守りは、RDP（STM32H5 などでは製品の状態）を土台に、WRP・PCROP・HDP・TrustZone を重ねる","使える守りは品種で違う。PCROP は TrustZone の品種に無く、HDP や BOOT_LOCK も品種を選ぶ","TZEN を戻すには RDP をレベル 0 に戻す必要があり、BOOT_LOCK を入れると戻せないことがある","セキュアブートは SBSFU・TF-M・STiRoT/OEMiRoT から品種に合わせて選ぶ","段階の上げ忘れ・共通の鍵・戻し方の決め忘れ・付属ソフトの古い版が量産で抜けやすい"]} />

@@ -1,0 +1,8 @@
+---
+interface Props { title: string }
+const { title } = Astro.props
+---
+<li class="g-step">
+  <p class="g-step-title">{title}</p>
+  <div class="g-step-body"><slot /></div>
+</li>

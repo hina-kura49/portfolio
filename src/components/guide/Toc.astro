@@ -1,0 +1,16 @@
+---
+// Table of contents from the guide's ## and ### headings.
+import type { MarkdownHeading } from 'astro'
+interface Props { headings: MarkdownHeading[] }
+const items = Astro.props.headings.filter(heading => heading.depth === 2 || heading.depth === 3)
+---
+{items.length >= 2 && (
+  <nav class="g-toc" aria-label="目次">
+    <details open>
+      <summary>目次</summary>
+      <ol>
+        {items.map(heading => <li class={`d${heading.depth}`}><a href={`#${heading.slug}`}>{heading.text}</a></li>)}
+      </ol>
+    </details>
+  </nav>
+)}

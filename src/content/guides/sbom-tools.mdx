@@ -1,0 +1,142 @@
+---
+title: SBOM 作成ツールの選び方：ビルドから作る道具とイメージから作る道具
+description: >-
+  SBOM 作成ツールを、組込み機器のファームウェアの目線で比べます。Yocto や Zephyr のようにビルドから作る道具と、Syft・Trivy・cdxgen・EMBA のようにできたものから作る道具の違い、出せる形式、組み合わせ方をまとめます。
+published: 2027-06-07
+pillar: tools
+audience: [maker]
+tags:
+  - SBOM
+  - 道具
+  - ファームウェア
+keywords:
+  - SBOM 作成 ツール
+  - SBOM ツール 比較
+  - Syft SBOM
+  - Yocto SBOM
+  - SBOM 脆弱性 照合
+definition: >-
+  SBOM 作成ツールとは、ソフトウェアに含まれる部品とその版を洗い出し、SPDX や CycloneDX の形式の部品表（SBOM）として書き出す道具です。ビルドの仕組みの中で作るものと、できあがったイメージやファイルを調べて作るものがあります。
+keyPoints:
+  - SBOM の作り方は、ビルドの仕組みの中で作る方法と、できあがったものを調べて作る方法の 2 つに分かれる
+  - Yocto は既定で SPDX の SBOM を作る。Zephyr は west spdx で作る
+  - Syft・Trivy・cdxgen・EMBA は、できあがったものから作る。道具ごとに得意な対象と出せる形式が違う
+  - 1 つの道具に頼らず、ビルドの SBOM と、出荷するイメージから作った SBOM を突き合わせる
+  - 作った SBOM は、Grype や Trivy で既知の脆弱性と照らし合わせ続ける
+faq:
+  - q: 組込み機器の SBOM は、どの道具で作ればよいですか？
+    a: >-
+      ビルドの仕組みが Yocto や Zephyr なら、まずその機能で作ります。そのうえで、出荷するイメージを Syft や EMBA などで調べた結果と突き合わせ、抜けを足します。どの道具も 1 つだけでは抜けが出ます。
+  - q: SPDX と CycloneDX は、どちらで出せばよいですか？
+    a: >-
+      渡す相手や使う道具が読める形式に合わせます。Syft は両方を出せ、cdxgen は CycloneDX が主で SPDX 3.0.1 にも書き出せます。形式の違いは「SBOM とは」の記事で説明しています。
+  - q: SBOM を作ったら、何をすればよいですか？
+    a: >-
+      既知の脆弱性と照らし合わせます。Grype は grype sbom:./sbom.json の形で、Trivy は trivy sbom の形で、SBOM のファイルを読んで脆弱性を探せます。新しい脆弱性は毎日公開されるので、一度で終わりにせず続けて照らし合わせます。
+  - q: 道具が見つけられない部品は、どうしますか？
+    a: >-
+      チップのメーカーの SDK、バイナリだけで受け取った部品、ソースごと取り込んだライブラリなどは、道具が拾えないことがあります。受け取ったときの版と出どころを記録して、手で SBOM に足します。
+related:
+  - sbom
+  - emba
+  - binwalk
+  - cra-annex-i-firmware
+---
+
+[SBOM（ソフトウェアの部品表）](/guides/sbom/)は、作る道具がたくさんあります。ところが、Web のアプリ向けの道具をそのまま組込み機器の[ファームウェア](/guides/what-is-firmware/)に当てると、カーネルやチップのメーカーの部品が抜けがちです。この記事では、SBOM 作成ツールを「いつ、何から作るか」で分けて比べ、組込みの機器での組み合わせ方を説明します。SBOM の中身と形式、規制が求めることは「[SBOM とは](/guides/sbom/)」で扱っています。
+
+各道具の機能と版は、それぞれの公式の文書と GitHub のリポジトリで確かめました（2026 年 12 月 13 日の時点）。
+
+<Terms>
+  <Term name="SPDX" en="Software Package Data Exchange">
+    SBOM の形式の 1 つ。Linux Foundation のもとで作られ、ISO/IEC 5962 にもなっている。
+  </Term>
+
+  <Term name="CycloneDX" en="CycloneDX">
+    SBOM の形式の 1 つ。OWASP のもとで作られ、セキュリティの用途に向いた項目を持つ。
+  </Term>
+
+  <Term name="ルートファイルシステム" en="Root file system">
+    組込み Linux の、/etc や /bin などが入った、ファイルの置き場の全体。
+  </Term>
+</Terms>
+
+## SBOM 作成ツールは、どう分かれるのか
+
+作るときに使う情報で、2 つに分かれます。
+
+<Compare caption="SBOM の作り方の 2 つの流れ">
+
+| 見る点 | ビルドから作る | できたものから作る |
+| --- | --- | --- |
+| 使う情報 | ビルドのときのレシピ・ソース・依存の関係 | イメージ・ファイル・パッケージの記録 |
+| 強み | 何を入れたかが正確に分かる。ソースのライセンスも追える | 出荷する実物を見る。受け取ったバイナリにも使える |
+| 弱み | ビルドの外で足した部品が抜ける | 版や名前の見分けが推定になることがある |
+| 道具の例 | Yocto、Zephyr の west spdx | Syft、Trivy、cdxgen、EMBA |
+
+</Compare>
+
+**どちらか一方では抜けが出ます。** ビルドから作った SBOM を基本にして、できたものから作った SBOM と突き合わせるのが確実です。
+
+## ビルドから作る道具には、何があるのか
+
+組込み Linux を [Yocto](/guides/yocto-security/) で作っているなら、Yocto の機能で作ります。[Yocto の文書](https://docs.yoctoproject.org/dev-manual/sbom.html)によると、OpenEmbedded のビルドは、`create-spdx` のクラスを通して、既定で SPDX の SBOM を作ります。イメージをビルドすると、ビルドのフォルダの `tmp/deploy/images/MACHINE/` に `IMAGE-MACHINE.spdx.json` ができます。`SPDX_INCLUDE_SOURCES` を有効にすると、使ったソースのファイルの情報も入ります。
+
+マイコン向けの RTOS（リアルタイム OS）の [Zephyr](/guides/zephyr-security/) なら、`west spdx` を使います。[Zephyr の文書](https://docs.zephyrproject.org/latest/develop/west/zephyr-cmds.html)によると、`CONFIG_BUILD_OUTPUT_META` を有効にしてビルドし、`west spdx -d BUILD_DIR` を動かすと、アプリ・Zephyr・ビルドの成果物・モジュールの依存の 4 つの SBOM が `BUILD_DIR/spdx/` にできます。既定の形式は SPDX 2.3 です。
+
+## できたものから作る道具には、何があるのか
+
+代表的な道具を、公式の README と文書から比べます。
+
+<Compare caption="できたものから SBOM を作る主な道具（2026 年 12 月 13 日の時点）">
+
+| 道具 | 最新の版 | 主な対象 | 出せる形式 |
+| --- | --- | --- | --- |
+| [Syft](https://github.com/anchore/syft) | v1.57.2 | コンテナのイメージ、フォルダ | CycloneDX・SPDX・Syft の JSON など |
+| [Trivy](https://trivy.dev/latest/docs/supply-chain/sbom/) | v0.77.0 | コンテナのイメージ、フォルダ | CycloneDX・SPDX |
+| [cdxgen](https://github.com/CycloneDX/cdxgen) | v13.9.0 | ソースのリポジトリ、コンテナのイメージ | CycloneDX（SPDX 3.0.1 への書き出しも可） |
+| [EMBA](/guides/emba/) | v2.0.5 | ファームウェアのイメージ | CycloneDX など |
+
+</Compare>
+
+ファームウェアに使うときは、Syft・Trivy・cdxgen の場合、先に [binwalk](/guides/binwalk/) などでルートファイルシステムを取り出し、そのフォルダを渡します。EMBA は、展開から SBOM までをまとめて行い、実行ファイルやライブラリの解析からも部品を見分けます。
+
+<CodeBlock title="取り出したルートファイルシステムから SBOM を作る例">
+
+```sh
+# Syft: CycloneDX と SPDX を同時に書き出す
+syft ./rootfs -o cyclonedx-json=./cdx.json -o spdx-json=./spdx.json
+
+# Trivy: フォルダを調べて CycloneDX で書き出す
+trivy fs --format cyclonedx --output result.json ./rootfs
+```
+
+</CodeBlock>
+
+見分けられる部品の種類は、道具ごとに違います。パッケージの管理の記録が残っていないファームウェアでは、同じフォルダに当てても結果が大きく変わることがあります。
+
+## 作った SBOM は、どう使い続けるのか
+
+SBOM は、作って終わりではありません。既知の脆弱性と照らし合わせ続けて、はじめて役に立ちます。Syft と同じ Anchore の [Grype](https://github.com/anchore/grype) は `grype sbom:./sbom.json` の形で、Trivy は `trivy sbom` の形で、SBOM のファイルを読んで脆弱性を探せます。
+
+<Steps>
+  <Step title="ビルドのたびに作る">
+    ビルドから作る SBOM を、製品と版ごとに残します。
+  </Step>
+
+  <Step title="出荷するイメージと突き合わせる">
+    出荷する更新ファイルから作った SBOM と比べ、抜けと版のずれを直します。
+  </Step>
+
+  <Step title="脆弱性と照らし合わせ続ける">
+    残した SBOM を定期的に照らし合わせ、影響がある [CVE](/guides/cve/) が出たら、直すか、影響が無い理由を記録します。
+  </Step>
+</Steps>
+
+欧州の[サイバーレジリエンス法](/guides/cra-overview/)（CRA）は、製造業者に SBOM を作ることと、脆弱性の対応を続けることを求めています。何を求めているかは「[CRA の附属書 I を、ファームウェアで確かめる](/guides/cra-annex-i-firmware/)」で整理しています。
+
+<Callout kind="warning" title="自社の製品か、許可された対象だけで">
+  他社のファームウェアを展開して調べることは、利用規約や契約で制限されていることがあります。自社の製品か、許可を得た対象だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["SBOM 作成ツールは、ビルドから作るものと、できたものから作るものに分かれる","Yocto は既定で SPDX を作り、Zephyr は west spdx で作る","Syft・Trivy・cdxgen・EMBA は、対象と形式で選ぶ","ビルドの SBOM と実物の SBOM を突き合わせ、脆弱性と照らし合わせ続ける"]} />

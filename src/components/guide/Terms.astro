@@ -1,0 +1,9 @@
+---
+// A list of terms. Put <Term name="UART">explanation</Term> elements inside.
+interface Props { title?: string }
+const { title = '用語' } = Astro.props
+---
+<section class="g-terms" aria-label={title}>
+  <p class="g-terms-title">{title}</p>
+  <dl><slot /></dl>
+</section>

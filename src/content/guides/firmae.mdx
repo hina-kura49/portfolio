@@ -1,0 +1,142 @@
+---
+title: FirmAE の使い方：ルーターのファームウェアを自動で動かす
+description: >-
+  FirmAE の使い方を、公式リポジトリの README と設定ファイルからまとめます。入れ方、run.sh の 5 つのモード、5 つの調停の切り替え、Docker での並列の実行、動いた結果の読み方と注意を説明します。
+published: 2027-02-08
+pillar: tools
+audience: [maker]
+tags:
+  - FirmAE
+  - エミュレーション
+  - ファームウェア
+  - 道具
+keywords:
+  - FirmAE 使い方
+  - FirmAE run.sh
+  - FirmAE インストール
+definition: >-
+  FirmAE とは、ルーターやネットワークカメラの Linux のファームウェアを、QEMU の上で自動で起動させ、Web の管理画面などを動的に調べられるようにする、オープンソースの道具です。韓国の KAIST の研究室が作り、2020 年の国際会議 ACSAC で発表されました。
+keyPoints:
+  - FirmAE は Firmadyne を土台に、起動を妨げる原因をよけ方（調停）で回り込んで、動く割合を上げた道具
+  - 公式の README は Ubuntu 20.04 で試したと書いており、対象の CPU は armel・mipseb・mipsel の 3 種類
+  - run.sh の -c で動くかを確かめ、-a で解析、-r で手で調べ、-d と -b でつまずきを調べる
+  - 調停は firmae.config で 1 つずつ切り替えられるが、README の抜粋と今の設定ファイルには違いがある
+  - 動いたからといって実機と同じとは限らないので、見つけた弱点は実機で確かめる
+faq:
+  - q: FirmAE は、どんな OS で動かしますか？
+    a: >-
+      公式の README は Ubuntu 20.04 で試したと書いています。2026 年 6 月の更新でも、Python のライブラリの版を Ubuntu 20.04 に合わせて選んだと説明されています。ほかの OS で動かすなら、Docker で動かす方法も用意されています。
+  - q: マイコン（OS の無い機器）のファームウェアも動かせますか？
+    a: >-
+      対象ではありません。FirmAE は Linux を載せた機器のファームウェアを前提にしており、設定ファイルで扱う CPU は armel・mipseb・mipsel です。マイコンを丸ごとまねるなら、Renode のような別の道具が向いています。
+  - q: FirmAE で動けば、実機と同じ弱点があると言えますか？
+    a: >-
+      言えません。動かすために、足りない部品をまねたり設定を足したりしているので、実機と違うふるまいをすることがあります。見つけた弱点は、実機か許可された機器で確かめてから報告します。
+  - q: 最新の版はどれですか？
+    a: >-
+      GitHub のリリースは 2020 年 11 月の v1.0 だけです。その後も master のブランチで直しが続いており、2026 年 6 月にも依存するライブラリの更新が入っています。
+related:
+  - firmware-emulation
+  - emba
+  - iot-web-admin
+  - router-security
+---
+
+市販のルーターやネットワークカメラの[ファームウェア](/guides/what-is-firmware/)を、実機なしで起動して、管理画面を叩いてみたい。そのときに名前がよく挙がるのが FirmAE です。この記事では、[公式のリポジトリ](https://github.com/pr0v3rbs/FirmAE)の README と設定ファイルを読んで、入れ方・動かし方・設定の切り替え方をまとめます。エミュレーションの考え方と、なぜ実機どおりに動かないのかは「[ファームウェアのエミュレーション](/guides/firmware-emulation/)」で説明しているので、ここでは道具の使い方に絞ります。
+
+<Terms>
+  <Term name="エミュレーション" en="Emulation">
+    機器の CPU や部品をパソコンの上のソフトでまねて、実機が無くてもプログラムを動かすこと。
+  </Term>
+
+  <Term name="NVRAM" en="Non-Volatile RAM">
+    ルーターなどが設定を保つ記憶の場所。エミュレーターには無いので、ここを読む処理で止まりやすい。
+  </Term>
+
+  <Term name="調停" en="Arbitration">
+    FirmAE の論文の言葉。起動が失敗する原因を、簡単な決めごとでよけて先へ進める工夫のこと。
+  </Term>
+</Terms>
+
+## FirmAE とは、どんな道具なのか
+
+FirmAE は、韓国の KAIST の SysSec Lab が作り、論文「FirmAE: Towards Large-Scale Emulation of IoT Firmware for Dynamic Analysis」として [ACSAC 2020](https://acsac.org/2020/program/final/s313.html) で発表した道具です。先にあった Firmadyne を土台にしていて、起動を妨げる失敗を「調停」で回り込むことで、動く割合を上げました。研究の数字はエミュレーションの記事で表にしています。
+
+公式のリポジトリから分かることは次のとおりです（2026 年 12 月に確かめました）。
+
+- 使用許諾は MIT
+- GitHub のリリースは 2020 年 11 月 23 日の v1.0 だけ。最新のコミットは 2026 年 6 月 24 日
+- README は Ubuntu 20.04 で試したと書いている
+- 設定ファイル `firmae.config` が受け付ける CPU は `armel`・`mipseb`・`mipsel`
+
+ファームウェアの展開から起動、Web のサービスの解析までを、1 つのコマンドでつなぐのが特徴です。展開だけなら [binwalk](/guides/binwalk/) や [unblob](/guides/unblob/)、起動を含めた幅広い解析なら [EMBA](/guides/emba/) という選び方もあり、目的に合わせて使い分けます。
+
+## どう入れて、どう動かすのか
+
+README の手順は次の 4 段です。
+
+<Steps>
+  <Step title="リポジトリを取る">
+    サブモジュールごと取るために、`git clone --recursive` を使います。
+  </Step>
+
+  <Step title="必要なものを入れる">
+    `./download.sh` で起動に使うカーネル（MIPS は 2.6 と 4.1、ARM は 4.1）や busybox などを取り、`./install.sh` で依存するものを入れます。
+  </Step>
+
+  <Step title="準備をする">
+    使う前に `./init.sh` を動かします。中身は、結果を記録するデータベース（PostgreSQL）を起動する短い台本です。
+  </Step>
+
+  <Step title="動くかを確かめる">
+    `sudo ./run.sh -c <ブランド名> <ファームウェア>` で、起動してネットワークにつながるかを確かめます。
+  </Step>
+</Steps>
+
+<CodeBlock title="README の手順（抜粋）">
+
+```sh
+git clone --recursive https://github.com/pr0v3rbs/FirmAE
+./download.sh
+./install.sh
+./init.sh
+sudo ./run.sh -c <brand> <firmware>
+```
+
+</CodeBlock>
+
+## run.sh の 5 つのモードは、どう使い分けるのか
+
+README に載っているモードを表にします。`-d` と `-b` は、`-c` が終わったあとに使います。
+
+<Compare caption="run.sh のモード（公式 README から整理）">
+
+| モード | 何をするか | 使う場面 |
+| --- | --- | --- |
+| `-c` | 起動してネットワークに届くかを確かめる | まず動くかを見る |
+| `-a` | FirmAE の解析を動かす | 決まった確かめを自動で流す |
+| `-r` | 起動して、手で調べられる状態にする | Web の画面を手で調べる、自分の解析を流す |
+| `-d` | ユーザーレベルのデバッグ。`socat`、31337 番の `nc`、31338 番の `telnet` でつなぐ | ネットワークに届かない理由を探る |
+| `-b` | カーネルの起動のデバッグ | 起動の途中で止まる理由を探る |
+
+</Compare>
+
+Docker で動かす道も用意されています。`./docker-init.sh` でイメージを作り、`./docker-helper.py -ec` で起動の確かめだけ、`-ea` で起動と解析を流します。ファームウェアの場所の一覧を書いたテキストファイルを渡せば、まとめて並べて動かせます。
+
+## 5 つの調停は、どう切り替えるのか
+
+調停は `firmae.config` の 5 つの変数で 1 つずつ切り替えます。どの調停が効いて動いたのかを知りたいときや、調停のせいで実機と違うふるまいになっていないかを確かめたいときに使います。
+
+ここで気をつけたいのは、README の抜粋と今の設定ファイルが食い違っていることです。2026 年 12 月時点の master の `firmae.config` では、ネットワークの変数は `FIRMAE_NET`、`FIRMAE_ETC` を有効にしたときの待ち時間は `360` です。README の抜粋は `FIRMAE_NETWORK`・`240` のままです。設定を変えるときは、README ではなく手元の `firmae.config` を見ます。
+
+## 動いたあと、何に気をつけるのか
+
+動いたファームウェアは、管理画面の弱点を探す入口になります。何を確かめるかは「[IoT 機器の Web 管理画面](/guides/iot-web-admin/)」と「[ルーターのセキュリティ](/guides/router-security/)」にまとめています。
+
+ただし、動かすために調停で手を入れているので、実機と同じとは限りません。見つけた弱点は、実機で起きるかを確かめてから報告します。また、`-d` で開くシェルや待ち受けの口は、調べるために足したものです。製品に元からある入口と取り違えないようにします。
+
+<Callout kind="warning" title="自社の製品か、許可を得たファームウェアだけで">
+  他社のファームウェアの解析は、使用許諾や法律に触れることがあります。動かしたファームウェアを外のネットワークにつながないようにも気をつけてください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["FirmAE は Linux を載せたルーターやカメラのファームウェアを自動で起動させる道具","入れ方は download.sh・install.sh・init.sh、確かめは run.sh -c","調停は firmae.config で切り替え、README より設定ファイルそのものを見る","動いた結果は実機と違うことがあるので、弱点は実機で確かめる"]} />

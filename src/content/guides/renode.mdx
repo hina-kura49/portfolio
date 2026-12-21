@@ -1,0 +1,132 @@
+---
+title: Renode とは：マイコンの基板を丸ごとまねて試す道具
+description: >-
+  Renode とは何かを、公式のリポジトリと文書からまとめます。マイコンの基板を部品ごとまねる仕組み、.resc と .repl の役割、GDB・部品へのアクセスの記録・状態の保存など、セキュリティの確かめに使える機能を説明します。
+published: 2027-05-30
+pillar: tools
+audience: [maker]
+tags:
+  - Renode
+  - エミュレーション
+  - マイコン
+  - 道具
+keywords:
+  - Renode とは
+  - Renode 使い方
+  - Renode GDB
+definition: >-
+  Renode とは、Antmicro が作ったオープンソースのシミュレーターで、マイコンや SoC の CPU だけでなく、周りの部品や機器どうしのつながりまでまねて、実機に書き込むのと同じファームウェアをそのまま動かせる道具です。
+keyPoints:
+  - Renode は CPU だけでなく、UART やタイマーなどの部品と、機器どうしの通信までまねる
+  - 2026 年 12 月時点の公開版は v1.17.1 で、使用許諾は MIT
+  - 基板の形は .repl、起動の手順は .resc に書いて、同じ環境を何度でも作り直せる
+  - GDB でのデバッグ、部品へのアクセスの記録、関数の通り道の記録、状態の保存と読み込みが使える
+  - まねていない部品へのアクセスは警告に出るので、実機との違いに気づきやすい
+faq:
+  - q: Renode と QEMU は、何が違いますか？
+    a: >-
+      どちらも機器をまねますが、Renode はマイコンの基板の部品や、複数の機器のつながりをまねることに重きを置いています。基板の形をファイルに書いて組み立てる作りです。対象と目的に合わせて選びます。
+  - q: ルーターのような Linux の機器のファームウェアにも使えますか？
+    a: >-
+      Renode は Cortex-A などの CPU も扱いますが、市販のルーターのファームウェアを自動で起動させる目的なら、FirmAE のような道具が作られています。Renode は、基板の形が分かっている機器を細かくまねるのに向きます。
+  - q: 自社の基板が一覧に無いときは、どうしますか？
+    a: >-
+      .repl のファイルに、使う CPU と部品とアドレスを書いて組み立てます。用意の無い部品は、Renode の文書に沿って自分で書くこともできます。
+  - q: macOS や Windows でも動きますか？
+    a: >-
+      動きます。公式の README は、Linux・macOS（Apple シリコン）・Windows 向けのパッケージと、Docker のイメージを案内しています。動かすには .NET 10.0 以上が要ります（同梱の版もあります）。
+related:
+  - firmware-emulation
+  - afl-embedded
+  - rtos-security
+  - openocd
+---
+
+マイコンの[ファームウェア](/guides/what-is-firmware/)を、実機なしで動かして確かめたい。けれど、Linux の機器と違って、マイコンのファームウェアはタイマーや UART（文字をやり取りする部品）などの部品に直接触るので、CPU だけまねても止まってしまいます。そこで使われる道具の 1 つが Renode です。この記事では、[公式のリポジトリ](https://github.com/renode/renode)と[公式の文書](https://renode.readthedocs.io/)から、Renode の仕組みと、セキュリティの確かめに使える機能をまとめます。エミュレーション全体の考え方と限界は「[ファームウェアのエミュレーション](/guides/firmware-emulation/)」で説明しています。
+
+<Terms>
+  <Term name="SoC" en="System on a Chip">
+    CPU と、メモリや通信などの部品を 1 つのチップにまとめたもの。
+  </Term>
+
+  <Term name="Monitor" en="Renode Monitor">
+    Renode に命令を打ち込む画面。機器を作る、ファームウェアを読み込む、動かす、といった操作をここで行う。
+  </Term>
+
+  <Term name="GDB" en="GNU Debugger">
+    プログラムを止めたり、1 行ずつ進めたり、メモリを見たりするデバッガー。
+  </Term>
+</Terms>
+
+## Renode とは、どんな道具なのか
+
+Renode は、Antmicro が作ったシミュレーターです。README は、CPU だけでなく SoC 全体（複数の CPU や色々な部品）と、機器どうしの有線・無線のつながりまでまねて、実機に書き込むのと同じバイナリをそのまま動かせる、と説明しています。
+
+公式のリポジトリから分かることは次のとおりです（2026 年 12 月に確かめました）。
+
+- 使用許諾は MIT
+- 最新の公開版は [v1.17.1](https://github.com/renode/renode/releases)（2026 年 11 月 23 日）。毎日の版もある
+- 扱う CPU は ARMv7・ARMv8 の Cortex-A・Cortex-R・Cortex-M、x86・x86_64、RISC-V、SPARC、POWER、Xtensa、MSP430X
+- 動かすには .NET 10.0 以上が要る（Linux・macOS・Windows の、.NET を同梱した版もある）
+
+v1.17.1 のリリースノートには、Armv8-M の [TrustZone](/guides/trustzone/) の扱いの直しが多く並んでいます。セキュアな側とそうでない側を分ける仕組みのまねも、版ごとに手が入っているので、使う版のリリースノートを確かめます。
+
+## どうやって機器を組み立てて動かすのか
+
+Renode では、2 種類のファイルで環境を作ります。
+
+<Compare caption="Renode の 2 つのファイル（公式の文書から整理）">
+
+| ファイル | 書くもの | 例 |
+| --- | --- | --- |
+| `.repl`（基板の記述） | CPU・メモリ・部品と、そのアドレスやつながり | `platforms/boards/stm32f4_discovery-kit.repl` |
+| `.resc`（台本） | 機器を作る、基板を読み込む、ファームウェアを読み込む、といった Monitor の命令の並び | `scripts/single-node/stm32f4_discovery.resc` |
+
+</Compare>
+
+公式のリポジトリにある STM32F4 Discovery の台本は、おおよそ次の流れです。
+
+<CodeBlock title="公式の台本 stm32f4_discovery.resc の主な行（抜粋）">
+
+```none
+mach create $name
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
+showAnalyzer sysbus.uart4
+sysbus LoadELF $bin
+```
+
+</CodeBlock>
+
+Monitor で `start` と打つと動き出します。`renode` のコマンドには、窓を開かずに Monitor を端末で動かす `--console` や、起動のあとに命令を流す `-e` などの指定があります。台本と基板の記述が手元にあれば、誰がいつ動かしても同じ環境になるのが利点です。
+
+## セキュリティの確かめに使える機能は、どれか
+
+公式の文書から、診断や開発の確かめで使いやすい機能を挙げます。
+
+<Compare caption="セキュリティの確かめに使える Renode の機能（公式の文書から整理）">
+
+| 機能 | 命令の例 | 使いどころ |
+| --- | --- | --- |
+| GDB でのデバッグ | `machine StartGdbServer 3333` | 止めて中を見る。止めている間は仮想の時間が進まない |
+| 部品へのアクセスの記録 | `sysbus LogPeripheralAccess sysbus.uart` | ファームウェアがどの部品をどう読み書きするかを見る |
+| 関数の通り道の記録 | `cpu LogFunctionNames true` | 入力を与えたとき、どの関数を通ったかを追う |
+| 状態の保存と読み込み | `Save @statefile.save`・`Load @statefile.save` | 同じ場面から何度でもやり直す |
+| 自動の試験 | Robot Framework と `renode-test` | 直したあとに同じ確かめを流し続ける |
+
+</Compare>
+
+GDB の使い方は、[文書の GDB の章](https://renode.readthedocs.io/en/latest/debugging/gdb.html)にあります。実機で [JTAG](/guides/jtag-swd/) や SWD（基板のデバッグ用の端子）から [OpenOCD](/guides/openocd/) 経由でつなぐのと同じ形で、`target remote :3333` とつなぎます。
+
+まねていない場所への読み書きは、「non existing peripheral」という警告に出ます。基板の記述が足りないことを教えてくれるので、実機と違うふるまいに気づく手がかりになります。
+
+## Renode を使うときに、何に気をつけるのか
+
+Renode で動くのは、あくまで記述した基板です。部品のまねが実機と細かく違えば、実機では起きないことが起き、実機で起きることが起きません。とくに、電圧の乱れやクロックのずれを使う[フォールト注入](/guides/fault-injection/)のような物理の攻撃は、そのまま再現できるものではありません。Renode で見つけた問題は実機で確かめます。
+
+また、マイコンの OS の守りそのものは「[RTOS のセキュリティ](/guides/rtos-security/)」で扱っています。Renode は、その守りが期待どおりに働くかを、何度でも同じ条件で確かめるための土台と考えると使いやすくなります。
+
+<Callout kind="warning" title="自社の製品か、許可を得たファームウェアだけで">
+  他社のファームウェアを取り出して動かすと、使用許諾や法律に触れることがあります。自社の製品か、許可を得たものだけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["Renode はマイコンの基板を部品ごとまねて、実機と同じファームウェアを動かす","基板は .repl、手順は .resc に書いて、同じ環境を作り直せる","GDB・部品へのアクセスの記録・関数の記録・状態の保存が確かめに役立つ","物理の攻撃や部品の細かい違いは再現できないので、実機で確かめる"]} />

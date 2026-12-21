@@ -1,0 +1,130 @@
+---
+title: Wireshark で IoT 解析：機器の通信を捕まえて読む手順と注意
+description: >-
+  Wireshark で IoT 機器の通信を解析する手順を、どこで捕まえるか、捕まえるときと見るときの 2 つの絞り込み、MQTT・CoAP の読み方、TLS の復号の条件まで、公式の文書で確かめてまとめます。
+published: 2027-07-01
+pillar: tools
+audience: [maker]
+tags:
+  - Wireshark
+  - 通信解析
+  - 道具
+keywords:
+  - Wireshark IoT 解析
+  - Wireshark MQTT
+  - tshark 使い方
+  - Wireshark TLS 復号
+definition: >-
+  Wireshark とは、ネットワークを流れるパケットを捕まえ、プロトコルごとに分解して読めるようにする、オープンソースの通信解析の道具です。IoT 機器の診断では、機器が誰と、何を、暗号化して話しているかを確かめるのに使います。
+keyPoints:
+  - IoT 機器の通信は、機器そのものではなく、途中の経路（ルーター・ミラーポート・アクセスポイント）で捕まえる
+  - 捕まえるときの絞り込み（capture filter）と見るときの絞り込み（display filter）は、書き方も働きも違う
+  - MQTT・CoAP などは Wireshark が分解できるので、平文なら中身やトピック名がそのまま読める
+  - TLS は鍵が無ければ読めない。秘密鍵で読めるのは (EC)DHE を使わない TLS 1.2 以前に限られる
+faq:
+  - q: Wireshark を自分の PC で動かせば、IoT 機器の通信も見えますか？
+    a: >-
+      多くの場合は見えません。今のスイッチや Wi-Fi は、ほかの機器あての通信を PC に届けないからです。機器とインターネットの間の経路（ルーター、スイッチのミラーポート、自分で立てたアクセスポイント）で捕まえます。
+  - q: TLS で暗号化された通信も Wireshark で読めますか？
+    a: >-
+      鍵があれば読めます。Wireshark の公式 Wiki は、鍵ログファイル（SSLKEYLOGFILE）、サーバーの RSA 秘密鍵、事前共有鍵の 3 つの方法を挙げています。ただし RSA 秘密鍵で読めるのは、(EC)DHE を使わない TLS 1.2 以前の通信だけです。
+  - q: tshark と Wireshark は何が違いますか？
+    a: >-
+      tshark は Wireshark のコマンドラインの版です。同じ分解の仕組みと display filter を使えるので、画面の無い機器や、長い時間の記録、決まった項目だけを書き出す作業に向いています。
+  - q: Bluetooth や Zigbee の通信も見られますか？
+    a: >-
+      Wireshark には分解の仕組みがありますが、無線の電波を捕まえるには、それぞれに合う受信用の機器が別に要ります。捕まえたファイルを読むのに Wireshark を使う、という分担になります。
+related:
+  - mqtt-security
+  - iot-companion-app
+  - burp-iot
+  - nmap-iot
+---
+Wireshark とは、ネットワークを流れるパケット（通信を細かく分けた 1 つずつの単位）を捕まえ、プロトコルごとに分解して読めるようにする、オープンソースの通信解析の道具です。IoT 機器の診断では、「この機器は電源を入れたあと誰と話しているのか」「中身は暗号化されているのか」を確かめる最初の道具の 1 つです。
+
+この記事では、IoT 機器の通信をどこで捕まえるか、どう絞り込むか、何を読むかを説明します。版やオプションは、Wireshark の[公式のダウンロードのページ](https://www.wireshark.org/download.html)と[tshark の説明書](https://www.wireshark.org/docs/man-pages/tshark.html)で確かめました（2026 年 12 月の時点で、安定版は 5.0.0、一つ前の安定版は 4.6.10）。
+
+<Terms>
+  <Term name="パケットキャプチャ" en="Packet capture">
+    ネットワークを流れるパケットを記録すること。記録したファイルは pcap・pcapng の形で保存することが多い。
+  </Term>
+
+  <Term name="ディセクタ" en="Dissector">
+    Wireshark の中で、プロトコルごとにパケットを分解して項目に分ける部品。
+  </Term>
+
+  <Term name="tshark">
+    Wireshark のコマンドラインの版。同じディセクタと絞り込みの書き方を使える。
+  </Term>
+</Terms>
+
+## IoT 機器の通信は、どこで捕まえるのか
+
+機器の外の、通り道で捕まえます。IoT 機器の多くは中で Wireshark を動かせませんし、今のスイッチや Wi-Fi は、ほかの機器あての通信を診断用の PC に届けません。そこで、機器とインターネットの間に PC を置くか、通信の写しを PC に流します。
+
+<Compare caption="IoT 機器の通信を捕まえる場所">
+
+| 場所 | やり方 | 向いているとき |
+| --- | --- | --- |
+| 自分で立てたアクセスポイント | PC を Wi-Fi の親機にして機器をつなぐ | Wi-Fi でつながる家電・カメラ |
+| スイッチのミラーポート | 機器のポートの通信の写しを PC のポートに流す | 有線の機器・業務用の機器 |
+| ルーター・ゲートウェイの上 | ルーターで記録してファイルを持ち出す | 経路を変えたくないとき |
+| 連携アプリの端末 | スマホの通信を PC 経由にする | アプリとクラウドの通信を見るとき |
+
+</Compare>
+
+電源を入れた直後、初期設定のとき、更新のとき、アプリから操作したときで、通信の相手と中身が変わります。状態ごとに分けて記録しておくと、あとで比べやすくなります。連携アプリとクラウドの間の HTTPS を中まで読むなら、[Burp Suite](/guides/burp-iot/) のような中継の道具と組み合わせます。
+
+## 捕まえるときと見るときで、絞り込みはどう違うのか
+
+Wireshark の絞り込みは 2 種類あり、書き方が違います。tshark の説明書では、`-f` が捕まえるときの絞り込み（capture filter）、`-Y` が見るときの絞り込み（display filter）です。
+
+<Compare caption="2 つの絞り込みの違い（tshark の説明書と利用者ガイドから整理）">
+
+| 項目 | capture filter | display filter |
+| --- | --- | --- |
+| 働く時 | 記録する前。合わないものは捨てる | 記録したあと。隠すだけで消さない |
+| 書き方 | libpcap の書き方（`host`・`port` など） | Wireshark の書き方（`mqtt.topic` など） |
+| 例 | `host 192.168.0.50 and port 1883` | `mqtt.msgtype == 3` |
+| tshark の指定 | `-f` | `-Y` |
+
+</Compare>
+
+迷ったら、捕まえるときは対象の機器の IP アドレスくらいに広く絞り、細かい条件は見るときにかけます。捕まえるときに捨てたものは、あとから戻せないからです。
+
+<CodeBlock title="tshark で、記録したファイルから MQTT のトピックだけを書き出す例">
+
+```sh
+tshark -r device.pcapng -Y "mqtt" -T fields -e ip.dst -e mqtt.topic
+```
+
+</CodeBlock>
+
+`-r` はファイルを読む、`-T fields` と `-e` は決まった項目だけを書き出す指定です。`-D` で捕まえられる口の一覧、`-i` で口の指定、`-w` で記録をファイルに書き出せます。
+
+## IoT 機器の通信では、何を読むのか
+
+Wireshark には IoT でよく使うプロトコルのディセクタがあり、平文なら項目に分けて表示します。たとえば [MQTT のフィールドの一覧](https://www.wireshark.org/docs/dfref/m/mqtt.html)には `mqtt.topic`・`mqtt.username`・`mqtt.passwd` が、[CoAP の一覧](https://www.wireshark.org/docs/dfref/c/coap.html)には `coap.opt.uri_path` があります。
+
+診断で見るのは、主に次の点です。
+
+- **相手**: DNS の問い合わせと接続先から、どのクラウド・どの国の相手と話しているか。仕様に無い相手がいないか
+- **暗号化**: [MQTT](/guides/mqtt-security/)・HTTP・独自の通信が平文で流れていないか。ユーザー名やパスワード、機器の識別番号が読めないか
+- **更新**: [ファームウェア](/guides/what-is-firmware/)の取得が HTTPS か、署名を確かめているか（通信だけで分からないときは機器の中を見る）
+- **ローカルの通信**: [UPnP](/guides/upnp-security/) や mDNS など、同じネットワークに機器の情報を知らせていないか
+
+## TLS で暗号化された通信は、読めるのか
+
+鍵が無ければ読めません。Wireshark の [TLS の Wiki](https://wiki.wireshark.org/TLS) は、読むための方法として、鍵ログファイル（ブラウザなどが `SSLKEYLOGFILE` の指定で書き出す、通信ごとの鍵）、サーバーの RSA 秘密鍵、事前共有鍵（PSK）の 3 つを挙げています。設定は「Preferences → Protocols → TLS」にあります。
+
+RSA 秘密鍵で読める条件は限られます。Wiki によると、サーバーが (EC)DHE の鍵交換を選んでいないこと、TLS 1.2 以前であること（TLS 1.3 は不可）、などの条件がそろう必要があります。今の機器やクラウドの多くは (EC)DHE を使うので、自社の機器なら、開発用の版で鍵ログを書き出せるようにしておくのが現実的です。
+
+## Wireshark と、ほかの道具はどう分担するのか
+
+Wireshark は「流れているものを見る」道具です。どのポートが開いているかを調べるのは [nmap](/guides/nmap-iot/)、HTTPS の中身を書き換えて送り直すのは Burp Suite、開いている入口の閉じ方は「[IoT 機器の開放ポートと telnet](/guides/iot-open-ports/)」が扱います。Bluetooth や Zigbee は、電波を捕まえる受信用の機器が別に要り、Wireshark はそのファイルを読む側を受け持ちます（[BLE のセキュリティ](/guides/ble-security/)・[Zigbee のセキュリティ](/guides/zigbee-security/)）。
+
+<Callout kind="warning" title="自社の機器か、許可されたネットワークだけで">
+  他人の通信を捕まえると、法律や契約に触れることがあります。記録には利用者の情報が入ることもあります。自社の機器と、自分が管理するか許可を得たネットワークだけで行い、記録の置き場所と消す時期を決めておいてください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["IoT 機器の通信は、アクセスポイント・ミラーポート・ルーターなど通り道で捕まえる","capture filter は記録の前に捨て、display filter は記録のあとに隠す","MQTT・CoAP などは平文なら項目ごとに読める","TLS は鍵が要る。秘密鍵で読めるのは (EC)DHE を使わない TLS 1.2 以前だけ"]} />

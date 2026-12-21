@@ -1,0 +1,123 @@
+---
+title: AFL++ を組込みで使う：ソースの有無で変わる動かし方
+description: >-
+  AFL++ を組込み機器のプログラムに使うときの選び方を、公式の文書からまとめます。ソースがあるときの計装、バイナリだけのときの QEMU・FRIDA・Unicorn のモード、基本のコマンドと結果のフォルダ、使用許諾の注意を説明します。
+published: 2026-12-25
+pillar: tools
+audience: [maker]
+tags:
+  - AFL++
+  - ファジング
+  - 道具
+keywords:
+  - AFL++ 組込み
+  - AFL++ QEMU モード
+  - AFL++ Unicorn モード
+  - afl-fuzz 使い方
+definition: >-
+  AFL++ とは、Google の AFL を引き継いで改良した、オープンソースのファザー（壊れた入力を大量に作って与え、プログラムが落ちる入力を探す道具）です。どこを通ったかを記録しながら入力を変えていくので、奥の処理まで届きやすいのが特徴です。
+keyPoints:
+  - 2026 年 12 月時点の公式の版は 5.03c（2026 年 9 月 2 日）
+  - ソースがあるなら、機器の外でビルドし直して計装する方法がいちばん速い
+  - バイナリだけなら QEMU モード、FRIDA モード、Linux でない対象は Unicorn モードを使う
+  - QEMU モードは CPU_TARGET を指定して、ARM などほかの CPU のプログラムにも使える
+  - afl-fuzz 本体の使用許諾は AGPL-3.0-or-later に変わっているので、社内の使い方を確かめる
+faq:
+  - q: AFL++ は、機器の上で直接動かせますか？
+    a: >-
+      公式の文書は、パソコンの上で動かす使い方を中心に説明しています。機器の CPU のプログラムは、QEMU モードや Unicorn モードでパソコンの上でまねて動かすのが一般的です。機器の上で動かすかどうかは、対象と環境で決めます。
+  - q: QEMU モードと FRIDA モードは、どちらを選べばよいですか？
+    a: >-
+      公式の文書は、どちらも持続モード（1 回の起動で何度も試す動かし方）が使えるときが最も速いとしています。FRIDA モードは macOS でも動くという違いがあります。対象で試して、安定して速い方を選びます。
+  - q: RTOS やベアメタルのファームウェアにも使えますか？
+    a: >-
+      公式の文書は、Linux でない対象には Unicorn モードを勧めています。ただし、動かす環境（メモリの配置や部品のまね）を自分で書く必要があり、速さも落ちます。
+  - q: 使用許諾で気をつけることはありますか？
+    a: >-
+      あります。README によると、afl-fuzz 本体は AGPL-3.0-or-later、対象のプログラムに組み込まれる計装の部分は Apache-2.0 です。社内の道具に組み込む・改変して配るといった使い方をするなら、LICENSING.md を読み、社内の担当と確かめます。
+related:
+  - fuzzing-embedded
+  - firmware-emulation
+  - memory-safety-embedded
+  - renode
+---
+
+AFL++ は、組込みの診断でも名前がよく挙がるファザーです。ただ、機器のプログラムは CPU が違ったり、OS が無かったりして、パソコンのプログラムと同じ手順では動きません。この記事では、[公式のリポジトリ](https://github.com/AFLplusplus/AFLplusplus)の文書を読んで、組込みの対象に合わせたモードの選び方と、基本の使い方をまとめます。機器のファジングがなぜ難しいのか、どこを入口にするのかといった考え方は「[組込みのファジング](/guides/fuzzing-embedded/)」で説明しているので、ここでは AFL++ という道具の使い分けに絞ります。
+
+<Terms>
+  <Term name="ファジング" en="Fuzzing">
+    壊れた入力や想定外の入力を大量に与えて、プログラムが落ちたり固まったりする入力を探す試験。
+  </Term>
+
+  <Term name="計装" en="Instrumentation">
+    プログラムがどこを通ったかを記録する仕掛けを入れること。AFL++ はこの記録を手がかりに入力を変える。
+  </Term>
+
+  <Term name="持続モード" en="Persistent mode">
+    プログラムを毎回起動し直さず、1 回の起動の中で何度も入力を試す動かし方。速くなる。
+  </Term>
+</Terms>
+
+## AFL++ とは、どんな道具なのか
+
+AFL++ は、Google の AFL を元にした、入力の変え方や計装の方法を増やしたファザーです。README によると、2026 年 12 月時点の公開版は [5.03c](https://github.com/AFLplusplus/AFLplusplus/releases)（2026 年 9 月 2 日）で、開発中の版は 5.04a です。
+
+使用許諾には気をつけます。README は、AFL++ は AGPL-3.0-or-later で、一部のファイルは Apache-2.0 だと説明しています。対象のプログラムに組み込まれる計装の部分は Apache-2.0、`afl-fuzz` 本体は AGPL-3.0-or-later です。社内の道具に組み込むときは、[LICENSING.md](https://github.com/AFLplusplus/AFLplusplus/blob/stable/LICENSING.md) を読んでから決めます。
+
+## 組込みの対象では、どのモードを選ぶのか
+
+決め手は「ソースがあるか」と「Linux のプログラムか」の 2 つです。公式の「[Fuzzing binary-only targets](https://github.com/AFLplusplus/AFLplusplus/blob/stable/docs/fuzzing_binary-only_targets.md)」と「[fuzzing_in_depth](https://github.com/AFLplusplus/AFLplusplus/blob/stable/docs/fuzzing_in_depth.md)」から整理します。
+
+<Compare caption="AFL++ のモードの選び方（公式の文書から整理）">
+
+| 対象 | 使うモード | 組込みでの使いどころ |
+| --- | --- | --- |
+| ソースがある | `afl-clang-lto`・`afl-clang-fast`・`afl-gcc-fast` でビルドし直す | 解析の部分（パーサーなど）をパソコン向けにビルドして試す |
+| Linux のプログラムで、ソースが無い | QEMU モード（`afl-fuzz -Q`） | 機器のファームウェアから取り出した ARM や MIPS のプログラム |
+| 同上 | FRIDA モード（`afl-fuzz -O`） | QEMU モードと比べて、速い方を選ぶ |
+| Linux でない（RTOS・ベアメタル） | Unicorn モード | 動かす環境を自分で書いて、一部の関数だけを試す |
+| x86_64 のシステム全体 | Nyx モード | Linux の上だけ。組込みの CPU には使えない |
+
+</Compare>
+
+### ソースがあるとき
+
+自社の製品なら、まずこれを考えます。機器の上で動くコードでも、入力を解釈する部分だけを切り出して、パソコン向けにビルドし直せば、いちばん速く試せます。公式の文書は、clang 11 以上があれば LTO モード、無ければ LLVM モードを勧めています。メモリの壊れを見つけやすくするために、ビルドの前に `AFL_USE_ASAN=1` を指定する方法も説明されています。
+
+### バイナリだけのとき
+
+QEMU モードは、QEMU のユーザーモード（1 つのプログラムだけをまねる動かし方）を使います。`qemu_mode` の README は、ビルドのときに `CPU_TARGET=arm` や `CPU_TARGET=aarch64` を指定してほかの CPU 向けに作れること、`QEMU_LD_PREFIX` でその CPU 向けのライブラリの場所を指定することを説明しています。持続モードは x86・x86_64・arm・aarch64 で使えます。
+
+公式の文書によると、QEMU モードはそのままでは速さが半分ほどに落ち、持続モードを使うと元の QEMU モードの 3〜8 倍になります。
+
+### Linux でないとき
+
+Unicorn モードは、CPU の命令だけをまねる Unicorn Engine を使います。OS も部品もまねないので、メモリの配置や読み込みを自分で書いて、試したい関数だけを動かします。手間はかかりますが、RTOS の[ファームウェア](/guides/what-is-firmware/)の一部を試す道になります。マイコンの基板を部品ごとまねる道具は「[Renode](/guides/renode/)」の記事で紹介しています。
+
+## 基本の動かし方と、結果の読み方
+
+最小の形は、種の入力のフォルダ（`-i`）と結果のフォルダ（`-o`）を渡し、`--` のあとに対象のコマンドを書きます。`@@` は、AFL++ が作った入力のファイルの場所に置き換わります。
+
+<CodeBlock title="公式の文書の基本の形（バイナリだけなら -Q を足す）">
+
+```sh
+afl-fuzz -i input -o output -- bin/target -someopt @@
+```
+
+</CodeBlock>
+
+結果のフォルダには、次のものがたまります。
+
+- `queue/`: 新しい道筋を通った入力
+- `crashes/`: プログラムを落とした入力
+- `hangs/`: 時間切れになった入力
+
+種の入力は、`afl-cmin` で重なりを減らし、`afl-tmin` で 1 つずつ小さくしてから使うと効率が上がる、と公式の文書は勧めています。
+
+落ちた入力が見つかったら、実機かエミュレーターで同じことが起きるかを確かめ、原因を[メモリ安全性](/guides/memory-safety-embedded/)の観点で読みます。QEMU のユーザーモードで落ちても、機器の上では別の守りが効いていることがあるからです。
+
+<Callout kind="warning" title="自社の製品か、許可を得た対象だけで">
+  他社のプログラムを解析してファジングすると、使用許諾や法律に触れることがあります。動いている機器やサービスに向けて試すと、止めてしまうおそれもあります。
+</Callout>
+
+<KeyPoints title="まとめ" items={["ソースがあれば、入力を解釈する部分をパソコン向けにビルドし直して計装する","バイナリだけなら QEMU モードか FRIDA モード、CPU は CPU_TARGET で合わせる","Linux でない対象は Unicorn モードで、動かす環境を自分で書く","afl-fuzz 本体の使用許諾は AGPL-3.0-or-later なので、使い方を確かめる"]} />

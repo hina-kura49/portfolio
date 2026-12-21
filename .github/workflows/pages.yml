@@ -2,6 +2,9 @@ name: Deploy Pages
 on:
   push:
     branches: [main]
+  # Every day at 00:05 JST, so guides scheduled for that day (a future `published` date) go live.
+  schedule:
+    - cron: '5 15 * * *'
   workflow_dispatch:
 permissions:
   contents: read

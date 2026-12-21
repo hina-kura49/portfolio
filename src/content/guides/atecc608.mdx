@@ -1,0 +1,196 @@
+---
+title: ATECC608 の使い方：スロットとロックの考え方、量産での注意
+description: >-
+  Microchip の ATECC608 の使い方を、16 個のスロットとロックの順番、SlotConfig と KeyConfig、IO 保護鍵、AWS IoT での使い方、公開された弱点、量産で抜けやすい所の順に、公式の文書でまとめます。
+published: 2027-01-06
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - ATECC608
+  - セキュアエレメント
+  - 鍵の保管
+keywords:
+  - ATECC608 使い方
+  - ATECC608B
+  - CryptoAuthLib
+  - ATECC608 ロック
+definition: >-
+  ATECC608 とは、Microchip の小さなセキュリティのチップで、機器の秘密鍵を 16 個のスロットに閉じ込め、ECDSA P-256 の署名・ECDH の鍵の共有・乱数の生成をチップの中で行います。マイコンとは I2C などでつなぎ、鍵そのものはチップの外に出さずに使います。
+keyPoints:
+  - ATECC608 は鍵を 16 個のスロットにしまい、署名や鍵の共有をチップの中で行う。鍵を外に出さずに機器の認証ができる
+  - 使い方の中心は「構成ゾーンでスロットごとの決まりを書き、ロックする」こと。ロックは戻せない
+  - ATECC608A・B・C は同じ形の改版。見分けは Info の命令の返す値で、新しい設計には B 以降を使う
+  - IO 保護鍵を使わないと、マイコンとの間の I2C の通信から、共有した鍵などが読まれうる
+  - 量産での抜けは、ロックし忘れ・秘密のスロットを読めるまま・マイコン側の守りの抜けが多い
+faq:
+  - q: ATECC608 の構成ゾーンをロックすると、元に戻せますか？
+    a: >-
+      戻せません。CryptoAuthLib の公式の説明にも、一度ロックすると変えられないとあります。試作はソケットの基板など取り替えられる形で行い、設定が固まってから本番のチップをロックします。
+  - q: ATECC608A と ATECC608B は、どう見分けますか？
+    a: >-
+      Microchip の移行の資料によると、パッケージの印字では見分けられず、Info の命令の Revision モードの返す値で見分けます。ATECC608A は 0x00 0x00 0x60 0x02、ATECC608B は 0x00 0x00 0x60 0x03 です（4 バイト目は今後変わることがあります）。
+  - q: Trust&GO・TrustFLEX・TrustCUSTOM は、どれを選べばよいですか？
+    a: >-
+      Trust&GO は設定と証明書が入った状態で届き、そのまま使います。TrustFLEX は用途ごとの設定済みで、自社の証明書の鎖に替えられます。TrustCUSTOM は設定から自社で決めます。自社の認証局を使うか、何台作るかで選びます。
+  - q: ATECC608 を載せれば、機器の守りは十分ですか？
+    a: >-
+      十分ではありません。チップが守るのは中の鍵で、マイコンのファームウェアが書き換えられれば、チップに偽の署名を頼まれることがあります。マイコン側のセキュアブートやデバッグ端子の閉じ方と組み合わせます。
+related:
+  - secure-element
+  - factory-key-provisioning
+  - device-certificates
+  - fault-injection
+---
+
+IoT の機器をクラウドにつなぐとき、機器ごとの秘密鍵をどこに置くかが問題になります。マイコンのフラッシュに置くと、[ファームウェアの取り出し](/guides/firmware-extraction/)で鍵ごと持ち出されます。そこで使われるのが、Microchip の ATECC608 のような[セキュアエレメント](/guides/secure-element/)です。この記事では、ATECC608 を設計に入れるときの使い方と、量産で抜けやすい所をまとめます。
+
+<Terms>
+  <Term name="スロット" en="Slot">
+    ATECC608 のデータゾーンにある、鍵や証明書を入れる 16 個の区画。スロットごとに、読めるか・書けるか・何に使えるかを決める。
+  </Term>
+
+  <Term name="構成ゾーン" en="Configuration zone">
+    スロットごとの決まり（SlotConfig・KeyConfig）や、チップ全体の設定を書く場所。ロックすると変えられなくなる。
+  </Term>
+
+  <Term name="IO 保護鍵" en="I/O protection key">
+    マイコンと ATECC608 が共有する秘密の鍵。チップからマイコンへ返す値を暗号化したり、改ざんを見分けたりするのに使う。
+  </Term>
+</Terms>
+
+## ATECC608 とは、何をするチップなのか
+
+ATECC608 とは、鍵を守って保管し、暗号の計算を代わりに行うチップです。Microchip の「[ATECC608B Summary Data Sheet](https://onlinedocs.microchip.com/oxy/GUID-5C346303-A9CB-4341-B67F-4354AB92FE04-en-US-3/GUID-7BD9A337-4F8E-4D6B-9EE3-80FBBD24BA4B.html)」（Rev. B、2021 年 10 月）が挙げる機能を、守りの役目ごとに表にします。全部の仕様が書かれた完全版のデータシートは、秘密保持の契約（NDA）を結んだ人だけに配られます。
+
+<Compare caption="ATECC608B の守りの機能（Summary Data Sheet から整理）">
+
+| 機能 | 中身 | 何を守るか |
+| --- | --- | --- |
+| 鍵の保管 | 鍵・証明書・データを 16 個まで | 鍵をチップの外に出さない |
+| 署名 | ECDSA（FIPS 186-3）、P-256 の曲線 | 機器の認証。秘密鍵はチップの中のまま |
+| 鍵の共有 | ECDH（NIST SP 800-56A） | TLS などの通信の鍵を作る |
+| 乱数 | NIST SP 800-90A/B/C に沿った乱数の生成器 | 鍵やナンス（使い捨ての値）の元 |
+| 共通鍵の暗号 | AES-128、SHA-256・HMAC、TLS 1.2/1.3 の鍵の導出 | 小さな通信の暗号化・改ざんの検出 |
+| セキュアブートの補助 | マイコンのコードの署名をチップが確かめる | マイコンの起動の正しさ |
+| 通信の守り | マイコンへ返す値の暗号化と認証 | 基板の上の I2C の盗み見・すり替え |
+| そのほか | 2 つの単調カウンター、72 ビットの通し番号 | 回数の制限・機器の識別 |
+
+</Compare>
+
+マイコンとは I2C（最大 1 MHz）か 1 本の線の SWI でつなぎます。マイコンの側からは、公式のライブラリ [CryptoAuthLib](https://github.com/MicrochipTech/cryptoauthlib) で `atcab_sign`・`atcab_random` のような関数を呼んで使います。デバッグ端子や読み出し保護のような「閉じる」仕組みは、ATECC608 の側にはありません。そこはマイコンの側の仕事です（「[JTAG と SWD](/guides/jtag-swd/)」）。
+
+## ATECC608A と ATECC608B は、何が違うのか
+
+ATECC608B は ATECC608A の改版で、足の並びも命令も同じです。Microchip の「[Migrating from the ATECC608A to the ATECC608B](https://onlinedocs.microchip.com/oxy/GUID-91D4A0CB-3AFD-443D-B23E-4D22AD0B49DB-en-US-1/GUID-46FD2FED-DEA0-4C69-B301-DDD5359198AD.html)」には、次のように書かれています。
+
+- セキュリティを強めた（security enhancements）結果、いくつかの命令の実行時間が延びた（データゾーンの読み出しは約 2 倍、Lock は約 30%）
+- ATECC608A には、I2C を 300 kHz 以下で使い、ほかの部品が同じ線にいると、誤って応答してデータを壊すことがある不具合があった。ATECC608B では回路を直した
+- 印字では見分けられない。Info の命令の返す値（A は `00 00 60 02`、B は `00 00 60 03`）で見分ける
+
+どんな攻撃への強化なのかの中身は、この資料には書かれていません。後で説明する、レーザーで誤動作を起こす研究が ATECC608A に対して公開されたあとに改版が出ています。なお、今は ATECC608C という次の版もあり、Microchip の [ATECC608C の資料](https://onlinedocs.microchip.com/oxy/GUID-37C348DA-53FC-45CB-A3A3-9163D81C42E4-en-US-2/GUID-D3C8D47D-7211-4AE3-A929-BC3A69F63F84.html)には、第三者の評価機関で JIL の「High」の評価を得たとあります。
+
+## Trust&GO・TrustFLEX・TrustCUSTOM は、どう違うのか
+
+同じ ATECC608B でも、届くときの状態で 3 つに分かれます。[ATECC608B Summary Data Sheet の 3 章](https://onlinedocs.microchip.com/oxy/GUID-5C346303-A9CB-4341-B67F-4354AB92FE04-en-US-3/GUID-67185155-9838-416B-8F46-33923D075394.html)から整理します。
+
+<Compare caption="ATECC608B の 3 つの品種">
+
+| 品種 | 型番の例 | 届くときの状態 | 向いている場合 |
+| --- | --- | --- | --- |
+| Trust&GO | ATECC608B-TNGTLSU / TNGTLSS | 設定・鍵・証明書が入り、ロック済み | 自社の認証局を持たず、決まった用途でそのまま使う |
+| TrustFLEX | ATECC608B-TFLXTLSU / TFLXTLSS | 用途ごとに設定済み。証明書は自社のものに替えられる | 自社の証明書の鎖を使いたい |
+| TrustCUSTOM | ATECC608B-TCSMU / TCSMS | 設定と鍵の書き込みを自社の指定で行う | スロットの使い方から決めたい |
+
+</Compare>
+
+Trust&GO の [ATECC608B-TNGTLS のスロットの一覧](https://onlinedocs.microchip.com/oxy/GUID-59F7F830-64CA-4EE1-A21D-C5745DEC9509-en-US-2/GUID-5118176F-10E9-41D3-9FDD-E36F38172F9F.html)を見ると、考え方が分かります。スロット 0 は機器の認証に使う主な秘密鍵で書き換えられず、スロット 6 は IO 保護鍵で「読めない・書ける・あとでロックできる」、スロット 10〜12 は証明書と認証局の公開鍵で「読める・書けない」、という分け方です。
+
+## スロットとロックは、どう考えるのか
+
+ATECC608 の使い方の中心は、スロットごとの決まりを構成ゾーンに書き、ロックで固めることです。決まりは主に SlotConfig と KeyConfig の 2 つで、CryptoAuthLib の [`calib_device.h`](https://github.com/MicrochipTech/cryptoauthlib/blob/main/lib/calib/calib_device.h) に項目の名前があります。
+
+<Compare caption="SlotConfig と KeyConfig の主な項目">
+
+| 項目 | 意味 | 気をつける点 |
+| --- | --- | --- |
+| IsSecret（SlotConfig） | 中身を秘密として扱う | 秘密鍵や共有の秘密では必ず有効にする |
+| EncryptRead・ReadKey | 読み出しを暗号化し、その鍵のスロットを決める | 秘密を読めるまま残さない |
+| WriteConfig・WriteKey | 書き込みの条件と、その鍵 | 「いつでも書ける」は鍵のすり替えの入口になる |
+| Private（KeyConfig） | 楕円曲線の秘密鍵として扱う | 秘密鍵のスロットで有効にする |
+| Lockable | あとでスロットごとにロックできる | 鍵を入れたらスロットもロックする |
+| ReqRandom・ReqAuth・AuthKey | 使う前に乱数や別の鍵での認証を求める | 「誰でも署名を頼める」状態を減らす |
+
+</Compare>
+
+ロックには段階があります。CryptoAuthLib の [`calib_lock.c`](https://github.com/MicrochipTech/cryptoauthlib/blob/main/lib/calib/calib_lock.c) によると、まず構成ゾーンをロックし、そのあとでデータゾーン（スロットと OTP）をロックします。データゾーンは、構成ゾーンがロック済みでないとロックできません。ロックするときは中身の CRC（誤りを見つけるための値）を渡し、チップが計算した値と合わなければ失敗します。さらに、Lockable にしたスロットは 1 つずつロックできます。
+
+<Callout kind="warning" title="ロックは戻せない">
+
+CryptoAuthLib の [README](https://github.com/MicrochipTech/cryptoauthlib) は、一度ロックすると変えられないと注意し、設定が固まるまではソケットの基板で試すことを勧めています。
+
+</Callout>
+
+## IO 保護鍵とセキュアブートの補助は、何をするのか
+
+ATECC508A から ATECC608B への移行の資料（[AN3539](https://onlinedocs.microchip.com/oxy/GUID-D7090430-8C77-4611-BE14-1E6C9D0B117F-en-US-1/GUID-2E17671C-2D47-4CE2-826C-C219323F6C69.html)）では、IO 保護鍵を「マイコンとチップが共有する、乱数で作った秘密の鍵」と説明しています。ECDH で作った鍵や KDF の結果をマイコンに返すとき、この鍵で暗号化します。Verify やセキュアブートの命令では、結果に MAC（改ざんを見分ける値）を付けて返します。CryptoAuthLib では `atcab_ecdh_ioenc` や `atcab_secureboot_mac` がこれに当たります。
+
+使わないと、I2C の線にプローブを当てた人に、共有した鍵が平文で見えます。「署名は正しい」という返事を偽の部品にすり替えられるおそれもあります。
+
+[セキュアブート](/guides/secure-boot/)の補助では、マイコンの起動のコードが、自分の[ファームウェア](/guides/what-is-firmware/)のハッシュと署名をチップに送り、チップが中の公開鍵で確かめます（[AN3539 の 1.1.1](https://onlinedocs.microchip.com/oxy/GUID-D7090430-8C77-4611-BE14-1E6C9D0B117F-en-US-1/GUID-86E0B958-71E5-42A9-B31F-8CE732884708.html)）。確かめる処理そのものはマイコンのコードの中にあるので、マイコンの起動のコードが守られていないと意味が薄れます。Persistent Latch（確かめに通ると立つ印）に鍵をつなげると、起動の確認に通るまでその鍵を使えないようにもできます。
+
+## クラウドの認証では、どう使うのか
+
+機器の秘密鍵で TLS のクライアント認証を行い、クラウドは[機器の証明書](/guides/device-certificates/)で相手を確かめます。AWS IoT Core では、2020 年 4 月の[発表](https://aws.amazon.com/about-aws/whats-new/2020/04/simplify-iot-device-registration-and-easily-move-devices-between-aws-accounts-with-aws-iot-core-multi-account-registration/)で、認証局を登録せずに機器の証明書を登録できる Multi-Account Registration が始まり、ATECC608A が対応する部品として挙げられました。Trust&GO では、Microchip から届く証明書の一覧（マニフェスト）を使って、機器をまとめて登録します。
+
+鍵を自社で書き込む場合の考え方は「[工場での鍵の書き込み](/guides/factory-key-provisioning/)」で扱います。
+
+## 出荷前の設定は、どの順番で進めるのか
+
+<Steps>
+  <Step title="スロットの割り当てを紙に書く">
+    どのスロットに何を入れ、だれが読めて、だれが書けて、何に使えるかを表にする。秘密鍵・IO 保護鍵・証明書・公開鍵を分ける。
+  </Step>
+  <Step title="取り替えられるチップで試す">
+    ソケットの基板などで、構成ゾーンを書いてロックし、署名・ECDH・セキュアブートの補助がマイコンから期待どおりに動くかを確かめる。
+  </Step>
+  <Step title="構成ゾーンをロックする">
+    構成の CRC を確かめてからロックする。以後、スロットの決まりは変えられない。
+  </Step>
+  <Step title="鍵を作り、データゾーンをロックする">
+    秘密鍵はチップの中で作る（GenKey）のが基本。IO 保護鍵はマイコンと同じ値を入れる。証明書を書き、データゾーンをロックし、要るスロットを個別にロックする。
+  </Step>
+  <Step title="出荷前の検査で状態を確かめる">
+    1 台ずつ、構成とデータのロック、Info の版、公開鍵と証明書の組み合わせを確かめ、記録を残す。
+  </Step>
+</Steps>
+
+## 公開された弱点には、何があるのか
+
+<Compare caption="ATECC508A・608A・608B と CryptoAuthLib の公開された弱点">
+
+| 対象 | 中身 | 出典 |
+| --- | --- | --- |
+| ATECC508A | 1 回のレーザーの誤動作で認証を飛ばし、秘密のデータのスロットを読み出せた。実例はハードウェアウォレットの PIN と種の値 | [SSTIC 2020（Hériveaux）](https://sstic.org/2020/presentation/blackbox_laser_fault_injection_on_a_secure_memory/) |
+| ATECC608A | 1 つの命令の中で 2 回の誤動作を起こし、2 つの確認を飛ばして同じ種類のスロットを読み出せた | [SSTIC 2021（Hériveaux）](https://sstic.org/2021/presentation/defeating_a_secure_element_with_multiple_laser_fault_injections/) |
+| CryptoAuthLib（20191122 より前） | ライブラリのバッファあふれ（CVE-2019-16127・16128・16129 の 3 件が同時に公開）。20191122 の版で直った | [CVE-2019-16129](https://www.cve.org/CVERecord?id=CVE-2019-16129)、[oss-security](http://www.openwall.com/lists/oss-security/2020/10/22/1) |
+
+</Compare>
+
+レーザーの研究は、チップの封を開け、専用の設備と長い時間を使うものです。1 台の秘密を取るのに向き、多くの機器へ一度に広がるものではありません。誤動作を起こす攻撃の全体は「[フォールトインジェクション](/guides/fault-injection/)」を見てください。
+
+## 量産で抜けやすい所は、どこか
+
+- **ロックし忘れ。** 構成ゾーンやデータゾーンがロックされていないと、スロットの決まりや鍵を後から書き換えられます。出荷前の検査で `atcab_is_config_locked`・`atcab_is_data_locked` の結果を見ます。
+- **秘密を読めるまま。** IsSecret や EncryptRead を設定せず、共有の秘密や IO 保護鍵を平文で読めるスロットに置く例です。
+- **全台で同じ鍵。** IO 保護鍵や対称鍵を全台で共通にすると、1 台から取れた鍵がほかの機器にも効きます。
+- **IO 保護鍵を使わない。** I2C の線から、ECDH の結果やセキュアブートの判定を盗み見られ、すり替えられます。
+- **マイコン側の守りの抜け。** マイコンのファームウェアを書き換えられれば、チップに好きなものへ署名させられます。IO 保護鍵もマイコンのフラッシュに置くなら、[読み出し保護](/guides/efuse-readout-protection/)が要ります。
+- **古いライブラリや旧版のチップ。** CryptoAuthLib は更新し続け、新しい設計では ATECC508A・608A を避けます。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器の基板の通信を読んだり、チップを解析したりすると、法律や契約に触れることがあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+ほかの鍵の置き場所との比べ方は「[セキュアエレメント](/guides/secure-element/)」と「[信頼の起点（Root of Trust）](/guides/root-of-trust/)」で説明しています。
+
+<KeyPoints title="まとめ" items={["ATECC608 は鍵を 16 個のスロットに閉じ込め、署名・ECDH・乱数をチップの中で行う","使い方の中心は SlotConfig・KeyConfig を決めて、構成ゾーン、データゾーンの順にロックすること。ロックは戻せない","ATECC608A と B は Info の値で見分け、新しい設計には B 以降を使う","IO 保護鍵とマイコン側の守りを組み合わせないと、チップの外から抜かれる"]} />

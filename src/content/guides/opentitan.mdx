@@ -1,0 +1,116 @@
+---
+title: OpenTitan とは：設計を公開した守りの起点のチップ
+description: >-
+  OpenTitan とは何かを、設計を公開した守りの起点のチップという考え方、起動の確かめの 3 段、持ち主を替えられる作りから説明します。Chromebook への搭載までの歩みと、機器メーカーにとっての意味を、公式の文書でまとめます。
+published: 2027-08-06
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - OpenTitan
+  - Root of Trust
+  - RISC-V
+keywords:
+  - OpenTitan とは
+  - オープンソース Root of Trust
+  - OpenTitan セキュアブート
+definition: >-
+  OpenTitan とは、機器の守りの起点になるチップ（Root of Trust）の設計を、回路まで公開して作るオープンソースの計画です。非営利の lowRISC が取りまとめ、2026 年には最初の製品のチップが Chromebook に載りました。
+keyPoints:
+  - 回路の設計・検証・ソフトウェアを Apache 2.0 で公開し、誰でも中身を確かめられる
+  - CPU には lowRISC の 32 ビットの RISC-V の Ibex を使う
+  - 起動は ROM → ROM_EXT → BL0 の順に、前の段が次の段の署名を確かめる
+  - チップの作り手（Silicon Creator）と、使う人（Silicon Owner）を分け、持ち主を替えられる
+faq:
+  - q: 設計を公開すると、攻撃しやすくなりませんか？
+    a: >-
+      守りを「中身を隠すこと」に頼らない、という考え方です。鍵などの秘密はチップごとに持ち、設計は公開して多くの人に確かめてもらいます。ただし、公開したから安全とは言えず、作ったチップごとの評価は別に要ります。
+  - q: OpenTitan のチップは買えますか？
+    a: >-
+      公式の歩みのページによると、Nuvoton が Earl Grey という設計をもとに製品のチップを作り始め（2025 年 2 月）、2026 年 3 月に Chromebook に載って出荷されました。組込み機器のメーカーが入手できる形や条件は、チップのメーカーに確かめてください。
+  - q: TPM とは何が違いますか？
+    a: >-
+      TPM は、機能と API が決まった部品の規格です。OpenTitan は、Root of Trust を作るためのチップの設計そのものです。OpenTitan の上で、どの機能を提供するかは、使う人のソフトウェアで決まります。
+related:
+  - root-of-trust
+  - secure-boot
+  - tpm
+  - secure-element
+---
+
+機器の守りは、どこかに「信じるしかない部品」を置いて、そこから順に確かめていくことで成り立ちます。その起点が [Root of Trust](/guides/root-of-trust/) です。ところが、多くの Root of Trust のチップは設計が公開されていないので、使う側は中身を確かめられません。OpenTitan は、その設計を回路まで公開して作ろうという計画です。この記事では、OpenTitan の考え方と仕組みを説明します。
+
+<Terms>
+  <Term name="RISC-V" en="RISC-V">
+    命令の決まりが公開されていて、誰でも使える CPU の設計の土台。
+  </Term>
+
+  <Term name="ROM" en="Read-Only Memory">
+    作ったあとは書き換えられない記憶の場所。チップが最初に動かすプログラムを置く。
+  </Term>
+
+  <Term name="OTP" en="One-Time Programmable memory">
+    一度だけ書き込める記憶の場所。鍵のハッシュや、チップの状態を記録する。
+  </Term>
+</Terms>
+
+## OpenTitan とは、どんな計画なのか
+
+[OpenTitan の公式サイト](https://opentitan.org/)は、OpenTitan をオープンソースのチップの Root of Trust の計画と説明し、Apache 2.0 の許可で公開しています。取りまとめるのは、オープンソースのチップの設計を長く保守するために作られた非営利の団体 lowRISC です。CPU には、lowRISC の [Ibex](https://github.com/lowRISC/ibex)（32 ビットの RISC-V の CPU。これも Apache 2.0 で公開）を使います。
+
+[歩みのページ](https://opentitan.org/history/)から、主な出来事を並べます。
+
+<Compare caption="OpenTitan の歩み（公式の歩みのページから）">
+
+| 時期 | 出来事 |
+| --- | --- |
+| 2019 年 11 月 | 計画の発表 |
+| 2023 年 6 月 | 単体のチップの設計 Earl Grey の回路を固める |
+| 2023 年 11 月 | Earl Grey の試作の製造へ |
+| 2024 年 2 月 | 確かめ済みのチップが手に入る形に |
+| 2025 年 2 月 | Nuvoton が製品のチップの製造を始める |
+| 2025 年 10 月 | ほかのチップに組み込む用の設計 Darjeeling の製造へ |
+| 2026 年 3 月 | Chromebook に載って出荷 |
+
+</Compare>
+
+Google の 2026 年 3 月 4 日の[発表](https://opensource.googleblog.com/2026/03/opentitan-shipping-in-production.html)は、出荷したチップを、量子計算機に強い署名（SLH-DSA）で起動を確かめられる、初めての市販のオープンソースの Root of Trust だと説明しています。同じ発表は、Google のデータセンターへの搭載も進めていると書いています。
+
+## OpenTitan は、どうやって起動を確かめるのか
+
+[セキュアブート](/guides/secure-boot/)の考え方そのものは、ほかのチップと同じです。OpenTitan の公式文書（[Secure Boot](https://opentitan.org/book/doc/security/specs/secure_boot/index.html)）は、3 つの段を説明しています。
+
+<Steps>
+  <Step title="ROM">
+    チップを作ったあとは書き換えられない最初のプログラムです。OTP にある作り手の公開鍵で、次の ROM_EXT の署名を確かめます。
+  </Step>
+  <Step title="ROM_EXT">
+    作り手が署名し、更新できる段です。持ち主の鍵で次の BL0 の署名を確かめるほか、鍵の管理の準備や、機器の身元を示す証明書のつながり（DICE）を作ります。
+  </Step>
+  <Step title="BL0">
+    持ち主が署名した最初のプログラムです。ここで作り手が保証する起動の確かめは終わり、先は持ち主が自分の段を足します。
+  </Step>
+</Steps>
+
+文書の今の版では、ROM_EXT の署名は ECDSA の P-256 で確かめ、それに加えて量子計算機に強い署名も確かめる作りです。確かめに失敗すると起動しません。ROM_EXT は 2 つの置き場を持ち、片方が失敗したらもう片方を試します。
+
+## 作り手と持ち主を分けると、何がよいのか
+
+OpenTitan は、チップの作り手（Silicon Creator）と、チップを使う人（Silicon Owner）を分けています。公式文書によると、作り手は機器の一生を通じて変わりませんが、持ち主は途中で替えられます。持ち主を替えるときは、今の持ち主が手放す操作をし、新しい持ち主が引き継ぐ操作をします。
+
+文書は、作り手の段（ROM と ROM_EXT）は持ち主が変えられないので、新しい持ち主は前の持ち主ではなく、作り手だけを信じればよいと説明しています。中古の機器や、データセンターで機材を使い回すときに、前の持ち主の鍵が残る心配を減らせます。
+
+## 機器メーカーにとって、何が変わるのか
+
+<Compare caption="Root of Trust の選び方の比べ方の例">
+
+| 見る点 | 設計が公開されていないチップ | OpenTitan |
+| --- | --- | --- |
+| 中身の確かめ | メーカーの説明と認証の結果に頼る | 回路とソフトウェアを自分で読める |
+| 起動の鍵の持ち方 | チップの作りによる | 作り手と持ち主を分ける作りが決まっている |
+| 入手のしやすさ | 多くの製品から選べる | 製品のチップはまだ少ない |
+
+</Compare>
+
+表は優劣ではなく、見る点の違いです。設計が公開されていても、作ったチップがその設計どおりか、[サイドチャネル攻撃](/guides/side-channel-attack/)や[フォールトインジェクション](/guides/fault-injection/)に耐えるかは、チップごとに確かめる必要があります。決まった機能の部品として使うなら [TPM](/guides/tpm/) や[セキュアエレメント](/guides/secure-element/)も比べる候補になります。
+
+<KeyPoints title="まとめ" items={["OpenTitan は、Root of Trust のチップの設計を回路まで公開する計画（lowRISC が取りまとめ）","2026 年 3 月に、最初の製品のチップが Chromebook に載った","起動は ROM → ROM_EXT → BL0 の順に署名を確かめる","作り手と持ち主を分け、持ち主を替えられる作りにしている"]} />

@@ -1,0 +1,109 @@
+---
+title: PSA Certified とは：IoT 機器とチップの認証の段階と選び方
+description: >-
+  PSA Certified とは何かを、Level 1〜4 の段階、チップ・ソフトウェア・機器のどれが受けるのか、SESIP との関係から説明します。2025 年に運営が GlobalPlatform に移った経緯も含め、公式の資料でまとめます。
+published: 2026-12-24
+pillar: regulation
+audience: [maker, management]
+tags:
+  - PSA Certified
+  - 認証
+  - Arm
+keywords:
+  - PSA Certified とは
+  - PSA Certified Level
+  - SESIP PSA Certified 違い
+definition: >-
+  PSA Certified とは、IoT 機器と、その部品のチップやソフトウェアのセキュリティを、段階ごとに第三者が評価して認める認証の仕組みです。Arm と仲間の会社が 2019 年に始め、2025 年に運営が GlobalPlatform に移りました。
+keyPoints:
+  - Level 1 は質問票に答えて評価を受け、Level 2 以上は評価機関で脆弱性の試験を受ける
+  - Level 2 はソフトウェアの攻撃、Level 3 はハードウェアとソフトウェアの攻撃への強さを確かめる
+  - 機器メーカーは、認証済みのチップやソフトウェアの上に作ることで、自社の評価の手間を減らせる
+  - Level 2 と 3 の評価の方法は SESIP（EN 17927）に基づく
+faq:
+  - q: PSA Certified は、Arm のチップでないと受けられませんか？
+    a: >-
+      公式の案内は、受ける対象をチップ・システムのソフトウェア・機器・IP の提供元に分けて説明していて、Arm のチップに限るとは書いていません。ただし、チップの Root of Trust の評価の決まり（SESIP のプロファイル）は、PSA の考え方に沿った作りを前提にしています。受ける前に、評価機関に確かめるのが確実です。
+  - q: PSA Certified を取れば、EU の CRA に適合しますか？
+    a: >-
+      取っただけで適合するとは言えません。CRA の適合は、製品ごとの決まった手続きで示します。GlobalPlatform は、SESIP が CRA のような新しい規制への適合を示す助けになると説明していますが、どこまで使えるかは個別に確かめる必要があります。
+  - q: 機器メーカーは、どの段階を受ければよいですか？
+    a: >-
+      公式の案内では、機器メーカーやソフトウェアの提供元は Level 1 から始められます。Level 2 以上は、主にチップの Root of Trust を評価する段階です。認証済みのチップを選ぶことと、自社の機器で Level 1 を受けることを組み合わせるのが、よくある考え方です。
+  - q: 費用はどのくらいかかりますか？
+    a: >-
+      公式の案内は、評価機関ごとに値段を決めているので、機関を選んで見積もりを取るよう案内しています。段階と対象で大きく変わります。
+related:
+  - root-of-trust
+  - etsi-en-303-645
+  - cra-conformity-assessment
+  - harmonised-standards
+---
+
+IoT 機器のセキュリティを第三者に評価してもらう仕組みはいくつもありますが、チップから機器まで同じ物差しで段階をそろえているのが PSA Certified の特徴です。この記事では、PSA Certified の段階と、誰が何を受けるのか、ほかの規格とどうつながるのかを説明します。規制の話も含みますが、法律の助言ではありません。個別の判断は、専門家や評価機関に確かめてください。
+
+<Terms>
+  <Term name="PSA" en="Platform Security Architecture">
+    Arm が示した、IoT 機器のセキュリティの作り方の枠組み。認証の名前に残っている。
+  </Term>
+
+  <Term name="PSA-RoT" en="PSA Root of Trust">
+    チップの中の、機器の守りの起点になる部分。鍵の保管・起動の確かめ・暗号の処理などを受け持つ。
+  </Term>
+
+  <Term name="SESIP" en="Security Evaluation Standard for IoT Platforms">
+    IoT の部品のセキュリティを評価する方法。欧州の規格 EN 17927 になっていて、GlobalPlatform が保守している。
+  </Term>
+</Terms>
+
+## PSA Certified とは、誰が運営しているのか
+
+PSA Certified は、2019 年に Arm と仲間の会社が始めた認証の仕組みです。GlobalPlatform（IC カードやチップのセキュリティの規格を作る業界団体）は、2025 年 9 月 16 日の発表（[GlobalPlatform to Drive Next Phase of Growth for PSA Certified](https://globalplatform.org/latest-news/globalplatform-to-drive-next-phase-of-growth-for-psa-certified-accelerating-security-adoption/)）で、PSA Certified の運営を引き継ぐと明らかにしました。同じ発表は、チップ・ソフトウェア・機器を合わせて 250 を超える製品が認証を受けたと書いています。
+
+さらに 2026 年 6 月 23 日には、チップの守りの機能（暗号・安全な保存・機器の証明など）を使うための API の仕様の運営も、GlobalPlatform に移ると[発表](https://globalplatform.org/latest-news/globalplatform-takes-on-governance-of-psa-certified-apis-expanding-standardized-security-across-connected-devices/)されています。
+
+## PSA Certified には、どんな段階があるのか
+
+[公式の案内](https://www.psacertified.org/getting-certified/)をもとに、段階を表にします。
+
+<Compare caption="PSA Certified の段階（公式の案内から整理）">
+
+| 段階 | 主に受ける人 | 何を確かめるか | 評価のやり方 |
+| --- | --- | --- | --- |
+| Level 1 | 機器・ソフトウェア・チップのメーカー | セキュリティの基本の考え方を守っているか | 質問票に答え、評価機関が見る |
+| Level 2 | チップのメーカー | PSA-RoT が、遠くから大量に仕掛けられるソフトウェアの攻撃に耐えるか | 評価機関での脆弱性の試験 |
+| Level 3 | チップのメーカー | PSA-RoT が、ハードウェアとソフトウェアの攻撃に耐えるか | 評価機関での脆弱性の試験 |
+| Level 4（iSE/SE） | チップのメーカー | チップに内蔵した、または外付けの安全な部品が、物理とソフトウェアの攻撃に強く耐えるか | 評価機関での脆弱性の試験 |
+| RoT Component（Level 2・3） | IP の提供元 | PSA-RoT の機能の一部を受け持つ部品 | 評価機関での脆弱性の試験 |
+
+</Compare>
+
+Level 2 と 3 には、鍵と暗号の処理を物理的にも強く守っていることを足して認める「+ Secure Element」の追加もあります。評価の文書（Level 1 の質問票、各段階の SESIP のプロファイル、攻撃の方法の文書など）は[認証の資料のページ](https://www.psacertified.org/development-resources/certification-resources/)で公開されています。
+
+### Level 3 では、どんな攻撃を見るのか
+
+公式の案内は「ハードウェアとソフトウェアの攻撃」とだけ書いています。ハードウェアの攻撃には、消費電力などから秘密を読む[サイドチャネル攻撃](/guides/side-channel-attack/)や、電圧やクロックを乱して誤動作させる[フォールトインジェクション](/guides/fault-injection/)が含まれるのが一般的です。
+
+## 機器メーカーにとって、どう役に立つのか
+
+機器メーカーが自社の機器の守りの起点（[Root of Trust](/guides/root-of-trust/)）を一から評価するのは大きな手間です。Level 2 や 3 の認証を受けたチップを選べば、チップの守りについては評価済みの結果を使えます。自社は、その上に作ったソフトウェアと機器の設計に集中できます。
+
+公式の案内は、機器メーカー向けに、規制への適合と良いやり方を示す手段として、米国の NIST IR 8259A や欧州の [ETSI EN 303 645](/guides/etsi-en-303-645/) を引いています。
+
+<Steps>
+  <Step title="使うチップの認証を確かめる">
+    [認証済みの製品の一覧](https://products.psacertified.org/)で、使うチップがどの段階を受けているか、どの版のソフトウェアの組み合わせかを確かめます。
+  </Step>
+  <Step title="自社の機器の目標を決める">
+    売る国の規制や、お客様から求められる水準をもとに、自社の機器で Level 1 を受けるかを決めます。
+  </Step>
+  <Step title="評価機関に相談する">
+    評価機関ごとに値段と進め方が違うので、複数から見積もりを取ります。
+  </Step>
+</Steps>
+
+## ほかの規格や規制とは、どうつながるのか
+
+PSA Certified の Level 2 と 3 は、評価の方法を SESIP に基づいています。GlobalPlatform は、SESIP が EU の CRA（[サイバーレジリエンス法](/guides/cra-overview/)）のような新しい規制への適合を示す助けになると説明しています。ただし、CRA で求められる手続きは製品の区分で変わります。認証を CRA の適合にどう使えるかは「[CRA の適合性評価](/guides/cra-conformity-assessment/)」と「[整合規格](/guides/harmonised-standards/)」も合わせて確かめてください。
+
+<KeyPoints title="まとめ" items={["PSA Certified は、チップから機器までを段階で評価する認証の仕組み（2019 年〜）","2025 年に運営が GlobalPlatform に移った","Level 1 は質問票、Level 2 以上は評価機関での脆弱性の試験","認証済みのチップを選ぶと、機器メーカーの評価の手間を減らせる"]} />

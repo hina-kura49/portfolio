@@ -1,0 +1,159 @@
+---
+title: TrustZone とは：安全な世界と通常の世界を分ける仕組みと限界
+description: >-
+  Arm の TrustZone とは何かを、安全な世界と通常の世界の分け方から説明します。Cortex-A と Cortex-M の違い、OP-TEE・TF-M との関係、守れることと守れないことを公式文書と CVE の記録でまとめます。
+published: 2027-09-10
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - TrustZone
+  - TEE
+  - Arm
+keywords:
+  - TrustZone とは
+  - TrustZone Cortex-M
+  - TEE とは
+  - OP-TEE
+  - TF-M
+definition: >-
+  TrustZone とは、Arm のプロセッサに組み込まれた、1 つのチップの中を「安全な世界」と「通常の世界」に分ける仕組みです。通常の世界の OS やアプリが乗っ取られても、安全な世界に置いた鍵や処理には手が届かないようにします。
+keyPoints:
+  - TrustZone は、同じ CPU の中で安全な世界と通常の世界を切り替え、メモリや周辺機器を分けて守るハードの仕組み
+  - Cortex-A では EL3 のモニターが SMC の呼び出しで世界を切り替え、Cortex-M では決まった入口（SG 命令）への分岐で切り替わる
+  - 安全な世界で動く OS とアプリの組を TEE と呼び、OP-TEE（Cortex-A）や TF-M（Cortex-M）が代表的な実装
+  - 守れるのは主にソフトからの攻撃。物理攻撃や、安全な世界のプログラム自身の欠陥は防げない
+faq:
+  - q: TrustZone と TEE は同じものですか？
+    a: >-
+      違います。TrustZone は Arm の CPU とチップが持つ、世界を分けるハードの仕組みです。TEE（信頼できる実行環境）は、その安全な側で動くソフトの環境を指す言葉で、TrustZone はその土台の 1 つです。OP-TEE の文書も、TrustZone を主な土台としつつ、ほかの分け方にも合わせられる作りだと説明しています。
+  - q: TrustZone を使えば、鍵は盗まれませんか？
+    a: >-
+      通常の世界のソフトからは盗まれにくくなりますが、絶対ではありません。安全な世界のプログラムに欠陥があれば、通常の世界から鍵を取り出されることがあります。OP-TEE の CVE-2026-45614 では、細工した公開鍵を渡すことで秘密鍵を組み立て直せました。電圧や電磁波で誤動作させる物理攻撃も、TrustZone だけでは防げません。
+  - q: マイコン（Cortex-M）でも TrustZone は使えますか？
+    a: >-
+      Armv8-M の Cortex-M33 などは TrustZone の拡張を持てます。チップがこの拡張を載せていれば、電源を入れると安全な側から動き出し、メモリを安全・通常・安全な入口の 3 つに分けて使います。載っているかはチップのデータシートで確かめます。
+  - q: TrustZone と TPM・セキュアエレメントは、どう使い分けますか？
+    a: >-
+      TrustZone はメインのチップの中を分ける仕組みで、追加の部品は要りませんが、メインのチップと同じ弱点を背負います。TPM やセキュアエレメントは鍵を守るための別の部品で、物理攻撃への強さを売りにする製品もあります。守るものの価値と、機器を手にした人に攻められるかで選びます。
+related:
+  - secure-boot
+  - fault-injection
+  - side-channel-attack
+  - efuse-readout-protection
+---
+
+スマートフォンや組込みの機器で、鍵や指紋のデータを「OS からも見えない場所」で扱いたいとき、よく使われるのが Arm の TrustZone です。この記事では、TrustZone とは何か、マイコン向けとアプリケーションプロセッサ向けで何が違うのか、何を守れて何を守れないのかを説明します。
+
+<Terms>
+  <Term name="TEE" en="Trusted Execution Environment">
+    信頼できる実行環境。普通の OS から切り離された場所で、鍵などの秘密を扱うプログラムを動かす環境。
+  </Term>
+
+  <Term name="REE" en="Rich Execution Environment">
+    Linux や Android など、普通の OS とアプリが動く側。TEE の文書ではこう呼ぶ。
+  </Term>
+
+  <Term name="TA" en="Trusted Application">
+    TEE の中で動く小さなアプリ。鍵の生成や署名など、秘密を扱う処理だけを受け持つ。
+  </Term>
+</Terms>
+
+## TrustZone とは、何をしているものか
+
+TrustZone とは、1 つの CPU が「安全な状態（Secure）」と「通常の状態（Non-secure）」を持ち、メモリや周辺機器もどちらの側のものかを分けて扱う、Arm のハードの仕組みです。安全な側は通常の側のメモリを読めますが、通常の側から安全な側のメモリは読めません。
+
+これで、OS が乗っ取られた場合でも、安全な側に置いた鍵や処理を守れます。別のチップを足さずに済むのが利点で、機器の[信頼の根](/guides/root-of-trust/)を作る部品の 1 つとしても使われます。
+
+## Cortex-A と Cortex-M で、何が違うのか
+
+同じ TrustZone という名前でも、パソコンやスマートフォン向けの Cortex-A（Armv8-A）と、マイコン向けの Cortex-M（Armv8-M）では、世界を切り替える仕組みが違います。
+
+<Compare caption="Cortex-A と Cortex-M の TrustZone の違い">
+
+| 見る点 | Cortex-A（Armv8-A） | Cortex-M（Armv8-M） |
+| --- | --- | --- |
+| 切り替えの方法 | SMC 命令で、いちばん高い権限の段（EL3）の「モニター」を呼ぶ | 安全な側の決まった入口（SG 命令）へ分岐すると切り替わる |
+| 切り替えの係 | EL3 のモニターのファームウェア（多くは TF-A の BL31） | モニターは無く、CPU が自動で切り替える |
+| メモリの分け方 | チップのメモリと周辺機器の制御の部品で、安全な側の範囲を決める | SAU（CPU の中の設定）と IDAU（チップのメーカーが決める部品）で、アドレスごとに決める |
+| 安全な側で動くもの | OP-TEE などの TEE の OS と TA | TF-M などの安全な側のファームウェア |
+| 主な使い道 | 鍵の保管、DRM、生体認証、fTPM | 鍵の保管、暗号、更新の確かめ、機器の身元の証明 |
+
+</Compare>
+
+### Cortex-A では、どう切り替わるのか
+
+通常の世界は SMC（Secure Monitor Call）という命令で、EL3 のモニターを呼びます。Trusted Firmware-A の[設計文書](https://tf-a.docs.trustedfirmware.org/en/latest/design/firmware-design.html)は、EL3 で動く BL31 が SMC の呼び出しを決まりに沿って確かめ、モニターが SMC に応じて世界を切り替えると説明しています。安全な世界の OS は、BL32（Secure-EL1 Payload）として読み込まれます。
+
+### Cortex-M では、どう切り替わるのか
+
+Arm の [Armv8-M Security Extensions の文書](https://arm-software.github.io/acle/cmse/cmse.html)によると、TrustZone を持つ Cortex-M は安全な状態で起動します。通常の側から安全な側へは、NSC（Non-Secure Callable、通常の側から呼べる安全な範囲）に置いた SG 命令へ分岐したときだけ入れます。つまり、安全な側の入口を NSC に並べた関数に限れます。
+
+アドレスごとの安全・通常の区別は、CPU の中の SAU と、チップの外側の IDAU の組み合わせで決まります。Silicon Labs の[解説](https://docs.silabs.com/btmesh/9.0.2/series2-trustzone/02-r-basic)は、起動のときに SAU と IDAU でメモリ全体を安全・NSC・通常に分け、周辺機器と割り込みもどちらかの側に割り当てる流れを示しています。
+
+## TEE・OP-TEE・TF-M とは、どういう関係か
+
+TrustZone はハードの仕組みで、その上で動くソフトの環境が TEE です。TEE の API（プログラムの呼び出し方）の決まりは、業界団体の [GlobalPlatform](https://globalplatform.org/technical-committees/trusted-execution-environment-tee-committee/) が作っています。
+
+- **OP-TEE**: Cortex-A 向けのオープンソースの TEE。[OP-TEE の文書](https://optee.readthedocs.io/en/latest/general/about.html)によると、TrustZone を使う Cortex-A で、Linux と並んで動くことを前提に作られ、TA 向けには GlobalPlatform の TEE Internal Core API を、Linux 側には TEE Client API を用意しています
+- **TF-A**: Cortex-A の起動と EL3 のモニターを受け持つ参照の[ファームウェア](/guides/what-is-firmware/)。起動の信頼の連鎖は「[セキュアブートとは](/guides/secure-boot/)」で扱っています
+- **TF-M**: Cortex-M 向けの安全な側の参照のファームウェア。[TF-M の文書](https://trustedfirmware-m.readthedocs.io/en/latest/introduction/readme.html)によると、Armv8-M では TrustZone で通常の側と分け、暗号・安全な保管・ファームウェア更新・機器の身元の証明（アテステーション）などのサービスを安全な側で提供します
+
+## TrustZone で、何が守れて何が守れないのか
+
+<Compare caption="TrustZone で守れること・守れないこと">
+
+| 攻撃 | TrustZone で防げるか | 補う守り |
+| --- | --- | --- |
+| 乗っ取られた OS やアプリが、安全な側のメモリを読む | 防げる（ハードで分けているので） | 安全な側に置くものを絞る |
+| 通常の側から、安全な側の入口に細工した値を渡す | 安全な側のプログラムの作りしだい | 入口の値を必ず確かめる |
+| 電圧や電磁波で誤動作させる | 防げない | [故障注入](/guides/fault-injection/)の対策 |
+| 消費電力や処理時間から鍵を推し量る | 防げない | [サイドチャネル攻撃](/guides/side-channel-attack/)の対策 |
+| 基板の外のメモリを読む・書き換える | 防げない | 暗号化と署名の確かめ |
+
+</Compare>
+
+### 安全な世界のプログラム自身に欠陥があると、どうなるのか
+
+通常の世界から、安全な側の秘密を取り出されることがあります。TrustZone は「入口以外から入らせない」仕組みで、入口の先の処理が正しいかまでは見ません。公開済みの例を挙げます。
+
+- [CVE-2026-45614](https://www.cve.org/CVERecord?id=CVE-2026-45614)（OP-TEE、4.11.0 で修正）: ECDH（鍵を共有する計算）で、渡された公開鍵が正しい曲線の上の点かを確かめていなかった。通常の世界の攻撃者が、細工した公開鍵を 30〜40 個ほど渡すと、秘密鍵を組み立て直せた
+- [CVE-2019-1010298](https://www.cve.org/CVERecord?id=CVE-2019-1010298)（OP-TEE 3.3.0 以前、3.4.0 で修正）: バッファオーバーフローで、TEE の中心部の権限でコードを動かされうる
+- [CVE-2015-6639](https://www.cve.org/CVERecord?id=CVE-2015-6639)（Android の Widevine の TA）: 細工したアプリから、QSEECOM（通常の世界から Qualcomm の TEE を呼ぶ口）を通じて権限を上げられた
+
+### 物理攻撃やソフトからの誤動作には、どこまで弱いのか
+
+TrustZone の分け方は、正しく命令が実行されることを前提にしています。TF-M の[物理攻撃への対策の文書](https://trustedfirmware-m.readthedocs.io/en/latest/design_docs/tfm_physical_attack_mitigation.html)は、故障注入への対策が既定では無効（ビルドの設定で有効にする）で、有効にしてもすべての物理攻撃を防ぐものではない、と書いています。
+
+ソフトだけで誤動作を起こした研究もあります。USENIX Security 2017 の [CLKSCREW](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/tang) は、省電力のための電圧と周波数の調整を悪用し、悪意のあるカーネルのドライバから TrustZone の中の鍵を取り出したり、自分で署名したコードを読み込ませたりできることを示しました。
+
+## TrustZone を使う機器は、何に気をつけて作るのか
+
+<Steps>
+  <Step title="安全な側に置くものを最小にする">
+    安全な側のコードが増えるほど、欠陥も増えます。鍵の操作など、本当に隠したい処理だけを置きます。
+  </Step>
+
+  <Step title="入口で値を必ず確かめる">
+    通常の側から来る値は、すべて信用できないものとして扱います。長さ・範囲・アドレスが安全な側を指していないか・鍵や点の正しさを確かめます。
+  </Step>
+
+  <Step title="メモリと周辺機器の割り当てを、量産品の実物で確かめる">
+    SAU・IDAU やチップの設定の誤りで、安全な側の範囲が通常の側から見えていないかを確かめます。デバッグ端子から安全な側に入れないことも確かめます。
+  </Step>
+
+  <Step title="TEE のソフトを更新し続ける">
+    OP-TEE や TF-M、チップのメーカーの TEE にも [CVE](/guides/cve/) が出ます。版を把握し、直した版を配れるようにしておきます。
+  </Step>
+
+  <Step title="物理攻撃が心配なら、別の部品と組み合わせる">
+    機器を手にした人に攻められるなら、鍵は[セキュアエレメント](/guides/secure-element/)や [TPM](/guides/tpm/) のような、物理攻撃への対策を持つ部品に置くことも考えます。
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器の TEE を解析したり、故障注入を試したりすると、法律や契約に触れることがあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+ほかの用語は「[ハードウェアセキュリティ用語集](/guides/glossary/)」にまとめています。
+
+<KeyPoints title="まとめ" items={["TrustZone は、1 つの CPU の中を安全な世界と通常の世界に分ける Arm のハードの仕組み","Cortex-A は EL3 のモニターが SMC で切り替え、Cortex-M は SG 命令の入口への分岐で切り替わる","安全な側で動く TEE（OP-TEE・TF-M など）の欠陥は、TrustZone では防げない","物理攻撃には弱いので、故障注入の対策や、鍵を守る別の部品と組み合わせる"]} />

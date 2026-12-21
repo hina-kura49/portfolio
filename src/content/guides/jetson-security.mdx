@@ -1,0 +1,160 @@
+---
+title: Jetson セキュリティ：製品に載せる前に確かめる守りと更新
+description: >-
+  NVIDIA Jetson を製品に載せるときのセキュリティを、公式の開発者ガイドと CVE の記録からまとめます。セキュアブートとヒューズ、ディスクの暗号化、OP-TEE の鍵、更新と公表された脆弱性の追い方を、出荷前の確認の順に説明します。
+published: 2027-03-11
+pillar: ai-security
+audience: [maker]
+tags:
+  - Jetson
+  - エッジ AI
+  - セキュアブート
+keywords:
+  - Jetson セキュリティ
+  - Jetson セキュアブート
+  - Jetson ディスク暗号化
+  - Jetson 脆弱性
+definition: >-
+  Jetson のセキュリティとは、NVIDIA の Jetson のモジュールを載せた機器で、起動するソフトの正しさ・保存したデータと鍵・載せた AI モデルを守るための仕組みと運用のことです。守りの機能の多くは、開発キットの初期の状態では有効になっておらず、メーカーが鍵を作ってヒューズに書き込み、設定して初めて効きます。
+keyPoints:
+  - Jetson の守りの機能（セキュアブート・ディスクの暗号化・OP-TEE など）は、開発キットのままでは有効ではない。製品にするときに自分で有効にする
+  - セキュアブートは、チップの中の BootROM を起点に、ヒューズに書いた鍵のハッシュで起動のソフトを確かめる。ヒューズは一度書くと戻せない
+  - ディスクの暗号化と OP-TEE の鍵は、見本の鍵のまま出荷しない。NVIDIA の文書も、見本の鍵は試験のためのものと書いている
+  - Jetson Linux には UEFI などで公表された脆弱性があり、版を上げて直す。出荷した機器を更新できる作りにしておく
+faq:
+  - q: Jetson の開発キットのまま製品にしても、セキュアブートは効いていますか？
+    a: >-
+      効いていないと考えて確かめてください。Jetson Linux のセキュアブートは、メーカーが自分の鍵を作り、そのハッシュをヒューズに書き込み、署名したイメージを書き込んで初めて有効になります。手順は NVIDIA の開発者ガイドの Security の章にあります。
+  - q: ヒューズの書き込みを失敗すると、どうなりますか？
+    a: >-
+      元に戻せません。NVIDIA の開発者ガイドは、ヒューズのビットは一度 1 にすると 0 に戻せず、書く順番を誤ると機器が動かなくなることがあると注意しています。本番の前に、試しの実行（--test）で中身を確かめます。
+  - q: Jetson の脆弱性の情報は、どこで見ればよいですか？
+    a: >-
+      NVIDIA の製品セキュリティのページにある Security Bulletin（セキュリティの公表）です。通知の購読では、Jetson を含む Tegra 系だけを選べます。CVE の番号ごとの記録は CVE.org でも確かめられます。
+  - q: ディスクを暗号化すれば、AI モデルは盗まれませんか？
+    a: >-
+      電源を切った機器からストレージを抜いて読む、といった盗み方には効きます。ただし NVIDIA の文書が書くとおり、動いている機器の中のプログラムが乗っ取られたり、ログインの情報が盗まれたりした場合は守れません。モデルの守りは、ほかの対策と組み合わせます。
+related:
+  - secure-boot
+  - trustzone
+  - efuse-readout-protection
+  - ai-edge-box-security
+---
+NVIDIA の Jetson は、ロボット・AI カメラ・エッジ AI の箱など、AI を載せた機器でよく使われるモジュールです。開発キットで試作した機器を、そのまま製品にして出荷していないでしょうか。この記事では、Jetson を製品に載せるときに確かめたい守りの機能と、出荷後の更新の考え方を、NVIDIA の公式の文書と CVE の記録からまとめます。AI を載せた機器の守り全体は「[Physical AI のセキュリティ](/guides/physical-ai-security/)」で扱います。
+
+機能の説明は、NVIDIA の「[Jetson Linux 開発者ガイド（36.4）の Security の章](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security.html)」で確かめました。版によって中身が変わるので、使う版のガイドを必ず見てください。
+
+<Terms>
+  <Term name="Jetson Linux" en="Jetson Linux (L4T)">
+    Jetson 用に NVIDIA が配る、[ブートローダー](/guides/bootloader/)・Linux のカーネル・ドライバーなどの一式。JetPack という開発の道具一式の中心になる。
+  </Term>
+
+  <Term name="ヒューズ" en="Fuse">
+    チップの中にある、一度だけ書ける記憶の場所。鍵のハッシュや、守りの設定を書く。書いたら元に戻せない。
+  </Term>
+
+  <Term name="OP-TEE" en="Open Portable Trusted Execution Environment">
+    普通の OS とは切り離された「安全な側」で動く小さな OS。鍵を使う処理などを、Linux から見えない所で行う。
+  </Term>
+</Terms>
+
+## Jetson の守りの機能には、何があるのか
+
+開発者ガイドの Security の章は、次のような機能を並べています。大事なのは、**どれもメーカーが設定して初めて効く** という点です。
+
+<Compare caption="Jetson Linux の主な守りの機能（開発者ガイド 36.4 の Security の章から整理）">
+
+| 機能 | 何を守るか | メーカーがすること |
+| --- | --- | --- |
+| セキュアブート | 起動のソフトが書き換えられていないこと | 鍵を作り、ハッシュをヒューズに書き、イメージに署名する |
+| UEFI セキュアブート | カーネル・device tree・initrd などの正しさ | UEFI 用の鍵（PK・KEK・db）を作り、署名する |
+| ディスクの暗号化（LUKS） | ストレージの中のルートファイルシステムやデータ | 暗号化の区画を設定し、機器ごとの鍵の流れを作る |
+| OP-TEE と EKB | 鍵などの秘密を、安全な側だけで使う | 自分の鍵で EKB（暗号化した鍵の入れ物）を作る |
+| 巻き戻しの防止 | 古い版の起動のソフトに戻されないこと | 版の番号の仕組みを有効にする |
+| 工場での鍵の書き込み（FSKP） | 工場の中で鍵が漏れないこと | 暗号化・署名した鍵の束でヒューズを書く |
+
+</Compare>
+
+ほかに、[ファームウェア](/guides/what-is-firmware/)の TPM（鍵や起動の記録を守る仕組み）、メモリの暗号化なども章に並んでいます。一般的な仕組みは「[セキュアブートとは](/guides/secure-boot/)」「[TrustZone とは](/guides/trustzone/)」で説明しています。
+
+## Jetson のセキュアブートは、どう働くのか
+
+チップの中の BootROM（工場で焼き込まれた、書き換えられない最初のプログラム）を信頼の起点にして、次に動くソフトを順に確かめます。[開発者ガイドのセキュアブートの節](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security/SecureBoot.html)によると、Orin では次のようになっています。
+
+- 署名の鍵は RSA 3K・ECDSA P-256・ECDSA P-521 から選ぶ。RSA 2048 ビットは Orin では使えなくなった
+- 公開鍵のハッシュを PublicKeyHash などのヒューズに書く。ハッシュの場所は 3 つあり、鍵を無効にして切り替えられる
+- 起動のソフトを暗号化する鍵（SBK、32 バイト）もヒューズに置ける
+- SecurityMode のヒューズを書くと、以降のヒューズの書き込みはほぼ止まる
+- ヒューズによる確かめの先は、[UEFI](/guides/uefi-secure-boot/) が自分の鍵でカーネルなどを確かめる
+
+ガイドは、ヒューズのビットは一度 1 にすると 0 に戻せないこと、書く順番を誤ると機器が動かなくなることを、繰り返し注意しています。量産の前に、試しの実行で書く中身を確かめ、鍵は工場の外に出さない手順を決めます。鍵の置き場所の考え方は「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」にあります。
+
+<Callout kind="info" title="古い Tegra の BootROM の件とは別の話">
+
+以前の Tegra X1 の BootROM の弱点（Fusée Gelée）は、書き換えられない場所の問題で、ソフトの更新では直せませんでした。この記事は今の Jetson Linux の設定の話です。古い件は「[Fusée Gelée](/guides/fusee-gelee/)」で扱います。
+
+</Callout>
+
+## ディスクの暗号化と OP-TEE の鍵で、何に気をつけるのか
+
+[ディスクの暗号化の節](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security/DiskEncryption.html)によると、Jetson は Linux の標準の LUKS で区画を暗号化します（AES-XTS、256 ビット）。解錠のパスフレーズは人が打つのではなく、OP-TEE の中で、EKB の中の鍵とチップごとの番号から機器ごとに作られます。カーネルなどを置く /boot は暗号化されない区画に残る点も知っておきます。
+
+気をつけたいのは、見本の鍵です。
+
+- ディスクの暗号化の節は、例の鍵は参照と試験のためのもので、そのまま使わないよう書いている
+- [OP-TEE の節](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security/OpTee.html)は、OEM_K1 のヒューズを書いていないと、決め打ちの鍵が使われると書いている。これは試験のためのもの
+- 量産で書き込むイメージは、最初は共通の鍵で暗号化され、初めての起動で機器ごとの鍵に替わる。共通の鍵のイメージは工場の中だけで使う
+
+全台で同じ鍵は、1 台が破られると全台に広がります。考え方は「[ハードコードされたパスワード](/guides/hardcoded-credentials/)」と同じです。また、暗号化は電源を切った機器を守るもので、動いている機器のプログラムが乗っ取られた場合は守れない、と NVIDIA の文書も書いています。
+
+## Jetson には、どんな脆弱性が公表されているのか
+
+Jetson Linux にも脆弱性が公表され、版を上げて直されています。CVE の記録（CVE.org）から、いくつか挙げます。番号の読み方は「[CVE とは](/guides/cve/)」をどうぞ。
+
+<Compare caption="Jetson Linux の公表された脆弱性の例（CVE の記録から）">
+
+| 番号 | 中身（記録の要約） | 直った版（記録の上で） |
+| --- | --- | --- |
+| [CVE-2024-0148](https://www.cve.org/CVERecord?id=CVE-2024-0148) | UEFI の RCM（書き込み用の回復モード）の起動で、機器に触れられる人が信頼されないコードを読み込める | AGX Orin は 36.4.3 |
+| [CVE-2025-23270](https://www.cve.org/CVERecord?id=CVE-2025-23270) | UEFI の管理モードで、ローカルの攻撃者がサイドチャネルで秘密の情報を得られる | Orin は 35.6.2・36.4.4、Xavier は 35.6.2 |
+| [CVE-2025-33182](https://www.cve.org/CVERecord?id=CVE-2025-33182) | UEFI の認証の不備で、権限のある利用者が device tree を壊せる | Orin・Xavier の 35.6.2 以前が影響 |
+
+</Compare>
+
+CVE-2024-0148 のように、機器に物理的に触れられることを前提にした脆弱性もあります。Jetson を載せた機器は、人の手が届く場所に置かれることが多いので、こうした公表も自社の製品に当てはまるか確かめます。
+
+### 公表をどう追うのか
+
+NVIDIA の[製品セキュリティのページ](https://www.nvidia.com/en-us/security/)で Security Bulletin を見ます。通知の購読では、Jetson を含む Tegra 系だけを選べます。同じページは、2026 年 10 月 1 日から公表を GitHub でも出すと案内しています。公表を見たら、自社の製品の Jetson Linux の版と照らし、[OTA の更新](/guides/ota-update-security/)で直した版を届けます。受け付けから公表までの社内の流れは「[PSIRT とは](/guides/psirt/)」で説明しています。
+
+## 出荷の前に、何を確かめればよいのか
+
+<Steps>
+  <Step title="版を確かめる">
+    出荷する Jetson Linux の版を記録し、Security Bulletin で直っていない公表が無いか確かめる。
+  </Step>
+
+  <Step title="起動の守りを確かめる">
+    ヒューズに自分の鍵のハッシュが書かれ、SecurityMode が書かれているか。UEFI セキュアブートも有効か。
+  </Step>
+
+  <Step title="見本の鍵が残っていないか確かめる">
+    ディスクの暗号化・EKB・UEFI の鍵が、見本や共通の鍵のままになっていないか。
+  </Step>
+
+  <Step title="開発用の入口を閉じる">
+    シリアルのコンソール、SSH の初期の利用者、開発用のサービスなど、開発キットの名残りを閉じる。考え方は「組込み Linux のセキュリティ設定」と同じ。
+  </Step>
+
+  <Step title="更新の道を用意する">
+    出荷後に直した版を届けられるよう、署名つきの更新と巻き戻しの防止を組み込む。
+  </Step>
+</Steps>
+
+開発用の入口の閉じ方は「[組込み Linux のセキュリティ設定](/guides/embedded-linux-hardening/)」、エッジ AI の箱としての見方は「[エッジ AI ボックスのセキュリティ](/guides/ai-edge-box-security/)」で扱います。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  ヒューズの書き込みは元に戻せず、誤ると機器が動かなくなります。他社の機器を解析すると、法律や契約に触れることもあります。自社の製品か、許可を得た機器だけで、開発者ガイドの手順に沿って行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["Jetson の守りの機能は、開発キットのままでは効いていない。製品にするときに有効にする","セキュアブートはヒューズに書いた鍵のハッシュが起点。ヒューズは戻せないので手順を固める","ディスクの暗号化と OP-TEE の鍵は、見本や共通の鍵のまま出荷しない","Jetson Linux の公表を追い、更新で直した版を届けられる作りにする"]} />

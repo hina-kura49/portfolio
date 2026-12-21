@@ -1,0 +1,121 @@
+---
+title: SELinux を組込みで使う：モード・ポリシー・ラベルの基本
+description: >-
+  SELinux を組込み機器で使うときの基本を、強制モードと許可モード、ポリシーの作り方の違い、ファイルのラベル付けから説明します。Android と OpenWrt の例を、SELinux の公式の手引きと Android の公式文書でまとめます。
+published: 2027-08-26
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - SELinux
+  - 組込み Linux
+  - 強制アクセス制御
+keywords:
+  - SELinux 組込み
+  - SELinux enforcing permissive
+  - 強制アクセス制御 組込み Linux
+definition: >-
+  SELinux とは、プログラムごとに「どのファイル・機器・通信に、何をしてよいか」をポリシー（決まりの一覧）で決め、root の権限で動くプログラムにも守らせる、Linux の強制アクセス制御の仕組みです。組込み機器では、1 つのプログラムが乗っ取られたときの被害を狭めるのに使います。
+keyPoints:
+  - SELinux には強制（enforcing）・許可（permissive）・無効（disabled）の 3 つのモードがあり、製品では強制で出す
+  - 許可モードは「拒むべきだったこと」を記録だけするので、ポリシーを作る途中で使う
+  - 組込みでは、書き換えない機器なら一体型（monolithic）のポリシーが小さく済む
+  - 拡張属性に対応したファイルシステムなら、ファイルにラベルを付ける手順が要る
+  - Android は 5.0 から全体で強制モードにしている
+faq:
+  - q: 組込み機器に SELinux は重すぎませんか？
+    a: >-
+      作り方しだいです。SELinux の公式の手引きは、資源を最小にするなら一体型のポリシーを勧め、機器の上でポリシーを作り直さないなら、ポリシーを作る道具を機器に載せなくてよいと説明しています。それでも合わないときの候補として、より小さい Smack も挙げています。
+  - q: 許可モードのまま出荷してもよいですか？
+    a: >-
+      勧めません。許可モードでは、ポリシーに反する操作も記録されるだけで止まりません。守りとしては無効と同じです。出荷の前に強制モードにし、記録に拒否が出ないことを確かめます。
+  - q: SELinux を入れれば、root を取られても大丈夫ですか？
+    a: >-
+      root でも、ポリシーで許されていないことはできなくなります。ただし、ポリシーが広すぎれば意味が薄れますし、カーネルそのものの穴を突かれれば SELinux も破られます。カーネルを守る lockdown などと組み合わせます。
+  - q: SELinux と AppArmor は、どちらがよいですか？
+    a: >-
+      どちらが上とは言い切れません。SELinux はファイルなどに付けたラベルで、AppArmor はファイルの場所（パス）で決まりを書く、という作りの違いがあります。使っているディストリビューションやビルドの仕組みが対応しているか、ポリシーを保守できる人がいるかで選びます。
+related:
+  - embedded-linux-hardening
+  - linux-kernel-lockdown
+  - android-verified-boot
+  - openwrt-security
+---
+
+組込み Linux の機器では、Web の管理画面・通信の受け口・更新の仕組みなど、多くのプログラムが root で動いていることがよくあります。そのどれか 1 つが乗っ取られると、機器のすべてに手が届きます。SELinux は、プログラムごとにできることを決めて、乗っ取られたときの被害を、そのプログラムに許した範囲に閉じ込めます。この記事では、組込み機器で SELinux を使うときに決めることを説明します。設定の見直しの全体は「[組込み Linux のセキュリティ設定](/guides/embedded-linux-hardening/)」で扱っています。
+
+<Terms>
+  <Term name="強制アクセス制御" en="Mandatory Access Control（MAC）">
+    持ち主や root が自由に変えられない、システム全体の決まりで、できることを制限するやり方。
+  </Term>
+
+  <Term name="ポリシー" en="Policy">
+    「どの種類のプログラムが、どの種類のものに、何をしてよいか」を並べた決まりの一覧。
+  </Term>
+
+  <Term name="ラベル" en="Security context">
+    プログラムやファイルに付ける、SELinux の上での種類の名前。ポリシーはこの名前で書く。
+  </Term>
+</Terms>
+
+## SELinux は、何を守るのか
+
+Linux の普通の権限（ファイルの持ち主と読み書きの許可）は、持ち主や root が自由に変えられます。SELinux は、その上にもう 1 段、システム全体の決まりを置きます。決まりに無い操作は、root でも拒まれます。
+
+Android の公式文書（[Security-Enhanced Linux in Android](https://source.android.com/docs/security/features/selinux)）は、SELinux が root の権限で動くものを含めてすべてのプログラムに強制アクセス制御をかけ、拒んだ操作を `dmesg` と `logcat` に記録すると説明しています。Android は 4.3 でアプリの隔離の境目に SELinux を使い始め、4.4 で一部を強制、5.0 から全体を強制モードにしました。
+
+## 強制・許可・無効の 3 つのモードは、どう使い分けるのか
+
+SELinux の公式の手引き（[The SELinux Notebook](https://github.com/SELinuxProject/selinux-notebook/blob/main/src/modes.md)）は、モードを次のように説明しています。
+
+<Compare caption="SELinux の 3 つのモード">
+
+| モード | 何が起きるか | 使いどころ |
+| --- | --- | --- |
+| 強制（enforcing） | ポリシーに反する操作を止め、記録する | 製品として出すとき |
+| 許可（permissive） | ポリシーは読み込むが止めない。反する操作を記録だけする | ポリシーを作る・直す途中 |
+| 無効（disabled） | SELinux の仕組みそのものが動かない | 使わないとき |
+
+</Compare>
+
+モードは `/etc/selinux/config` の `SELINUX=` で決めます。手引きは、この設定で無効にするやり方はいずれ廃止し、起動の設定 `selinux=0` に寄せる予定だと書いています。
+
+特定の種類のプログラムだけを許可モードにすることもできます（ポリシーの `permissive` の決まり）。新しいプログラムのポリシーを作る間だけそうしておき、ほかは強制のまま、という使い方です。
+
+### ポリシーは、どうやって作るのか
+
+<Steps>
+  <Step title="許可モードで動かす">
+    機器の普段の使い方（起動・設定の変更・更新・通信）をひととおり動かし、拒否の記録を集めます。
+  </Step>
+  <Step title="記録から決まりを足す">
+    `audit2allow` や `audit2why` で、記録の原因と、足すべき決まりの候補を出します。候補をそのまま入れず、本当に要る操作かを 1 つずつ見ます。
+  </Step>
+  <Step title="強制モードで確かめる">
+    強制モードに切り替えて同じ使い方を試し、機能が止まらないこと、拒否の記録が出ないことを確かめます。
+  </Step>
+</Steps>
+
+## 組込み機器では、何を決めておくのか
+
+手引きの「[Embedded Systems](https://github.com/SELinuxProject/selinux-notebook/blob/main/src/embedded_systems.md)」の章は、組込みで決めることを挙げています。主なものをまとめます。
+
+- **ポリシーの形**: 一体型（monolithic）は資源が少なくて済むが、機器の上では変えにくい。分割型（modular）は動いている間に変えられるが、そのための置き場と道具が要る。機器の上で変えないなら一体型
+- **機器に載せるもの**: 最小なら `libselinux`・`libsepol`・`restorecon` とポリシーだけ。ポリシーを機器の上で作り直さないなら、`checkpolicy` などは要らない
+- **ラベル付け**: 拡張属性（xattr）に対応したファイルシステムでは、`file_contexts` に沿ってファイルにラベルを付ける。RAM の上のファイルシステムは、使う前にラベルを付ける
+- **ポリシーの書き方**: 参照ポリシー（Reference Policy）を使うか、自分で書く。最初から自分で書くなら CIL という書き方を勧めている
+
+### OpenWrt と Android の例
+
+手引きは 2 つの例を挙げています。[OpenWrt](/guides/openwrt-security/) はビルドの設定（`make menuconfig`）で SELinux を有効にし、参照ポリシーか CIL で書いたポリシーを選べます。Android は、SELinux を前提に各サービスを作り込んでいて、ポリシーの読み込み方も独自です。手引きは、OpenWrt はポリシーで守りを作り、Android はサービスの側にも SELinux を意識した作りを足している、と違いを説明しています。
+
+起動の流れ全体を守る Android の仕組みは「[Android Verified Boot](/guides/android-verified-boot/)」で扱います。
+
+## SELinux だけでは守れないもの
+
+SELinux はカーネルの中で決まりを守らせるので、カーネルそのものを書き換えられると効きません。カーネルを root から守る「[Linux カーネル lockdown](/guides/linux-kernel-lockdown/)」、起動のときに署名を確かめる[セキュアブート](/guides/secure-boot/)と組み合わせます。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器のポリシーを調べたり、守りを回り道したりすると、法律や契約に触れることがあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["SELinux は、root で動くプログラムにも、ポリシーで決めたことしかさせない","製品は強制モードで出す。許可モードはポリシーを作る途中だけ","組込みは一体型のポリシーと最小の道具で小さく作れる","カーネルの守り（lockdown・セキュアブート）と組み合わせる"]} />

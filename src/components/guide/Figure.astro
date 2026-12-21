@@ -1,0 +1,14 @@
+---
+// A picture with a caption. src is a path under public/; or put the drawing (an SVG) inside.
+interface Props { src?: string; alt?: string; caption?: string; width?: number; height?: number; source?: string; sourceUrl?: string }
+const { src, alt = '', caption, width, height, source, sourceUrl } = Astro.props
+---
+<figure class="g-figure">
+  {src ? <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" /> : <slot />}
+  {(caption || source) && (
+    <figcaption>
+      {caption}
+      {source && <span class="g-figure-source">出典: {sourceUrl ? <a href={sourceUrl} rel="noopener">{source}</a> : source}</span>}
+    </figcaption>
+  )}
+</figure>

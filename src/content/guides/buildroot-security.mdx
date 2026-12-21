@@ -1,0 +1,117 @@
+---
+title: Buildroot セキュリティ：強化の設定・LTS・CVE の確かめ方
+description: >-
+  Buildroot で組込み Linux を作るときの守りを、公式の手引きと設定から整理します。コンパイラの守り、空の root のパスワード、3 年の LTS、pkg-stats による CVE の確かめ方をまとめます。
+published: 2027-01-04
+pillar: tools
+audience: [maker]
+tags:
+  - Buildroot
+  - 組込み Linux
+  - CVE
+keywords:
+  - Buildroot セキュリティ
+  - Buildroot CVE
+  - Buildroot LTS
+definition: >-
+  Buildroot セキュリティとは、小さな組込み Linux を作る仕組み Buildroot で、守りの設定を製品のイメージに入れ、使っている部品の脆弱性を確かめ、修正の続く版を使い続けることです。
+keyPoints:
+  - スタックの保護・RELRO・FORTIFY_SOURCE・PIE は、メニューの設定で選べ、既定でも有効になっている
+  - 既定の設定では root のパスワードが空で、パスワード無しでログインできる。製品では必ず変える
+  - 2025.02 から、奇数の年の 2 月の版が 3 年の LTS になった。LTS でない版は次の版が出るまで
+  - make pkg-stats で、今の設定の部品に CVE があるかを確かめられる
+faq:
+  - q: Buildroot の既定の root のパスワードは何ですか？
+    a: >-
+      既定は空です。設定の説明によると、空のままだと root のパスワードは設定されず、パスワード無しでログインできます。製品では root のパスワードのログインを外すか、台ごとに違う値を入れます。
+  - q: Buildroot の LTS は何年ですか？
+    a: >-
+      公式の手引きによると、2025.02 からは奇数の年の最初の版（2025.02・2027.02 など）が LTS で、3 年保守されます。次の LTS と 1 年重なります。LTS でない版は、次の版が出るまでです。
+  - q: 直した CVE が pkg-stats に出続けます。
+    a: >-
+      パッケージの設定の IGNORE_CVES に CVE の番号を書くと、Buildroot の CVE を追う道具はそれを無視します。手引きは、パッチで直したときや、その構成では影響しないときに使うとしています。理由はパッチやコメントに残します。
+related:
+  - embedded-linux-hardening
+  - yocto-security
+  - sbom-tools
+  - iot-default-password
+---
+Buildroot は、クロスコンパイラから Linux のイメージまでを、メニューで選んだ設定から一度に作る仕組みです。作りが簡単で、できるイメージが小さいので、カメラやゲートウェイなどの小さな機器でよく使われます。
+
+この記事では、[Buildroot の手引き](https://buildroot.org/downloads/manual/manual.html)と[公式の設定ファイル](https://gitlab.com/buildroot.org/buildroot/-/blob/master/Config.in)をもとに、守りの機能、出荷する作りの考え方、脆弱性の追い方、よくある抜けをまとめます。Linux 一般の設定の見直しは[組込み Linux のセキュリティ設定](/guides/embedded-linux-hardening/)、SBOM の道具は [SBOM 作成ツール](/guides/sbom-tools/)で扱います。
+
+## Buildroot には、どんな守りの設定があるのか
+
+Buildroot では、コンパイラの守りが「Build options」のメニューにまとまっています。2026 年 12 月時点の開発の本流の既定を並べます。
+
+<Compare caption="Buildroot のコンパイラの守りの設定（公式の Config.in から作成）">
+
+| 守り | 設定の名前 | 既定 |
+| --- | --- | --- |
+| PIC/PIE（プログラムの置き場所を毎回変えられるようにする） | `BR2_PIC_PIE` | 有効 |
+| スタックの保護 | `BR2_SSP_*` | コンパイラが対応していれば strong、無ければ通常 |
+| RELRO（読み込んだあとの表を書き換えにくくする） | `BR2_RELRO_*` | PIE に対応していれば完全、無ければ一部 |
+| FORTIFY_SOURCE（危ない関数の使い方を見つける） | `BR2_FORTIFY_SOURCE_*` | Conservative（段階 1） |
+
+</Compare>
+
+ほかに、[SELinux](/guides/selinux-embedded/)（強制のアクセス制御）も使えます。手引きによると、方針は既定で refpolicy という公開の方針を使います。
+
+## 出荷する作りでは、何を見直すのか
+
+いちばん大事なのは、**ログインの設定**です。`system/Config.in` によると、`BR2_TARGET_ENABLE_ROOT_LOGIN`（root のパスワードでのログイン）は既定で有効、`BR2_TARGET_GENERIC_ROOT_PASSWD`（root のパスワード）は既定で空です。説明には、空のままなら root はパスワード無しでログインできると書かれています。
+
+<Steps>
+  <Step title="root のログインを決める">
+    root のパスワードのログインを外すか、台ごとに違う値を工場で入れます。全台で同じ値を設定ファイルに書くと、[初期のパスワードの問題](/guides/iot-default-password/)と同じことになります。
+  </Step>
+
+  <Step title="コンパイラの守りを確かめる">
+    既定は有効ですが、使うコンパイラが対応していないと一段下がります。FORTIFY_SOURCE の段階を上げるかも決めます。
+  </Step>
+
+  <Step title="デバッグの設定を外す">
+    開発のときに入れたデバッグの部品や、ログインの端末（getty）を、製品の設定から外します。
+  </Step>
+
+  <Step title="版を LTS にそろえる">
+    保守の期間を見て、LTS の版を選びます（次の節）。
+  </Step>
+</Steps>
+
+## 脆弱性の情報は、どう追うのか
+
+手引きによると、Buildroot は 3 か月ごと（2・5・8・11 月）に版を出し、毎月に不具合の修正の版を出します。2025.02 からは、**奇数の年の最初の版が 3 年の LTS** になりました。
+
+<Compare caption="Buildroot の版と保守の期間（公式の手引きから作成）">
+
+| 種類 | 例 | 保守 |
+| --- | --- | --- |
+| LTS | 2025.02、2027.02、2029.02 | 3 年（次の LTS と 1 年重なる） |
+| LTS でない版 | 2025.05、2025.08、2025.11 | 次の版が出るまで |
+| 不具合の修正の版 | 2025.02.1、2025.02.2 | 元の版の保守の間 |
+
+</Compare>
+
+[LTS の案内](https://buildroot.org/lts.html)によると、LTS では毎週の保守、security.buildroot.org での脆弱性の追跡、本流からの修正の取り込みが行われます。
+
+自分の製品の部品は、ビルドの道具で確かめます。
+
+- **`make pkg-stats`**: 今の設定で入る部品について、既知の [CVE](/guides/cve/) が当たるか、新しい版があるかを HTML と JSON で出します
+- **SBOM から確かめる**: `make show-info` の出力から CycloneDX の [SBOM](/guides/sbom/) を作り、`support/scripts/cve-check` で NVD（米国の脆弱性のデータベース）の情報と照らし合わせます
+- **当たらない CVE を外す**: パッケージの `IGNORE_CVES` に書きます。パッチで直したときや、その構成では影響しないときに使います
+- **名前を正しくする**: CVE との照らし合わせには CPE（製品を表す決まった書き方）を使います。合わないときは `CPE_ID` の設定を直します
+
+## よくある抜けは何か
+
+- **空の root のパスワードのまま出荷する。** 既定がそうなので、意識して変えないと残ります
+- **LTS でない版で止まる。** 次の版が出た時点で保守が終わります
+- **自社で足したパッケージに CPE が無い。** CVE と照らし合わせられず、何も出ないことを「安全」と読み違えます
+- **IGNORE_CVES に理由を残さない。** 消した理由が分からず、あとで確かめ直せません
+- **カーネルとブートローダを別に追っていない。** Buildroot の外から持ち込んだメーカーのカーネルや U-Boot は、自分で追います（[U-Boot のセキュアブート](/guides/uboot-secure-boot/)）
+
+<Callout kind="warning" title="自分の機器か、許可された機器だけで">
+  ログインや設定を確かめるのは、自社の機器か、持ち主の許可を得た機器だけにします。
+</Callout>
+
+<KeyPoints title="まとめ" items={["コンパイラの守りは既定で有効。コンパイラの対応で一段下がることがある","既定の root のパスワードは空。製品では必ず変える","2025.02 から、奇数の年の 2 月の版が 3 年の LTS","make pkg-stats と SBOM で CVE を確かめ、IGNORE_CVES には理由を残す"]} />

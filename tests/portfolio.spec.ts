@@ -43,7 +43,7 @@ test('home: sections, language switch and tabs', async ({ page }) => {
   await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Home')
   // The only internal pages are the tabs and the privacy page in the footer.
   const internal = await page.locator('a[href^="/"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href')))].sort())
-  expect(internal.filter(href => !['/', '/products/', '/articles/', '/privacy/'].includes(href!))).toEqual([])
+  expect(internal.filter(href => !['/', '/products/', '/articles/', '/guides/', '/privacy/'].includes(href!))).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('portfolio-home.png'), fullPage: true })
   await page.getByRole('button', { name: 'JA', exact: true }).click()
@@ -71,6 +71,20 @@ test('articles: the list page renders', async ({ page }) => {
   await page.goto('/articles/')
   await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeVisible()
   await expect(page.locator('.home-logo')).toBeVisible()
+})
+
+test('guides: the list filters by topic and a guide renders its parts', async ({ page }) => {
+  await page.goto('/guides/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Guides' })).toBeVisible()
+  const rows = page.locator('.article-list li:not([hidden])')
+  const all = await rows.count()
+  expect(all).toBeGreaterThan(0)
+  await page.locator('.kind-filter button[data-pillar="regulation"]').click()
+  expect(await rows.count()).toBeLessThan(all)
+  await page.goto('/guides/what-is-firmware/')
+  await expect(page.locator('.g-definition')).toBeVisible()
+  await expect(page.locator('.g-toc')).toBeVisible()
+  await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Guides')
 })
 
 test('mobile layout does not overflow', async ({ page }) => {

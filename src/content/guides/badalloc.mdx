@@ -1,0 +1,100 @@
+---
+title: BadAlloc 脆弱性とは：RTOS のメモリ確保に潜んだ数の溢れ
+description: >-
+  BadAlloc は、2021 年に Microsoft が公表した、RTOS や C の標準ライブラリのメモリ確保の関数にある 25 件ほどの脆弱性です。何が起き、どこが弱く、作り手は何を確かめるべきかを公的な資料からまとめます。
+published: 2026-12-28
+pillar: assessment
+audience: [maker]
+tags:
+  - 事例
+  - BadAlloc
+  - RTOS
+keywords:
+  - BadAlloc 脆弱性
+  - malloc 整数オーバーフロー
+  - RTOS 脆弱性 事例
+definition: >-
+  BadAlloc 脆弱性とは、2021 年 4 月に Microsoft が公表した、RTOS（小さな機器向けの OS）や組込み用の開発キット、C の標準ライブラリのメモリ確保の関数にある、一群の脆弱性の呼び名です。大きすぎる大きさを求めると数が溢れ、小さな場所しか確保されないのに大きなデータが書き込まれます。
+keyPoints:
+  - Microsoft の研究チームが 2021 年 4 月 29 日に公表し、CISA が注意喚起 ICSA-21-119-04 を出した
+  - FreeRTOS・Zephyr・Mbed OS・newlib・uClibc-ng・VxWorks など、20 を超える製品が並んだ
+  - 原因はどれも同じで、malloc や calloc などで大きさの計算が溢れることを確かめていなかった（CWE-190）
+  - 一部の製品は直した版が出ず、サポートの終わった部品も含まれていた
+faq:
+  - q: BadAlloc は 1 つの脆弱性ですか？
+    a: >-
+      いいえ。同じ形の誤りが、多くの別々の製品に見つかったものの呼び名です。製品ごとに別の CVE が付いています。CISA の注意喚起には 25 の項目が並び、そのうち 24 項目に CVE が付いています。
+  - q: 攻撃者は、どうやってこの誤りに触れるのですか？
+    a: >-
+      Microsoft の説明では、外から届いた値がそのままメモリ確保の大きさに使われるときに起きます。たとえば通信で「このあと何バイト送る」と言われ、その値で場所を確保するような作りです。具体的な悪用の方法は、この記事では扱いません。
+  - q: 自社でメモリ確保の関数を書いていなければ関係ありませんか？
+    a: >-
+      関係します。誤りは、OS や C の標準ライブラリ、チップのメーカーの開発キットなど、自社で書いていない部品の中にありました。使っている部品の版を確かめる必要があります。
+related:
+  - rtos-security
+  - memory-safety-embedded
+  - ripple20
+  - sbom
+---
+BadAlloc（バッドアロック）脆弱性とは、2021 年 4 月に Microsoft のセキュリティの研究チームが公表した、メモリ確保の関数にある一群の脆弱性の呼び名です。メモリ確保の関数は、プログラムが「このくらいの大きさの場所がほしい」と頼むときに使う、`malloc` や `calloc` などの基本の部品です。誤りは、[RTOS](/guides/rtos-security/)（小さな機器向けの OS）、組込み用の開発キット、C の標準ライブラリといった、多くの機器の土台にありました。
+
+この記事では、何が起きたか、どこが弱かったか、影響の広がり、作り手への教訓と、今の機器で確かめることをまとめます。
+
+## BadAlloc では何が起きたのか
+
+Microsoft は 2021 年 4 月 29 日に、MSRC（Microsoft のセキュリティの窓口）のブログ「[BadAlloc memory allocation vulnerabilities could affect wide range of IoT and OT devices](https://msrc.microsoft.com/blog/2021/04/badalloc-memory-allocation-vulnerabilities-could-affect-wide-range-of-iot-and-ot-devices-in-industrial-medical-and-enterprise-networks/)」で公表しました。25 を超える [CVE](/guides/cve/) が、家庭や医療の IoT、工場の制御機器などにまたがると書いています。各社への連絡は、MSRC と米国の国土安全保障省が受け持ちました。
+
+CISA の注意喚起 [ICSA-21-119-04「Multiple RTOS」](https://www.cisa.gov/news-events/ics-advisories/icsa-21-119-04)には、次のような製品が並びます。
+
+<Compare caption="BadAlloc で名前の挙がった製品の一部（CISA の ICSA-21-119-04 から作成）">
+
+| 種類 | 製品の例 |
+| --- | --- |
+| RTOS | Amazon FreeRTOS、Zephyr、Apache NuttX、RIOT OS、ARM Mbed OS、Micrium OS、NXP MQX、Wind River VxWorks、BlackBerry QNX |
+| C の標準ライブラリ | Red Hat newlib、uClibc-ng |
+| 開発キット・部品 | ARM CMSIS-RTOS2、NXP MCUXpresso SDK、MediaTek LinkIt SDK、Google Cloud IoT Device SDK |
+
+</Compare>
+
+注意喚起は公表のあとも何度か更新されていて、今の版には BlackBerry QNX（CVE-2021-22156、[CVSS](/guides/cvss/) 9.0）も載っています。
+
+## どこが弱かったのか
+
+CISA の注意喚起は、すべての項目を CWE-190（数の溢れ・回り込み）に分けています。[CWE](/guides/cwe/) は、脆弱性の「種類」に付く番号です。
+
+仕組みは次のとおりです。コンピュータの数には上限があり、上限を超えると 0 の近くに回り込みます。メモリ確保の関数の中で「要素の数 × 1 つの大きさ」や「頼まれた大きさ + 管理用の余白」を計算するとき、とても大きな値を頼まれると、計算の結果が回り込んで小さな数になります。関数は小さな場所を確保して「成功」と返し、呼んだ側はそこに大きなデータを書き込んでしまいます。
+
+たとえば newlib の [CVE-2021-3420](https://www.cve.org/CVERecord?id=CVE-2021-3420) の公式の記録は、`memalign` や `pvalloc` などで溢れの確かめが足りず、小さな場所が確保されてはみ出しが起きると書いています。Microsoft のブログは、IoT や組込みの長年のメモリ確保のコードが、入力の確かめを取り入れてこなかったと指摘しています。
+
+## 影響はどこまで広がったのか
+
+この事例の特徴は、**誤りが「土台の土台」にあった**ことです。
+
+- 機器の作り手が自分で書いたコードではなく、OS やライブラリの中にあった
+- 同じ形の誤りが、別々に作られた多くの製品に見つかった
+- 一部は直した版が出なかった。CISA の注意喚起は、ARM の mbed-ualloc はサポートが終わり直す予定がない、MediaTek LinkIt SDK の無料の版は直さない、などと書いている
+
+メモリ確保の関数は、通信の処理など外から値が届く場所でもよく呼ばれます。外から届いた値が確保の大きさに使われる作りだと、[通信の部品の欠陥](/guides/ripple20/)と同じように、遠くから触れられる恐れがあります。
+
+## 作り手が学ぶべきことは何か
+
+1. **土台の部品の版を知る。** RTOS・C の標準ライブラリ・チップのメーカーの開発キットまで、[SBOM](/guides/sbom/) に載せます。
+2. **外から届いた値を、大きさに使う前に確かめる。** 部品が直っていても、自社のコードで上限を決めておけば、溢れに届きにくくなります。
+3. **溢れを確かめる書き方をそろえる。** 掛け算や足し算の前に上限を確かめる、溢れを返す関数を使う、などを決まりにします。詳しくは[組込みのメモリ安全性](/guides/memory-safety-embedded/)へ。
+4. **サポートの終わった部品から離れる計画を持つ。** 直した版が出ない部品は、移るしかありません。
+
+## 今の機器で、何を確かめればよいか
+
+<Steps>
+  <Step title="土台の部品を洗い出す">
+    使っている RTOS、C の標準ライブラリ、開発キットの名前と版を、[ファームウェア](/guides/what-is-firmware/)の作り方の設定から書き出します。
+  </Step>
+  <Step title="注意喚起と照らし合わせる">
+    CISA の ICSA-21-119-04 と各社の注意書きの版と比べ、直した版を取り込んだかを確かめます。
+  </Step>
+  <Step title="外からの値の通り道を見る">
+    通信や設定ファイルから届いた値が、そのままメモリ確保の大きさに使われていないかを、ソースコードで確かめます。動かして試すのは、自社の機器か許可を得た機器だけにしてください。
+  </Step>
+</Steps>
+
+<KeyPoints title="まとめ" items={["BadAlloc は 2021 年に公表された、メモリ確保の関数の一群の脆弱性","原因はどれも、大きさの計算の溢れを確かめていないこと（CWE-190）","誤りは自社のコードでなく、RTOS やライブラリなど土台の部品の中にあった","直した版が出ない部品もあり、移る計画が要る","土台の部品の版を知り、外から届いた値を大きさに使う前に確かめる"]} />

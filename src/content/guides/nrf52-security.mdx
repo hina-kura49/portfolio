@@ -1,0 +1,162 @@
+---
+title: nRF52 セキュリティと APPROTECT：改版で変わる閉じ方
+description: >-
+  nRF52 の APPROTECT（デバッグの入口の保護）を、改版で変わった仕組みから説明します。ACL・BPROT・CryptoCell 310、CVE-2020-27211 へのメーカーの対応、量産の注意を Nordic の文書でまとめます。
+published: 2027-08-02
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - nRF52
+  - APPROTECT
+  - デバッグ端子
+  - Nordic
+keywords:
+  - nRF52 セキュリティ APPROTECT
+  - nRF52840 APPROTECT
+  - nRF52 読み出し保護
+  - nRF52 改版 build code
+definition: >-
+  nRF52 のセキュリティとは、Nordic Semiconductor の Bluetooth 向けチップ nRF52 系列で、デバッグの入口の保護（APPROTECT）・フラッシュの書き込みや読み出しの制限・起動時の署名の確かめを組み合わせて、中のプログラムと鍵を守ることです。APPROTECT は改版（build code）によって仕組みが違い、新しい改版ではハードとファームウェアの両方で閉じます。
+keyPoints:
+  - APPROTECT はデバッガからの読み書きを止める保護。CTRL-AP の ERASEALL で全部消せば、いつでも解ける
+  - 古い改版（nRF52840 は Dx0 まで）は UICR の値だけで閉じ、新しい改版（nRF52840 は Fx0 から）はハードとファームウェアの両方で閉じる
+  - 故障注入で APPROTECT を回避できる CVE-2020-27211 は nRF52 の全品種に効く。新しい改版は「和らげる」変更で、完全な対策ではない
+  - ACL（nRF52840・nRF52833）や BPROT（nRF52832）は、起動のたびに設定し直す、リセットまでの制限
+  - 量産では、改版ごとの書き込み手順と MDK の版の違い、「閉じたように見えて閉じきっていない」状態に気をつける
+faq:
+  - q: nRF52 の APPROTECT は、一度有効にすると戻せないのですか？
+    a: >-
+      戻せます。CTRL-AP（デバッグの入口にある制御用のポート）から ERASEALL の命令を送ると、フラッシュ・UICR・RAM が消えて保護が解けます。中身は消えるので、読み出しは防げますが、チップを書き直して使うことは誰でもできます。
+  - q: 自分の基板の nRF52840 が、新しい改版かどうかはどう見分けますか？
+    a: >-
+      チップの刻印や箱のラベルの build code を見ます。Nordic の注意書き IN-141 では、nRF52840 の改版 3 は build code が Fx0 で、注文の型番の末尾に -F が付く（nRF52840-QIAA-F など）と説明されています。Dx0 以前は古い仕組みです。
+  - q: 新しい改版なら、CVE-2020-27211 の心配はありませんか？
+    a: >-
+      言い切れません。Nordic の IN-141 は、改版 3 の変更を、知られた故障注入の手口を「和らげる」ためのものと書いています。IN-133 は、nRF52 系列は故障注入に対して強化された作りではないとし、物理的に触らせない・筐体の開封を検知するといった対策を挙げています。
+  - q: nRF52840 の CryptoCell 310 は、鍵を安全にしまっておけますか？
+    a: >-
+      長く鍵をしまう場所としては使えません。製品仕様によると、機器の根の鍵（KDR）は起動のたびに書き込む 128 ビットの鍵で、リセットで消えます。長く持つ秘密は、別の守られた場所か、鍵を守る専用の部品に置くことを考えます。
+related:
+  - jtag-swd
+  - efuse-readout-protection
+  - fault-injection
+  - secure-boot
+---
+
+Nordic Semiconductor の nRF52 系列は、Bluetooth Low Energy の機器で広く使われているチップです。基板に [SWD](/guides/jtag-swd/)（デバッグ用の 2 本の線）が残っていれば、閉じ方しだいで中のプログラムや鍵を読まれます。この記事では、nRF52 の守りの機能を一覧にし、改版で変わった APPROTECT の閉じ方と、量産で抜けやすい所をまとめます。品種は主に nRF52832・nRF52833・nRF52840 を扱います。
+
+<Terms>
+  <Term name="APPROTECT" en="Access port protection">
+    デバッガから CPU のレジスタとメモリへの読み書きを止める保護。nRF52 の読み出し保護の中心。
+  </Term>
+
+  <Term name="UICR" en="User information configuration registers">
+    フラッシュの中にある、利用者が書く設定の区画。APPROTECT の設定もここに置く。
+  </Term>
+
+  <Term name="CTRL-AP" en="Control access port">
+    保護で他の入口が閉じていても使える、制御専用のデバッグの入口。リセットと ERASEALL（全部消す）ができる。
+  </Term>
+
+  <Term name="build code" en="Build code">
+    チップの改版を示す記号。刻印やラベルに書かれ、nRF52840 なら Dx0・Fx0 のように表す。
+  </Term>
+</Terms>
+
+## nRF52 には、どんな守りの機能があるのか
+
+読み出しの保護、フラッシュの書き換えの制限、起動時の確かめ、暗号の部品に分けられます。
+
+<Compare caption="nRF52 の主な守りの機能（Nordic の製品仕様・SDK の文書から整理）">
+
+| 機能 | 何を守るか | 対象の品種 | 気をつける点 |
+| --- | --- | --- | --- |
+| APPROTECT | デバッガからの読み書きを止める | nRF52 の全品種 | ERASEALL で解ける。改版で仕組みが違う |
+| ACL（アクセス制御の表） | フラッシュの範囲ごとに読み・書き・実行を制限。8 区画 | nRF52840・nRF52833 | 設定は 1 回だけ書け、リセットで消える |
+| BPROT（ブロックの保護） | 4K バイトのブロックごとに消去と書き込みを止める | nRF52832 など | リセットで消える。既定ではデバッガ接続中は効かない |
+| MPU（メモリの保護の部品） | CPU から見たメモリの範囲ごとの権限 | Cortex-M4 の品種 | ソフトの誤りを抑えるもので、デバッガは止めない |
+| NSIB と MCUboot | 起動時に次の段の署名を確かめる | SDK の対応による | 対応の範囲は SDK の版で確かめる |
+| CryptoCell 310 | 暗号の計算と真の乱数 | nRF52840 | 長く鍵をしまう場所はない |
+
+</Compare>
+
+出典は、APPROTECT と CTRL-AP が [nRF52840 Debug and trace](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/dif.html)、ACL が [nRF52840 ACL](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/acl.html) と [nRF52833 ACL](https://docs.nordicsemi.com/r/bundle/ps_nrf52833/page/acl.html)、BPROT が [nRF52832 BPROT](https://docs.nordicsemi.com/r/bundle/ps_nrf52832/page/bprot.html)、CryptoCell が [nRF52840 CryptoCell](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/cryptocell.html) です。ACL で読み出しを止めた範囲は、デバッガから読むと 0 が返ります。ただしどちらも起動のたびに設定し直す仕組みなので、最初に動くコード（[ブートローダー](/guides/bootloader/)）で設定します。
+
+CryptoCell 310 は [AES](/guides/aes-embedded/)（128 ビット）・ChaCha20・SHA-2・楕円曲線・RSA などを計算できます。製品仕様によると、機器の根の鍵（KDR）は改ざんできないブートローダーが起動のたびに書き込む 128 ビットの鍵で、ソフトから読み返せず、リセットで消えます。鍵を長く守る場所の考え方は「[組込み機器の安全な保管](/guides/secure-storage-embedded/)」で扱います。
+
+## APPROTECT は、改版でどう変わったのか
+
+古い改版は UICR の値だけで閉じ、新しい改版はハードと[ファームウェア](/guides/what-is-firmware/)の二段で閉じます。nRF52840 の製品仕様では、build code が Dxx 以前を「ハードだけ」、Fxx 以降を「ハードとソフト」の仕組みとしています。
+
+<Compare caption="nRF52840 の APPROTECT の違い（製品仕様と IN-141 から整理）">
+
+| 見る点 | Dxx 以前（ハードだけ） | Fxx 以降（ハードとソフト） |
+| --- | --- | --- |
+| 工場から届いたとき | 保護は無効 | 保護は有効。ERASEALL しないと書き込めない |
+| 閉じ方 | UICR.APPROTECT に Enabled を書いてリセット | UICR.APPROTECT を Enabled（0x00）にし、ファームウェアが起動のたびに保護を強める |
+| 開いたままにする方法 | 何もしなければ開いている | UICR.APPROTECT を HwDisabled（0x5A）にし、ファームウェアが APPROTECT.DISABLE を書く |
+| 解き方 | CTRL-AP の ERASEALL | CTRL-AP の ERASEALL。解けた状態はピンや電源のリセットまで |
+
+</Compare>
+
+Fxx 以降では、ファームウェアが開けない限り、リセットのたびに閉じ直ります。nRF Connect SDK では `CONFIG_NRF_APPROTECT_LOCK` を有効にすると、MDK（Nordic のチップ向けの土台のコード）が起動時の `SystemInit()` で保護を固めます（[Managing access port protection](https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrf/security/ap_protect.html)）。品種ごとの新しい改版の build code は、nRF52832 が Gx0、nRF52833 が Bx0、nRF52840 が Fx0 です（[IN-133](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_133_v2.0.pdf)）。
+
+## 出荷前は、どう閉じればよいのか
+
+Nordic の [IN-141](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_141_v1.1.pdf)（nRF52840 改版 3）の手順を、考え方に絞って並べます。実際の書き込みの命令は、使う道具の文書に従ってください。
+
+<Steps>
+  <Step title="まず全部消す">
+    CTRL-AP の ERASEALL から始めます。新しい改版は届いた時点で閉じているので、これをしないと書き込めません。
+  </Step>
+
+  <Step title="閉じる設定でビルドしたファームウェアを書く">
+    MDK 8.40.2 以降で、ENABLE_APPROTECT を定義してビルドしたものを書きます。nRF Connect SDK なら CONFIG_NRF_APPROTECT_LOCK を有効にします。
+  </Step>
+
+  <Step title="UICR.APPROTECT に Enabled を書く">
+    ハードの側の設定です。MDK は UICR を書き換えないので、書き込みの工程で書きます。
+  </Step>
+
+  <Step title="ハードのリセットのあとで、閉じたことを確かめる">
+    ピンか電源でリセットし、ファームウェアが保護を強める処理を走らせます。そのあとデバッガがつながらないこと（CTRL-AP の APPROTECTSTATUS）を、出荷の検査に入れます。
+  </Step>
+</Steps>
+
+Nordic の[ブログの解説](https://devzone.nordicsemi.com/nordic/nordic-blog/b/blog/posts/working-with-the-nrf52-series-improved-approtect)は、ファームウェアの段を抜くと「閉じたように見えて、十分に守られていない」状態になり得ると注意し、新しい MDK を使うことを勧めています。量産の鍵の入れ方は「[工場での鍵の書き込み](/guides/factory-key-provisioning/)」も参照してください。
+
+## nRF52 には、どんな弱点が公開されているのか
+
+起動の途中に故障を入れて APPROTECT を回避する手口が公表されています。仕組みは「[故障注入とは](/guides/fault-injection/)」と「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」で扱うので、ここでは対象の改版とメーカーの対応だけを書きます。
+
+<Compare caption="nRF52 の APPROTECT の回避と Nordic の対応">
+
+| 記録 | 中身 | 対象 | Nordic の対応 |
+| --- | --- | --- | --- |
+| [CVE-2020-27211](https://www.cve.org/CVERecord?id=CVE-2020-27211) | 起動時の故障注入で APPROTECT を回避できる | 記録の文面は nRF52840 | IN-133 で公表 |
+| [IN-133](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_133_v2.0.pdf)（v2.0、2025 年 6 月更新） | 同じ手口が nRF52 の全品種に効くと説明 | nRF52840 は Dx0 まで、nRF52833 は Ax0、nRF52832 は Ex0 まで | 改良した改版を一覧に。対策は物理的に触らせない・開封の検知 |
+| [IN-141](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_141_v1.1.pdf)（2021 年 10 月） | nRF52840 改版 3（Fx0）で APPROTECT の動きと登録を変更 | nRF52840-QIAA・CKAA | 変更は手口を「和らげる」ため。旧改版も旧型番で供給を続ける |
+
+</Compare>
+
+IN-133 は、nRF52 系列は多くの汎用マイコンと同じく故障注入に対して強化された作りではない、と書いています。新しい改版を選んでも、鍵を機器ごとに変え、1 台が読まれてもほかに広がらない設計にしておくのが前提です。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器の保護を外したり中身を読んだりすると、法律や契約に触れることがあります。確かめるのは、自社の製品か、許可を得た機器だけにしてください。
+</Callout>
+
+## 量産では、どこが抜けやすいのか
+
+改版をまたぐときの手順の違いが、いちばん抜けやすい所です。
+
+- **旧改版と新改版が混ざる**: IN-141 によると、nRF52840 は旧改版（Dx0）も旧型番で供給が続き、新改版は末尾が -F の型番です。部品の手配で混ざると、同じ書き込み手順で片方だけ閉じきらないことがあります。
+- **古い MDK のファームウェア**: 同じ IN-141 は、MDK 8.40.2 より前で作ったコードを改版 3 に書くと、デバッグの入口は閉じるが保護を強める書き込みはされず、不具合の回避のコードも当たらないことがある、としています。
+- **開発用の設定のまま出荷**: 開いたままにする設定（HwDisabled と APPROTECT.DISABLE を書くコード）が残ると、新しい改版でも開いて出荷されます。
+- **ACL・BPROT の設定を後回し**: どちらもリセットで消えるので、ブートローダーの最初で設定しないと効きません。nRF52832 の BPROT は、既定ではデバッガ接続中は効きません。
+- **検査が「書けたか」だけ**: 最後に閉じたことを確かめる工程が無いと、上の抜けに気づけません。
+
+## nRF53・nRF54 とは、何が違うのか
+
+nRF5340 や nRF54L は、ハードとソフトの二段の仕組みが最初から入り、TrustZone（安全な領域と通常の領域を分ける仕組み、[TrustZone とは](/guides/trustzone/)）の側を守る SECUREAPPROTECT や、消去そのものを止める ERASEPROTECT があります（[Managing access port protection](https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrf/security/ap_protect.html)）。同じ文書の表では、nRF52 の品種は SECUREAPPROTECT に対応していません。TrustZone で秘密を分けられない分、読まれたくない秘密を置く場所はより慎重に選びます。BLE そのものの守りは「[BLE のセキュリティ](/guides/ble-security/)」、OS の側は「[Zephyr のセキュリティ](/guides/zephyr-security/)」で扱います。
+
+<KeyPoints title="まとめ" items={["APPROTECT は ERASEALL で解ける保護で、読み出しは防ぐがチップの書き直しは防がない","nRF52840 は Dx0 までと Fx0 からで閉じ方が違い、新しい改版はファームウェアの段も要る","CVE-2020-27211 は nRF52 の全品種に効き、新しい改版は和らげる変更。鍵は機器ごとに変える","量産では改版の混在・古い MDK・開発用の設定の残り・閉じたかの検査の抜けに気をつける"]} />

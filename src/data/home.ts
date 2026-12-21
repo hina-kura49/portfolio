@@ -18,6 +18,7 @@ export const siteNav = [
   { id: 'home', label: 'Home', href: '/' },
   { id: 'products', label: 'Products', href: '/products/' },
   { id: 'articles', label: 'Articles', href: '/articles/' },
+  { id: 'guides', label: 'Guides', href: '/guides/' },
 ] as const
 
 export const hero = {

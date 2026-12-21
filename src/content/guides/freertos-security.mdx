@@ -1,0 +1,99 @@
+---
+title: FreeRTOS セキュリティ：MPU の設定と LTS・脆弱性の追い方
+description: >-
+  FreeRTOS で作る機器の守りを、公式リポジトリの設定の雛形と LTS の案内から整理します。MPU 対応の版で決める設定、決めないと緩くなる既定、2 年の LTS、FreeRTOS-Plus-TCP の告知の追い方、よくある抜けをまとめます。
+published: 2027-06-08
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - FreeRTOS
+  - RTOS
+  - マイコン
+keywords:
+  - FreeRTOS セキュリティ
+  - FreeRTOS MPU 設定
+  - FreeRTOS 脆弱性
+definition: >-
+  FreeRTOS セキュリティとは、マイコン向けの RTOS（リアルタイム OS）FreeRTOS で、MPU を使う版と設定でタスクを仕切り、通信などの部品を含めて公式の告知を追い、修正を取り込み続けることです。
+keyPoints:
+  - タスクを仕切るには、MPU 対応の版（ポート）を選び、configENABLE_MPU などを設定する必要がある
+  - 一部の設定は、書かないと緩い既定になる。権限の低いタスクが割り込みを止められる、など
+  - LTS は 2 年。2026 年 12 月時点の最新は 202604-LTS で、2028 年 4 月 30 日まで
+  - TCP/IP の部品 FreeRTOS-Plus-TCP には、2026 年にも CVE の付いた修正が続いている
+faq:
+  - q: FreeRTOS の脆弱性は、どこに報告しますか？
+    a: >-
+      カーネルのリポジトリの SECURITY.md によると、AWS のセキュリティの窓口（脆弱性の報告のページか aws-security@amazon.com）に知らせます。公開の GitHub の issue には書かないよう求めています。
+  - q: FreeRTOS の LTS は何年ですか？
+    a: >-
+      LTS の案内によると、セキュリティの修正と重い不具合の修正が 2 年提供されます。AWS は、選んだ LTS の版を最大 10 年さらに保守する有償の Extended Maintenance Plan も案内しています。
+  - q: MPU を使えば、タスクの不具合が広がらなくなりますか？
+    a: >-
+      設定しだいです。MPU 対応の版でも、権限の低いタスクに何を許すか（割り込みを止める・ほかのカーネルの部品に触る）は設定で決まります。書かないと緩い既定になるものがあるので、雛形を見て一つずつ決めます。
+related:
+  - rtos-security
+  - zephyr-security
+  - trustzone
+  - tls-on-microcontrollers
+---
+FreeRTOS は、マイコン向けの RTOS（決められた時間の中で処理を終えることを大事にした小さな OS）として広く使われています。今は AWS が保守し、MIT のライセンスで公開されています。カーネルのほかに、TCP/IP の部品 FreeRTOS-Plus-TCP や、[MQTT](/guides/mqtt-security/)・HTTP の部品などがあります。
+
+この記事では、公式リポジトリの[設定の雛形](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/examples/template_configuration/FreeRTOSConfig.h)と [LTS の案内](https://github.com/FreeRTOS/FreeRTOS-LTS)をもとに、守りの機能、出荷する作りの考え方、脆弱性の追い方、よくある抜けをまとめます。RTOS 全般の守りと MPU の考え方は [RTOS のセキュリティ](/guides/rtos-security/)で扱います。
+
+## FreeRTOS には、どんな守りの機能があるのか
+
+FreeRTOS は、何もしなければ、すべてのタスクが同じメモリを自由に触れる作りです。守りの機能は、ポート（チップの種類ごとの版）と設定で足します。
+
+<Compare caption="FreeRTOS の主な守りの設定（公式の設定の雛形から作成）">
+
+| 設定 | 役目 | 書かないときの値 |
+| --- | --- | --- |
+| `configENABLE_MPU` | MPU（メモリの保護の部品）を使い、タスクの触れる範囲を仕切る | 0（使わない）。ARMv8-M のポートは書かないとビルドが止まる |
+| `configALLOW_UNPRIVILEGED_CRITICAL_SECTIONS` | 権限の低いタスクに、割り込みを止めることを許すか | 1（許す） |
+| `configENABLE_ACCESS_CONTROL_LIST` | 権限の低いタスクが触れるカーネルの部品を、明示したものに絞る | 0（使わない） |
+| `configUSE_MPU_WRAPPERS_V1` | 古い MPU の仕組み（v1）を使うか。0 で 10.6.0 からの v2 | 0（v2） |
+| `configCHECK_FOR_STACK_OVERFLOW` | スタックのあふれを見つける。2 は遅いが多くを見つける | 0（見ない） |
+| `configENABLE_TRUSTZONE` | ARMv8-M で、安全な側の関数を呼べるようにする | ARMv8-M のポートは書かないとビルドが止まる |
+
+</Compare>
+
+MPU に関わる設定の多くは、**Cortex-M の MPU 対応のポートでだけ** 効きます。通常の ARMv7-M のポートを選ぶと、設定を書いても仕切りは作られません。TrustZone（チップの中を安全な側と通常の側に分ける仕組み）の考え方は [TrustZone](/guides/trustzone/) で説明しています。
+
+## 出荷する作りでは、どう設定するのか
+
+<Steps>
+  <Step title="MPU 対応のポートを選ぶ">
+    チップのメーカーの見本は、MPU を使わないポートのことがあります。外から届く通信を読むタスクがあるなら、MPU 対応のポートを選びます。
+  </Step>
+
+  <Step title="緩い既定を書いて閉じる">
+    権限の低いタスクに割り込みを止めさせないなら、`configALLOW_UNPRIVILEGED_CRITICAL_SECTIONS` を 0 と明記します。v2 の MPU の仕組みで ACL（触れてよいものの一覧）を使うなら、`configENABLE_ACCESS_CONTROL_LIST` を 1 にして、タスクごとに渡すカーネルの部品を決めます。
+  </Step>
+
+  <Step title="あふれを見つける設定を入れる">
+    `configCHECK_FOR_STACK_OVERFLOW` と `configASSERT` を設定し、見つけたときにどう止めるか（再起動・記録）を決めます。
+  </Step>
+
+  <Step title="通信の部品の版を固定する">
+    FreeRTOS-Plus-TCP や暗号の部品の版を記録し、[SBOM](/guides/sbom/) に載せます。TLS を使うなら、[マイコンの TLS](/guides/tls-on-microcontrollers/) の考え方も合わせて見ます。
+  </Step>
+</Steps>
+
+カーネルのリポジトリの SECURITY.md は、報告の前に公式の「カーネルの脅威モデル」を読むよう求めています。カーネルが何を守り、何を守らないかの前提が書かれています。
+
+## 脆弱性の情報は、どう追うのか
+
+[カーネルの SECURITY.md](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/.github/SECURITY.md) によると、報告は AWS のセキュリティの窓口で受け付けます。修正の告知は、部品ごとの GitHub のリポジトリのセキュリティの告知で公開されます。
+
+LTS の案内によると、**LTS の部品には 2 年間、セキュリティの修正と重い不具合の修正が提供されます**。2026 年 12 月時点の最新は 202604-LTS で、カーネル 11.3.0、FreeRTOS-Plus-TCP 4.4.1 などを含み、2028 年 4 月 30 日までです。版の名前は「年と月」に、修正の通し番号が付きます（202604.01 など）。
+
+修正は続いています。FreeRTOS-Plus-TCP の[セキュリティの告知](https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/security/advisories)では、2026 年 4 月に、ルーターの広告（IPv6 で使う案内の通信）や DHCPv6 の処理での範囲外の書き込み・読み出しなど 5 件（CVE-2026-7422〜7426）が 4.2.6 と 4.4.1 で直りました。10 月には、DNS の応答やルーターの広告の送り手を確かめていなかった 2 件（CVE-2026-102551・102552）が 4.4.2 で直っています。**LTS に入った 4.4.1 のままでは、10 月の修正は入っていません。** LTS でも、修正の版を取り込み続ける必要があります。
+
+## よくある抜けは何か
+
+- **MPU を使わないポートのまま出荷する。** 1 つのタスクの不具合が、機器全体の乗っ取りにつながります
+- **設定を書かずに緩い既定に頼る。** 書かないときの値は、雛形の注記で確かめます
+- **プロジェクトに部品をコピーしたまま更新しない。** チップのメーカーの SDK に同梱された FreeRTOS や Plus-TCP の版を、自社で記録していないことがあります
+- **LTS の修正の版を取り込まない。** 202604-LTS を選んでも、202604.01 のような修正を入れなければ直りません
+
+<KeyPoints title="まとめ" items={["仕切りは MPU 対応のポートと設定で作る","書かないと緩くなる設定は、明記して閉じる","LTS は 2 年。202604-LTS は 2028 年 4 月 30 日まで","Plus-TCP の告知を追い、LTS でも修正の版を取り込む"]} />
