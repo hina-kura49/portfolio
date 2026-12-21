@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
+import { audienceKeys, pillarKeys } from './guides'
 
 // One Markdown file per article, in a folder per kind under src/content/articles/. The slug becomes the URL.
 const articles = defineCollection({
@@ -18,4 +19,28 @@ const articles = defineCollection({
   }),
 })
 
-export const collections = { articles }
+// Hardware security guides (/guides/): one MDX file each in src/content/guides/. The file name is the URL.
+// The parts used inside them (<Callout>, <Steps> and so on) are in src/components/guide/.
+const guides = defineCollection({
+  loader: glob({ pattern: '[^_]*.{md,mdx}', base: './src/content/guides' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    published: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    pillar: z.enum(pillarKeys),
+    audience: z.array(z.enum(audienceKeys)).default([]),
+    tags: z.array(z.string()).default([]),
+    // Search phrases: not shown, only put in the structured data.
+    keywords: z.array(z.string()).default([]),
+    // The one-sentence "X is ..." shown at the top.
+    definition: z.string().optional(),
+    keyPoints: z.array(z.string()).default([]),
+    faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
+    // Other guides to read next (file names without .mdx).
+    related: z.array(z.string()).default([]),
+    draft: z.boolean().default(false),
+  }),
+})
+
+export const collections = { articles, guides }

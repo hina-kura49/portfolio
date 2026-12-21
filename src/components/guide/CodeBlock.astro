@@ -1,0 +1,9 @@
+---
+// Code with a title (a file name or what the command does). Put a fenced code block inside.
+interface Props { title: string }
+const { title } = Astro.props
+---
+<div class="g-codeblock">
+  <p class="g-codeblock-title">{title}</p>
+  <slot />
+</div>

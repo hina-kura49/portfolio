@@ -1,0 +1,9 @@
+---
+// A comparison table. Put a Markdown table inside; wide tables scroll sideways on phones.
+interface Props { caption?: string }
+const { caption } = Astro.props
+---
+<figure class="g-compare">
+  <div class="g-compare-scroll"><slot /></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

@@ -1,0 +1,9 @@
+---
+// The main points, from items or a list written inside.
+interface Props { items?: readonly string[]; title?: string }
+const { items = [], title = 'この記事の要点' } = Astro.props
+---
+<section class="g-keypoints" aria-label={title}>
+  <p class="g-keypoints-title">{title}</p>
+  {items.length > 0 ? <ul>{items.map(item => <li>{item}</li>)}</ul> : <slot />}
+</section>

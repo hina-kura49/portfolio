@@ -1,0 +1,9 @@
+---
+// The one or two sentences that say what the topic is.
+interface Props { label?: string }
+const { label = 'ひとことで言うと' } = Astro.props
+---
+<div class="g-definition">
+  <p class="g-definition-label">{label}</p>
+  <div class="g-definition-body"><slot /></div>
+</div>

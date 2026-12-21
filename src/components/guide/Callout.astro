@@ -1,0 +1,10 @@
+---
+// A boxed note. In Markdown the same box can be written as > [!tip] Title (src/lib/remark-callouts.mjs).
+interface Props { kind?: 'note' | 'tip' | 'warning' | 'danger' | 'info'; title?: string }
+const labels = { note: 'メモ', tip: 'ヒント', warning: '注意', danger: '危険', info: '補足' } as const
+const { kind = 'note', title } = Astro.props
+---
+<aside class={`callout callout-${kind}`}>
+  <p class="callout-title">{title ?? labels[kind]}</p>
+  <slot />
+</aside>

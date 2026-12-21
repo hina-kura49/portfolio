@@ -1,0 +1,8 @@
+---
+interface Props { name: string; en?: string }
+const { name, en } = Astro.props
+---
+<div class="g-term">
+  <dt>{name}{en && <span lang="en">{en}</span>}</dt>
+  <dd><slot /></dd>
+</div>

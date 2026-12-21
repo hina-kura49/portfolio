@@ -3,10 +3,12 @@
 import type { APIRoute } from 'astro'
 import { featured, moreProjects } from '../data/home'
 import { fields, formatDate, kinds, publishedArticles } from '../articles'
+import { guideHref, pillars, publishedGuides } from '../guides'
 
 export const GET: APIRoute = async ({ site }) => {
   const base = site!.href.replace(/\/$/, '')
   const articles = (await publishedArticles()).filter(article => !article.data.draft)
+  const guides = (await publishedGuides()).filter(guide => !guide.data.draft)
   const lines = [
     '# Hinata Kurashina',
     '',
@@ -16,6 +18,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [Home](${base}/): profile, vulnerability reports, penetration testing clients, career, open-source contributions, translations, contact`,
     `- [Products](${base}/products/): tools and products he builds`,
     ...(articles.length ? [`- [Articles](${base}/articles/): news, writeups, blog posts and interviews (mostly in Japanese)`] : []),
+    ...(guides.length ? [`- [Guides](${base}/guides/): ${guides.length} guides on hardware, IoT and embedded security (in Japanese)`] : []),
     '',
     '## Products',
     ...featured.items.map(item => `- [${item.title.en}](${item.url}): ${item.roles.en.join(', ')}`),
@@ -27,6 +30,10 @@ export const GET: APIRoute = async ({ site }) => {
       const kind = kinds.find(k => k.id === article.data.kind)?.label
       lines.push(`- [${article.data.title}](${base}/articles/${article.id}/) (${kind}, ${fields[article.data.field]}, ${formatDate(article.data.date)}): ${article.data.summary}`)
     }
+  }
+  if (guides.length) {
+    lines.push('', '## Guides (hardware security, in Japanese)')
+    for (const guide of guides) lines.push(`- [${guide.data.title}](${base}${guideHref(guide)}) (${pillars[guide.data.pillar].label}): ${guide.data.description}`)
   }
   lines.push('', '## Contact', '- GitHub: https://github.com/hina-kura49', '- X: https://x.com/hkurashina49', '')
   return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })

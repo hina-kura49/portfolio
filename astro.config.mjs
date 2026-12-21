@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
+import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import { readdirSync, readFileSync } from 'node:fs'
 
@@ -16,6 +17,8 @@ export default defineConfig({
   site: 'https://hkurashina.dev',
   integrations: [
     react(),
+    // The hardware security guides (/guides/) are MDX.
+    mdx(),
     sitemap({ filter: page => !page.includes('/404') && !page.includes('/privacy') && !page.includes('/admin') && (hasPublishedArticles || !page.includes('/articles/')) }),
   ],
   devToolbar: { enabled: false },
