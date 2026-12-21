@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "動画配信サイトの有料動画を、区間を自由に指定できるプレビューの口から全編取り出す問題。動画に埋め込まれたフォントで字幕の X を描くと、フラグの文字が現れるまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「shellbox」の writeup。権限の確認が甘いプレビューの口から有料の動画を取り出し、埋め込みフォントに隠された文字を読む。

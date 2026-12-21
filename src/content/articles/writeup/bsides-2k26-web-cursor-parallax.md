@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "スクリプトも外向きの通信も止められた審査ページから、フラグを 1 文字ずつ読み出す問題。合字フォントで次の 1 文字を幅に変え、アプリ自身が記録するカーソルの座標から読み取った記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Cursor Parallax」の writeup。フラグの文字を合字フォントで「幅」に変え、その幅をアプリ自身が記録するカーソルの座標から読み取る。

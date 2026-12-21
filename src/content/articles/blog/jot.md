@@ -6,6 +6,7 @@ kind: blog
 field: development
 summary: "選んだフォルダの .md ファイルをそのまま読み書きする Markdown のノートアプリ Jot の紹介です。ブロックエディタ、コマンドパレット、Vim モードがあります。"
 draft: true
+status: "📝 下書き"
 ---
 
 Jot は、手元で完結する Markdown のノートアプリです。ノートは、自分で選んだフォルダの中のただの `.md` ファイルで、データベースも独自の形式も使いません。macOS と Linux で動き、無料・オープンソース（MIT）です。

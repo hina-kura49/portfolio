@@ -6,6 +6,7 @@ kind: blog
 field: development
 summary: "AtCoder の例題をまとめて取得し、1 つのコマンドで全部を手元で試して、提出の準備までするコマンド acrun の紹介です。Rust 製で、Neovim からも使えます。"
 draft: true
+status: "📝 下書き"
 ---
 
 acrun は、[AtCoder](https://atcoder.jp)（競技プログラミングのコンテストのサイト）用の小さなコマンドです。コンテストの例題をまとめて取ってきて、1 つのコマンドで全部の例題を手元で試し、どの例題がなぜ落ちたかを見せます。全部通ったら、コードをコピーして提出ページを開きます。

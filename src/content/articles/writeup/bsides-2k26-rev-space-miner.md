@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "1000 個掘ると勝ちになるゲームの問題。逆アセンブルから、点数をサーバーに申告するだけの作りだと読み取り、ゲームを動かさずに同じ HTTP の要求を curl で送ってフラグを受け取るまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Space Miner」の writeup。点数を数えるのがゲームの側だけなので、申告をまねて送れば済む。

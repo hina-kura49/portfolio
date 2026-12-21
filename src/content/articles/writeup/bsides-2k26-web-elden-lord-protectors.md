@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "プロトタイプ汚染と Handlebars を組み合わせる問題。再帰マージで Object.prototype を汚して前半を取り、偽のパーシャル（構文木）で式を動かして後半を例外の文から読み出した記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Protectors of the Erdtree」の writeup。片方の番人に入れたプロトタイプ汚染が、同じプロセスにいるもう片方の Handlebars でコードの実行になる。

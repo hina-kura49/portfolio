@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "禁止語つきの Jinja2 テンプレート注入の問題。再生で検証される弾幕ゲームを先読みのプログラムで勝って入口を開け、禁止語をクエリ文字列に逃がして flag.txt を読むまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: Messmer the Impaler」の writeup。禁止語の検査をくぐる Jinja2 のテンプレート注入が主題で、そこへたどり着く前に、サーバーが再生して検証するゲームに勝つ必要がある。

@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "Edge に機械語を注入する Windows の exe の問題。exe は動かさず、XOR で隠された中身を取り出して逆アセンブルし、xorshift32 と RC4 を順に戻してフラグを出すまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Edge_echo」の writeup。ほかのプロセスに注入される機械語を取り出して、動かさずに読む。

@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "SHA-256 を 64 ビットに切り詰めたハッシュで、4 つとも異なり XOR が 0 になる入力を 120 秒以内に答える問題。Wagner の一般化誕生日攻撃を C で実装して 4 つ組を見つけた記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Four Of A Kind」の writeup。64 ビットに切り詰めたハッシュで、XOR が 0 になる 4 つ組を、Wagner の一般化誕生日攻撃で探す。

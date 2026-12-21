@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "Windows のグループポリシーの基本設定（GPP）に残った cpassword を、公開されている AES-256 の鍵で復号し、出てきたパスワードで zip を開ける forensics の問題の記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Policies」の writeup。グループポリシーの設定に残った cpassword は、鍵が公開されているので誰でも元のパスワードに戻せる。

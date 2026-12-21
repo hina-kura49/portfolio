@@ -16,6 +16,9 @@ const articles = defineCollection({
     summary: z.string(),
     // Drafts show up in `npm run dev` only; they are never built for the public site.
     draft: z.boolean().default(false),
+    // Place in the publishing queue and the state shown in the editor (scripts/queue.mjs).
+    queue: z.number().optional(),
+    status: z.string().optional(),
   }),
 })
 
@@ -41,8 +44,9 @@ const guides = defineCollection({
     related: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
     // Place in the publishing queue (smaller goes first; one goes live each day). Only for drafts.
-    // See scripts/guide-queue.mjs.
+    // See scripts/queue.mjs. `status` is the state shown in the editor, written by the same script.
     queue: z.number().optional(),
+    status: z.string().optional(),
   }),
 })
 

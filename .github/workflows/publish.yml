@@ -1,0 +1,44 @@
+name: Publish from the queues
+
+# Just after midnight in Japan, the first guide and the first article waiting in their queues go live
+# (one of each a day; see scripts/queue-core.mjs). On every change to the content it also renumbers
+# the queues and writes each piece's state for the editor's lists.
+on:
+  schedule:
+    - cron: '0 15 * * *'
+  push:
+    branches: [main]
+    paths: ['src/content/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: queue
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then node scripts/queue.mjs plan; else node scripts/queue.mjs publish-next; fi
+      - name: Commit, and deploy when something was published
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISHED: ${{ steps.queue.outputs.published }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qam "${PUBLISHED:+公開する: $PUBLISHED}${PUBLISHED:-公開待ちの列を更新する}"
+          git push
+          # Pushes made with GITHUB_TOKEN do not trigger other workflows, so start the deploy explicitly.
+          if [ -n "$PUBLISHED" ]; then gh workflow run pages.yml --ref main; fi

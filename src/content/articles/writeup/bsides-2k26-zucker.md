@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: e = 3 の RSA で、同じフラグに別々の乱数を付け、違う法で暗号化した 2 つの暗号文から解く問題。CRT で 1 本にまとめ、乱数の差を未知数に加えた 2 変数の Coppersmith で解いた記録。
 draft: false
+status: "🟢 公開中（2026/12/19）"
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Zucker」の writeup。法の違う 2 つの暗号文を CRT で 1 本の式にまとめ、2 変数の Coppersmith で解く。

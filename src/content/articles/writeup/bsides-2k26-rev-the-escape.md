@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "ソース付きの pygame のカーゲームの問題。AES-GCM の鍵が運転の内容によらず 4 つの地点の値だけで決まることを読み取り、遊ばずに鍵を再現して復号するまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「TheEscape」の writeup。ゲームを遊ばずに、ソースから復号の鍵を作り直す。

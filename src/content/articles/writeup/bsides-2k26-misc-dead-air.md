@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "64 本の遅い HTTP/2 接続のうち 8 本だけが、CONTINUATION フレームの間隔を 4 段階にして情報を運んでいた。間隔を 2 ビットの記号に直し、表を縦に読んで隠された文を取り出すまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Dead Air」の writeup。遅いヘッダ攻撃に紛れた、フレームの間隔で情報を運ぶ隠し通信を見つけて読む。

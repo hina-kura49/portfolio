@@ -6,6 +6,7 @@ kind: blog
 field: development
 summary: "科目を選んでから撮る、学生向けの iOS の資料整理アプリ sta. の紹介です。SwiftUI と VisionKit で作り、データはすべて端末の中に保存します。"
 draft: true
+status: "📝 下書き"
 ---
 
 sta. は、授業で配られる資料を科目ごとに整理する、学生向けの iOS アプリです。先に科目を選んでから撮るので、撮った資料はそのままその科目に入ります。iOS 17 以降で動き、App Store で公開しています。ソースコードも公開しています。

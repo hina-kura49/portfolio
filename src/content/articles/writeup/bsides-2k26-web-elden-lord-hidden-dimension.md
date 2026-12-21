@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "自作のプロキシが閉ざしているパスに届かせる問題の、解き切れていない途中までの記録。確かめられたことと、問題文から立てた HTTP リクエストスマグリングの見立て、次の手順をまとめた。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Hidden Dimension」の writeup。この問題は解き切れていない。途中までの記録で、プロキシとバックエンドで要求の区切りの数え方が食い違う点（HTTP リクエストスマグリング）を狙う、という見立てまでをまとめる。
