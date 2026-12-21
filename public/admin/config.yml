@@ -147,6 +147,9 @@ collections:
     summary: "{{status}} · {{title}}"
     sortable_fields: [published, title, queue]
     preview_path: /guides/{{slug}}/
+    # The body is MDX with the site's own parts (<Compare>, <Callout>…), which the editor cannot draw,
+    # so its side preview would only repeat the raw text. Check the look on the site (npm run dev shows drafts too).
+    editor: { preview: false }
     view_filters:
       - { label: 公開中, field: draft, pattern: false }
       - { label: 公開待ち, field: status, pattern: '⏳' }
