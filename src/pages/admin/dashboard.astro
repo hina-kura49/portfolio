@@ -75,12 +75,6 @@ const icons = {
   open: 'M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
   check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
 }
-const navItems = [
-  { id: 'overview', label: '概要', icon: icons.dashboard, count: undefined as number | undefined },
-  { id: 'access', label: 'アクセス', icon: icons.chart },
-  { id: 'schedule', label: '公開の予定', icon: icons.calendar },
-  { id: 'queue', label: '公開待ちと下書き', icon: icons.list, count: summary.reduce((n, row) => n + row.waiting, 0) },
-]
 ---
 <!doctype html>
 <html lang="ja">
@@ -95,194 +89,158 @@ const navItems = [
     <title>ダッシュボード — hkurashina.dev</title>
   </head>
   <body class="md">
-    <div class="shell">
-      <aside class="drawer" aria-label="ダッシュボードの中の移動">
-        <a class="brand title-m" href="/"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" />hkurashina.dev</a>
-        <p class="nav-h title-s">ダッシュボード</p>
-        <nav style="display: contents">
-          {navItems.map((item, index) => (
-            <a class={`nav-i ${index === 0 ? 'is-on' : ''}`} href={`#${item.id}`} data-nav={item.id}>
-              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg>
-              <span class="label-l">{item.label}</span>
-              {item.count !== undefined && <span class="badge">{item.count}</span>}
-            </a>
-          ))}
-        </nav>
-        <div class="drawer-foot">
-          <a class="nav-i" href="/admin/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.edit} /></svg><span class="label-l">編集画面</span></a>
-          <a class="nav-i" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg><span class="label-l">サイトを見る</span></a>
+    <header class="bar">
+      <div class="bar-in">
+        <a href="/" aria-label="hkurashina.dev のトップへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /></a>
+        <div class="bar-title">
+          <b>ダッシュボード</b>
+          <span class="small muted">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides と記事が 1 本ずつ公開</span>
         </div>
-      </aside>
+        <a class="btn btn-text" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg>サイト</a>
+        <a class="btn btn-filled" href="/admin/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.edit} /></svg>編集画面</a>
+      </div>
+    </header>
 
-      <main class="content">
-        <header class="appbar" id="overview">
-          <div>
-            <h1 class="headline-s">ダッシュボード</h1>
-            <p class="body-s muted">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides と記事が 1 本ずつ公開されます</p>
-          </div>
-          <a class="btn btn-filled" href="/admin/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.edit} /></svg>編集画面を開く</a>
-        </header>
-
-        <section class="grid-2" aria-label="公開の状況">
-          {summary.map(row => {
-            const total = Math.max(1, row.live + row.waiting + row.drafts)
-            return (
-              <article class="card">
-                <h2 class="title-m">{row.label}</h2>
-                <div class="stats">
-                  <div><p class={`display-s ${row.live ? '' : 'zero'}`}>{row.live}</p><p class="label-m muted">公開中</p></div>
-                  <div><p class={`display-s ${row.waiting ? 'wait' : 'zero'}`}>{row.waiting}</p><p class="label-m muted">公開待ち</p></div>
-                  <div><p class={`display-s ${row.drafts ? '' : 'zero'}`}>{row.drafts}</p><p class="label-m muted">下書き</p></div>
-                </div>
-                <div class="meter" aria-hidden="true">
-                  <span style={`flex: ${row.live / total}`}></span>
-                  <span style={`flex: ${row.waiting / total}`}></span>
-                </div>
-                <p class="meter-key body-s muted">
-                  <span><i style="background: var(--primary)"></i>公開中</span>
-                  <span><i style="background: var(--secondary-container)"></i>公開待ち</span>
-                  <span><i style="background: var(--surface-highest)"></i>下書き</span>
-                </p>
-                {row.next ? (
-                  <a class="next" href={row.next.edit}>
-                    <span class="datebox"><b>{short(row.next.day!)}</b><small>{weekday(row.next.day!)}</small></span>
-                    <p><span class="label-m muted">次に公開</span><span class="t body-l" style="display: block">{row.next.title}</span><span class="body-s muted">列の最後は {row.last!.day!.replaceAll('-', '/')}</span></p>
-                  </a>
-                ) : (
-                  <p class="next body-s muted">公開待ちはありません。下書きに「公開待ちの順番」を入れると列に入ります。</p>
-                )}
-              </article>
-            )
-          })}
-        </section>
-
-        <section class="block" id="access" aria-labelledby="h-access">
-          <div class="block-head">
-            <div>
-              <h2 class="title-l" id="h-access">アクセス</h2>
-              <p class="body-s muted">Google アナリティクス（GA4）から。同じ長さの一つ前の期間と比べます</p>
-            </div>
-            <div class="seg" role="group" aria-label="期間">
-              {[7, 28, 90].map(n => (
-                <button type="button" data-days={n} aria-pressed={String(n === 28)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.check} /></svg>{n} 日</button>
+    <main class="wrap">
+      <section class="card" aria-labelledby="h-status">
+        <div class="card-head"><div><h2 id="h-status">公開の状況</h2><p class="small muted">公開待ちの列から、1 日 1 本ずつ出ていきます</p></div></div>
+        <div class="scroll">
+          <table class="status">
+            <thead><tr><th>種類</th><th class="n-col">公開中</th><th class="n-col">公開待ち</th><th class="n-col">下書き</th><th class="hide-sm">次に公開</th><th class="hide-sm num">列の最後</th></tr></thead>
+            <tbody>
+              {summary.map(row => (
+                <tr>
+                  <td class="kind">{row.label}</td>
+                  <td class="n-col"><span class={`n ${row.live ? '' : 'zero'}`}>{row.live}</span></td>
+                  <td class="n-col"><span class={`n ${row.waiting ? 'wait' : 'zero'}`}>{row.waiting}</span></td>
+                  <td class="n-col"><span class={`n ${row.drafts ? '' : 'zero'}`}>{row.drafts}</span></td>
+                  <td class="hide-sm" style="max-width: 0; width: 100%">
+                    {row.next
+                      ? <div class="next"><span class="when">{short(row.next.day!)}（{weekday(row.next.day!)}）</span><a href={row.next.edit}>{row.next.title}</a></div>
+                      : <span class="small muted">公開待ちはありません（下書きに「公開待ちの順番」を入れると列に入ります）</span>}
+                  </td>
+                  <td class="hide-sm num muted">{row.last ? row.last.day!.replaceAll('-', '/') : '—'}</td>
+                </tr>
               ))}
-            </div>
-          </div>
-          {analytics.propertyId && analytics.clientId ? (
-            <div id="ga" data-property={analytics.propertyId} data-client={analytics.clientId}>
-              <div class="card signin" id="ga-signin">
-                <p class="body-l">数字を見るには Google でログインします。</p>
-                <p class="body-s muted">読むだけの許可です。この画面を閉じるまで有効で、秘密の値はどこにも残しません。</p>
-                <button type="button" class="btn btn-filled" id="ga-login">Google でログインして読む</button>
-                <p class="err body-s" id="ga-err" hidden></p>
-              </div>
-              <div id="ga-body" hidden>
-                <div class="grid-4">
-                  {[['k-pv', 'ページビュー'], ['k-users', 'ユーザー'], ['k-guides', 'Guides のページビュー'], ['k-articles', '記事のページビュー']].map(([id, label]) => (
-                    <div class="card-filled kpi">
-                      <p class="label-l muted">{label}</p>
-                      <p class="display-s" id={id}>-</p>
-                      <p class="foot"><span class="chip" id={`${id}-chip`}></span><span class="body-s muted" id={`${id}-d`}></span></p>
-                    </div>
-                  ))}
-                </div>
-                <div class="card chart">
-                  <div class="chart-head"><h3 class="title-m">日ごとのページビュー</h3><p class="body-s muted" id="ga-chart-sum"></p></div>
-                  <div class="plot"><div class="y" id="ga-y"></div><div class="area" id="ga-chart"></div></div>
-                  <div class="x" id="ga-x"></div>
-                </div>
-                <div class="card chart" style="padding: 8px 8px 16px">
-                  <div class="chart-head" style="padding: 16px 16px 0"><h3 class="title-m">よく読まれたページ</h3><p class="body-s muted" id="ga-rows-n"></p></div>
-                  <div class="table-wrap">
-                    <table class="dt">
-                      <thead><tr><th>ページ</th><th class="num">PV</th><th class="num">前の期間</th><th class="num">伸び</th><th class="num">公開日</th></tr></thead>
-                      <tbody id="ga-rows"></tbody>
-                    </table>
-                  </div>
-                  <p class="note" style="padding: 0 16px">前の期間が 0 のページは「新」と出ます。画像や CSS など、ページでないものは除いています。</p>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div class="card">
-              <p class="body-l">まだ Google アナリティクスにつないでいません。</p>
-              <p class="body-s muted" style="margin-top: 8px">つなぐには、<code>src/data/dashboard.ts</code> に GA4 のプロパティ ID と OAuth クライアント ID を書きます。</p>
-            </div>
-          )}
-        </section>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-        <section class="block" id="schedule" aria-labelledby="h-schedule">
-          <div class="block-head"><div><h2 class="title-l" id="h-schedule">公開の予定</h2><p class="body-s muted">公開待ちの列の順番から割り出した日付です</p></div></div>
-          <div class="wide-narrow">
-            <div class="card">
-              <h3 class="title-m" style="margin-bottom: 8px">これからの 14 日</h3>
-              <ul class="days">
-                {calendar.map(row => (
-                  <li class={row.day === today ? 'today' : ''}>
-                    <span class="when"><span><b>{short(row.day)}</b><br /><small>{row.day === today ? '今日' : weekday(row.day)}</small></span></span>
-                    <span class="what">
-                      <div><span class="dot" title="Guides"></span>{row.guide ? <a href={row.guide.edit}>{row.guide.title}</a> : <span class="t muted">Guides はなし</span>}</div>
-                      {row.article && <div><span class="dot a" title="記事"></span><a href={row.article.edit}>{row.article.title}</a></div>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div class="card">
-              <h3 class="title-m">週ごとの公開の本数</h3>
-              <p class="body-s muted" style="margin-bottom: 16px">前の 8 週と、これからの 8 週</p>
-              <div class="weeks">
-                {weeks.map(week => (
-                  <div class={`w ${week.future ? 'future' : ''} ${week.week === monday(today) ? 'now' : ''}`} title={`${week.week.replaceAll('-', '/')} の週: Guides ${week.guides}・記事 ${week.articles}`}>
-                    <span class="n">{week.guides + week.articles || ''}</span>
-                    <div class="stack">
-                      <span class="g" style={`height: ${(week.guides / peak) * 100}%`}></span>
-                      <span class="a" style={`height: ${(week.articles / peak) * 100}%`}></span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div class="weeks-x">{weeks.map((week, index) => <span>{index % 4 === 0 || week.week === monday(today) ? short(week.week) : ''}</span>)}</div>
-              <p class="legend"><span><i style="background: var(--primary)"></i>Guides</span><span><i style="background: var(--tertiary)"></i>記事</span><span><i style="background: var(--secondary-container)"></i>予定（Guides）</span><span><i style="background: var(--tertiary-fixed)"></i>予定（記事）</span></p>
-            </div>
-          </div>
-        </section>
-
-        <section class="block" id="queue" aria-labelledby="h-queue">
-          <div class="block-head"><div><h2 class="title-l" id="h-queue">公開待ちと下書き</h2><p class="body-s muted">題を押すと編集画面が開きます</p></div></div>
-          <div class="card" style="padding: 0 0 8px">
-            <div class="tabs" role="tablist">
-              {lists.map((list, index) => (
-                <button type="button" class="tab" role="tab" id={`tab-${list.id}`} aria-controls={`panel-${list.id}`} aria-selected={String(index === 0)}>{list.label}<span class="badge">{list.items.length}</span></button>
-              ))}
-            </div>
-            {lists.map((list, index) => (
-              <div class="panel" role="tabpanel" id={`panel-${list.id}`} aria-labelledby={`tab-${list.id}`} hidden={index !== 0}>
-                {list.items.length === 0 ? <p class="empty body-l">ありません</p> : (
-                  <table class="dt">
-                    <thead><tr>{list.waiting && <th class="num">順</th>}{list.waiting && <th>予定日</th>}<th>題</th><th>分類</th></tr></thead>
-                    <tbody>
-                      {list.items.map((item, n) => (
-                        <tr>
-                          {list.waiting && <td class="num muted">{n + 1}</td>}
-                          {list.waiting && <td class="num" style="text-align: left">{item.day!.replaceAll('-', '/')}（{weekday(item.day!)}）</td>}
-                          <td class="page"><a href={item.edit}>{item.title}</a></td>
-                          <td><span class="chip chip-outline">{item.group}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
+      <section class="card" aria-labelledby="h-access">
+        <div class="card-head">
+          <div><h2 id="h-access">アクセス</h2><p class="small muted">Google アナリティクス（GA4）· 同じ長さの一つ前の期間と比べます</p></div>
+          <div class="seg" role="group" aria-label="期間">
+            {[7, 28, 90].map(n => (
+              <button type="button" data-days={n} aria-pressed={String(n === 28)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.check} /></svg>{n} 日</button>
             ))}
           </div>
+        </div>
+        {analytics.propertyId && analytics.clientId ? (
+          <div id="ga" data-property={analytics.propertyId} data-client={analytics.clientId}>
+            <div class="metrics">
+              {[['k-pv', 'ページビュー'], ['k-users', 'ユーザー'], ['k-guides', 'Guides のページビュー'], ['k-articles', '記事のページビュー']].map(([id, label]) => (
+                <div class="metric">
+                  <p class="small muted">{label}</p>
+                  <p class="v" id={id}>—</p>
+                  <p class="foot"><span class="chip" id={`${id}-chip`}></span><span class="small muted" id={`${id}-d`}></span></p>
+                </div>
+              ))}
+            </div>
+            <div class="signin" id="ga-signin">
+              <p class="lead">数字を見るには Google でログインします</p>
+              <p class="small muted">読むだけの許可です。このタブを閉じるまで有効で、秘密の値はどこにも残しません。</p>
+              <button type="button" class="btn btn-filled" id="ga-login">Google でログインして読む</button>
+              <p class="err small" id="ga-err" hidden></p>
+            </div>
+            <div id="ga-body" hidden>
+              <div class="chart">
+                <div class="chart-head"><b>日ごとのページビュー</b><span class="small muted" id="ga-chart-sum"></span></div>
+                <div class="plot"><div class="y" id="ga-y"></div><div class="area" id="ga-chart"></div></div>
+                <div class="x" id="ga-x"></div>
+              </div>
+              <div class="card-head" style="border-top: 1px solid var(--surface-high)"><h3>よく読まれたページ</h3><span class="small muted" id="ga-rows-n"></span></div>
+              <div class="scroll" style="max-height: 440px">
+                <table class="dt">
+                  <thead><tr><th>ページ</th><th class="num">PV</th><th class="num hide-sm">前の期間</th><th class="num">伸び</th><th class="num hide-sm">公開日</th></tr></thead>
+                  <tbody id="ga-rows"></tbody>
+                </table>
+              </div>
+              <p class="card-foot small muted">前の期間が 0 のページは「新」と出ます。画像や CSS など、ページでないものは除いています。</p>
+            </div>
+          </div>
+        ) : (
+          <div class="card-body"><p class="muted">まだ Google アナリティクスにつないでいません。<code>src/data/dashboard.ts</code> に GA4 のプロパティ ID と OAuth クライアント ID を書くとつながります。</p></div>
+        )}
+      </section>
+
+      <div class="row-2">
+        <section class="card" aria-labelledby="h-days">
+          <div class="card-head"><div><h2 id="h-days">これからの 14 日</h2><p class="small muted">題を押すと編集画面が開きます</p></div></div>
+          <ul class="days">
+            {calendar.map(row => (
+              <li class={row.day === today ? 'today' : ''}>
+                <span class="d"><b>{short(row.day)}</b> {row.day === today ? '今日' : weekday(row.day)}</span>
+                <span class="what">
+                  <span><span class="dot" title="Guides"></span>{row.guide ? <a href={row.guide.edit}>{row.guide.title}</a> : <span class="t muted">—</span>}</span>
+                  {row.article && <span><span class="dot a" title="記事"></span><a href={row.article.edit}>{row.article.title}</a></span>}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
-      </main>
-    </div>
+
+        <section class="card" aria-labelledby="h-weeks">
+          <div class="card-head"><div><h2 id="h-weeks">週ごとの公開の本数</h2><p class="small muted">前の 8 週と、これからの 8 週（薄い色は予定）</p></div></div>
+          <div class="weeks-box">
+            <div class="weeks">
+              {weeks.map(week => (
+                <div class={`w ${week.future ? 'future' : ''} ${week.week === monday(today) ? 'now' : ''}`} title={`${week.week.replaceAll('-', '/')} の週: Guides ${week.guides}・記事 ${week.articles}`}>
+                  <span class="n">{week.guides + week.articles || ''}</span>
+                  <div class="stack">
+                    <span class="g" style={`height: ${(week.guides / peak) * 100}%`}></span>
+                    <span class="a" style={`height: ${(week.articles / peak) * 100}%`}></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div class="weeks-x">{weeks.map((week, index) => <span>{index % 4 === 0 ? short(week.week) : ''}</span>)}</div>
+            <p class="legend"><span><i style="background: var(--primary)"></i>Guides</span><span><i style="background: var(--tertiary)"></i>記事</span><span><i style="background: var(--secondary-container)"></i>Guides の予定</span><span><i style="background: var(--tertiary-fixed)"></i>記事の予定</span></p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-label="公開待ちと下書き">
+        <div class="tabs" role="tablist">
+          {lists.map((list, index) => (
+            <button type="button" class="tab" role="tab" id={`tab-${list.id}`} aria-controls={`panel-${list.id}`} aria-selected={String(index === 0)}>{list.label}<span class="badge">{list.items.length}</span></button>
+          ))}
+        </div>
+        {lists.map((list, index) => (
+          <div class="panel" role="tabpanel" id={`panel-${list.id}`} aria-labelledby={`tab-${list.id}`} hidden={index !== 0}>
+            {list.items.length === 0 ? <p class="empty">ありません</p> : (
+              <table class="dt">
+                <thead><tr>{list.waiting && <th class="num hide-sm">順</th>}{list.waiting && <th>予定日</th>}<th>題</th><th class="hide-sm">分類</th></tr></thead>
+                <tbody>
+                  {list.items.map((item, n) => (
+                    <tr>
+                      {list.waiting && <td class="num muted hide-sm">{n + 1}</td>}
+                      {list.waiting && <td class="muted" style="white-space: nowrap; font-variant-numeric: tabular-nums">{short(item.day!)}（{weekday(item.day!)}）</td>}
+                      <td class="page"><a href={item.edit}>{item.title}</a></td>
+                      <td class="hide-sm"><span class="chip chip-outline">{item.group}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        ))}
+      </section>
+    </main>
     <script type="application/json" id="pages" set:html={JSON.stringify(pages)} />
     <script is:inline src="https://accounts.google.com/gsi/client" async></script>
     <script>
-      // Tabs for the waiting / draft lists, and the drawer following the section in view.
+      // Tabs for the waiting / draft lists.
       const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tab')]
       for (const tab of tabs) {
         tab.addEventListener('click', () => {
@@ -292,14 +250,6 @@ const navItems = [
           }
         })
       }
-      const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav]')]
-      const spy = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          for (const link of navLinks) link.classList.toggle('is-on', link.dataset.nav === entry.target.id)
-        }
-      }, { rootMargin: '-20% 0px -70% 0px' })
-      for (const link of navLinks) { const target = document.getElementById(link.dataset.nav!); if (target) spy.observe(target) }
 
       // Google Analytics in the browser: sign in with Google (read only), then ask the GA4 Data API directly.
       // The access token lives in this tab only (sessionStorage) and expires after about an hour.
@@ -351,7 +301,7 @@ const navItems = [
           const ticks = [0, top / 2, top]
           $('ga-y').innerHTML = ticks.map(t => `<span style="top:${100 - (t / top) * 100}%">${fmt(t)}</span>`).join('')
           $('ga-chart').innerHTML = ticks.slice(1).map(t => `<span class="grid" style="top:${100 - (t / top) * 100}%"></span>`).join('')
-            + points.map(p => `<span class="bar${p.pv ? '' : ' zero'}" data-tip="${p.label} · ${fmt(p.pv)} PV" style="height:${(p.pv / top) * 100}%"></span>`).join('')
+            + points.map(p => `<span class="bar-v${p.pv ? '' : ' zero'}" data-tip="${p.label} · ${fmt(p.pv)} PV" style="height:${(p.pv / top) * 100}%"></span>`).join('')
           const middle = points[Math.floor(points.length / 2)]
           $('ga-x').innerHTML = `<span>${points[0].label}</span><span>${middle.label}</span><span>${points.at(-1)!.label}（今日）</span>`
           $('ga-chart-sum').textContent = `一日の最多 ${fmt(peak)} PV`
@@ -387,9 +337,9 @@ const navItems = [
               const name = page ? escape(page.title) : sectionNames[path] ?? escape(path)
               const kind = page ? `<span class="chip chip-outline">${escape(page.queue)}</span>` : ''
               return `<tr><td class="page"><a href="${escape(path)}">${name}</a><span class="sub">${kind}${escape(path)}</span></td>`
-                + `<td class="num">${fmt(v.now)}</td><td class="num muted">${fmt(v.before)}</td>`
+                + `<td class="num">${fmt(v.now)}</td><td class="num muted hide-sm">${fmt(v.before)}</td>`
                 + `<td class="num"><span class="chip ${deltaClass(v.now, v.before)}">${delta(v.now, v.before)}</span></td>`
-                + `<td class="num muted">${page?.date.replaceAll('-', '/') ?? ''}</td></tr>`
+                + `<td class="num muted hide-sm">${page?.date.replaceAll('-', '/') ?? ''}</td></tr>`
             }).join('') || '<tr><td colspan="5" class="empty">この期間に読まれたページはありません</td></tr>'
             drawChart(new Map((daily.rows ?? []).map(row => [row.dimensionValues[0].value, Number(row.metricValues[0].value)])))
             $('ga-signin').hidden = true
