@@ -1,0 +1,33 @@
+/* The editor (Sveltia CMS) in the colours, type and shapes of the "Google Design System" Figma file,
+   the same as the dashboard. Only the editor's own CSS variables are changed, so updates of the editor keep working. */
+:root, :root[data-theme], body {
+  --sui-color-accent: light-dark(#005bc0, #adc7ff) !important;
+  --sui-color-neutral: light-dark(#727785, #8b90a0) !important;
+  --sui-font-family-body: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif !important;
+  --sui-font-family-heading: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif !important;
+  --sui-control-font-family: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif !important;
+  --sui-textbox-font-family: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif !important;
+  --sui-border-radius-sm: 4px !important;
+  --sui-border-radius-md: 8px !important;
+  --sui-border-radius-lg: 12px !important;
+  --sui-button-sm-border-radius: 9999px !important;
+  --sui-button-md-border-radius: 9999px !important;
+  --sui-button-lg-border-radius: 9999px !important;
+  --sui-control-sm-border-radius: 8px !important;
+  --sui-control-md-border-radius: 8px !important;
+  --sui-control-lg-border-radius: 8px !important;
+  --sui-textbox-border-radius: 8px !important;
+  --sui-listbox-border-radius: 12px !important;
+  --sui-option-border-radius: 9999px !important;
+  --sui-tree-border-radius: 12px !important;
+  --sui-tree-item-border-radius: 9999px !important;
+  --sui-checkbox-border-radius: 4px !important;
+  --sui-color-background-selected: light-dark(#d8e2ff, #2e4673) !important;
+  --sui-color-background-secondary: light-dark(#f2f3fd, #1d2027) !important;
+}
+
+/* The link to the dashboard, put into the editor's top bar by index.html */
+.kura-dash { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: 8px; padding: 0 14px 0 10px; border-radius: 9999px; color: light-dark(#005bc0, #adc7ff); font: 500 13px/1 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif; letter-spacing: .1px; text-decoration: none !important; white-space: nowrap; background: light-dark(#d8e2ff, #2e4673); }
+.kura-dash:hover { background: light-dark(#c4d4ff, #3d5482); }
+.kura-dash:focus-visible { outline: 3px solid light-dark(#005bc0, #adc7ff); outline-offset: 2px; }
+.kura-dash svg { width: 18px; height: 18px; fill: currentColor; }

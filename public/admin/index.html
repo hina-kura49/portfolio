@@ -6,9 +6,29 @@
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/images/brand/kura-icon-square.svg" />
     <title>Admin — Hinata Kurashina</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" />
+    <link rel="stylesheet" href="/admin/theme.css" />
   </head>
   <body>
     <!-- Sveltia CMS (MIT). The editor runs in the browser and saves straight to the GitHub repository. -->
     <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+    <script>
+      // A link to the dashboard in the editor's top bar, next to the Contents / Assets switch.
+      // The editor redraws its bar, so the link is put back whenever it goes missing.
+      const addDashboardLink = () => {
+        if (document.querySelector('.kura-dash')) return
+        const group = document.querySelector('[role="toolbar"] .select-button-group')
+        const place = group && (group.closest('.wrapper') || group)
+        if (!place) return
+        const link = document.createElement('a')
+        link.className = 'kura-dash'
+        link.href = '/admin/dashboard/'
+        link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>ダッシュボード'
+        place.after(link)
+      }
+      new MutationObserver(addDashboardLink).observe(document.body, { childList: true, subtree: true })
+    </script>
   </body>
 </html>
