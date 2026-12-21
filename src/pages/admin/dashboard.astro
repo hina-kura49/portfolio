@@ -194,8 +194,8 @@ const icons = {
           <div class="card-head"><div><h2 id="h-weeks">週ごとの公開の本数</h2><p class="small muted">前の 8 週と、これからの 8 週（薄い色は予定）</p></div></div>
           <div class="weeks-box">
             <div class="weeks">
-              {weeks.map(week => (
-                <div class={`w ${week.future ? 'future' : ''} ${week.week === monday(today) ? 'now' : ''}`} title={`${week.week.replaceAll('-', '/')} の週: Guides ${week.guides}・記事 ${week.articles}`}>
+              {weeks.map((week, index) => (
+                <div style={`--i: ${index}`} class={`w ${week.future ? 'future' : ''} ${week.week === monday(today) ? 'now' : ''}`} title={`${week.week.replaceAll('-', '/')} の週: Guides ${week.guides}・記事 ${week.articles}`}>
                   <span class="n">{week.guides + week.articles || ''}</span>
                   <div class="stack">
                     <span class="g" style={`height: ${(week.guides / peak) * 100}%`}></span>
@@ -239,16 +239,45 @@ const icons = {
     </main>
     <script type="application/json" id="pages" set:html={JSON.stringify(pages)} />
     <script is:inline src="https://accounts.google.com/gsi/client" async></script>
+    <script is:inline src="/admin/ripple.js" defer></script>
     <script>
-      // Tabs for the waiting / draft lists.
+      // Tabs for the waiting / draft lists, with an indicator that slides to the chosen tab.
       const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tab')]
+      const tabList = document.querySelector<HTMLElement>('.tabs')
+      const ink = document.createElement('span')
+      ink.className = 'tab-ink'
+      const chosen = () => tabs.find(tab => tab.getAttribute('aria-selected') === 'true') ?? tabs[0]
+      const moveInk = (tab: HTMLElement) => {
+        ink.style.width = `${tab.offsetWidth - 32}px`
+        ink.style.transform = `translateX(${tab.offsetLeft + 16}px)`
+      }
+      if (tabList && tabs.length) {
+        tabList.append(ink)
+        tabList.classList.add('has-ink')
+        moveInk(chosen())
+        addEventListener('resize', () => moveInk(chosen()))
+        document.fonts?.ready.then(() => moveInk(chosen()))
+      }
       for (const tab of tabs) {
         tab.addEventListener('click', () => {
           for (const other of tabs) {
             other.setAttribute('aria-selected', String(other === tab))
             document.getElementById(other.getAttribute('aria-controls')!)!.hidden = other !== tab
           }
+          moveInk(tab)
         })
+      }
+      // Numbers count up when they arrive (and simply appear for people who ask for less motion).
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const countUp = (element: HTMLElement, value: number, format: (n: number) => string) => {
+        if (still || value === 0) { element.textContent = format(value); return }
+        const start = performance.now()
+        const step = (time: number) => {
+          const t = Math.min(1, (time - start) / 700)
+          element.textContent = format(Math.round(value * (1 - (1 - t) ** 3)))
+          if (t < 1) requestAnimationFrame(step)
+        }
+        requestAnimationFrame(step)
       }
 
       // Google Analytics in the browser: sign in with Google (read only), then ask the GA4 Data API directly.
@@ -283,7 +312,7 @@ const icons = {
           { startDate: `${days * 2 - 1}daysAgo`, endDate: `${days}daysAgo`, name: 'before' },
         ]
         const setKpi = (id: string, now: number, before: number) => {
-          $(id).textContent = fmt(now)
+          countUp($(id), now, fmt)
           $(`${id}-chip`).textContent = delta(now, before)
           $(`${id}-chip`).className = `chip ${deltaClass(now, before)}`
           $(`${id}-d`).textContent = `前の ${days} 日は ${fmt(before)}`
@@ -301,7 +330,7 @@ const icons = {
           const ticks = [0, top / 2, top]
           $('ga-y').innerHTML = ticks.map(t => `<span style="top:${100 - (t / top) * 100}%">${fmt(t)}</span>`).join('')
           $('ga-chart').innerHTML = ticks.slice(1).map(t => `<span class="grid" style="top:${100 - (t / top) * 100}%"></span>`).join('')
-            + points.map(p => `<span class="bar-v${p.pv ? '' : ' zero'}" data-tip="${p.label} · ${fmt(p.pv)} PV" style="height:${(p.pv / top) * 100}%"></span>`).join('')
+            + points.map((p, i) => `<span class="bar-v${p.pv ? '' : ' zero'}" data-tip="${p.label} · ${fmt(p.pv)} PV" style="height:${(p.pv / top) * 100}%;--i:${i}"></span>`).join('')
           const middle = points[Math.floor(points.length / 2)]
           $('ga-x').innerHTML = `<span>${points[0].label}</span><span>${middle.label}</span><span>${points.at(-1)!.label}（今日）</span>`
           $('ga-chart-sum').textContent = `一日の最多 ${fmt(peak)} PV`

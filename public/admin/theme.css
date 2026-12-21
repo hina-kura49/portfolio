@@ -31,3 +31,10 @@
 .kura-dash:hover { background: light-dark(#c4d4ff, #3d5482); }
 .kura-dash:focus-visible { outline: 3px solid light-dark(#005bc0, #adc7ff); outline-offset: 2px; }
 .kura-dash svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* Motion: the editor's controls change colour on the Material 3 curve. The ripple comes from ripple.js. */
+button, [role='option'], [role='treeitem'], [role='row'], [role='tab'], [role='menuitem'], .kura-dash {
+  transition: background-color 200ms cubic-bezier(.2, 0, 0, 1), color 200ms cubic-bezier(.2, 0, 0, 1), box-shadow 200ms cubic-bezier(.2, 0, 0, 1);
+}
+.kura-dash:active { background: light-dark(#b2c9fe, #475e8c); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

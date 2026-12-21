@@ -183,3 +183,28 @@ code { font-size: 13px; }
   .dt th:first-child, .dt td:first-child { padding-left: 16px; }
   .dt th:last-child, .dt td:last-child { padding-right: 16px; }
 }
+
+/* Motion and touch, after Material 3: one easing curve, short durations, a state layer on what can be pressed
+   (8% on hover, 12% when pressed), a ripple from the pressed point (public/admin/ripple.js), a sliding tab
+   indicator, and bars and numbers that grow in. Everything stands still for people who ask for less motion. */
+:root { --ease: cubic-bezier(.2, 0, 0, 1); --ease-out: cubic-bezier(.05, .7, .1, 1); }
+.btn, .seg button, .tab, .dt tbody tr, .days li, .status .next a, .dt .page a, .days .what a {
+  transition: background-color 200ms var(--ease), color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+.btn-filled:active { box-shadow: none; background: color-mix(in srgb, var(--primary), white 12%); }
+.btn-text:active { background: rgb(0 91 192 / .12); }
+.seg button:active:not([aria-pressed='true']) { background: rgb(25 28 35 / .12); }
+.seg button .i { transition: width 200ms var(--ease), opacity 200ms var(--ease); }
+.tab:active { background: rgb(25 28 35 / .12); }
+.days li:hover { background: var(--surface-low); }
+.days li.today:hover { background: var(--surface-container); }
+.tabs { position: relative; }
+.tabs.has-ink .tab::after { display: none; }
+.tab-ink { position: absolute; bottom: 0; left: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); transition: transform 300ms var(--ease), width 300ms var(--ease); }
+.panel:not([hidden]), #ga-body:not([hidden]) { animation: md-fade 250ms var(--ease) both; }
+.area .bar-v:not(.zero), .weeks .stack span { transform-origin: bottom; animation: md-grow 600ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 15ms); }
+@keyframes md-fade { from { opacity: 0; transform: translateY(4px); } }
+@keyframes md-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
