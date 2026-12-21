@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Old and Not Reliable（rev・152 点）"
+title: "XOR を外して読む｜BSides Algiers 2k26 Old and Not Reliable writeup"
 slug: bsides-2k26-rev-old-and-not-reliable
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "落ちた画像処理サービスのコンテナを調べる問題。細工された画像の ROP とシェルコードを読み、AES-CTR・UPX・AES-CTR の順に中身を戻して、最後の JPEG に描かれたフラグを読むまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/02/01 公開予定"
+queue: 54
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「Old and Not Reliable」の writeup。落ちたサービスに残った画像から、失敗した攻撃の中身を 1 段ずつ戻す。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Our image-parsing service runs on ancient in-house code. Last night it crashed, and we don't think it was an accident -- the legacy parser finally caught up with us, and someone seems to be abusing it. Our old reliable code isn't reliable any more. Trace the crash and figure out what that image was really doing.
 

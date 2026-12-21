@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Baby RSA（warmup・50 点）"
+title: "近い素数をフェルマー法で分ける｜BSides Algiers 2k26 Baby RSA writeup"
 slug: bsides-2k26-warmup-baby-rsa
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "2 つの素数がごく近い RSA の問題。フェルマー法で n を二乗の差の形に直して p と q に分け、秘密鍵を作って復号するまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/08 公開予定"
+queue: 25
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「Baby RSA」の writeup。2 つの素数が近すぎる RSA は、フェルマー法ですぐに分けられる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Let's warm up for crypto
 

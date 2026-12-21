@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Gauloises（crypto・50 点）"
+title: "下位ビットから RSA の秘密を戻す｜BSides Algiers 2k26 Gauloises writeup"
 slug: bsides-2k26-crypto-gauloises
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "RSA の p・q・dp・dq を 32 ビットずつ混ぜた値から、5 秒以内に p と q を答える問題。e = 17 が小さいことを使い、下位ビットから 1 ビットずつ決めて合わない候補を捨てる探索で解いた記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/22 公開予定"
+queue: 42
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Gauloises」の writeup。混ぜ合わされた 4 つの秘密を、下位ビットから 1 ビットずつ決めていく探索（branch and prune）で戻す。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Izouss would have loved this challenge
 

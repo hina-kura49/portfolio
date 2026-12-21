@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: Hidden Dimension（途中まで）"
+title: "スマグリングの見立て・途中まで｜BSides Algiers 2k26 Hidden Dimension writeup"
 slug: bsides-2k26-web-elden-lord-hidden-dimension
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "自作のプロキシが閉ざしているパスに届かせる問題の、解き切れていない途中までの記録。確かめられたことと、問題文から立てた HTTP リクエストスマグリングの見立て、次の手順をまとめた。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/30 公開予定"
+queue: 52
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Hidden Dimension」の writeup。この問題は解き切れていない。途中までの記録で、プロキシとバックエンドで要求の区切りの数え方が食い違う点（HTTP リクエストスマグリング）を狙う、という見立てまでをまとめる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The proxy bars every door marked for the hidden world. But the gate and the keep do not
 > count a request the same way, and in that seam a second request slips through, and the

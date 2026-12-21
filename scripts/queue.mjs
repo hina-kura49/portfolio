@@ -1,7 +1,7 @@
 // The publishing queues: one guide and one article go live each day (see scripts/queue-core.mjs).
 //
 //   npm run queue -- list [guides|articles]   each queue in order, with the day each piece goes live
-//   npm run queue -- add <name>...            put pieces at the end of their queue
+//   npm run queue -- add <name>...            put pieces at the end of their queue (<name> or <queue>/<name>)
 //   npm run queue -- add <name> --next        put a piece at the front (it goes live the next day)
 //   npm run queue -- remove <name>...         take pieces out of the queue (they stay drafts)
 //   npm run queue -- publish-next             the daily workflow: publish the first of each queue
@@ -9,7 +9,7 @@
 //
 // <name> is the file name without the extension (for articles, the slug).
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { japanDay, plan, queues, status, waiting } from './queue-core.mjs'
+import { japanDay, plan, queues, status, unfinished, waiting } from './queue-core.mjs'
 
 const root = new URL('../', import.meta.url)
 
@@ -52,14 +52,16 @@ function load(queue) {
     .filter(name => name.endsWith(ext) && !name.split('/').pop().startsWith('_'))
     .map(name => read(queue, `${dir}/${name}`))
 }
-const asPlanItem = item => ({ id: item.id, draft: item.draft, queue: item.queueNumber, date: item.date })
+const asPlanItem = item => ({ id: item.id, draft: item.draft, queue: item.queueNumber, date: item.date, blocked: unfinished(item.body) })
 const ordered = items => waiting(items.map(asPlanItem)).map(planned => items.find(item => item.id === planned.id))
 
 const [command, ...rest] = process.argv.slice(2)
 const names = rest.filter(arg => !arg.startsWith('--'))
 const all = Object.fromEntries(Object.keys(queues).map(queue => [queue, load(queue)]))
-const find = name => {
-  const hits = Object.values(all).flat().filter(item => item.id === name)
+// A name can be given as <queue>/<name> (e.g. articles/hwntools) when a guide and an article share it.
+const find = given => {
+  const [queue, name] = given.includes('/') ? given.split('/') : [undefined, given]
+  const hits = Object.entries(all).filter(([key]) => !queue || key === queue).flatMap(([, items]) => items).filter(item => item.id === name)
   if (hits.length !== 1) throw new Error(hits.length ? `${name} is in more than one place` : `${name} was not found`)
   return hits[0]
 }
@@ -72,7 +74,7 @@ function writePlan() {
     ordered(items).forEach((item, index) => { item.queueNumber = index + 1 })
     for (const item of items) {
       const waits = item.draft && item.queueNumber !== undefined
-      if (write(item, { queue: waits ? item.queueNumber : undefined, status: JSON.stringify(status(item, days.get(item.id))) })) changed++
+      if (write(item, { queue: waits ? item.queueNumber : undefined, status: JSON.stringify(status({ ...asPlanItem(item), queue: item.queueNumber }, days.get(item.id))) })) changed++
     }
   }
   return changed
@@ -82,7 +84,7 @@ if (command === 'publish-next') {
   const today = japanDay()
   const published = []
   for (const [queue, items] of Object.entries(all)) {
-    const next = ordered(items)[0]
+    const next = ordered(items).find(item => !unfinished(item.body))
     if (items.some(item => !item.draft && item.date === today)) console.log(`${queue} ${today}: already has one; nothing to publish`)
     else if (!next) console.log(`${queue} ${today}: the queue is empty`)
     else {
@@ -102,7 +104,7 @@ if (command === 'publish-next') {
     const days = plan(items.map(asPlanItem))
     const list = ordered(items)
     console.log(`\n# ${queues[queue].label}（公開待ち ${list.length} 本・列の外の下書き ${items.filter(item => item.draft && item.queueNumber === undefined).length} 本・公開済み ${items.filter(item => !item.draft).length} 本）`)
-    for (const [index, item] of list.entries()) console.log(`${String(index + 1).padStart(3)}  ${days.get(item.id)}  ${item.id}  ${item.title}`)
+    for (const [index, item] of list.entries()) console.log(`${String(index + 1).padStart(3)}  ${days.get(item.id) ?? '書きかけ  '}  ${item.id}  ${item.title}`)
   }
 } else if (command === 'add' || command === 'remove') {
   if (!names.length) throw new Error(`usage: npm run queue -- ${command} <name>...`)

@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: Protectors（web・475 点）"
+title: "プロトタイプ汚染で門を開ける｜BSides Algiers 2k26 Protectors writeup"
 slug: bsides-2k26-web-elden-lord-protectors
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "プロトタイプ汚染と Handlebars を組み合わせる問題。再帰マージで Object.prototype を汚して前半を取り、偽のパーシャル（構文木）で式を動かして後半を例外の文から読み出した記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/17 公開予定"
+queue: 36
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Protectors of the Erdtree」の writeup。片方の番人に入れたプロトタイプ汚染が、同じプロセスにいるもう片方の Handlebars でコードの実行になる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Two guardians bar the Erdtree: the Omen King, who takes any tribute without question,
 > and the Elden Lord, who speaks only the rites he knows. Poison the one, and the other

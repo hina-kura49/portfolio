@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: anonymous launch（forensics）"
+title: "消えた鍵ログで TLS を復号｜BSides Algiers 2k26 anonymous launch writeup"
 slug: bsides-2k26-forensics-anonymous-launch
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "消された TLS の鍵ログをディスクの空き領域から拾って pcap を復号する forensics の問題。ワーカーを外へ向けた起動要求、そこで出した資格情報、漏れた署名鍵の 3 つを突き止めるまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/28 公開予定"
+queue: 8
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「anonymous launch」の writeup。消された TLS の鍵ログをディスクのイメージから拾い、通信を復号して、漏れた署名鍵までたどる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The egress monitor flagged TLS from the data-platform segment to a destination with no allowlist entry.
 > The alert detail expired before triage; all that is left is the minute. Jobs reach the orchestrator

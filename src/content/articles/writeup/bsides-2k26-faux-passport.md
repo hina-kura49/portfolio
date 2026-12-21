@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: FauxPassport（pwn・421 点）"
+title: "1 バイトのはみ出しから攻める｜BSides Algiers 2k26 FauxPassport writeup"
 slug: bsides-2k26-faux-passport
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "glibc 2.23 のヒープの問題。1 バイトのはみ出しでグローバル変数の中に偽のチャンクの size を作り、fastbin の二重解放でそこを malloc に返させて、cleared を 0x1337 に書き換えるまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/15 公開予定"
+queue: 34
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「FauxPassport」の writeup。1 バイトのはみ出しで偽のチャンクを作り、fastbin の二重解放でそこを確保する。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Welcome to the Algerian borders!
 > I was about to pass, but the security stopped me: "Not so **FAST**!"

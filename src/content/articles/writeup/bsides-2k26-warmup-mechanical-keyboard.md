@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: mechanical keyboard（warmup・50 点）"
+title: "申告の時間を書き換える｜BSides Algiers 2k26 mechanical keyboard writeup"
 slug: bsides-2k26-warmup-mechanical-keyboard
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "タイピングの速さを競うページで、1 位の 50,000 wpm を超える問題。かかった時間を利用者側が申告している点を突き、API に duration_ms を 1 で直接送ってフラグを得るまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/23 公開予定"
+queue: 43
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「mechanical keyboard」の writeup。かかった時間をブラウザが自分で測って送っているので、その値を書き換えるだけで記録を超えられる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > my keyboard has a gaming mode so this should be easy
 

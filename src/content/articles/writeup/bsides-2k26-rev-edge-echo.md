@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Edge_echo（reverse・498 点）"
+title: "XOR で隠した中身を取り出して読む｜BSides Algiers 2k26 Edge_echo writeup"
 slug: bsides-2k26-rev-edge-echo
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "Edge に機械語を注入する Windows の exe の問題。exe は動かさず、XOR で隠された中身を取り出して逆アセンブルし、xorshift32 と RC4 を順に戻してフラグを出すまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/06 公開予定"
+queue: 21
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Edge_echo」の writeup。ほかのプロセスに注入される機械語を取り出して、動かさずに読む。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > A strange module has started speaking through Microsoft Edge. Find out what it says.
 

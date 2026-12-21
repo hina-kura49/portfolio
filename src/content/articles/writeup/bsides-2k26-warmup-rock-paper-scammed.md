@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: rock paper scammed（warmup・50 点）"
+title: "古いクッキーを使い直す｜BSides Algiers 2k26 rock paper scammed writeup"
 slug: bsides-2k26-warmup-rock-paper-scammed
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "相手がこちらの手を見てから出すじゃんけんで 7 連勝する問題。試合の状態が署名付きクッキーにあり、負けたら古いクッキーに巻き戻して別の手を出し直せることを使って解いた記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/23 公開予定"
+queue: 3
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「rock paper scammed」の writeup。署名付きのクッキーは書き換えられないが、古い値の使い回しは止められていない、というのが主題。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > i swear this mf is looking at my hand
 

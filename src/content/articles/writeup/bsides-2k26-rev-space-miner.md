@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Space Miner（reverse・421 点）"
+title: "掘らずにサーバーへ知らせを送る｜BSides Algiers 2k26 Space Miner writeup"
 slug: bsides-2k26-rev-space-miner
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "1000 個掘ると勝ちになるゲームの問題。逆アセンブルから、点数をサーバーに申告するだけの作りだと読み取り、ゲームを動かさずに同じ HTTP の要求を curl で送ってフラグを受け取るまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/20 公開予定"
+queue: 40
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Space Miner」の writeup。点数を数えるのがゲームの側だけなので、申告をまねて送れば済む。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Deep-space mining shift
 

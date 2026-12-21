@@ -47,6 +47,7 @@ collections:
       - { label: 公開中, field: draft, pattern: false }
       - { label: 公開待ち, field: status, pattern: '⏳' }
       - { label: 下書き, field: status, pattern: '📝' }
+      - { label: 書きかけ, field: status, pattern: '✍️' }
     view_groups:
       - { label: 公開の状態, field: draft }
     fields:
@@ -158,6 +159,7 @@ collections:
       - { label: 公開中, field: draft, pattern: false }
       - { label: 公開待ち, field: status, pattern: '⏳' }
       - { label: 下書き, field: status, pattern: '📝' }
+      - { label: 書きかけ, field: status, pattern: '✍️' }
     view_groups:
       - { label: 分野, field: pillar }
     fields:

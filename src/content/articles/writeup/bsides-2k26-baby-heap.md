@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: BabyHeap（warmup / pwn・50 点）"
+title: "隣のチャンクを書き換えるヒープのあふれ｜BSides Algiers 2k26 BabyHeap writeup"
 slug: bsides-2k26-baby-heap
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "malloc(0x20) の領域に 0x100 バイト読み込む、ヒープのあふれの入門問題。チャンクのサイズ欄を元の値で書き戻しつつ、隣のチャンクのユーザー名を admin に書き換えるまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/30 公開予定"
+queue: 10
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyHeap」の writeup。ヒープの上で隣り合うチャンクを、あふれで書き換える。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Write a short bio. Only admin gets the flag.
 
