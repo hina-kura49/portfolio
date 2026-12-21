@@ -1,0 +1,125 @@
+---
+title: "What is VEX: how to tell users an SBOM vulnerability does not affect them, and how to write it"
+description: >-
+  VEX is machine-readable information stating whether a product is affected by a specific vulnerability. This guide covers the four statuses, the five justifications for "not affected", the CSAF, CycloneDX and OpenVEX formats, and how to write VEX for firmware.
+definition: >-
+  VEX (Vulnerability Exploitability eXchange) is information, in a machine-readable form, in which a supplier states whether a product is affected by a specific vulnerability. While an SBOM shows "what is inside", VEX shows "whether the vulnerabilities in the components inside are exploitable in this product".
+keyPoints:
+  - "VEX has four statuses: not affected, affected, fixed and under investigation"
+  - "\"Not affected\" comes with one of five defined justifications or an impact statement explaining why there is no impact"
+  - "\"Affected\" comes with the actions users should take"
+  - "Formats include CSAF VEX, CycloneDX and OpenVEX"
+  - "\"Not affected\" needs evidence. Anything not yet investigated should be \"under investigation\""
+faq:
+  - q: "Is VEX written inside the SBOM?"
+    a: >-
+      Either is possible. Some formats, such as CycloneDX, let you write it inside the same format as the SBOM, while others, such as CSAF and OpenVEX, publish it as a separate document. Because VEX is updated as investigation progresses, publishing it separately from the SBOM can make updates easier.
+  - q: "Is publishing VEX required by law?"
+    a: >-
+      Within what was read for this article, no rule was found that makes the VEX format itself a named obligation. However, the CRA requires information about fixed vulnerabilities to be publicly disclosed, and VEX can be used as one way to communicate it. This is not legal advice.
+  - q: "What if we wrote \"not affected\" and later find that the product is affected?"
+    a: >-
+      Publish a new version of the VEX with the status changed to "affected", and describe the actions to take. VEX is not a document you publish once and forget; it is versioned as you learn more.
+keywords:
+  - "what is VEX"
+  - "VEX vs SBOM"
+  - "VEX not_affected justification"
+  - "Vulnerability Exploitability eXchange"
+  - "OpenVEX"
+---
+VEX (Vulnerability Exploitability eXchange) is information, in a machine-readable form, in which a supplier states whether a product is affected by a specific vulnerability. While an [SBOM](/guides/sbom/) (a list of the components in a product) shows "what is inside", VEX shows "whether the vulnerabilities in the components inside are exploitable in this product".
+
+This article covers why VEX is needed, the rules for statuses and justifications, the formats, and how to write it for [firmware](/guides/what-is-firmware/). The rules were checked against CISA's (the US Cybersecurity and Infrastructure Security Agency) "[Minimum Requirements for VEX](https://www.cisa.gov/sites/default/files/2023-04/minimum-requirements-for-vex-508c.pdf)" (April 2023) and "[Status Justifications](https://www.cisa.gov/sites/default/files/2023-01/VEX_Status_Justification_Jun22.pdf)" (June 2022), and against the specification of each format.
+
+## Why is an SBOM alone not enough?
+
+People who receive an SBOM match component names and versions against the list of [CVEs](/guides/cve/) (numbers for published vulnerabilities). For device firmware, this usually produces a large number of hits. With large components such as the Linux kernel or OpenSSL, a matching version alone can hit many numbers.
+
+Yet most of them are not exploitable in the product. The code was for a feature that is not used, it was excluded at build time, it cannot be reached from outside, and so on. Without a way to communicate this, users and business partners send one "Are we safe from this CVE?" inquiry per vulnerability. VEX exists to reduce these exchanges by publishing the supplier's findings in advance.
+
+## What goes into VEX?
+
+A single VEX statement takes the form "This version of this product has this status for this vulnerability". There are four statuses.
+
+<Compare caption="The four VEX statuses (compiled from the CISA minimum requirements and the OpenVEX specification)">
+
+| Status | Meaning | What to include |
+| --- | --- | --- |
+| not_affected | The component is present, but it is not exploitable in this product | A justification (one of the five below) or an impact statement explaining why there is no impact |
+| affected | It is exploitable in this product | The actions users should take |
+| fixed | It is fixed in this version | — |
+| under_investigation | Not yet known | — |
+
+</Compare>
+
+Five justifications for "not affected" are defined. CISA states that this list is not exhaustive and may grow.
+
+<Compare caption="The five justifications for “not affected” (compiled from the CISA documents)">
+
+| Justification | Meaning | Firmware example |
+| --- | --- | --- |
+| component_not_present | The component itself is not present | It was listed due to an error in the SBOM |
+| vulnerable_code_not_present | The component is present, but the vulnerable code is not | The relevant kernel driver was excluded at build time |
+| vulnerable_code_not_in_execute_path | The code is present, but it is not executed | An unused function in a library |
+| vulnerable_code_cannot_be_controlled_by_adversary | It is executed, but an attacker cannot control it | It is used only on paths that outside input cannot reach |
+| inline_mitigations_already_exist | Even if an attacker reaches it, other protections stop the attack | The length is checked before the input is processed |
+
+</Compare>
+
+For the third justification, the CISA document warns against assuming there is only one execution path, because an attacker may be able to divert the flow of execution.
+
+## Which formats is it written in?
+
+VEX is the name of a concept, and there are several formats for writing it.
+
+<Compare caption="Main formats that can express VEX (compiled from each specification)">
+
+| Format | Organisation | Characteristics |
+| --- | --- | --- |
+| VEX in [CSAF 2.0](https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html) | OASIS | The fifth profile of the advisory format (section 4.5). Statuses are known_affected, known_not_affected, fixed and under_investigation |
+| [CycloneDX](https://cyclonedx.org/specification/overview/) | OWASP | Vulnerability analysis can be written inside the same format as the SBOM |
+| [OpenVEX](https://github.com/openvex/spec/blob/main/OPENVEX-SPEC.md) | The OpenVEX project | A small format for VEX only. It states that it meets the CISA minimum requirements |
+
+</Compare>
+
+In CSAF VEX, the standard requires a machine-readable flag or a human-readable explanation for products that are "not affected", and remediations for products that are "affected". If you distribute CSAF, point to the entry to the list from the CSAF field of [security.txt](/guides/security-txt/). The quickest way to choose a format is to pick one your business partners can read.
+
+Written in OpenVEX, a single statement looks roughly like this (the product name and number are examples).
+
+<CodeBlock title="Example OpenVEX statement (excerpt)">
+
+```json
+{
+  "vulnerability": { "name": "CVE-2026-00000" },
+  "products": [{ "@id": "pkg:generic/example-camera@2.1.0" }],
+  "status": "not_affected",
+  "justification": "vulnerable_code_not_present",
+  "impact_statement": "The affected driver is not included in the build"
+}
+```
+
+</CodeBlock>
+
+## How should it be written for firmware?
+
+<Steps>
+  <Step title="Generate the SBOM from the firmware you actually ship">
+    Compare it not only with the build records but also with the contents of the update files. If the SBOM is off, the VEX will be wrong too. How to create one is summarised in the [article on SBOM](/guides/sbom/).
+  </Step>
+
+  <Step title="Publish matched vulnerabilities as “under investigation” first">
+    The key is not to mark anything you have not investigated as "not affected". While you do not know, publish it as under investigation.
+  </Step>
+
+  <Step title="Check whether there is an impact and keep evidence">
+    Check the build configuration, the files actually included, and the paths reachable from outside. Keep the grounds for the justification you chose in internal records.
+  </Step>
+
+  <Step title="Issue new versions as you learn more">
+    If you find the product is affected, describe the actions to take; once you release a fix, change it to fixed. Update it in the same flow as [distributing fixes](/guides/iot-patch-management/).
+  </Step>
+</Steps>
+
+**"Not affected" is the supplier telling users "no action is needed".** If it is wrong, users drop their defences. Rather than judging from the build configuration alone, checking against the contents of the shipped firmware reduces mistakes.
+
+<KeyPoints title="Summary" items={["VEX tells users whether a component's vulnerability is exploitable in that product","There are four statuses: not affected, affected, fixed and under investigation","Not affected needs one of the five justifications or an explanation; affected needs actions to take","Formats include CSAF VEX, CycloneDX and OpenVEX","Mark anything not yet investigated as under investigation, and check against the shipped firmware"]} />

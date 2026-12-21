@@ -1,0 +1,117 @@
+---
+title: "BLE analysis with Ubertooth: how to use a tool that listens in on traffic"
+description: >-
+  This guide explains BLE analysis with Ubertooth based on the official documentation and repository: how Ubertooth One is built, how it listens to advertising and connections, viewing captures in Wireshark, its limits and dated releases, and radio law cautions.
+definition: >-
+  Ubertooth is an open-source wireless tool that receives 2.4 GHz Bluetooth signals so you can listen in on (sniff) BLE advertising and connection traffic.
+keyPoints:
+  - "Ubertooth One is an open-source Bluetooth test tool from Great Scott Gadgets"
+  - "According to the official documentation, the radio is a CC2400 and the microcontroller is an Arm Cortex-M3 LPC175x"
+  - "The current firmware receives only advertising by default, and follows connections when you specify a target"
+  - "The latest published release is 2020-12-R1. Check support for newer BLE features before relying on it"
+faq:
+  - q: "Can Ubertooth read the contents of encrypted BLE traffic?"
+    a: >-
+      If BLE encryption is used correctly, a third party without the key cannot read the contents. What Ubertooth shows you is the exchange that happens before encryption and any unencrypted traffic. That is exactly why it is useful for checking whether encryption is being used.
+  - q: "Can it always follow a connection?"
+    a: >-
+      Not always. The official documentation also notes that you may need to reconnect several times before it follows the connection successfully.
+  - q: "Can it also see Bluetooth Classic?"
+    a: >-
+      The official repository explains that, in addition to listening to BLE, it can capture some data from Bluetooth Classic (Basic Rate) connections. It cannot see everything.
+keywords:
+  - "Ubertooth BLE analysis"
+  - "Ubertooth One tutorial"
+  - "BLE sniffer"
+---
+
+The security of a BLE device is decided by how it talks to the smartphone. What flows during pairing, when encryption starts, and what is in the advertising. Ubertooth is a tool for listening in on these BLE signals to check them. How to secure BLE itself is covered in "[BLE security](/guides/ble-security/)", so this article explains Ubertooth as a tool.
+
+<Terms>
+  <Term name="BLE (Bluetooth Low Energy)">
+    A low-power form of Bluetooth. Used in watches, locks, sensors and similar devices.
+  </Term>
+
+  <Term name="Advertising">
+    Signals a BLE device sends out to announce its presence to its surroundings. Anyone can receive them, even before a connection.
+  </Term>
+
+  <Term name="Sniffing">
+    Listening in on traffic as it flows, from the position of someone who is not a party to it.
+  </Term>
+</Terms>
+
+## What kind of tool is Ubertooth?
+
+Ubertooth is a tool for Bluetooth testing published by Great Scott Gadgets. The [official repository](https://github.com/greatscottgadgets/ubertooth) describes it as an open-source wireless development platform that can listen to BLE and also capture some data from Bluetooth Classic (Basic Rate) connections. The software is published under GPL-2.0.
+
+For the Ubertooth One hardware, the [official documentation](https://ubertooth.readthedocs.io/en/latest/ubertooth_one.html) explains the following.
+
+- The radio is a CC2400, with a CC2591 to assist transmission and reception
+- The microcontroller is an Arm Cortex-M3 LPC175x with USB 2.0
+- It can receive and transmit at 2.4 GHz, with power and sensitivity comparable to a Class 1 Bluetooth device
+- It connects to a computer over USB and is driven by software on the computer
+
+## How does it listen to advertising and connections?
+
+According to the [official documentation's page on BLE and Wireshark](https://ubertooth.readthedocs.io/en/latest/capturing_BLE_Wireshark.html), the current [firmware](/guides/what-is-firmware/) receives only advertising by default. When you want to follow a connection with a particular device, you specify that device's address. It keeps following that device's connections until you clear the setting or reset Ubertooth to its initial state.
+
+What it receives can be viewed in [Wireshark](/guides/wireshark-iot/) through a named pipe on the computer (a channel for passing data between programs). The same page also introduces reading it with Python's Scapy and receiving it from another computer over SSH.
+
+<Steps>
+  <Step title="Decide on your own device and the scope of testing">
+    Only examine your own device or a device you have permission to test. Also decide the place and time so that you do not keep traffic from other people's devices nearby.
+  </Step>
+
+  <Step title="Receive advertising and find the target">
+    Find the target device's address from the advertising, and check whether the advertising contains information that should not be exposed (such as device serial numbers or user names).
+  </Step>
+
+  <Step title="Follow the connection">
+    Specify the target address and connect from a smartphone. If it cannot follow the connection, reconnect several times.
+  </Step>
+
+  <Step title="View the contents in Wireshark">
+    Check the pairing method, whether encryption starts, and whether important values flow before encryption.
+  </Step>
+</Steps>
+
+## What do you check in an assessment?
+
+<Compare caption="Examples of what to check with Ubertooth">
+
+| What to check | Where to look | Example of a problem |
+| --- | --- | --- |
+| Advertising contents | Device name, serial number, status | Values that identify the user or device are sent |
+| Pairing method | Which method is used to agree on keys | A method without verification lets a bystander guess the key |
+| Encryption | Whether encryption starts after connecting | Settings or control values are sent without encryption |
+| App-side protection | Values sent before encryption | Proprietary authentication values are visible as-is |
+
+</Compare>
+
+The strength of each pairing method is explained in "[BLE security](/guides/ble-security/)", and examples of implementation bugs in BLE components are explained in "[SweynTooth](/guides/sweyntooth/)".
+
+## What can it not do, and what should you watch out for?
+
+The latest release available in the official repository is 2020-12-R1, and support is described as best effort. The BLE specification has continued to evolve since then, so with devices that use newer features, there may be traffic it cannot receive.
+
+Following a connection does not always work. Do not conclude that "there is no traffic" just because it could not follow a connection; combine it with other methods (logs on the device side, the smartphone's Bluetooth logs, and so on).
+
+## What should makers check?
+
+Makers of BLE devices should assume their traffic can be listened in on by tools like Ubertooth, and check the following points.
+
+- Whether the advertising includes device serial numbers or values that identify the user
+- Whether encryption always starts after pairing, before important values are exchanged
+- Whether proprietary authentication between the app and the device sends values as-is where there is no encryption
+- Whether it relies on fixed values (such as the same key on every device)
+
+## What should you watch out for legally?
+
+Ubertooth can also transmit at 2.4 GHz. Japan's [Radio Act](https://laws.e-gov.go.jp/law/325AC0000000131) in principle requires a licence to establish a radio station (Article 4), and prohibits intercepting radio communications addressed to a specific party and divulging their existence or contents, or using them improperly (Article 59). If you happen to receive traffic from other people's devices nearby, do not keep it, spread it or use it.
+
+<Callout kind="danger" title="What you may transmit differs by country. Use only your own devices or devices you are permitted to test">
+  The conditions for transmitting radio signals differ under the laws of each country and region. Only examine your own devices or devices whose owner has given permission, and do not handle other people's traffic. This article is not legal advice.
+</Callout>
+
+<KeyPoints title="Summary" items={["Ubertooth is an open-source tool that listens in on BLE advertising and connections","By default it receives only advertising, and follows connections when you specify a target. Captures can be viewed in Wireshark","The latest release is 2020-12-R1. Check support for newer BLE features","Do not handle other people's traffic, and check the radio rules in the country where you use it"]} />

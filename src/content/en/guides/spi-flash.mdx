@@ -1,0 +1,143 @@
+---
+title: "What is SPI flash: why the contents of board memory can be read, and how to protect them"
+description: >-
+  Explains what SPI flash is, from its role on the board and how it communicates. Covers the risk of the entire contents being read or rewritten, what chip write protection can and cannot do, and protection through encryption and signatures, based on datasheets and official documentation.
+definition: >-
+  SPI flash is a small storage component on a board, connected through SPI, a communication scheme that uses only a few signal lines. Its contents survive power-off, and it often holds firmware, settings and keys, so if it is read out, the device's secrets leak all at once.
+keyPoints:
+  - "SPI flash is a storage component on the board that often holds the firmware. It sits outside the main chip"
+  - "Simply sending a defined command lets you read the contents in order from the beginning. For anyone with the device in hand, reading it out is not difficult"
+  - "The chip's protection features mainly stop writes and erases. They do not stop reads"
+  - "Protection combines encryption of the contents (unintelligible even if read) with signature verification at boot (rewritten contents will not run)"
+faq:
+  - q: "Can the contents of SPI flash really be read out?"
+    a: >-
+      In most cases, yes. SPI flash is designed to return its contents in order when it receives a read command and an address, and no key is needed to read. Design on the assumption that anyone who obtains the device and can attach wires to the chip can get the entire contents.
+  - q: "If write protection is enabled, can the contents still be read?"
+    a: >-
+      Yes. For example, the Winbond W25Q128JV datasheet describes its protection features as protecting the contents from unintended writes and erases. Contents you do not want read should be stored encrypted.
+  - q: "Where is SPI flash encryption performed?"
+    a: >-
+      Usually on the side of the main chip that reads the flash. For example, the ESP32 encrypts the flash contents with AES-256 using a key stored in the chip's internal eFuse. What matters is that the key never leaves the chip.
+  - q: "What is the problem if SPI flash is rewritten?"
+    a: >-
+      Fake firmware can be written and the device taken over. If there is a mechanism that verifies signatures at boot (secure boot), rewritten contents will not run.
+keywords:
+  - "what is SPI flash"
+  - "SPI flash security"
+  - "SPI flash dump"
+  - "flash encryption"
+  - "SPI NOR flash"
+---
+
+When you open the board of a router or camera, you will often find a small chip with about eight pins. Many of these are SPI flash, holding the device's [firmware](/guides/what-is-firmware/). This article explains what SPI flash is, why it is one of the first components examined in a security assessment, and how manufacturers protect it.
+
+<Terms>
+  <Term name="SPI (Serial Peripheral Interface)">
+    One of the communication conventions for connecting chips. It exchanges data over a small number of lines: clock, data out, data in, and chip select.
+  </Term>
+
+  <Term name="Flash memory">
+    A storage component whose contents are not lost when power is turned off. It can be rewritten, but must be erased before writing.
+  </Term>
+
+  <Term name="NOR flash">
+    One type of flash memory. It is easy to read from any location and is often used to hold boot programs.
+  </Term>
+</Terms>
+
+## What is SPI flash and what does it do?
+
+SPI flash is a storage component that connects to the main chip over SPI and keeps its contents when power is turned off. When the memory inside the main chip is not enough, it is placed outside to hold the [bootloader](/guides/bootloader/), OS, applications, settings and so on.
+
+As an example, let us look at what kind of component it is using the Winbond W25Q128JV datasheet ([Revision M, 24 December 2024](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7161/256_W25Q128JV.pdf)).
+
+- The storage size is 128M bits (16M bytes), arranged as 65,536 pages of 256 bytes each
+- It uses a single supply of 2.7 to 3.6 V
+- The basic lines are chip select (/CS), clock (CLK), data input (DI) and data output (DO). There is also a mode that reads faster using four data lines (Quad SPI)
+- The clock goes up to 133 MHz (up to 50 MHz for the read command 03h)
+
+### How are the contents read?
+
+Send a defined command and it returns the contents in order. The W25Q128JV datasheet explains that after sending the read command (03h) and an address, the data from that point on comes out continuously, and as long as the clock keeps running, a single command can read the entire memory.
+
+The component's name and size can also be found with commands. The JEDEC ID command (9Fh) returns the manufacturer and capacity codes, and the SFDP command (5Ah) returns a list of the commands and settings the chip supports. SFDP follows JESD216 from JEDEC (a semiconductor standards body). Readout tools can use these to identify the chip and decide how to read it.
+
+In other words, no key or password is needed to read it. The baseline assumption for design is that **anyone with the device in hand can obtain the entire contents**.
+
+## Why does SPI flash matter for security?
+
+Because the device's secrets are often stored there together. Besides the firmware itself, settings, certificates, keys and user data may all be on the same chip. And because it sits outside the main chip, the protections inside the main chip do not reach it.
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) requires devices to store secret values (such as keys) in persistent storage securely (5.4-1), and notes that critical secret values need protection not only against modification but also against disclosure.
+
+## What are the risks to SPI flash?
+
+<Compare caption="Main risks to SPI flash">
+
+| Risk | What happens | Example defenses |
+| --- | --- | --- |
+| Contents are read | Firmware, keys, settings and user data leak | Encryption, a different key per device |
+| Contents are rewritten | The device runs fake firmware or tampered settings | Signature verification at boot |
+| Contents are rolled back | The device runs a version from before a fix | Version number checks (rollback prevention) |
+| The whole component is replaced | It is swapped for a chip with different contents | Signature verification at boot |
+
+</Compare>
+
+### What is the problem if it is read?
+
+The contents taken from one unit reveal everything about how the product is built. If they include a key or password shared by all units, other devices of the same product can be accessed too. If there is unencrypted user data (such as Wi-Fi passwords), it leaks from devices sold second-hand.
+
+### What is the problem if it is rewritten?
+
+The device can be made to run fake firmware. If the device boots without verifying signatures, simply writing directly to the SPI flash bypasses the protections of the update mechanism. Another technique is to rewrite only the settings partition to enable debugging or change the boot procedure. Issues around U-Boot environment variables are covered in "[Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/)".
+
+## What can the chip's write protection protect?
+
+It can stop writes and erases, but it cannot stop reads. This is a common misunderstanding.
+
+The W25Q128JV datasheet lists its protection features as "means of protecting data from unintended writes". The main ones are shown in the table.
+
+<Compare caption="Protection features of the W25Q128JV (organized from the datasheet)">
+
+| Feature | What it does | Does it stop reads? |
+| --- | --- | --- |
+| Block protection (BP, TB, SEC, CMP bits) | Makes a specified range read-only | No |
+| Status register protection (SRP, SRL and the /WP pin) | Prevents the protection settings themselves from being changed | No |
+| Individual block locks | Stops erases and writes per 64K-byte block or 4K-byte sector | No |
+| Security register (256 bytes × 3) lock | Uses one-time programmable bits to make that area permanently read-only | No |
+
+</Compare>
+
+To prevent the protection settings from being changed, combine them with the /WP pin. However, /WP is a signal on the board, so it may not work against someone who opens the device and connects directly to the chip. Also, the security registers are places that "cannot be rewritten", not places that "cannot be read", so they are not suitable for storing secret keys.
+
+## How do manufacturers protect SPI flash?
+
+They combine "unintelligible even if read" with "will not run even if rewritten".
+
+### Encrypt the contents
+
+Encrypt the SPI flash contents with a key inside the main chip. Espressif's official documentation for the [ESP32](/guides/esp32-security/) ([Flash Encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html)) explains it as follows.
+
+- The contents are encrypted with AES-256, and the key is stored in eFuse inside the chip. By default, software cannot read or write the key
+- Once enabled, physically reading out the flash is not enough to recover most of the contents
+- However, not all data is encrypted (for example, the NVS partition that holds settings is not covered by flash encryption)
+- Encryption alone may not prevent rewriting, so combining it with secure boot is recommended
+
+The same documentation also warns that even with encryption, places where identical contents repeat produce identical ciphertext patterns, so the rough structure, such as whether two devices have the same firmware, may still be discernible.
+
+### Verify signatures at boot
+
+To prevent rewritten contents from running, use [secure boot](/guides/secure-boot/) to verify signatures at every boot. The public key used for verification (or its hash) is stored not in the SPI flash but in a non-rewritable location inside the main chip. Where to store keys is explained in "[eFuse and readout protection](/guides/efuse-readout-protection/)".
+
+### Separate where secrets are stored
+
+Do not store keys or passwords in plaintext in SPI flash. Use a different key for each device and store it in a protected location inside the chip or in a dedicated component for protecting keys. That way, even if the contents of one unit are read, the damage does not spread to other devices.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading or rewriting the SPI flash of another company's device may violate laws or contracts. Attaching wires to a chip can also damage the device. Only do this on your own products or on devices you have permission to test.
+</Callout>
+
+How to extract and read the contents of SPI flash is introduced in "Extracting and reading the firmware of off-the-shelf IoT devices". Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["SPI flash is a storage component outside the main chip where firmware and keys are stored","Its entire contents can be read with defined commands, so design on the assumption that it will be read","The chip's protection features stop writes and erases, not reads","Protect it by combining encryption, signature verification at boot and per-device keys"]} />

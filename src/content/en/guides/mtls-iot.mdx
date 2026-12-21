@@ -1,0 +1,131 @@
+---
+title: "What is mTLS for IoT: how devices and servers verify each other"
+description: >-
+  What mTLS (mutual TLS) used in IoT is, explained through how it differs from ordinary TLS, how a connection is established, how it compares with passwords, and common gaps. Based on RFC 8446 and the AWS IoT Core documentation.
+definition: >-
+  mTLS (mutual TLS) is a way of using TLS in which, when the connection starts, not only does the device verify the server's certificate, but the server also verifies the device's certificate. Because each side proves it holds a private key, devices can be identified without sending a password.
+keyPoints:
+  - "In ordinary TLS only the server identifies itself. In mTLS the device also identifies itself with a certificate"
+  - "The device identifies itself by signing with its private key, so it cannot be impersonated unless the private key leaks"
+  - "If the device skips verifying the server certificate, it will connect to a fake server even with mTLS"
+  - "On the server side, correctly bind the name in the certificate to the registered device, and make revocation take effect"
+faq:
+  - q: "What is the difference between mTLS and ordinary TLS?"
+    a: >-
+      In ordinary TLS, only the server identifies itself with a certificate, and the user identifies themselves afterwards with a password or similar. In mTLS, the device also identifies itself with a certificate when the connection starts. Identification is done at the start of the connection, and no password needs to be sent.
+  - q: "Does using mTLS make communication secure?"
+    a: >-
+      It strengthens the ability to identify devices, but that is not all that is needed. Gaps such as the device not verifying the server's certificate, the private key being stored in plain text in flash, or the server binding certificates to devices incorrectly will defeat it.
+  - q: "Can mTLS be used with any cloud?"
+    a: >-
+      The major IoT clouds support it. For example, AWS IoT Core verifies the device's X.509 certificate through TLS client authentication. Check the documentation of the service you connect to for the supported methods and TLS versions.
+  - q: "Can mTLS be used with a load balancer in between?"
+    a: >-
+      Yes, but who verifies the certificate depends on where TLS is terminated. If TLS is terminated at the intermediate device, you need a design that securely passes the result of its verification to the servers behind it.
+keywords:
+  - "mTLS IoT"
+  - "what is mutual TLS"
+  - "client certificate authentication"
+---
+
+When connecting devices to the cloud, how to confirm that "this connection really is our device" is an important question. Designs that give devices a password or token are finished once it leaks. That is why many IoT clouds use mTLS (mutual TLS). This article explains how mTLS works and the gaps commonly seen in design and implementation. Certificates themselves are covered in "[Device certificates](/guides/device-certificates/)".
+
+<Terms>
+  <Term name="TLS (Transport Layer Security)">
+    A protocol that encrypts communication and confirms that the other side is genuine. The current version is TLS 1.3 (RFC 8446).
+  </Term>
+
+  <Term name="Client certificate">
+    A certificate used by the connecting side (here, the device) to identify itself. In IoT, the device certificate plays this role.
+  </Term>
+
+  <Term name="Trust anchor">
+    The certificate of a certificate authority you have chosen to trust, where verification ultimately ends. It is placed on both devices and servers.
+  </Term>
+</Terms>
+
+## What is mTLS, and how is it different from ordinary TLS?
+
+In ordinary TLS (such as HTTPS on the web), only the server identifies itself with a certificate. Who the user is gets checked after connecting, with a password or similar. In mTLS, **the device also identifies itself with a certificate when the connection starts**.
+
+<Compare caption="Differences between ordinary TLS and mTLS">
+
+| Aspect | Ordinary TLS | mTLS |
+| --- | --- | --- |
+| How the server identifies itself | Certificate | Certificate |
+| How the device identifies itself | Password, token, etc. after connecting | Certificate at the start of the connection |
+| Secret held by the device | Password, token | Private key (can be used without leaving the device) |
+| Does the secret travel over the network? | Yes (though encrypted) | No (only a signature is sent) |
+| What the server holds | Data for checking passwords | Trusted certificate authorities and device registrations |
+
+</Compare>
+
+The biggest difference is that **the secret does not travel over the network**. A password is stolen if it is sent to a fake server. What a device sends in mTLS is only a signature over values from that session. If the private key is kept in a [secure element](/guides/secure-element/) or similar, it can be made hard to extract even if the device is analyzed.
+
+## How does an mTLS connection proceed?
+
+Here is a rough outline of the flow in TLS 1.3 ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)).
+
+<Steps>
+  <Step title="The device sends a greeting">
+    It sends the methods it supports and the name of the server it wants to connect to (SNI).
+  </Step>
+
+  <Step title="The server identifies itself and requests the device's certificate">
+    The server sends its certificate and a signature made with the corresponding private key. It also requests the device's certificate (CertificateRequest).
+  </Step>
+
+  <Step title="The device verifies the server">
+    It traces the server's certificate back to the trust anchor stored on the device, and checks the name, validity period and signature.
+  </Step>
+
+  <Step title="The device identifies itself">
+    The device sends its certificate and a signature over the exchange so far (CertificateVerify). The signature is made with the private key.
+  </Step>
+
+  <Step title="The server verifies the device">
+    It checks that the certificate was issued by a trusted certificate authority, that it has not been revoked, and that it belongs to a registered device, and verifies the signature with the public key.
+  </Step>
+</Steps>
+
+The [AWS IoT Core documentation](https://docs.aws.amazon.com/iot/latest/developerguide/x509-client-certs.html) explains that it requires the device's X.509 certificate through TLS client authentication, checks that the certificate is registered and valid, and then has the device prove it holds the private key. It also requires SNI to be sent when connecting.
+
+## Where do gaps appear even with mTLS?
+
+mTLS is a strong mechanism, but if either end skips verification, the protection breaks down.
+
+<Compare caption="Common gaps with mTLS">
+
+| Where | Gap | What happens |
+| --- | --- | --- |
+| Device | Not verifying the server's certificate, not checking the name | Connects to a fake server and accepts fake commands or updates |
+| Device | Storing the private key in plain text in flash | It is read from the board and the device is impersonated |
+| Device | The same certificate and private key on every unit | Analyzing one unit allows impersonating every unit |
+| Server | Accepting any certificate from widely used public certificate authorities | Anyone can connect with a certificate that anyone can obtain |
+| Server | Not binding the name in the certificate to the device registration | A valid device's certificate reaches another device's data |
+| Server | Not making revocation take effect | A leaked device certificate keeps being used |
+| Intermediate device | After terminating TLS, passing the verification result in a form that can be rewritten | Identity can be forged at the servers behind it |
+
+</Compare>
+
+### Verifying the server on the device side
+
+What device makers tend to overlook is **verifying the server certificate on the device side**. There are cases where verification is removed during development and the device ships that way. Even if the device identifies itself, if the server it connects to is fake, it will receive fake commands and the data it sends will be stolen. How to store trust anchors is covered in "[Certificate pinning](/guides/certificate-pinning/)", and how to verify on microcontrollers in "[TLS on microcontrollers](/guides/tls-on-microcontrollers/)".
+
+### Binding certificates to devices on the server side
+
+The server needs to decide not only whether a certificate is valid, but also "which devices' data the device with this certificate may access". One design is to include the device's name in MQTT topic names and allow reading and writing only when it matches the name in the certificate used to connect (see "[MQTT security](/guides/mqtt-security/)"). How to review cloud APIs is covered in "[IoT cloud APIs](/guides/iot-cloud-api/)".
+
+## What should be decided when introducing mTLS?
+
+1. Who issues device certificates, and which certificate authorities to trust
+2. Where device private keys are generated and where they are stored (see "[IoT key management](/guides/device-key-management/)")
+3. Which trust anchor the device uses to verify the server's certificate, and whether there is a way to replace the anchor
+4. How certificates are bound to device registrations and permissions
+5. How certificate expiry, revocation and replacement are handled
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Intercepting the communication of another company's devices or cloud to check it can violate laws or contracts. Check only your own products or environments you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["mTLS is a way of using TLS in which the device also identifies itself with a certificate. The secret does not travel over the network","If the device does not verify the server's certificate, it will connect to a fake server even with mTLS","On the server side, bind certificates to device permissions and make revocation take effect","Generate a private key for each device and store it in a protected place"]} />

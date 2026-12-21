@@ -1,0 +1,144 @@
+---
+title: "What is a Root of Trust: the component that anchors a device's security, and how to choose one"
+description: >-
+  Explains what a Root of Trust is, based on NIST documents. Covers why a component that "can only be trusted" is needed, the roles of update, detection and recovery, how implementations such as ROM, TPMs and secure elements differ, and the impact when one is broken.
+definition: >-
+  A Root of Trust is the component chosen to be trusted without verification as the starting point of a device's security. Other components are verified in turn starting from it, so the Root of Trust itself is built so that it cannot be rewritten, or so that changes to it are strictly verified.
+keyPoints:
+  - "A Root of Trust is the starting point that \"has no other means of verification and can only be trusted\". All of a device's security starts here"
+  - "NIST SP 800-193 requires that the root be immutable, or that it can only be changed after the correctness of the change has been verified"
+  - "Its roles include verifying updates, detecting corruption, recovery and measuring boot, and a single component often covers several"
+  - "Implementations include on-chip ROM and eFuses, TPMs, secure elements, and dedicated Root of Trust chips"
+  - "If an immutable root has a flaw, it cannot be fixed on shipped devices. Keeping it small and verifying it thoroughly is essential"
+faq:
+  - q: "What is the difference between a Root of Trust and secure boot?"
+    a: >-
+      A Root of Trust is the component that serves as the starting point of trust, and secure boot is the mechanism that verifies the signature of each next program in turn starting from that point. The Root of Trust handles the first stage of secure boot.
+  - q: "Does a Root of Trust have to be hardware?"
+    a: >-
+      It is not a rule, but most are built in hardware. NIST explains that many Roots of Trust are implemented in hardware so that malware cannot tamper with their functions. If built in software alone, protection collapses when that software is rewritten.
+  - q: "If we add a TPM or a secure element, does that mean we have a Root of Trust?"
+    a: >-
+      That alone is not enough. Even with the component on board, it does not work as the starting point if the first stage of boot does not use it for verification, or if key provisioning or configuration is missing. Verify the component together with the boot and update flows that use it.
+  - q: "What happens if a flaw is found in a Root of Trust?"
+    a: >-
+      A flaw in immutable ROM cannot be fixed on shipped devices. On some NVIDIA Tegra chips (CVE-2018-6242), a flaw in the boot ROM's recovery mode allowed unverified code to run. The options are to switch to a newer model or to compensate with a design that limits the damage.
+keywords:
+  - "what is a Root of Trust"
+  - "root of trust definition"
+  - "hardware Root of Trust"
+  - "RoT embedded"
+  - "starting point of trust"
+---
+
+Every protection in a device is stacked on the assumption that "this component is working correctly". So what guarantees that assumption? Tracing it back, you eventually arrive at "a component we chose to trust because there is no way to verify it". This is the Root of Trust. This article explains what a Root of Trust is, what roles it has, and which components it is built from.
+
+<Terms>
+  <Term name="RoT (Root of Trust)">
+    The component chosen to be trusted without verification as the starting point of a device's security.
+  </Term>
+
+  <Term name="Chain of Trust">
+    The sequence, starting from the root, in which each stage verifies the next. For boot, it is explained in "[What is secure boot](/guides/secure-boot/)".
+  </Term>
+
+  <Term name="eFuse (electronic fuse)">
+    Small memory inside a chip that can be written only once. Used to write key hashes and settings so that they cannot be reverted.
+  </Term>
+</Terms>
+
+## What does Root of Trust refer to?
+
+A Root of Trust is a component that is "inherently trusted" as the starting point of security. NIST's (the US National Institute of Standards and Technology) [glossary](https://csrc.nist.gov/glossary/term/roots_of_trust) describes Roots of Trust as "highly reliable hardware, [firmware](/guides/what-is-firmware/), and software components that perform specific, critical security functions", and quotes the definition "a starting point that is implicitly trusted" from another document (NISTIR 8320).
+
+NIST's [Roots of Trust project page](https://csrc.nist.gov/Projects/hardware-roots-of-trust) also states the following two points.
+
+- Because Roots of Trust are inherently trusted, they must be secure by design
+- Many Roots of Trust are implemented in hardware so that malware cannot tamper with the functions they provide
+
+## Why is a component that "can only be trusted" needed?
+
+Because if the verifier can be rewritten, verification itself becomes meaningless. For example, if the program that verifies firmware signatures is rewritten, it can be made to answer "valid" for any fake. So at the head of the verifying side, a component that cannot be rewritten is placed.
+
+NIST's [SP 800-193](https://csrc.nist.gov/pubs/sp/800/193/final) (Platform Firmware Resiliency Guidelines, May 2018) states that security mechanisms must be founded on Roots of Trust, and that if a chain of trust is used, the Root of Trust serves as its anchor (4.1.1). It then requires that Roots of Trust and chains of trust be either immutable or protected by mechanisms that maintain their integrity.
+
+The same document lists the following ways for manufacturers to protect a Root of Trust.
+
+- Make it immutable
+- When changing it, first verify the correctness and origin of the change
+- Run it in a location isolated from other components, with higher privilege
+- Have it complete its functions before other components are able to interfere
+
+## What roles does a Root of Trust have?
+
+Even a single "trusted component" covers several distinct functions. SP 800-193 divides firmware protection into three, "protection, detection and recovery", and places a root for each.
+
+<Compare caption="Roles of Roots of Trust listed in SP 800-193">
+
+| Role | Responsibility | Example in a device |
+| --- | --- | --- |
+| Root of Trust for Update (RTU) | Verifies that changes to firmware or critical data are valid. Holds the signature verification logic and the place where the public key is stored | Verifies the signature of an update file and writes only those that pass |
+| Root of Trust for Detection (RTD) | Detects that firmware or critical data has been corrupted or tampered with | Verifies the hash or signature of the contents at boot |
+| Root of Trust for Recovery (RTRec) | Restores a correct state when corruption is detected or on an administrator's instruction | Boots by restoring a correct version from a backup area |
+
+</Compare>
+
+SP 800-193 states that these are conceptual distinctions and do not need to be separate components. In practice, the same logic in ROM often handles both verification and recovery. It also notes that because RTR is the abbreviation for Root of Trust for Reporting, the Root of Trust for Recovery is written RTRec.
+
+There is also another role, the "root of trust for measurement", which records the components that have booted. The mechanism for recording measurement results and attesting to them externally is explained in "[What is a TPM](/guides/tpm/)".
+
+## Which components is a Root of Trust built from?
+
+In embedded devices, it is built from one or a combination of the following.
+
+<Compare caption="Main ways to implement a Root of Trust">
+
+| Implementation | What serves as the root | Where it fits | Points to watch |
+| --- | --- | --- | --- |
+| On-chip ROM and eFuses | An immutable boot program and a burned-in public key hash | No additional components needed. Many microcontrollers and SoCs have them | ROM flaws cannot be fixed. Forgetting to write eFuses leaves the root inactive |
+| TPM | A dedicated component for key storage, boot measurement and attestation | When you want the boot state to be verifiable from outside | It does not stop booting itself. Requires integration work on the using side |
+| Secure element | A dedicated chip that signs and authenticates without letting keys out | When connecting to the cloud with per-device keys | Communication with the main chip needs protection |
+| Isolated execution environments such as TrustZone | A secure side inside the chip, isolated from normal processing | When you want to isolate key-using processing from the OS | Flaws in the secure-side software become holes in the protection directly |
+| Dedicated Root of Trust chip | An independent small chip responsible for boot, update and attestation | Servers and large SoCs | Adds components and design effort |
+
+</Compare>
+
+Detailed explanations of each are in "[What is a secure element](/guides/secure-element/)" and "[What is TrustZone](/guides/trustzone/)", and eFuses are covered in "[What are eFuses and readout protection](/guides/efuse-readout-protection/)".
+
+Examples of dedicated chips include open-source designs. [OpenTitan](https://opentitan.org/) is a silicon Root of Trust design coordinated by the non-profit lowRISC and published under the Apache 2.0 license. [Caliptra](https://github.com/chipsalliance/Caliptra) is a Root of Trust block integrated into data center chips such as CPUs and GPUs, described as handling device identity, measured boot and attestation.
+
+## What happens when a Root of Trust is broken?
+
+All the protections stacked on it lose their meaning at once. Moreover, flaws in an immutable root cannot be fixed on shipped devices.
+
+One real example is the NVIDIA Tegra flaw ([CVE-2018-6242](https://www.cve.org/CVERecord?id=CVE-2018-6242), disclosed in May 2018). According to the CVE record, some Tegra chips released before 2016 had a buffer overflow flaw in the recovery mode (RCM) of the [boot ROM](/guides/bootrom-vulnerability/), and anyone with access to USB who could boot the device into recovery mode could run unverified code. The boot ROM is the root of secure boot, so all verification beyond it is bypassed.
+
+Roots are targeted not only through software flaws but also by attacks that disturb the voltage to skip verification logic. The mechanism and countermeasures are covered in "[What is fault injection](/guides/fault-injection/)".
+
+The basics are to **keep the root small, verify it thoroughly, and narrow the damage when it is broken**. If each device uses a different key, a broken root on one unit does not spread to other devices.
+
+## What should you check first on your own devices?
+
+<Steps>
+  <Step title="Check that you can name a single root">
+    Check whether you can state in one sentence, in the design documentation, "which function of which component this device's security trusts". If you cannot, the root is not clearly defined.
+  </Step>
+
+  <Step title="Check that the root really cannot be rewritten">
+    Check on actual production units that the eFuses holding the public key hash and the settings that enable verification have been written. Also check that devices are not shipped with prototype settings.
+  </Step>
+
+  <Step title="Check that nothing breaks the chain beyond the root">
+    List any stages after the root's verification that are not verified. Check that not only boot but also the update flow connects to the same root.
+  </Step>
+
+  <Step title="Check how far damage spreads when it is broken">
+    Check that there are no keys shared across all units, and that there is a procedure for replacement if a flaw is found in the root.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Investigating boot ROM or eFuse settings can damage a device or result in irreversible writes. Analyzing another company's devices without permission can also violate laws or contracts. Do this only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A Root of Trust is the starting point of security that is chosen to be trusted without verification","Make the root immutable, or make it changeable only after the change has been verified","Its roles include verifying updates, detection, recovery and measurement, and a single component often covers several","Choose and combine from ROM and eFuses, TPMs, secure elements, isolated execution environments and dedicated chips","Flaws in the root cannot be fixed, so keep it small and design so that damage does not spread"]} />

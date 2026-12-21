@@ -1,0 +1,155 @@
+---
+title: "ESP32 security: pre-shipment settings for secure boot and encryption"
+description: >-
+  ESP32 security protections from Espressif's official documentation and advisories, covering the differences between secure boot v1 and v2, development and release modes of flash encryption, eFuses, closing JTAG and download mode, and NVS encryption.
+definition: >-
+  ESP32 security refers to the mechanisms in Espressif's ESP32 family of chips that protect firmware and keys by combining secure boot, flash encryption, eFuses, closing the debug and programming entry points, and NVS encryption. Most are enabled by burning eFuses before shipment and cannot be reversed.
+keyPoints:
+  - "The core protections are secure boot (do not run modified code) and flash encryption (unreadable even if read). Espressif recommends enabling both"
+  - "The original ESP32 can use secure boot v2 from chip revision v3.0. Earlier revisions support only v1. ESP32-C3 supports v2 from v0.3"
+  - "Ship flash encryption in release mode. In development mode, plaintext firmware can still be written over UART"
+  - "The NVS partition that holds settings is not encrypted by flash encryption alone. Enable NVS encryption separately"
+  - "Advisories on physical attacks (fault injection, power analysis) have been published for ESP32, C3, C6, S3 and others"
+faq:
+  - q: "Should I use ESP32 secure boot v1 or v2?"
+    a: >-
+      Use v2 on ESP32 revision v3.0 and later, and on newer variants such as ESP32-S2, S3, C3, C6 and H2. Espressif's documentation says v2 is more secure and flexible. v1 is the scheme for ESP32 revisions before v3.0.
+  - q: "What goes wrong if I ship with flash encryption in development mode?"
+    a: >-
+      Plaintext firmware can still be written from UART download mode, which risks the contents being revealed indirectly. Espressif's documentation requires only release mode to be used in production.
+  - q: "If I enable flash encryption, is the Wi-Fi password also encrypted?"
+    a: >-
+      Not by default. The NVS partition that holds Wi-Fi settings and similar data is not covered by flash encryption. Enable NVS encryption separately.
+  - q: "Can secure boot or encryption be disabled later once enabled?"
+    a: >-
+      In production configurations, assume they cannot. Both are enabled by burning eFuses (memory that can only be written once). Development-mode encryption on ESP32 can be toggled up to three times, but it is not used in production.
+keywords:
+  - "ESP32 security"
+  - "ESP32 secure boot"
+  - "ESP32 flash encryption"
+  - "ESP32 eFuse"
+  - "ESP32 secure boot v2"
+---
+
+The ESP32 is widely used as an inexpensive chip with Wi-Fi and Bluetooth in home appliances, sensors and smart home devices. The chip has a full set of features for protecting [firmware](/guides/what-is-firmware/) and keys, but most are disabled by default and must be enabled by you before shipment. This article sets out the protection features of the ESP32 family, how to think about pre-shipment settings, published weaknesses, and what tends to be missed in production.
+
+Where variants differ, the variant name is given. In this article, "ESP32" means the original ESP32, and "ESP32 family" means the whole family including S2, S3, C3, C6, H2 and others.
+
+<Terms>
+  <Term name="eFuse (electronic fuse)">
+    Memory inside the chip that can be written from 0 to 1 only once. Keys and flags that enable features are stored here. It cannot be reversed.
+  </Term>
+
+  <Term name="ROM download mode">
+    A boot mode provided by the chip's internal ROM for writing firmware over [UART](/guides/uart-shell/) or USB. esptool uses this.
+  </Term>
+
+  <Term name="NVS (Non-Volatile Storage)">
+    A partition provided by ESP-IDF (Espressif's development framework) for storing settings. Wi-Fi settings and similar data go here.
+  </Term>
+</Terms>
+
+## What protection features does the ESP32 have?
+
+The table lists the main features from Espressif's [Security Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html). The general concepts are covered in "[Secure boot](/guides/secure-boot/)", "[Firmware encryption](/guides/firmware-encryption/)" and "[eFuses and readout protection](/guides/efuse-readout-protection/)", so this article focuses on the specifics of the ESP32 family.
+
+<Compare caption="Main protection features of the ESP32 family (compiled from Espressif's documentation)">
+
+| Feature | What it protects | Differences between variants |
+| --- | --- | --- |
+| Secure boot v1 | Whether the bootloader and app that boot are genuine | For ESP32 revisions before v3.0. The bootloader is verified with a digest using an AES key, and the app with an ECDSA signature |
+| Secure boot v2 | Same as above | On ESP32 from v3.0, a single RSA-3072 public key. On ESP32-C3 from v0.3, up to three public keys can be stored, and revocation is possible. ESP32-H2 can choose between RSA-3072 and ECDSA-256 |
+| Flash encryption | The contents of external flash | ESP32 uses AES-256. ESP32-C3 uses XTS-AES-128, and ESP32-S3 uses XTS-AES-128 or XTS-AES-256 |
+| Disabling JTAG | The debug entry point | Stays closed once security features are enabled. ESP32-C3 also has a "soft disable" that can be re-enabled with a secret key (HMAC) |
+| Restricting download mode | The entry point for writing over UART and USB | On ESP32 it can be disabled from v3.0. ESP32-C3 and others have a "secure download mode" with a restricted command set |
+| NVS encryption | The settings partition (Wi-Fi settings and so on) | There is a scheme that relies on flash encryption and a scheme that derives the encryption key from an HMAC key (ESP32-C3 and others) |
+
+</Compare>
+
+Sources: [Secure Boot v2 (ESP32)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/secure-boot-v2.html), [Secure Boot v1](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/secure-boot-v1.html), [Secure Boot v2 (ESP32-C3)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/security/secure-boot-v2.html), [Secure Boot v2 (ESP32-H2)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32h2/security/secure-boot-v2.html), [Flash Encryption (ESP32-S3)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/flash-encryption.html), [Security Overview (ESP32-C3)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/security/security.html) and [NVS Encryption (ESP32-C3)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/storage/nvs_encryption.html).
+
+### What is the difference between secure boot v1 and v2?
+
+v1 verifies the bootloader by computing a digest with an AES key inside the chip. v2 verifies the bootloader and app in the same way with public-key signatures (RSA-PSS and others), and stores only a digest of the public key on the chip. Espressif's documentation explains that because v2 keeps no secret on the device, it is not affected by passive [side-channel attacks](/guides/side-channel-attack/) that observe timing or power. Use v2 for new products.
+
+### What is the difference between development mode and release mode for flash encryption?
+
+According to [Flash Encryption (ESP32)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html), in development mode, plaintext firmware can be written over UART any number of times, and the [bootloader](/guides/bootloader/) encrypts it in place. On ESP32, encryption can also be turned off up to three times per chip. In release mode, encryption cannot be used for writes over UART, and new plaintext firmware can only be installed by OTA (over-the-network updates). The same documentation requires only release mode to be used in production.
+
+It also notes that selecting release mode in the configuration (menuconfig) alone does not burn the eFuses, and that devices started in development mode need the app to call `esp_flash_encryption_set_release_mode()`.
+
+## In what order should pre-shipment settings be considered?
+
+Espressif describes the procedure for burning eFuses externally with host tools in [Security Features Enablement Workflows](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/security/security-features-enablement-workflows.html) (the flow below is based on the ESP32-C6 version, reduced to the concepts only). Always do the actual burning by following the documentation for your variant.
+
+<Steps>
+  <Step title="Decide how keys are generated and where they are kept">
+    Generate the signing private key on a device with a good source of randomness, and do not put it on the device. Make the flash encryption key unique per device. The concepts are covered in "[Factory key provisioning](/guides/factory-key-provisioning/)".
+  </Step>
+
+  <Step title="Enable flash encryption first">
+    The documentation shows the order as encryption first and secure boot second. This is because the secure boot procedure makes the setting that blocks key reads (RD_DIS) unwritable, so the encryption key can no longer be made unreadable afterwards.
+  </Step>
+
+  <Step title="Enable secure boot v2 and revoke unused key slots">
+    Store the public key digest in eFuses, and revoke the slots you do not use (on variants that support revocation).
+  </Step>
+
+  <Step title="Close the entry points">
+    Close or restrict JTAG (including USB JTAG), unneeded boot methods and download mode. The documentation says to burn the eFuse that restricts download mode (ENABLE_SECURITY_DOWNLOAD) last. Once it is burned, eFuses can no longer be burned externally.
+  </Step>
+
+  <Step title="Read back and record what was burned">
+    Confirm that all protection eFuses were burned, and immediately delete any encryption keys left on the host. Losing power partway through can leave the device unable to boot, so also take care that the power supply is stable.
+  </Step>
+</Steps>
+
+eFuses cannot be reversed, so run the same procedure on prototype devices before production.
+
+## What weaknesses have been published for the ESP32?
+
+The main ones are physical attacks that tamper with the chip directly. Lists are available in Espressif's [Security Advisories](https://www.espressif.com/en/support/documents/advisories) and ESP-IDF's [Vulnerabilities](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/vulnerabilities.html).
+
+<Compare caption="Main advisories on physical attacks and secure boot for the ESP32 family">
+
+| ID | Variants | Content (from the advisory titles) |
+| --- | --- | --- |
+| [CVE-2019-15894](https://www.espressif.com/en/news/Espressif_Security_Advisory_Concerning_Fault_Injection_and_Secure_Boot) | ESP32 | Skipping secure boot verification with fault injection. An ESP-IDF update made flash encryption impossible to disable. See "[Fault injection](/guides/fault-injection/)" for details |
+| [CVE-2019-17391](https://www.espressif.com/en/news/Security_Advisory_Concerning_Fault_Injection_and_eFuse_Protections) | ESP32 | Reading read-protected eFuse keys with fault injection. Fixed in the ROM of revision v3.0 (ESP32-D0WD-V3 and others); older revisions cannot be fixed in software |
+| AR2020-001 | ESP32 (revisions 0 and 1) | Fault injection and flash encryption / secure boot v1 |
+| AR2022-003 | ESP32, S2, S3, C3, C2 | Breaking the hardware AES circuit and firmware encryption |
+| AR2022-004 | ESP32-S3 | Download functions of USB_OTG and USB_Serial_JTAG (Fixed) |
+| AR2023-005 (CVE-2023-35818) | ESP32 (v3.0 and v3.1) | Bypassing secure boot and flash encryption with electromagnetic fault injection (EMFI) |
+| AR2023-007 | ESP32-C3, C6 | Bypassing secure boot and flash encryption by combining power analysis (CPA) and fault injection |
+| AR2024-007 | ESP32-H2 (before v1.2) | Timing attack on the ECDSA circuit |
+| AR2026-005 | ESP32-S3 | Extracting the AES key with voltage fault injection |
+| AR2026-006 | ESP32-H2, C5, C61, P4, S31 | Defect in ECDSA secure boot (workaround available) |
+
+</Compare>
+
+The AR numbers, titles and variants are copied from Espressif's list of advisories (checked in December 2026). The ESP32-H2 documentation also states that ECDSA secure boot does not work correctly for some inputs, and recommends RSA.
+
+Physical attacks assume someone who has the device in hand and can use specialized tools. Even so, if every unit uses the same key, success on one unit spreads to all of them, so making keys unique per device is the most effective way to limit the damage.
+
+## What tends to be missed in production?
+
+<Compare caption="What tends to be missed in production">
+
+| Gap | What happens | How to check |
+| --- | --- | --- |
+| Encryption left in development mode | Plaintext firmware can be written over UART | Read back whether the eFuse for the encryption counter is write-protected |
+| Download mode not closed | A write entry point remains. ESP32 revisions before v3.0 cannot close it | Specify the revision when procuring, and read the eFuses on shipped units |
+| Forgetting NVS encryption | Wi-Fi passwords and the like remain in plaintext | Read the NVS partition and check for plaintext |
+| Same encryption key on every unit | If the key leaks from one unit, it spreads to all units | Review the key generation procedure and records |
+| Shipping with the prototype signing key | Anyone who has the key can sign | Compare the public key digest on shipped units with the production key |
+| No revision specified | Old revisions without countermeasures get mixed in | Write the revision (v3.0 and so on) in the bill of materials |
+
+</Compare>
+
+Espressif recommends that in production you close debug entry points such as JTAG and unneeded boot methods with eFuses, enable secure boot on every unit, and keep ESP-IDF on the latest bug-fix release ([Security Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html)). See also "[JTAG and SWD](/guides/jtag-swd/)" for comparing debug entry points, and "[OTA update security](/guides/ota-update-security/)" for protecting updates.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Burning eFuses cannot be reversed, and a mistake can leave the device unable to boot. Analyzing other companies' devices may also breach laws or contracts. Only do this on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["The core protection is the combination of secure boot v2 and flash encryption","The original ESP32 supports v2 and disabling download mode from revision v3.0, so specify the revision","Ship encryption in release mode, and enable NVS encryption separately","Advisories on fault injection and power analysis have been issued per variant, so limit the damage by making keys unique per device"]} />

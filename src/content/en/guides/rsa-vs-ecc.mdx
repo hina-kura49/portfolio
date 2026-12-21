@@ -1,0 +1,115 @@
+---
+title: "RSA vs ECC: key length, speed and pitfalls when choosing for devices"
+description: >-
+  Compares RSA and ECC (elliptic curve cryptography) by the key length needed for the same strength, signature size, computation speed and implementation pitfalls. Which one to choose for embedded devices, and the deprecation timeline in preparation for quantum computers, are covered based on NIST, BSI and CRYPTREC documents.
+definition: >-
+  The difference between RSA and ECC is that, while both are public-key cryptography, RSA relies on the difficulty of factoring large numbers into primes and ECC relies on the difficulty of computations on elliptic curves. For the same strength, ECC keys and signatures are much shorter, which suits small devices.
+keyPoints:
+  - "For 128-bit strength, RSA needs a 3072-bit key and ECC a 256-bit key"
+  - "ECC has short keys and signatures and generates keys quickly. RSA verifies signatures quickly"
+  - "With ECDSA, if the per-signature random number leaks or repeats, the private key can be recovered. Avoid this with deterministic generation (RFC 6979) or EdDSA"
+  - "Both are vulnerable to quantum computers, and NIST plans to deprecate them after 2030 and disallow them after 2035"
+faq:
+  - q: "Should embedded devices use RSA or ECC?"
+    a: >-
+      For new designs, ECC is usually the better fit. Keys and signatures are short, reducing memory and communication. If the cloud or standard you connect to only accepts RSA, follow that requirement.
+  - q: "Can RSA 2048-bit still be used?"
+    a: >-
+      Under NIST SP 800-57, RSA 2048-bit provides 112-bit strength and is a guideline through 2030. For longer use, go to 3072 bits or more. BSI recommends 3000 bits or more.
+  - q: "How do P-256 and Ed25519 differ?"
+    a: >-
+      Both are elliptic curve signatures with 128-bit strength. P-256 is used with ECDSA and is supported by many devices and certificates. Ed25519 is a variant of EdDSA designed so that no per-signature random number is needed. Both are included in NIST FIPS 186-5.
+  - q: "What should we do now to prepare for quantum computers?"
+    a: >-
+      Make a list of the schemes and keys you use, and design so that schemes can be replaced through firmware updates. The longer a device will be used, the earlier you should consider this.
+keywords:
+  - "RSA vs ECC"
+  - "elliptic curve cryptography embedded"
+  - "ECDSA Ed25519"
+---
+
+Devices use public-key cryptography in many places: verifying [firmware signatures](/guides/firmware-signing/), identifying the device when communicating with the cloud, key agreement, and more. The question that always comes up here is "RSA or ECC?". This article compares the two on the points that device makers care about. An overall map of cryptography is in "[Embedded crypto basics](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="RSA (Rivest–Shamir–Adleman)">
+    Public-key cryptography based on the difficulty of factoring large numbers into primes. Used for signatures and key transport.
+  </Term>
+
+  <Term name="ECC (Elliptic Curve Cryptography)">
+    Public-key cryptography based on the difficulty of reversing computations on an elliptic curve. Includes ECDSA and EdDSA for signatures and ECDH for key agreement.
+  </Term>
+
+  <Term name="Curve">
+    A defined type of elliptic curve used in ECC. Examples include P-256, P-384 and Curve25519.
+  </Term>
+</Terms>
+
+## How do RSA and ECC differ?
+
+Both are public-key cryptography that use a pair of private and public keys, and they can do the same things. What differs is the mathematical problem whose difficulty they rely on. That difference shows up as a difference in key length.
+
+In NIST's [SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final), the key lengths needed for the same strength are as follows.
+
+<Compare caption="Key lengths needed for the same strength (compiled from SP 800-57 Part 1 Rev. 5)">
+
+| Security strength (bits) | RSA | ECC | Usable through |
+| --- | --- | --- | --- |
+| 112 | 2048 bits | 224 to 255 bits | Until 2030 |
+| 128 | 3072 bits | 256 to 383 bits (P-256 and others) | 2031 and beyond |
+| 192 | 7680 bits | 384 to 511 bits (P-384 and others) | 2031 and beyond |
+
+</Compare>
+
+Germany's BSI [TR-02102-1](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.html) (2026-01 edition) specifies at least 3000 bits for RSA and at least 250 bits for ECC. **For the same 128-bit strength, an ECC key is about one twelfth the length of an RSA key.**
+
+## Which is better suited to devices?
+
+Small devices have limited memory, communication and computation time. Here is a comparison on those points.
+
+<Compare caption="Comparison from a device maker's point of view (at 128-bit strength)">
+
+| Aspect | RSA-3072 | ECDSA P-256 | Ed25519 |
+| --- | --- | --- | --- |
+| Public key size | 384 bytes | 64 bytes (33 bytes compressed) | 32 bytes |
+| Signature size | 384 bytes | 64 bytes | 64 bytes |
+| Key generation | Slow (searching for large primes) | Fast | Fast |
+| Signing | Slow | Fast | Fast |
+| Signature verification | Fast | Often slower than RSA | Often slower than RSA |
+| Per-signature random number | Not needed | Needed (avoidable with RFC 6979) | Not needed |
+
+</Compare>
+
+Sizes are values calculated from the scheme definitions; Ed25519 follows [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032.html). Speed varies greatly with the chip, the implementation and whether there is cryptographic hardware, so measure on your own chip before deciding.
+
+### Rules of thumb for choosing
+
+- Keys are generated inside the device, or the device signs (for example, identifying itself to the cloud): ECC fits
+- The device only verifies (for example, verifying [firmware](/guides/what-is-firmware/) signatures): either works, but if space for storing the public key is small, ECC
+- A key-protecting component ([secure element](/guides/secure-element/) or [TPM](/guides/tpm/)) is used: choose from the schemes the component supports
+- The cloud or standard you connect to dictates the scheme: follow it
+
+For key agreement, ECDH and X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748.html)) are commonly used. Their use in TLS is covered in "[TLS on microcontrollers](/guides/tls-on-microcontrollers/)".
+
+## What should you watch for in implementation?
+
+### The per-signature random number in ECDSA
+
+ECDSA uses one secret random number for every signature. If this random number repeats between two signatures, partially leaks, or is biased, **the private key can be calculated from the signatures**. This is especially dangerous on devices with weak randomness (see "[Randomness in embedded devices](/guides/embedded-randomness/)").
+
+There are two ways to avoid this. Use the [RFC 6979](https://www.rfc-editor.org/rfc/rfc6979.html) method, which derives the random number deterministically from the signed content and the private key, or use EdDSA (Ed25519 and others), which is designed that way from the start. NIST's [FIPS 186-5](https://csrc.nist.gov/pubs/fips/186-5/final) (February 2023) added EdDSA as an approved scheme and made DSA no longer usable for generating signatures.
+
+### RSA padding schemes
+
+RSA is not used on its own but combined with a defined padding scheme. For signatures, RSA-PSS or RSASSA-PKCS1-v1_5; for encryption, RSA-OAEP. Japan's [CRYPTREC Ciphers List](https://www.cryptrec.go.jp/list.html) also lists RSA in this form. The old encryption padding (PKCS#1 v1.5 encryption) is known to be vulnerable to attacks that recover the contents from differences in returned errors, and BSI treats it as a legacy scheme.
+
+### Leakage and faults
+
+With either scheme, the private key can leak through computation time or power consumption (see "[Side-channel attacks](/guides/side-channel-attack/)"). Attacks that deliberately cause computation errors to derive the private key (see "[Fault injection](/guides/fault-injection/)") are also known. Delegating computation to a key-protecting component shifts the countermeasures against such attacks to that component.
+
+## What happens when quantum computers arrive?
+
+Both RSA and ECC are believed to be breakable by a sufficiently large quantum computer. In [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (October 2026), NIST set out a plan to make RSA, ECDSA and EdDSA signatures and RSA and ECDH key agreement, regardless of key length, **deprecated after 2030 and disallowed after 2035**. The replacements are ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) for signatures, and ML-KEM (FIPS 203) for key agreement.
+
+For existing devices, the deciding factor is whether schemes can be replaced through firmware updates. The migration is covered in "[Post-quantum cryptography and IoT](/guides/post-quantum-iot/)".
+
+<KeyPoints title="Summary" items={["For the same strength, ECC keys and signatures are much shorter than RSA","RSA 2048-bit is a guideline through 2030. For long-term use, choose RSA 3072 or ECC 256","Watch the per-signature random number in ECDSA. Avoid problems with RFC 6979 or EdDSA","Both are planned to be deprecated after 2030. Design so that schemes can be replaced"]} />

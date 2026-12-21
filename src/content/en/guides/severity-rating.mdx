@@ -1,0 +1,103 @@
+---
+title: "How to rate vulnerability severity: an approach for IoT devices that goes beyond CVSS"
+description: >-
+  Vulnerability severity is not decided by the CVSS score alone. This guide covers the difference between severity, risk and fix priority, how to add exploitation status and device location, how to use OWASP Risk Rating and CISA's SSVC, and the conditions that should weigh more heavily for IoT devices.
+definition: >-
+  Rating vulnerability severity is the practice of expressing, in levels and according to a defined scale and evidence, how large the impact would be if a weakness were exploited and how easy it is to exploit. The CVSS base score is the starting point, and exploitation status and how the product is used are added to it.
+keyPoints:
+  - "Think about severity (how serious the weakness itself is), risk (how dangerous it is for you) and fix priority separately"
+  - "The CVSS base score reflects the weakness itself. FIRST also strongly recommends adding threat and environmental metrics"
+  - "OWASP Risk Rating uses \"likelihood × impact\", while CISA's SSVC uses a decision tree to determine the \"response\""
+  - "For IoT devices, weigh heavily whether one unit compromises all units, whether human safety is involved, and whether there is a way to fix it"
+  - "Whatever scale you use, record the evidence along with the level"
+faq:
+  - q: "If the CVSS score is high, can we assume the severity is high?"
+    a: >-
+      It is a good starting point, but do not decide on that alone. The CVSS base score represents the intrinsic characteristics of the weakness and does not include whether it is being exploited or whether your product uses that feature. The FIRST specification also strongly recommends adding threat and environmental metrics.
+  - q: "Is a weakness that can only be exploited with physical access low severity?"
+    a: >-
+      Not necessarily. If a key shared by all units can be extracted from the one unit that was accessed, the impact spreads to every other device. If devices are installed outdoors or in public places, more people can reach them. Note these conditions separately from the score.
+  - q: "Are severity and fix priority the same thing?"
+    a: >-
+      No. Even a medium-severity weakness may be fixed first if it is already being exploited or affects a component used in many products. Fix priority is decided by adding exploitation status, the number of affected units and the effort to fix to the severity.
+  - q: "Can we create our own severity scale?"
+    a: >-
+      Yes. What matters is documenting the criteria for each level so that anyone who applies it gets the same result. Mapping it to public scales such as CVSS also makes it easier to explain to business partners.
+keywords:
+  - "how to rate vulnerability severity"
+  - "vulnerability prioritization"
+  - "what is SSVC"
+---
+
+Assessment reports attach a severity such as "Critical" or "High" to each issue found. Yet the same weakness can end up at a different level depending on who rates it and with which scale. This article explains, from the perspective of IoT devices, what to look at when rating severity and how to combine different scales. The CVSS metrics and the differences between versions are covered separately in "[What is CVSS](/guides/cvss/)", and how to record severity as a field in findings in "[Managing vulnerability assessment findings](/guides/findings-management/)".
+
+## What is the difference between severity, risk and fix priority?
+
+First, let's align the terms. Mixing these three up leads to conversations at cross purposes.
+
+<Compare caption="The difference between severity, risk and fix priority">
+
+| Term | What it represents | Main things to look at |
+| --- | --- | --- |
+| Severity | How serious the weakness itself is | What happens if it is exploited, and how easy exploitation is |
+| Risk | How dangerous it is for you and your users | Severity plus how the product is used, where it is installed and what needs protecting |
+| Fix priority | What to tackle first | Risk plus exploitation status, the number of affected units and the effort to fix |
+
+</Compare>
+
+The [CVSS](/guides/cvss/) specification ([CVSS v4.0](https://www.first.org/cvss/v4.0/specification-document)) defines the base score as representing the severity arising from the intrinsic characteristics of a weakness, and treats organisation-specific circumstances as outside CVSS. It then states that consumers should supplement the base metrics with threat and environmental metrics, and that while assessing them is not required, it is strongly recommended for more meaningful results.
+
+## Which scales should be combined?
+
+Here are three commonly used scales. There is no need to pick just one; use each for its own role.
+
+<Compare caption="Scales used to determine severity and response (compiled from each source)">
+
+| Scale | Source | Approach | Output |
+| --- | --- | --- | --- |
+| CVSS | FIRST | Calculates a score from metrics such as attack vector, complexity and impact | A score from 0.0 to 10.0 and a rating |
+| OWASP Risk Rating | OWASP | Likelihood × impact, each estimated from factors scored 0 to 9 | Levels from Note to Critical |
+| SSVC | CISA and CERT/CC | Follows a decision tree through exploitation status, technical impact, automatability and so on | Four responses: Track, Track*, Attend and Act |
+
+</Compare>
+
+The [OWASP Risk Rating Methodology](https://owasp.org/www-community/OWASP_Risk_Rating_Methodology) estimates likelihood from threat agent factors (skill, motive, opportunity, size) and vulnerability factors (ease of discovery, ease of exploit, awareness, intrusion detection), and impact from technical factors and business factors (financial, reputation, non-compliance, privacy). Each is rated low, medium or high and combined using a table. A strength is that business impact can be described in words, which makes it easy to tailor to your own product.
+
+CISA's [SSVC](https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc) (Stakeholder-Specific Vulnerability Categorization) produces not a score but "how to respond". It walks through exploitation status, technical impact, whether exploitation can be automated, mission prevalence and public well-being impact, and sorts vulnerabilities into four responses, from acting immediately (Act) to monitoring for now (Track). It is well suited to deciding fix priority. How to read [KEV](/guides/kev/), the catalogue of exploited vulnerabilities, is touched on in "[What is a zero-day](/guides/zero-day/)".
+
+## When should severity weigh more heavily for IoT devices?
+
+For IoT devices, some weaknesses look minor from the CVSS score alone but are serious in practice. When any of the following conditions apply, note them along with the evidence.
+
+<Steps>
+  <Step title="Does one unit compromise all units?">
+    If a key or password extracted from one unit you have in hand is shared by all units, the impact spreads to every unit ("[Hard-coded credentials](/guides/hardcoded-credentials/)").
+  </Step>
+
+  <Step title="Is human safety involved?">
+    CVSS v4.0 has a supplemental metric (Safety) for impact on human safety. For products whose movements affect people, such as robots and power equipment, refer to this metric and to the damage severity decided in TARA ("[What is TARA](/guides/tara/)").
+  </Step>
+
+  <Step title="Is there a way to fix it?">
+    On devices whose [firmware](/guides/what-is-firmware/) cannot be updated securely, weaknesses remain for a long time. Whether there is an [OTA update](/guides/ota-update-security/) mechanism should also factor into the risk judgement.
+  </Step>
+
+  <Step title="Where is the device installed?">
+    Devices installed outdoors or in public places can be taken apart and have their boards touched by many more people. Even weaknesses that require physical attacks should weigh more heavily depending on location.
+  </Step>
+</Steps>
+
+## What should be recorded when rating severity?
+
+Whatever scale you use, a level alone does not convey "why it is that serious". Record the following together.
+
+- The scale and version used (for example, the CVSS v4.0 vector string, or the version of your in-house criteria)
+- The assumed attacker position and where the device is installed
+- Whether it affects one unit or spreads to all units
+- Exploitation status (whether public exploit code exists and whether exploitation has been reported)
+
+It is also important not to change the scale or version partway through the same engagement. If the first half is rated with CVSS v3.1 and the second half with v4.0, the severities cannot be compared side by side. When you change the criteria, either re-rate the earlier findings or state the version clearly and list them separately. When a [retest](/guides/retest/) checks whether issues have been fixed, using the same scale as the first time allows you to compare correctly how much has been reduced.
+
+In my reports, I summarise each issue found, its location, its severity and how to fix it, and I assign severity based on evidence.
+
+<KeyPoints title="Summary" items={["Think about severity, risk and fix priority separately","The CVSS base score is a starting point. Add threat and environmental factors","OWASP Risk Rating uses likelihood × impact, and SSVC determines how to respond","For IoT devices, weigh heavily spread to all units, human safety, means of fixing and installation location","Record the scale, assumptions and evidence along with the level"]} />

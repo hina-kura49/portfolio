@@ -1,0 +1,107 @@
+---
+title: "NIS2 and manufacturing: which device manufacturers are covered, and what is required"
+description: >-
+  The NIS2 Directive requires companies in critical EU sectors to take measures protecting their own network and information systems and to report incidents. This guide sets out which types and sizes of manufacturers are covered, what is required, and where NIS2 ends and the CRA begins.
+definition: >-
+  NIS2 is Directive (EU) 2022/2555, adopted by the EU in 2022. It requires medium-sized and larger companies in critical sectors to take cybersecurity measures for their own network and information systems and to report significant incidents.
+keyPoints:
+  - "Manufacturing of electronic equipment, electrical equipment, machinery, motor vehicles, medical devices and more was brought into scope as an \"other critical sector\""
+  - "In principle, medium-sized and larger companies are covered. Manufacturers are classed as \"important entities\" regardless of size"
+  - "Significant incidents require an early warning within 24 hours of becoming aware, a notification within 72 hours, and a final report within one month"
+  - "NIS2 protects the company's systems, the CRA protects products. Device manufacturers may be subject to both"
+faq:
+  - q: "Does NIS2 apply to device manufacturers outside the EU?"
+    a: >-
+      NIS2 is a directive that applies through member states' national laws, and it mainly covers companies with an establishment in the EU. If you have a subsidiary or factory in the EU, check under that country's law whether it is covered. If you have no establishment and only export products, the CRA, which governs products, applies more directly.
+  - q: "Are manufacturers \"essential entities\" or \"important entities\"?"
+    a: >-
+      Manufacturing is a sector in Annex II of NIS2, so even large manufacturers are in principle "important entities". However, member states may individually designate essential entities, so check each country's law and the authority's guidance.
+  - q: "Does this not matter for small component manufacturers outside the scope of NIS2?"
+    a: >-
+      Even without direct obligations, if your customers are covered by NIS2, they may require vulnerability handling and contact arrangements in contracts as part of supply chain security.
+keywords:
+  - "NIS2 manufacturing"
+  - "NIS2 scope"
+  - "NIS2 vs CRA"
+---
+NIS2 is EU Directive (EU) 2022/2555. It requires medium-sized and larger companies in critical sectors to take measures protecting their own network and information systems and to report significant incidents. The 2022 revision newly brought in parts of manufacturing that had not been covered before.
+
+This article sets out which manufacturers are covered, what is required of them, and how NIS2 is divided from the [CRA (Cyber Resilience Act)](/guides/cra-overview/), the rules for products. It has been checked against the European Commission's [NIS2 page](https://digital-strategy.ec.europa.eu/en/policies/nis2-directive) and [NIS2 FAQ](https://digital-strategy.ec.europa.eu/en/faqs/directive-measures-high-common-level-cybersecurity-across-union-nis2-directive-faqs), and the [NIS2 FAQ](https://www.ncsc.gov.ie/nis2/FAQ/) of Ireland's National Cyber Security Centre (NCSC). This article is not legal advice. Confirm how your company is treated with national authorities or experts.
+
+## What kind of rules is NIS2?
+
+NIS2 is a "directive". Unlike EU regulations (such as the CRA), it does not apply to companies as is; it only takes effect once each member state transposes it into its own law. According to the European Commission, member states were to transpose it into national law by 17 October 2024, and the previous NIS Directive was repealed on 18 October 2024.
+
+It covers 18 sectors. Postal services, waste management, space, public administration and others were added to the original sectors such as energy, transport, health, banking, water and digital infrastructure, and "manufacturing of critical products" was added as one of them.
+
+## Which manufacturers are covered?
+
+Manufacturing is in Annex II (other critical sectors). The NCSC FAQ lists the following six manufacturing subsectors.
+
+- Manufacture of medical devices and in vitro diagnostic medical devices
+- Manufacture of computer, electronic and optical products
+- Manufacture of electrical equipment
+- Manufacture of machinery and equipment
+- Manufacture of motor vehicles, trailers and semi-trailers
+- Manufacture of other transport equipment
+
+Many companies making embedded or IoT devices are likely to fall under the second one, "electronic products". On size, as the European Commission FAQ states, medium-sized and larger companies are covered in principle, and member states can also add small companies that pose a high risk.
+
+<Compare caption="Classification by size and sector (compiled from the table in the NCSC FAQ)">
+
+| Sector | Medium-sized (50 to 249 employees, etc.) | Large (250 or more employees, etc.) |
+| --- | --- | --- |
+| Annex I (energy, transport, etc.) | Important entity | Essential entity |
+| Annex II (manufacturing, etc.) | Important entity | Important entity |
+| Small and micro | Not covered in principle | ― |
+
+</Compare>
+
+The line between medium-sized and large follows the EU definition of SMEs (Recommendation 2003/361/EC) and is set by a combination of headcount and turnover or balance sheet total. Whether group companies' headcounts are added together should also be checked against this definition.
+
+## What is required once you are covered?
+
+There are three main requirements.
+
+<Steps>
+  <Step title="Take risk management measures">
+    According to the European Commission FAQ, measures covering 10 elements are required, including incident handling, supply chain security, vulnerability handling and disclosure, and the use of cryptography. A mechanism was also introduced under which management bodies approve these measures and are held responsible for them.
+  </Step>
+
+  <Step title="Report significant incidents">
+    Submit an early warning within 24 hours of becoming aware, an incident notification within 72 hours, and then a final report within one month, to the national CSIRT (incident response team) or authority. Reports cover "significant incidents" that can cause severe operational disruption or losses. Assume scenarios such as a factory's production systems stopping or design information being stolen, and decide in advance who makes the call and who reports.
+  </Step>
+
+  <Step title="Be subject to supervision by authorities">
+    Essential entities are subject to both ex ante and ex post supervision, important entities mainly to ex post supervision. Maximum fines are at least EUR 10 million or 2% of worldwide turnover, whichever is higher, for essential entities, and at least EUR 7 million or 1.4%, whichever is higher, for important entities (European Commission FAQ).
+  </Step>
+</Steps>
+
+## How is it divided from the CRA?
+
+NIS2 protects the **network and information systems a company uses**, while the CRA protects the **products it sells**. Device manufacturers may be subject to both: NIS2 for their factories and internal systems, and the CRA for the devices they sell.
+
+<Compare caption="Differences between NIS2 and the CRA (compiled from the official descriptions of each law)">
+
+| Point | NIS2 | CRA |
+| --- | --- | --- |
+| Form | Directive (takes effect once transposed into national law) | Regulation (applies directly across the EU) |
+| What it protects | The company's network and information systems | Products with digital elements |
+| Who is covered | Medium-sized and larger companies in 18 sectors | Manufacturers, importers and others selling products in the EU |
+| What is reported | Significant incidents | Actively exploited vulnerabilities, and severe incidents affecting products |
+
+</Compare>
+
+CRA reporting deadlines and contact points are covered in "[CRA vulnerability reporting](/guides/cra-vulnerability-reporting/)".
+
+## Why does it reach component and device manufacturers too?
+
+NIS2 requires covered companies to ensure "supply chain security". As a result, even component and device manufacturers not covered by NIS2 may receive requests like the following from customers.
+
+- A team that receives and fixes product vulnerabilities ([PSIRT](/guides/psirt/)), and deadlines for notifying customers
+- A list of the components in the product ([SBOM](/guides/sbom/))
+- For industrial equipment, development in line with standards such as [IEC 62443](/guides/iec-62443/)
+
+What is requested differs from contract to contract. Being able to show, both on paper and on real devices, that "you have a vulnerability contact point" and "you can deliver fixed versions" makes it easier to answer any customer.
+
+<KeyPoints title="Summary" items={["NIS2 is an EU directive protecting companies' network and information systems, and it takes effect through national laws","Manufacturing of electronic products, electrical equipment, machinery, motor vehicles, medical devices and more was brought into scope","Manufacturers are in principle important entities even when large","Incident reporting has three stages: 24 hours, 72 hours and one month","Products themselves fall under the CRA. NIS2 requirements may also arrive through customers"]} />

@@ -1,0 +1,90 @@
+---
+title: "What is the KRACK attack: how reinstalling WPA2 keys broke encryption"
+description: >-
+  The KRACK attack is a 2017 case in which the WPA2 key negotiation was made to reinstall keys and repeat one-time encryption values. This article covers what was weak, the 10 CVEs, and what IoT device makers should check today.
+definition: >-
+  KRACK (Key Reinstallation Attacks) is an attack disclosed in October 2017 that makes a device reinstall a key already in use by replaying messages of the WPA2 key negotiation, causing the one-time encryption values (nonces) to repeat.
+keyPoints:
+  - "When a key already in use was reinstalled in the WPA2 4-way handshake and other handshakes, the encryption nonce and replay counter were reset to their initial values"
+  - "When the same key and the same nonce are repeated, depending on the cipher, contents can be decrypted, replayed or forged"
+  - "Linux and Android 6.0 and later, which use wpa_supplicant 2.4 or later, were more severely affected because they installed an all-zero key"
+  - "It could be fixed in a backward-compatible way, so updates are the core countermeasure. Changing the Wi-Fi password does not prevent it"
+faq:
+  - q: "Can KRACK be exploited over the internet?"
+    a: >-
+      No. According to the researchers, the attacker must be within radio range of both the victim's device and the Wi-Fi network. Special antennas can extend the distance, but it cannot be done from far away.
+  - q: "Does changing the Wi-Fi password prevent it?"
+    a: >-
+      No. The researchers' page also states that changing the password neither prevents nor mitigates the attack. Updating devices is the countermeasure.
+  - q: "Is WPA3 needed to prevent KRACK?"
+    a: >-
+      No. According to the researchers' page, implementations can be fixed by updates in a backward-compatible way. However, embedded devices are not fixed unless the software of their Wi-Fi components is updated.
+keywords:
+  - "KRACK attack"
+  - "KRACK WPA2 vulnerability"
+  - "key reinstallation attack"
+---
+KRACK (Key Reinstallation Attacks) is an attack disclosed in October 2017 that makes a device reinstall a key already in use during the key negotiation of WPA2 (the Wi-Fi encryption scheme). Because it concerned the procedure itself, used by almost every Wi-Fi device, it left a large task not only for PCs and smartphones but also for makers of IoT devices that connect to Wi-Fi.
+
+This article covers what could be confirmed from the researchers' [official page](https://www.krackattacks.com/) and [VU#228519](https://www.kb.cert.org/vuls/id/228519) from CERT/CC (the US vulnerability coordination center). Protecting the initial setup that hands the Wi-Fi password to a device is covered in "[Wi-Fi provisioning security](/guides/wifi-provisioning/)".
+
+## What happened?
+
+It was found by Mathy Vanhoef and Frank Piessens of KU Leuven (Belgium). CERT/CC published its advisory on 16 October 2017, and the paper was presented at ACM CCS 2017 (1 November). According to the researchers' page, vendors were first contacted around 14 July 2017, and CERT/CC sent a broad notification on 28 August.
+
+[CVEs](/guides/cve/) were assigned as 10 separate entries. The ID differs depending on which handshake and which key are involved.
+
+<Compare caption="KRACK CVEs (compiled from CERT/CC VU#228519)">
+
+| Handshake | Key reinstalled | CVE |
+| --- | --- | --- |
+| 4-way handshake (key negotiation on connection) | Pairwise key, group key, group integrity key | CVE-2017-13077, 13078, 13079 |
+| Group key handshake (group key update) | Group key, group integrity key | CVE-2017-13080, 13081 |
+| Fast roaming (Fast BSS Transition) | Pairwise key | CVE-2017-13082 |
+| PeerKey, TDLS (direct communication between stations) | Station-to-station key | CVE-2017-13084, 13086 |
+| WNM sleep (return from power saving) | Group key, group integrity key | CVE-2017-13087, 13088 |
+
+</Compare>
+
+## What was weak?
+
+WPA2 negotiates keys on connection through four messages called the 4-way handshake. In case the third message does not arrive, the rules allow the access point to retransmit it.
+
+According to the researchers' page, each time the client received a retransmitted third message, **it reinstalled the same key and, in doing so, reset the encryption nonce (a one-time number) and replay counter to their initial values.** The attacker causes this by delivering or blocking the third message. When the same nonce is used with the same key, depending on the cipher, it becomes possible to decrypt contents, replay old traffic and forge traffic.
+
+In addition, wpa_supplicant (the software that handles Wi-Fi connections on Linux and Android) version 2.4 and later could **install an all-zero key**, making the impact especially severe on Linux and Android 6.0 and later. The researchers write that **the weakness lies in the Wi-Fi standard itself, not in individual products**. The 4-way handshake had a mathematical proof of security, but the model used in that proof did not specify when the negotiated key is installed (that it is installed only once). Specific exploitation steps are not covered here.
+
+## How far did the impact spread?
+
+Because it concerned the procedure itself, the researchers' page states that devices that implement WPA2 correctly are likely affected. On the other hand, exploiting it requires being within radio range of both the victim's device and the Wi-Fi network.
+
+The researchers' page also states that HTTPS (web encryption) adds a layer of protection, but that there are quite a few situations in which it can be stripped. The fix is to update implementations in a backward-compatible way, and changing the Wi-Fi password does not prevent it.
+
+## What can device makers learn?
+
+- **The software of Wi-Fi components is also part of product updates.** In IoT devices, wpa_supplicant and the Wi-Fi chip's SDK (a set of development components) are embedded in the [firmware](/guides/what-is-firmware/). You need to track their versions with an [SBOM](/guides/sbom/) and have a mechanism to distribute updates ([IoT patch management](/guides/iot-patch-management/)).
+- **Even proven protocols break outside the scope of the proof.** The proof of the 4-way handshake did not guarantee that the key is installed only once. State transitions (retransmission, duplication, reordering) are worth checking through testing ([fuzzing embedded devices](/guides/fuzzing-embedded/)).
+- **Do not rely on wireless encryption alone.** If the link between the device and the cloud is protected with TLS (transport encryption) separately from Wi-Fi encryption, the damage can be reduced when a Wi-Fi weakness is found ([TLS on microcontrollers](/guides/tls-on-microcontrollers/)).
+
+## What should you check on current devices?
+
+<Steps>
+  <Step title="Find the versions of the software that handles Wi-Fi">
+    Check the versions of wpa_supplicant and hostapd in the firmware, and of the Wi-Fi chip's SDK.
+  </Step>
+  <Step title="Check whether the KRACK fixes are included">
+    Check whether the versions you use are newer than the versions that fixed the 10 CVEs according to the chip vendor's or OS advisories.
+  </Step>
+  <Step title="Look at each device role">
+    Which CVEs apply depends on whether the device connects as a client, also acts as an access point or repeater, or uses fast roaming.
+  </Step>
+  <Step title="Check encryption at higher layers">
+    Check whether communication with the cloud and apps is protected with TLS and whether certificates are verified correctly.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Run tests that tamper with Wi-Fi traffic only on your own products and your own network, or in environments you have permission to use. Interfering with other people's communications may break the law.
+</Callout>
+
+<KeyPoints title="Summary" items={["KRACK is a case in which the WPA2 key negotiation was made to reinstall keys and repeat nonces","There are 10 CVEs, one for each handshake and key type","wpa_supplicant 2.4 and later installed an all-zero key, so the impact was severe","The countermeasure is updating, and embedded devices need a mechanism to track the versions of their Wi-Fi software"]} />

@@ -1,0 +1,110 @@
+---
+title: "What is EPSS: reading exploitation probability, and how to use it alongside CVSS and KEV"
+description: >-
+  EPSS estimates the probability that a published vulnerability will be exploited in the next 30 days. This guide covers how to read probabilities and percentiles, how the versions have changed, how it differs from CVSS and KEV, and how to use it to prioritize vulnerabilities in device components.
+definition: >-
+  EPSS (Exploit Prediction Scoring System) estimates, as a value from 0 to 1, the probability that a published CVE will actually be exploited in the next 30 days. It is run by the FIRST EPSS Special Interest Group, which publishes values for every CVE daily.
+keyPoints:
+  - "EPSS publishes, daily and for each CVE, the probability that exploitation activity will be observed within 30 days"
+  - "There are two values: probability and percentile. Probability is the overall likelihood; percentile is the rank compared with other CVEs"
+  - "CVSS measures severity, KEV the fact of exploitation, and EPSS the likelihood of exploitation. They measure different things"
+  - "EPSS does not know your environment. Whether the device actually uses the affected function is something you add yourself"
+  - "v5 has been in use since 15 June 2026"
+faq:
+  - q: "If the EPSS value is low, can I skip fixing it?"
+    a: >-
+      No. EPSS is the likelihood of exploitation seen across the whole world, and it does not include how your devices are used. Also, a low value is not the same as a small impact. Use it as one input for deciding the order of fixes.
+  - q: "Can I multiply EPSS and CVSS together?"
+    a: >-
+      The FIRST FAQ cautions against multiplying EPSS by the CVSS score. Because the two measure different things, it is hard to give meaning to the product. Put both side by side in a table and set rules to decide the order.
+  - q: "Is there EPSS for vulnerabilities without a CVE ID?"
+    a: >-
+      Not at present. According to the FAQ, work is under way to cover CVEs that are reserved but not yet published, and vulnerabilities without IDs are described as a long-term direction.
+  - q: "Where can I see EPSS values?"
+    a: >-
+      You can look them up per CVE through the FIRST API (api.first.org/epss/). Values for all CVEs are distributed as a daily CSV.
+keywords:
+  - "what is EPSS"
+  - "EPSS vs CVSS"
+  - "EPSS percentile meaning"
+---
+EPSS (Exploit Prediction Scoring System) estimates the probability that a published [CVE](/guides/cve/) (vulnerability identifier) will actually be exploited in the next 30 days. It is run by the EPSS Special Interest Group of [FIRST](https://www.first.org/epss/) (an organization of security response teams around the world), which uses a machine learning model to publish values for every CVE daily.
+
+This article covers how to read the values, how the versions have changed, how it differs from [CVSS](/guides/cvss/) and [KEV](/guides/kev/), and how device manufacturers can use it. The content was checked against FIRST's [EPSS page](https://www.first.org/epss/), [data page](https://www.first.org/epss/data) and [FAQ](https://www.first.org/epss/faq) (as of 13 December 2026).
+
+## How should EPSS values be read?
+
+EPSS publishes two values for each CVE.
+
+<Compare caption="The two EPSS values (compiled from FIRST's explanations)">
+
+| Value | Range | Meaning | Suitable use |
+| --- | --- | --- | --- |
+| Probability | 0 to 1 | Likelihood that exploitation activity will be observed within 30 days | Use in calculations (for example, the likelihood that any one component in a device is exploited) |
+| Percentile | 0 to 1 | Proportion of all CVEs with a value at or below this one | See the rank compared with other CVEs |
+
+</Compare>
+
+Probabilities for most CVEs are clustered at low values. So even a probability that looks low can have a high rank. In FIRST's [explanation](https://www.first.org/epss/articles/prob_percentile_bins), a probability of 0.10 (10%) corresponds to a percentile of about 0.88. That means roughly 88% of all CVEs have a value at or below it. FIRST recommends using the probability when conveying a single value, and where possible adding the percentile, as in "15.3% (92nd percentile)".
+
+The percentile is a rank compared with all CVEs. If you re-sort only the components of your own products, the probability does not change, but the rank within that set does.
+
+## What does EPSS base its estimates on?
+
+The EPSS model is trained on **observations of exploitation activity** collected from partner organizations. The FAQ explains that daily changes in values reflect changes in signals such as whether exploit code has been published or discussion online, and do not mean that new exploitation was found that day. CVSS metrics are also one of the model's inputs.
+
+The versions have changed as follows. Values shift all at once on the day a version changes, so when comparing with past values, use the same version.
+
+<Compare caption="EPSS versions (compiled from FIRST's data page)">
+
+| Version | Date publication started |
+| --- | --- |
+| v1 | 14 April 2021 |
+| v2 (v2022.01.01) | 4 February 2022 |
+| v3 (v2023.03.01) | 7 March 2023 |
+| v4 (v2025.03.14) | 17 March 2025 |
+| v5 (v2026.06.15) | 15 June 2026 |
+
+</Compare>
+
+## How is it different from CVSS and KEV?
+
+The three are used side by side; no single one is enough.
+
+<Compare caption="The questions CVSS, KEV and EPSS answer">
+
+| Name | Question it answers | Who publishes it |
+| --- | --- | --- |
+| [CVSS](/guides/cvss/) | How severe would it be if exploited? | FIRST defines the scale; vendors and the NVD assign scores |
+| [KEV](/guides/kev/) | Has it actually been exploited? (fact) | The US CISA |
+| EPSS | Is it likely to be exploited in the next 30 days? (likelihood) | The FIRST EPSS Special Interest Group |
+
+</Compare>
+
+KEV is "confirmed fact", so if a CVE is listed, act on it first. EPSS is suited to prioritizing the large number of CVEs not yet in KEV. CVSS conveys how severe it would be if exploited.
+
+## How should device manufacturers use EPSS?
+
+Device [firmware](/guides/what-is-firmware/) has many components, and checking them against the [SBOM](/guides/sbom/) turns up many CVEs. When you cannot fix them all at the same speed, EPSS is a clue for prioritization.
+
+<Steps>
+  <Step title="Collect the CVEs matched from the SBOM">
+    Make a list of component CVEs for each product and version.
+  </Step>
+
+  <Step title="Put those listed in KEV at the top">
+    Check those that have actually been exploited first, regardless of their EPSS value.
+  </Step>
+
+  <Step title="Line up EPSS and CVSS for the rest">
+    Put the probability, percentile and CVSS score side by side in a table, and set internal rules such as "prioritize if EPSS is above a threshold or CVSS is above a threshold".
+  </Step>
+
+  <Step title="Add how it applies to your own devices">
+    Check whether the device uses the affected function and whether it is reachable from outside. EPSS does not know this. The results can be communicated with [VEX](/guides/vex/).
+  </Step>
+</Steps>
+
+**EPSS is a likelihood seen across the whole world.** The FAQ also says that EPSS does not know what users are running, and that decisions need to add information about your own environment. For example, for a CVE in a function that is not exposed externally on your devices, the urgency drops even if EPSS is high, and the reverse can also be true.
+
+<KeyPoints title="Summary" items={["EPSS publishes, daily and for each CVE, the probability of exploitation within 30 days","Probability is the overall likelihood and percentile is the rank. Convey both together","CVSS is severity, KEV is fact and EPSS is likelihood; use them side by side","EPSS does not know your environment, so check reachability yourself","v5 since 15 June 2026. Values shift all at once when the version changes"]} />

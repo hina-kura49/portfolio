@@ -1,0 +1,148 @@
+---
+title: "Jetson security: protections and updates to check before putting it in a product"
+description: >-
+  Security for putting NVIDIA Jetson into a product, based on the official developer guide and CVE records. Covers secure boot and fuses, disk encryption, OP-TEE keys, and tracking updates and published vulnerabilities, in the order of pre-shipment checks.
+definition: >-
+  Jetson security is the set of mechanisms and operations that protect the integrity of boot software, stored data and keys, and the AI models on a device built around an NVIDIA Jetson module. Most of the protection features are not enabled in the developer kit's initial state, and only take effect once the manufacturer creates keys, writes them to fuses and configures them.
+keyPoints:
+  - "Jetson's protection features (secure boot, disk encryption, OP-TEE and so on) are not enabled in the developer kit as shipped. Enable them yourself when building a product"
+  - "Secure boot starts from the BootROM inside the chip and verifies boot software with a key hash written to fuses. Once written, fuses cannot be reverted"
+  - "Do not ship with the sample keys for disk encryption and OP-TEE. NVIDIA's documentation also states that sample keys are for testing"
+  - "Jetson Linux has published vulnerabilities, for example in UEFI, which are fixed by upgrading. Build shipped devices so that they can be updated"
+faq:
+  - q: "If we ship a product as a Jetson developer kit, is secure boot in effect?"
+    a: >-
+      Assume it is not, and check. Jetson Linux secure boot only becomes active once the manufacturer creates its own keys, writes their hash to fuses and flashes signed images. The procedure is in the Security chapter of NVIDIA's developer guide.
+  - q: "What happens if fuse programming goes wrong?"
+    a: >-
+      It cannot be undone. NVIDIA's developer guide warns that once a fuse bit is set to 1 it cannot be returned to 0, and that writing in the wrong order can leave the device unable to boot. Before doing it for real, check the contents with a test run (--test).
+  - q: "Where should I look for information on Jetson vulnerabilities?"
+    a: >-
+      The Security Bulletins on NVIDIA's product security page. When subscribing to notifications, you can choose only the Tegra family, which includes Jetson. Records for each CVE number can also be checked on CVE.org.
+  - q: "If the disk is encrypted, are AI models safe from theft?"
+    a: >-
+      It is effective against theft such as removing the storage from a powered-off device and reading it. However, as NVIDIA's documentation states, it cannot protect against cases where a program inside a running device is taken over or login credentials are stolen. Combine model protection with other measures.
+keywords:
+  - "Jetson security"
+  - "Jetson secure boot"
+  - "Jetson disk encryption"
+  - "Jetson vulnerability"
+---
+NVIDIA Jetson is a module widely used in devices with AI on board, such as robots, AI cameras and edge AI boxes. Are you shipping a device prototyped on a developer kit as a product as it is? This article summarises, from NVIDIA's official documentation and CVE records, the protection features to check when putting Jetson into a product and how to think about updates after shipment. Protection for AI devices as a whole is covered in "[Physical AI security](/guides/physical-ai-security/)".
+
+Feature descriptions were checked against NVIDIA's "[Security chapter of the Jetson Linux Developer Guide (36.4)](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security.html)". The contents change between versions, so always check the guide for the version you use.
+
+<Terms>
+  <Term name="Jetson Linux (L4T)">
+    The bundle of [bootloader](/guides/bootloader/), Linux kernel, drivers and so on that NVIDIA distributes for Jetson. It is the core of JetPack, the development toolkit.
+  </Term>
+
+  <Term name="Fuse">
+    A one-time-writable storage location inside the chip. Key hashes and protection settings are written here. Once written, it cannot be reverted.
+  </Term>
+
+  <Term name="OP-TEE (Open Portable Trusted Execution Environment)">
+    A small OS that runs on a "secure side" separated from the normal OS. It performs processing such as using keys where Linux cannot see it.
+  </Term>
+</Terms>
+
+## What protection features does Jetson have?
+
+The Security chapter of the developer guide lists features such as the following. The important point is that **every one of them only takes effect once the manufacturer configures it**.
+
+<Compare caption="Main protection features of Jetson Linux (compiled from the Security chapter of developer guide 36.4)">
+
+| Feature | What it protects | What the manufacturer does |
+| --- | --- | --- |
+| Secure boot | That boot software has not been tampered with | Create keys, write the hash to fuses, sign images |
+| UEFI secure boot | Integrity of the kernel, device tree, initrd and so on | Create UEFI keys (PK, KEK, db) and sign |
+| Disk encryption (LUKS) | The root filesystem and data in storage | Configure encrypted partitions and build a per-device key flow |
+| OP-TEE and EKB | Using secrets such as keys only on the secure side | Create the EKB (encrypted key blob) with your own keys |
+| Rollback protection | Prevent reverting to old boot software versions | Enable the version number mechanism |
+| Factory key provisioning (FSKP) | Prevent keys leaking inside the factory | Program fuses with an encrypted and signed key bundle |
+
+</Compare>
+
+The chapter also lists firmware TPM (a mechanism that protects keys and boot records), memory encryption and more for [firmware](/guides/what-is-firmware/). The general mechanisms are explained in "[What is secure boot?](/guides/secure-boot/)" and "[What is TrustZone?](/guides/trustzone/)".
+
+## How does Jetson secure boot work?
+
+Using the BootROM inside the chip (the first program, burned in at the factory and not rewritable) as the root of trust, each subsequent piece of software is verified in turn. According to the [secure boot section of the developer guide](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security/SecureBoot.html), on Orin it works as follows.
+
+- The signing key is chosen from RSA 3K, ECDSA P-256 and ECDSA P-521. RSA 2048-bit can no longer be used on Orin
+- The hash of the public key is written to fuses such as PublicKeyHash. There are three hash slots, and keys can be revoked to switch between them
+- A key for encrypting boot software (SBK, 32 bytes) can also be placed in fuses
+- Once the SecurityMode fuse is written, almost all further fuse writes are blocked
+- Beyond the fuse-based verification, [UEFI](/guides/uefi-secure-boot/) verifies the kernel and other components with its own keys
+
+The guide repeatedly warns that once a fuse bit is set to 1 it cannot be returned to 0, and that writing in the wrong order can leave the device unable to boot. Before mass production, check what will be written with a test run, and set up procedures that keep keys from leaving the factory. How to think about where keys are stored is in "[eFuse and readout protection](/guides/efuse-readout-protection/)".
+
+<Callout kind="info" title="A separate issue from the old Tegra BootROM case">
+
+The earlier weakness in the Tegra X1 BootROM (Fusée Gelée) was a problem in a non-rewritable location and could not be fixed with a software update. This article is about current Jetson Linux configuration. The older case is covered in "[Fusée Gelée](/guides/fusee-gelee/)".
+
+</Callout>
+
+## What should you watch out for with disk encryption and OP-TEE keys?
+
+According to the [disk encryption section](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security/DiskEncryption.html), Jetson encrypts partitions with standard Linux LUKS (AES-XTS, 256-bit). The passphrase for unlocking is not typed by a person; it is generated per device inside OP-TEE from a key in the EKB and a per-chip identifier. Also be aware that /boot, where the kernel and so on are kept, remains on an unencrypted partition.
+
+The thing to watch out for is sample keys.
+
+- The disk encryption section states that the example keys are for reference and testing and should not be used as they are
+- The [OP-TEE section](https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Security/OpTee.html) states that if the OEM_K1 fuse is not programmed, a hard-coded key is used. This is for testing
+- Images flashed in mass production are first encrypted with a common key, which is replaced by a per-device key on first boot. Use images with the common key only inside the factory
+
+If every unit has the same key, breaking one unit spreads to all of them. The idea is the same as "[Hard-coded passwords](/guides/hardcoded-credentials/)". NVIDIA's documentation also states that encryption protects powered-off devices and cannot protect against a program on a running device being taken over.
+
+## What vulnerabilities have been published for Jetson?
+
+Vulnerabilities have also been published for Jetson Linux and fixed by upgrading. Here are a few from the CVE records (CVE.org). For how to read the numbers, see "[What is a CVE?](/guides/cve/)".
+
+<Compare caption="Examples of published Jetson Linux vulnerabilities (from CVE records)">
+
+| Number | Description (summary of the record) | Fixed version (per the record) |
+| --- | --- | --- |
+| [CVE-2024-0148](https://www.cve.org/CVERecord?id=CVE-2024-0148) | In UEFI boot via RCM (the recovery mode used for flashing), a person with physical access to the device can load untrusted code | 36.4.3 for AGX Orin |
+| [CVE-2025-23270](https://www.cve.org/CVERecord?id=CVE-2025-23270) | In UEFI management mode, a local attacker can obtain sensitive information through a side channel | 35.6.2 and 36.4.4 for Orin, 35.6.2 for Xavier |
+| [CVE-2025-33182](https://www.cve.org/CVERecord?id=CVE-2025-33182) | An authentication flaw in UEFI lets a privileged user corrupt the device tree | Orin and Xavier 35.6.2 and earlier are affected |
+
+</Compare>
+
+Some vulnerabilities, like CVE-2024-0148, assume physical access to the device. Devices with Jetson are often placed where people can reach them, so check whether such disclosures apply to your products too.
+
+### How do you track disclosures?
+
+Look at the Security Bulletins on NVIDIA's [product security page](https://www.nvidia.com/en-us/security/). When subscribing to notifications, you can choose only the Tegra family, which includes Jetson. The same page announces that from 1 October 2026 disclosures will also be published on GitHub. When you see a disclosure, compare it against the Jetson Linux version in your product and deliver the fixed version through an [OTA update](/guides/ota-update-security/). The internal flow from intake to disclosure is explained in "[What is a PSIRT?](/guides/psirt/)".
+
+## What should you check before shipment?
+
+<Steps>
+  <Step title="Check the version">
+    Record the Jetson Linux version you ship, and check the Security Bulletins for disclosures that are not yet fixed.
+  </Step>
+
+  <Step title="Check boot protection">
+    Check that the hash of your own key is written to the fuses and that SecurityMode is written. Is UEFI secure boot also enabled?
+  </Step>
+
+  <Step title="Check that no sample keys remain">
+    Check that the disk encryption, EKB and UEFI keys are not still sample or common keys.
+  </Step>
+
+  <Step title="Close development entry points">
+    Close leftovers from the developer kit, such as the serial console, default SSH users and development services. The approach is the same as in "Embedded Linux security hardening".
+  </Step>
+
+  <Step title="Prepare an update path">
+    Build in signed updates and rollback protection so that fixed versions can be delivered after shipment.
+  </Step>
+</Steps>
+
+How to close development entry points is covered in "[Embedded Linux security hardening](/guides/embedded-linux-hardening/)", and the view as an edge AI box in "[Edge AI box security](/guides/ai-edge-box-security/)".
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Fuse programming cannot be undone, and mistakes can leave the device unable to boot. Analysing other companies' devices may also violate laws or contracts. Do it only on your own company's products or on devices you have permission to work on, following the procedures in the developer guide.
+</Callout>
+
+<KeyPoints title="Summary" items={["Jetson's protection features are not in effect in the developer kit as shipped. Enable them when building a product","Secure boot starts from a key hash written to fuses. Fuses cannot be reverted, so settle the procedure firmly","Do not ship with sample or common keys for disk encryption and OP-TEE","Track Jetson Linux disclosures and build the product so fixed versions can be delivered through updates"]} />

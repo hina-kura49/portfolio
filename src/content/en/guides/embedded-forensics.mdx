@@ -1,0 +1,130 @@
+---
+title: "What is embedded forensics: how to investigate IoT devices while preserving evidence"
+description: >-
+  What embedded forensics is, explained by how it differs from investigating PCs. This guide covers the four phases of NIST SP 800-86, the order of volatility, precautions for extracting data without changing it, and how to build devices that are easy to investigate.
+definition: >-
+  Embedded forensics is the work of extracting logs and data from an embedded or IoT device where an attack or malfunction occurred, without changing them, investigating what happened, and putting the findings in a form that can be explained.
+keyPoints:
+  - "NIST SP 800-86 divides the investigation process into four phases: collection, examination, analysis and reporting"
+  - "Take what disappears when the power is turned off (memory, temporary logs) first. On devices, logs often exist only in RAM"
+  - "Storage components on a board sometimes cannot be connected to a write blocker the way a disk can. Use hash values to confirm the copies match"
+  - "Ease of investigation is decided by design. Build devices that keep logs, timestamps, per-device identifiers and hash values for each version"
+faq:
+  - q: "What is the difference between embedded forensics and firmware analysis?"
+    a: >-
+      Firmware analysis investigates "what weaknesses the product has," while embedded forensics investigates "what happened on this one device." For the latter, being able to show that the extracted data is unchanged is essential, so recording the procedure and checking with hash values are indispensable.
+  - q: "Should a compromised device be powered off first?"
+    a: >-
+      As a rule, do not power it off immediately. Contents in memory and temporary logs in RAM disappear when the power is turned off. However, if the device is still attacking other systems or trying to delete data, for example, you also need to decide whether to disconnect it from the network. Decide the procedure in advance.
+  - q: "Is this procedure enough for an investigation that may be reported to the police?"
+    a: >-
+      It may not be. NIST SP 800-86 itself states that it is written from the perspective of IT operations rather than law enforcement and is not legal advice. If the findings may be used as evidence in court, consult a lawyer or a specialist investigation firm early on.
+keywords:
+  - "embedded forensics"
+  - "IoT forensics"
+  - "device evidence preservation"
+---
+
+When a compromised device comes back to you, where and how should you start investigating? Opening it up in a hurry or reinstalling an update destroys the clues that show what happened. This article explains the ideas and process of "embedded forensics," investigating embedded devices while preserving evidence.
+
+How to handle an incident as a whole is covered in "[IoT incident response](/guides/iot-incident-response/)," and analysis that looks for weaknesses in a product in "[Static and dynamic firmware analysis](/guides/firmware-static-dynamic/)."
+
+<Terms>
+  <Term name="Forensics">
+    The work of investigating what happened from devices and data, and presenting it in a form that can be verified later. Originally a term for handling evidence used in court.
+  </Term>
+
+  <Term name="Hash value (message digest)">
+    A short value calculated from data. If even one bit of the content changes, the value changes, so it is used to confirm that a copy is identical to the original.
+  </Term>
+
+  <Term name="Chain of custody">
+    An unbroken record of when, by whom and how evidence was handled.
+  </Term>
+</Terms>
+
+## How does embedded forensics differ from investigating PCs?
+
+The investigation process is the same, but how data is extracted and what remains differ greatly.
+
+<Compare caption="Differences between PC forensics and embedded device forensics">
+
+| Aspect | PCs and servers | Embedded and IoT devices |
+| --- | --- | --- |
+| Storage components | Removable disks | Flash and eMMC soldered to the board |
+| How copies are made | Connect a write blocker and copy everything | Read from ports, remove the component and read it, or read from inside the device |
+| Logs | The OS keeps many logs | Few logs, kept only in RAM, or quickly overwritten |
+| Tools | Widely used tools exist | The reading method differs for each chip and partition layout |
+| Encryption of contents | The key is often held by the user | The key is inside the chip, so removing and reading the component may not work |
+
+</Compare>
+
+## In what order do you proceed?
+
+The US NIST's [SP 800-86](https://csrc.nist.gov/pubs/sp/800/86/final) (2006) divides the forensic process into four phases. It is an old document, but the ideas still apply to devices as they are.
+
+<Steps>
+  <Step title="Collection">
+    Identify where relevant data may be located, label and record it, and acquire it using procedures that do not change the content.
+  </Step>
+
+  <Step title="Examination">
+    From the collected data, extract the parts you want to investigate using a combination of automated tools and manual work. Here too, avoid changing the content.
+  </Step>
+
+  <Step title="Analysis">
+    From the extracted results, derive information that answers the questions that prompted the investigation (when, from where and what was done).
+  </Step>
+
+  <Step title="Reporting">
+    Summarize the results, the reasons for choosing the procedures and tools used, and what should be done next (investigating other data, fixing weaknesses, improving protections).
+  </Step>
+</Steps>
+
+## What do you take first?
+
+Take what disappears most easily first. [RFC 3227](https://www.rfc-editor.org/rfc/rfc3227) (2002), guidelines for evidence collection, recommends collecting in this order: registers and cache; memory and the process table; temporary file systems; disk; remote logging data; physical configuration; and archival media. SP 800-86 also states that in many cases, data that disappears when the power is turned off should be prioritized.
+
+Applied to embedded devices, this looks as follows.
+
+<Compare caption="Order of collection on embedded devices (the RFC 3227 order applied to devices)">
+
+| Order | What to take | Device examples |
+| --- | --- | --- |
+| 1 | Running state | Running programs, open connections, memory contents |
+| 2 | Temporary storage | /tmp and log locations in RAM (lost when the power is turned off) |
+| 3 | Storage components | Flash and eMMC contents, configuration partitions |
+| 4 | Logs outside the device | Cloud logs, app records, network equipment logs |
+| 5 | Physical state | Photos of the board, connected wires, signs of modification |
+
+</Compare>
+
+On embedded Linux, logs are often kept only in RAM to reduce flash writes. **Checking what exists only in RAM before powering off** is an important point specific to devices. Where things are logged is covered in "[Device logging](/guides/device-logging/)."
+
+## What should you watch out for when extracting data?
+
+SP 800-86 recommends using a write blocker when making copies, and calculating and comparing hash values before and after copying (as a 2006 document its example is SHA-1, but today SHA-256 or similar is used). Components on a board sometimes cannot be connected to a write blocker. In that case, read the same component twice, confirm the hash values match, and record the reading method and the results.
+
+Precautions for each extraction method are as follows.
+
+- **Reading from inside the device** (through a shell or management functions): quick, but slightly changes the device's contents. Record every command you run
+- **Reading through debug ports** ([UART](/guides/uart-shell/), [JTAG](/guides/jtag-swd/)): may allow reading while the device is running, but the ports are often disabled
+- **Removing the component and reading it** ([chip-off](/guides/chip-off/)): gets the entire contents, but cannot be undone and risks heat damage. If the contents are encrypted with a key inside the chip, they cannot be read
+
+Whatever the method, record who did what and when, and store the original device and the copies separately. SP 800-86 also asks organizations to include preserving the chain of custody in their policies.
+
+<Callout kind="warning" title="Only on your own devices or devices you have permission for">
+  Opening someone else's device or reading its contents without permission may breach laws or contracts. For devices entrusted to you by users, agree on the scope of the investigation and how the device will be handled first.
+</Callout>
+
+## How can manufacturers build devices that are easy to investigate?
+
+Ease of investigation cannot be added after an incident. Building the following in at the design stage lets you find answers when it matters.
+
+- Log authentication failures, configuration changes and update results, and send some of them to storage that survives power-off or to the cloud
+- Synchronize the device clock and timestamp logs
+- Give each device a unique identifier, and link logs to the shipment ledger
+- Keep hash values for each shipped [firmware](/guides/what-is-firmware/) version so they can be compared with the device's contents
+- Keep an entry point for investigation, protected by authentication (if it is closed off entirely, even you cannot investigate)
+
+<KeyPoints title="Summary" items={["Embedded forensics investigates what happened on one device in a form that can be shown to be unchanged","The four phases of NIST SP 800-86 (collection, examination, analysis, reporting) apply as they are","Take what disappears most easily first. On devices, many logs exist only in RAM","Show that copies are correct with hash values and records, and build ease of investigation in at the design stage"]} />

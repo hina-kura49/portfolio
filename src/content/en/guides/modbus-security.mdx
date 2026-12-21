@@ -1,0 +1,128 @@
+---
+title: "Modbus security: unauthenticated communication and TLS protection"
+description: >-
+  Modbus security explained from the official specification: why the original protocol has neither authentication nor encryption, how Modbus/TCP Security protects traffic with TLS and certificates, common configuration gaps, published vulnerabilities and what device makers should check.
+definition: >-
+  Modbus security means protecting Modbus, a communication protocol widely used in factories and facilities, by verifying who sent a command and detecting tampering with traffic. Because the original Modbus has no such mechanism, it is protected either with Modbus/TCP Security, which uses TLS and certificates, or through network segmentation.
+keyPoints:
+  - "The original Modbus executes received commands without checking who they came from"
+  - "Modbus/TCP Security wraps traffic in TLS, and devices verify each other with certificates. It uses port 802"
+  - "A role can be placed in the certificate to decide whether each command is allowed. The rules are defined per product"
+  - "Published weaknesses include missing length checks in command processing"
+faq:
+  - q: "Does Modbus have authentication?"
+    a: >-
+      The original Modbus does not. The command format has no place to indicate "who sent it", and received commands are executed as is. As a result, anyone who gets onto the same network can send commands. To protect it, use Modbus/TCP Security, or segment the network to limit who can reach the device.
+  - q: "Which port does Modbus/TCP Security use?"
+    a: >-
+      Port 802. The Modbus Organization specification explains that port 802 was assigned to the TLS-wrapped version, separately from port 502 used by the original Modbus/TCP.
+  - q: "Does adopting Modbus/TCP Security also define which commands are allowed?"
+    a: >-
+      The mechanism exists, but the content is built per product. The specification describes placing a single role in a certificate extension so that the receiver decides whether to allow each command, and states that the mapping between roles and allowed commands is defined per product.
+  - q: "How should older Modbus devices be protected?"
+    a: >-
+      Make them unreachable from the internet, segment the network and limit who can send Modbus commands. CISA and others list removing control devices from public networks and network segmentation as primary mitigations.
+keywords:
+  - "Modbus security"
+  - "Modbus/TCP Security"
+  - "Modbus TLS port 802"
+  - "Modbus vulnerability"
+---
+
+Modbus is a long-established communication protocol that is still widely used in PLCs, meters, inverters, HVAC equipment and more. Its strengths are a simple design and easy interoperability with devices from any manufacturer. At the same time, it **executes received commands without checking who they came from**. This article explains how Modbus is protected and where gaps tend to appear, based on the Modbus Organization specification. Protecting the PLC itself is covered in "[PLC security](/guides/plc-security/)".
+
+<Terms>
+  <Term name="Modbus/TCP (Modbus over TCP/IP)">
+    The form in which Modbus commands are sent over an ordinary network (TCP/IP). It uses port 502.
+  </Term>
+
+  <Term name="Modbus RTU">
+    The form in which Modbus commands are sent between devices connected by wires such as RS-485.
+  </Term>
+
+  <Term name="TLS (Transport Layer Security)">
+    A mechanism that encrypts communication and verifies the peer with certificates. It is also used for https on the web.
+  </Term>
+
+  <Term name="Role">
+    A user's role, such as "operator" or "maintenance". The allowed operations are defined for each role.
+  </Term>
+</Terms>
+
+## Why is the original Modbus weakly protected?
+
+A Modbus command takes the form "read or write this address on this device". There is no place in it for the sender's name or a password. This is because it was originally designed for fixed devices talking to each other inside a closed network.
+
+As a result, anyone who gets onto the same network can send the same commands as a legitimate device. This applies not only to reading values but also to commands that change settings or output values. Traffic is not encrypted, so its contents can be seen by anyone who looks.
+
+## What does Modbus/TCP Security protect, and how?
+
+In 2018 the Modbus Organization [announced](https://www.modbus.org/news/modbus-security-new-protocol-to-improve-control-system-security) a secure version using TLS. The key points of the specification ([MB-TCP-Security v36, 30 July 2021](https://www.modbus.org/file/secure/modbussecurityprotocol.pdf)) are as follows.
+
+<Compare caption="Differences between the original Modbus/TCP and Modbus/TCP Security">
+
+| Aspect | Original Modbus/TCP | Modbus/TCP Security |
+| --- | --- | --- |
+| Port | 502 | 802 |
+| Peer verification | None | Devices verify each other with X.509 certificates over TLS |
+| Encryption and tamper detection | None | Handled by TLS |
+| Command authorisation | None | Whether each command is allowed is decided based on the role placed in a certificate extension |
+| TLS version | None | Based on TLS 1.2, with newer versions to be considered as they become widespread |
+
+</Compare>
+
+The role is placed in a certificate as an extension with an identifier (OID) defined by the specification, one per certificate. After verifying the peer through TLS, the receiver checks for each incoming command "whether this role is allowed", and if not, returns an "illegal function" response. **The mapping between roles and allowed commands is to be defined per product.** The specification only defines the format; what to allow is for the manufacturer to design.
+
+How to install certificates on devices is covered in "[Device certificates](/guides/device-certificates/)", and TLS with mutual verification in "[Mutual TLS for IoT](/guides/mtls-iot/)".
+
+## What are the common configuration gaps?
+
+<Compare caption="Gaps often found in Modbus devices">
+
+| Gap | What happens |
+| --- | --- |
+| Port 502 is reachable from the internet | Commands to read and write values can be sent from anywhere in the world |
+| Port 802 is supported but port 502 is not closed | An unprotected entry point remains and the secure version becomes meaningless |
+| Shipped with peer certificate verification disabled | A fake device can connect over TLS |
+| The role rules are "allow everything" | Any command gets through as long as there is a certificate |
+| Modbus RTU behind a gateway is trusted unconditionally | Commands from the network side reach the wired devices |
+
+</Compare>
+
+The approach of listing and checking the ports open in the shipped state is explained in "[Open ports on IoT devices](/guides/iot-open-ports/)".
+
+## What published weaknesses are there?
+
+Weaknesses have also been published in Modbus implementations themselves. libmodbus, a widely used library, has [CVE-2022-0367](https://www.cve.org/CVERecord?id=CVE-2022-0367), an overflow in the code that replies to received commands, which was fixed in 3.1.7. Trusting the length or address written in a command when processing it leads to weaknesses like this.
+
+On the facility side, control devices, including Modbus devices, continue to be targeted while reachable from the internet. In May 2025, CISA, the FBI, the EPA and the DOE listed the following as [primary mitigations](https://www.cisa.gov/resources-tools/resources/primary-mitigations-reduce-cyber-threats-operational-technology) for protecting control devices: removing them from public networks, changing [default passwords](/guides/iot-default-password/), securing remote maintenance, separating business and control networks, and being prepared to operate manually.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Decide whether to support Modbus/TCP Security">
+    For new products, consider supporting the secure version on port 802. If you do, make it possible to disable port 502 in the settings, and decide which one is open by default.
+  </Step>
+
+  <Step title="Create a table of roles and allowed commands">
+    Define roles such as read-only and configuration-writing, and allow write commands only for the roles that need them.
+  </Step>
+
+  <Step title="Enable certificate verification by default">
+    Do not ship with peer certificate verification disabled, and also provide a procedure for replacing certificates.
+  </Step>
+
+  <Step title="Test command processing with malformed input">
+    Send commands with invalid lengths or addresses and check that no overflows or crashes occur ([Embedded fuzzing](/guides/fuzzing-embedded/)).
+  </Step>
+
+  <Step title="For products that support only the original Modbus, explain how to protect them">
+    For products that cannot support the secure version, state in the manual that they should be used on a segmented network, among other measures.
+  </Step>
+</Steps>
+
+Test only on your own devices or devices you have permission to test. Sending commands to equipment in operation can stop or damage it.
+
+Protecting factory equipment as a whole is covered in "[Industrial IoT security](/guides/industrial-iot-security/)", the foundational standard in "[IEC 62443](/guides/iec-62443/)", and a protocol with built-in security in "[OPC UA security](/guides/opc-ua-security/)".
+
+<KeyPoints title="Summary" items={["The original Modbus neither verifies the sender of commands nor encrypts traffic","Modbus/TCP Security uses TLS and certificates on port 802, and allows commands by role","The mapping between roles and allowed commands is defined by the manufacturer for each product","Protect older devices by removing them from public networks and segmenting the network"]} />

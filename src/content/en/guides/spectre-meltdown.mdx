@@ -1,0 +1,117 @@
+---
+title: "How Spectre and Meltdown work: why secrets leak through speculative execution"
+description: >-
+  Spectre and Meltdown are vulnerabilities in which data that should be unreadable leaks through the traces left by the "execute ahead" mechanism CPUs use to run faster. This guide covers the January 2018 disclosure, how they work, how far the impact spread, and the lessons and checks for embedded device makers.
+definition: >-
+  Spectre and Meltdown are vulnerabilities that infer the contents of memory that should be unreadable by exploiting the traces left in the cache by speculative execution, the mechanism CPUs use to execute instructions ahead of time to run faster. They were disclosed on 3 January 2018.
+keyPoints:
+  - "Disclosed on 3 January 2018: CVE-2017-5753 and CVE-2017-5715 (Spectre) and CVE-2017-5754 (Meltdown)"
+  - "The results of speculative execution are discarded, but the traces left in the cache are not. Secrets are inferred from those traces"
+  - "This is not a software bug but a property of CPU design, so it is mitigated through a combination of the OS, compilers and microcode"
+  - "Mitigations can reduce performance, so they need to be considered from the time the CPU is selected"
+  - "For embedded systems, the main targets are devices using application-class CPUs that run Linux or similar"
+faq:
+  - q: "What is the difference between Spectre and Meltdown?"
+    a: >-
+      Meltdown is a problem where an ordinary application can read the memory of the core of the OS (the kernel), and it was mitigated by a change to the OS design (KPTI). Spectre is a problem that leaks data from another program or from another part of the same program, and each variant is mitigated by compiler changes or CPU features.
+  - q: "Are small devices that use microcontrollers affected?"
+    a: >-
+      It depends on the CPU model. CPUs without speculative execution, or with only limited speculation, are said to be less affected, but only the CPU vendor's advisories can say for certain. Check the vendor's list for the CPU model you use.
+  - q: "Do mitigations slow things down?"
+    a: >-
+      The CERT/CC advisory says that software mitigations can reduce performance, and that the size of the impact depends on the workload and the CPU. For devices, measure processing times again with the mitigations applied.
+keywords:
+  - "how Spectre and Meltdown work"
+  - "what is Spectre"
+  - "what is Meltdown"
+  - "speculative execution vulnerability"
+---
+Spectre and Meltdown are vulnerabilities in which the contents of memory that should be unreadable leak through the "traces" of a mechanism CPUs use to run faster. They were disclosed on 3 January 2018 and became widely known as a problem affecting almost every kind of high-performance CPU.
+
+This article covers what happened, where the weakness lay (how it works), how far the impact spread, the lessons for manufacturers, and what to check on today's devices. The general idea of inferring secrets from leaked traces ([side-channel attacks](/guides/side-channel-attack/)) is covered in a separate article.
+
+## What happened?
+
+The US CERT/CC advisory [VU#584653](https://kb.cert.org/vuls/id/584653) summarises the three variants disclosed on 3 January 2018 as follows.
+
+<Compare caption="The three variants of Spectre and Meltdown (based on CERT/CC VU#584653)">
+
+| Variant | CVE | Name | Main mitigation |
+| --- | --- | --- | --- |
+| Spectre 1 | CVE-2017-5753 | Bounds check bypass | Compiler changes, browser updates |
+| Spectre 2 | CVE-2017-5715 | Branch target injection | CPU microcode updates and features that restrict branch prediction |
+| Meltdown | CVE-2017-5754 | Rogue data cache load | The OS keeps kernel memory separate (KPTI) |
+
+</Compare>
+
+CERT/CC calls for applying updates to the OS, CPU microcode and some applications as mitigations. All three were treated not as a defect in a single product but as a property common to CPUs from many vendors.
+
+## Where was the weakness?
+
+To reduce waiting time, modern CPUs predict "it will probably go this way" before the outcome is known and execute instructions ahead of time. This is called speculative execution. If the prediction is wrong, the results of the computation are discarded.
+
+<Terms>
+  <Term name="Speculative execution">
+    A mechanism that predicts things such as where a branch will go and executes instructions ahead of time before the outcome is known. If the prediction is wrong, the results are thrown away.
+  </Term>
+
+  <Term name="Cache">
+    A small, fast memory close to the CPU. Once data has been read into it, reading that data again is faster.
+  </Term>
+
+  <Term name="KPTI (Kernel Page-Table Isolation)">
+    An OS mitigation that removes kernel memory from the visible address range while an application is running.
+  </Term>
+</Terms>
+
+The problem was that **only the results of the computation are discarded; the traces left in the cache are not**. If speculative execution touches secret data partway through, the location that ends up in the cache changes depending on its value. By measuring which locations are fast to read, an attacker can infer the secret value.
+
+- **Meltdown** was a case where an instruction from an application trying to read kernel memory, which would normally be blocked, was executed speculatively before being blocked, leaving traces behind.
+- **Spectre** was a case where the attacker steers branch prediction so that another program (or another part of the same program) performs speculative execution that touches secrets.
+
+What makes this case so serious is that it was not a coding mistake but **a property of a design built for speed**.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+
+This article is meant to help you understand how these vulnerabilities work and how to protect against them. Run verification tests only on your own devices or devices you have permission to test.
+
+</Callout>
+
+## How far did the impact spread?
+
+CERT/CC states that exploitation is possible even from JavaScript in a web browser, and that the greatest risk is in environments where multiple users or virtual machines share a single machine (such as the cloud). Conversely, it says the risk is considerably lower on single-user machines where it is hard for outsiders to run code.
+
+CPUs from Intel, AMD and Arm were affected, and mitigations spanned the OS, compilers, browsers and microcode. For embedded devices, the main targets are application-class CPUs that run Linux or Android (the main units of smart appliances, gateways, in-vehicle infotainment systems, camera SoCs and so on). Arm lists the impact for each model in its own [advisory](https://developer.arm.com/Arm%20Security%20Center/Speculative%20Processor%20Vulnerability).
+
+Since then, new variants using the same "traces of speculative execution" have continued to be found, and Arm's [FAQ](https://documentation-service.arm.com/static/627159947e121f01fd22ed77) (2022) also covers later variants such as LVI. It became not a problem that is fixed once and done, but one where advisories must be followed for every CPU generation.
+
+## What are the lessons for manufacturers?
+
+1. **Keep secrets away from untrusted code on the same CPU.** Keeping secrets such as keys on a separate chip such as a [secure element](/guides/secure-element/), rather than handling them on the same CPU as applications, makes them less susceptible to this kind of leak.
+2. **Look at advisories and the cost of mitigations when choosing a CPU.** CERT/CC recommends that, for new machines, CPUs be chosen with the ongoing period of vulnerability and the performance loss from mitigations in mind.
+3. **Make the update path reach microcode and the kernel.** Make sure the device's [update mechanism](/guides/iot-patch-management/) reaches not only applications but also the kernel and the microcode inside the [bootloader](/guides/bootloader/).
+4. **Be careful with features that run other people's code.** Running a browser, third-party plug-ins or externally loaded AI model processing on the device means "untrusted code runs on the same CPU".
+
+## What should be checked on today's devices?
+
+<Steps>
+  <Step title="Match the CPU model against the vendor's advisories">
+    Check the CPU model in the SoC you use (such as Cortex-A53) against the lists from the CPU and SoC vendors.
+  </Step>
+
+  <Step title="Look at the mitigation status reported by the kernel">
+    On Linux, check whether mitigations are enabled using the mechanism through which the kernel reports the mitigation status for each CPU vulnerability (the vulnerabilities entries in sysfs).
+  </Step>
+
+  <Step title="Check the firmware and kernel versions">
+    Check that the microcode and [firmware](/guides/what-is-firmware/) updates released by the SoC vendor, and the corresponding kernel version, are included in the product.
+  </Step>
+
+  <Step title="Measure performance with mitigations applied">
+    Mitigations can slow things down, so measure the time taken by the product's main processing again.
+  </Step>
+</Steps>
+
+For problems arising from the physical properties of memory, see [Rowhammer](/guides/rowhammer/), and for leftover data leaking from GPU memory, see [LeftoverLocals](/guides/leftoverlocals/).
+
+<KeyPoints title="Summary" items={["Spectre and Meltdown are CPU vulnerabilities disclosed on 3 January 2018","They exploit the fact that cache traces remain even after the results of speculative execution are discarded","Because they stem from a design property, they are mitigated through a combination of the OS, compilers and microcode","Do not keep secrets on the same CPU as untrusted code","Check the vendor's advisories for your CPU model and look at the mitigation status"]} />

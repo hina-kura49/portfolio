@@ -1,0 +1,130 @@
+---
+title: "Choosing SBOM tools: tools that work from the build and tools that work from the image"
+description: >-
+  A comparison of SBOM generation tools from the point of view of embedded device firmware. The difference between tools that work from the build, such as Yocto and Zephyr, and tools that work from the finished product, such as Syft, Trivy, cdxgen and EMBA, the formats they output, and how to combine them.
+definition: >-
+  SBOM generation tools identify the components included in software and their versions, and write them out as a bill of materials (SBOM) in SPDX or CycloneDX format. Some generate it inside the build system, and others generate it by examining the finished image or files.
+keyPoints:
+  - "There are two ways to create an SBOM: inside the build system, or by examining the finished product"
+  - "Yocto generates an SPDX SBOM by default. Zephyr generates one with west spdx"
+  - "Syft, Trivy, cdxgen and EMBA work from the finished product. Each tool differs in what it handles best and which formats it outputs"
+  - "Do not rely on one tool; compare the SBOM from the build with an SBOM created from the image you ship"
+  - "Keep checking the SBOMs you create against known vulnerabilities with Grype or Trivy"
+faq:
+  - q: "Which tool should I use to create an SBOM for an embedded device?"
+    a: >-
+      If your build system is Yocto or Zephyr, start by generating it with that system's features. Then compare it with the results of examining the image you ship with Syft, EMBA or similar, and fill in what is missing. Any single tool will miss something.
+  - q: "Should I output SPDX or CycloneDX?"
+    a: >-
+      Match the format to what the recipient and their tools can read. Syft can output both, and cdxgen primarily outputs CycloneDX but can also write SPDX 3.0.1. The differences between the formats are explained in the article “What is an SBOM”.
+  - q: "What should I do after creating an SBOM?"
+    a: >-
+      Check it against known vulnerabilities. Grype, in the form grype sbom:./sbom.json, and Trivy, in the form trivy sbom, can read an SBOM file and look for vulnerabilities. New vulnerabilities are published every day, so do not stop after one check; keep checking.
+  - q: "What about components the tools cannot find?"
+    a: >-
+      Tools may miss things such as chip vendors' SDKs, components received only as binaries, and libraries vendored in as source. Record the version and origin when you receive them, and add them to the SBOM by hand.
+keywords:
+  - "SBOM generation tools"
+  - "SBOM tools comparison"
+  - "Syft SBOM"
+  - "Yocto SBOM"
+  - "SBOM vulnerability scanning"
+---
+
+There are many tools for creating an [SBOM (software bill of materials)](/guides/sbom/). However, if you apply tools built for web applications as-is to embedded device [firmware](/guides/what-is-firmware/), the kernel and chip vendors' components tend to be missed. This article compares SBOM generation tools by when and from what they create the SBOM, and explains how to combine them for embedded devices. The contents and formats of an SBOM and what regulations require are covered in "[What is an SBOM](/guides/sbom/)".
+
+The features and versions of each tool were checked against their official documentation and GitHub repositories (as of December 13, 2026).
+
+<Terms>
+  <Term name="SPDX (Software Package Data Exchange)">
+    One of the SBOM formats. Developed under the Linux Foundation and also published as ISO/IEC 5962.
+  </Term>
+
+  <Term name="CycloneDX">
+    One of the SBOM formats. Developed under OWASP, with fields suited to security uses.
+  </Term>
+
+  <Term name="Root file system">
+    The whole file tree of embedded Linux, containing /etc, /bin and so on.
+  </Term>
+</Terms>
+
+## How are SBOM generation tools divided?
+
+They fall into two groups depending on the information they use.
+
+<Compare caption="The two ways of creating an SBOM">
+
+| Aspect | From the build | From the finished product |
+| --- | --- | --- |
+| Information used | Recipes, sources and dependencies at build time | Images, files and package records |
+| Strengths | Knows exactly what was included. Can also trace source licenses | Looks at the actual product shipped. Also works on binaries received from others |
+| Weaknesses | Misses components added outside the build | Identification of versions and names can be guesswork |
+| Example tools | Yocto, Zephyr's west spdx | Syft, Trivy, cdxgen, EMBA |
+
+</Compare>
+
+**Either one alone will miss things.** The reliable approach is to use the SBOM from the build as the basis and compare it with the SBOM created from the finished product.
+
+## What tools work from the build?
+
+If you build embedded Linux with [Yocto](/guides/yocto-security/), generate it with Yocto's features. According to the [Yocto documentation](https://docs.yoctoproject.org/dev-manual/sbom.html), OpenEmbedded builds generate an SPDX SBOM by default through the `create-spdx` class. When you build an image, `IMAGE-MACHINE.spdx.json` is created in `tmp/deploy/images/MACHINE/` in the build directory. Enabling `SPDX_INCLUDE_SOURCES` also includes information on the source files used.
+
+For [Zephyr](/guides/zephyr-security/), an RTOS (real-time operating system) for microcontrollers, use `west spdx`. According to the [Zephyr documentation](https://docs.zephyrproject.org/latest/develop/west/zephyr-cmds.html), if you build with `CONFIG_BUILD_OUTPUT_META` enabled and run `west spdx -d BUILD_DIR`, four SBOMs are created in `BUILD_DIR/spdx/`: the app, Zephyr, the build artifacts, and module dependencies. The default format is SPDX 2.3.
+
+## What tools work from the finished product?
+
+The main tools are compared below based on their official READMEs and documentation.
+
+<Compare caption="Main tools that create SBOMs from the finished product (as of December 13, 2026)">
+
+| Tool | Latest version | Main targets | Output formats |
+| --- | --- | --- | --- |
+| [Syft](https://github.com/anchore/syft) | v1.57.2 | Container images, directories | CycloneDX, SPDX, Syft JSON and others |
+| [Trivy](https://trivy.dev/latest/docs/supply-chain/sbom/) | v0.77.0 | Container images, directories | CycloneDX, SPDX |
+| [cdxgen](https://github.com/CycloneDX/cdxgen) | v13.9.0 | Source repositories, container images | CycloneDX (can also write SPDX 3.0.1) |
+| [EMBA](/guides/emba/) | v2.0.5 | Firmware images | CycloneDX and others |
+
+</Compare>
+
+When using Syft, Trivy or cdxgen on firmware, first extract the root file system with a tool such as [binwalk](/guides/binwalk/) and pass that directory to them. EMBA handles everything from extraction to the SBOM in one go, and also identifies components by analyzing executables and libraries.
+
+<CodeBlock title="Example: creating SBOMs from an extracted root file system">
+
+```sh
+# Syft: write CycloneDX and SPDX at the same time
+syft ./rootfs -o cyclonedx-json=./cdx.json -o spdx-json=./spdx.json
+
+# Trivy: scan a directory and write CycloneDX
+trivy fs --format cyclonedx --output result.json ./rootfs
+```
+
+</CodeBlock>
+
+The kinds of components each tool can identify differ. On firmware without package manager records, results can vary widely even when the tools are run on the same directory.
+
+## How do you keep using the SBOMs you create?
+
+An SBOM is not finished once it is created. It only becomes useful when you keep checking it against known vulnerabilities. [Grype](https://github.com/anchore/grype), also from Anchore, the maker of Syft, in the form `grype sbom:./sbom.json`, and Trivy, in the form `trivy sbom`, can read an SBOM file and look for vulnerabilities.
+
+<Steps>
+  <Step title="Create one with every build">
+    Keep the SBOM created from the build for each product and version.
+  </Step>
+
+  <Step title="Compare with the image you ship">
+    Compare it with the SBOM created from the update file you ship, and fix anything missing and any version mismatches.
+  </Step>
+
+  <Step title="Keep checking against vulnerabilities">
+    Regularly check the SBOMs you keep, and when a relevant [CVE](/guides/cve/) appears, either fix it or record why it has no impact.
+  </Step>
+</Steps>
+
+The EU [Cyber Resilience Act](/guides/cra-overview/) (CRA) requires manufacturers to draw up an SBOM and to keep handling vulnerabilities. What it requires is summarized in "[13 checks for CRA Annex I, applied to firmware](/guides/cra-annex-i-firmware/)".
+
+<Callout kind="warning" title="Only on your own products or authorized targets">
+  Extracting and examining another company's firmware may be restricted by terms of use or contracts. Do this only on your own products or on targets you have permission to examine.
+</Callout>
+
+<KeyPoints title="Summary" items={["SBOM generation tools are divided into those that work from the build and those that work from the finished product","Yocto generates SPDX by default, and Zephyr generates it with west spdx","Choose among Syft, Trivy, cdxgen and EMBA by target and format","Compare the build SBOM with the SBOM of the actual product, and keep checking against vulnerabilities"]} />

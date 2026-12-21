@@ -1,0 +1,157 @@
+---
+title: "How Rockchip secure boot works, and what to lock down before shipping"
+description: >-
+  Explains how Rockchip secure boot works: the public key hash written to OTP, the chain of signatures from the loader to U-Boot and the kernel, and how Maskrom mode is handled. Also covers the CVE in the RK3588s BootROM.
+definition: >-
+  Rockchip secure boot is the mechanism in which the BootROM of a Rockchip SoC uses a public key hash written to eFuses or OTP inside the chip to verify the signature of the first loader, and then chains signature verification on to U-Boot and the kernel.
+keyPoints:
+  - "The root of trust is the public key hash written to the chip's eFuses (RK3288, RK3399 and others) or OTP (RK3568, RK3588 and others). Once written, it cannot be undone"
+  - "The BootROM verifies only up to the first loader. U-Boot, OP-TEE and the kernel are chained through FIT signatures in SPL and U-Boot"
+  - "For Maskrom mode (a mode for flashing over USB), check per model how it behaves after secure boot is enabled"
+  - "A TOCTOU flaw when booting from external storage (CVE-2024-13942) has been disclosed in the RK3588s BootROM"
+faq:
+  - q: "Which keys are used to sign for Rockchip secure boot?"
+    a: >-
+      RSA keys. Rockchip's U-Boot and the Rockchip-specific components of OP-TEE handle 2048-bit and 4096-bit keys. What is written to the chip is not the public key itself but its hash.
+  - q: "Once secure boot is enabled, can it be reverted?"
+    a: >-
+      No. The public key hash and the enable flag are written to one-time programmable OTP or eFuses. If the private key is lost, new firmware can no longer be installed on that device.
+  - q: "Does the existence of Maskrom mode make secure boot pointless?"
+    a: >-
+      Not necessarily. However, what can be read and written over USB depends on the loader used and the model's settings. If a signed flashing loader is widely distributed, that loader can be used to read and write the contents, so check this before shipping.
+  - q: "Can the RK3588s BootROM flaw be fixed with a software update?"
+    a: >-
+      The BootROM is an unchangeable program burned into the chip, so it cannot be fixed with a software update. The CVE record calls for applying mitigations according to the manufacturer's instructions, or discontinuing use if no mitigations are available.
+keywords:
+  - "Rockchip secure boot"
+  - "RK3588 secure boot"
+  - "Rockchip Maskrom"
+  - "Rockchip OTP public key hash"
+---
+
+Rockchip SoCs (RK3288, RK3399, RK3566/RK3568, RK3588 and others) are used in many devices, including TV boxes, tablets, industrial terminals and AI-enabled cameras. This article explains what Rockchip [secure boot](/guides/secure-boot/) verifies, what to lock down before shipping, published weaknesses, and what is easy to miss in mass production.
+
+<Terms>
+  <Term name="BootROM">
+    The program burned into the chip that runs first when power is applied. It cannot be rewritten later.
+  </Term>
+
+  <Term name="OTP / eFuse (One-Time Programmable / electrical fuse)">
+    Small memory inside the chip that can be written only once. Holds key hashes and configuration flags.
+  </Term>
+
+  <Term name="Maskrom mode">
+    A mode the BootROM enters, for example when no bootable loader is found, in which it receives a loader over USB for flashing or recovery.
+  </Term>
+
+  <Term name="FIT (Flattened Image Tree)">
+    A format used by U-Boot that bundles multiple components (U-Boot, kernel, configuration and so on) and signatures into one.
+  </Term>
+</Terms>
+
+## What does Rockchip secure boot verify?
+
+At the first stage of boot, the BootROM checks "whether this loader was signed by the holder of the key registered in the chip". The [CVE-2024-13942 record](https://www.cve.org/CVERecord?id=CVE-2024-13942) describes the behavior of the RK3588s BootROM as follows. The header of the next-stage loader contains hashes of the components to be executed, and the whole header is signed with a private key. The public key is verified by comparing it with the SHA-256 hash written to OTP.
+
+In other words, what is stored in the chip is not the public key itself but its hash. The public key is included in the signed image, and the BootROM judges "whether it is the right key" by whether the hash matches.
+
+### The protection features in a table
+
+<Compare caption="Secure boot related features of Rockchip SoCs (compiled from official source code)">
+
+| Feature | What it does | Differences by model, sources |
+| --- | --- | --- |
+| Public key hash | The anchor from which the BootROM verifies the loader's signing key | In Rockchip's U-Boot, RK3288, RK3399, RK3328 and others are handled by the eFuse driver ([rockchip-efuse.c](https://github.com/rockchip-linux/u-boot/blob/next-dev/drivers/misc/rockchip-efuse.c)), and PX30, RK3568, RK3588, RV1126 and others by the OTP driver ([rockchip-otp.c](https://github.com/rockchip-linux/u-boot/blob/next-dev/drivers/misc/rockchip-otp.c)) |
+| Key length | RSA 2048-bit or 4096-bit | Some models require a separate flag to be written to use 4096 bits ([rsa-verify.c](https://github.com/rockchip-linux/u-boot/blob/next-dev/lib/rsa/rsa-verify.c)) |
+| FIT signatures | SPL verifies U-Boot, TF-A and OP-TEE, and U-Boot verifies the kernel | [U-Boot FIT signature](https://docs.u-boot.org/en/latest/usage/fit/signature.html) |
+| Rollback prevention | Prevents booting with an older FIT | Rockchip's U-Boot has `FIT_ROLLBACK_PROTECT` and `SPL_FIT_ROLLBACK_PROTECT` |
+| Closing flashing paths | Writes a flag to OTP to stop flashing over USB, SD, UART and SPI2APB | Settings such as `SPL_OTP_DISABLE_USB`. In the official U-Boot, the places where they are used are defined only for RV1106 and RV1126B |
+| Processing inside TrustZone | Separates keys and secure processing with OP-TEE | Upstream OP-TEE supports PX30, RK322x, RK3399, RK3576, RK3588 and others |
+
+</Compare>
+
+The concepts behind OTP and eFuses are covered in "[eFuses and readout protection](/guides/efuse-readout-protection/)", and TrustZone in "[What is TrustZone](/guides/trustzone/)".
+
+## How is signature verification chained?
+
+The BootROM verifies only up to the first loader. Beyond that, the chain continues with each stage verifying the next.
+
+1. The **BootROM** reads the ID Block (idbloader, the first chunk containing DDR initialization and SPL or miniloader) from storage (eMMC, [SPI flash](/guides/spi-flash/), SD and so on) and verifies its signature
+2. **SPL** (a small first stage of U-Boot) verifies the signatures of the U-Boot proper, TF-A (the foundation of the ARM secure world) and OP-TEE bundled in a FIT
+3. **U-Boot** verifies the signature of the FIT containing the kernel and the device configuration (device tree), or on Android, the AVB signature
+4. From the kernel onward, the root file system is protected with [dm-verity](/guides/dm-verity/) or similar
+
+The [Rockchip page](https://docs.u-boot.org/en/latest/board/rockchip/rockchip.html) in U-Boot's official documentation explains that boot images for ARM64 Rockchip SoCs require TF-A, and that some models use components from Rockchip's rkbin for DDR initialization.
+
+The signing script published by Rockchip ([fit-sign.sh in rkbin](https://github.com/rockchip-linux/rkbin/blob/master/tools/fit-sign.sh)) signs the loader and ID Block with Rockchip's `rk_sign_tool`, and `uboot.img` and `boot.img` with `mkimage` FIT signatures, and can also attach version and rollback numbers. Common gaps in U-Boot signature verification are summarized in "[Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/)".
+
+### How does AVB relate?
+
+On Android devices, everything from U-Boot onward is verified with [AVB (Android Verified Boot)](/guides/android-verified-boot/). Rockchip's U-Boot has an `ANDROID_AVB` setting, described as verifying the boot image with the signature and key stored in a partition called vbmeta. Upstream U-Boot's [AVB 2.0 documentation](https://docs.u-boot.org/en/latest/android/avb2.html) is also a useful reference. Keep in mind the division of roles: Rockchip's mechanism from the BootROM to U-Boot, and AVB from U-Boot onward.
+
+## In what order should settings be applied before shipping?
+
+Writes to the chip cannot be undone, so decide the order and the checks before proceeding. Only the approach is shown here. Confirm the specific procedure with Rockchip's SDK documentation and your own model.
+
+<Steps>
+  <Step title="Generate keys and decide where to protect them">
+    Keep the signing private key not on the build machine but in an [HSM](/guides/hsm/) (a dedicated device for protecting keys) or similar, and make a backup. If the private key is lost, updates become impossible; if it leaks, anyone can sign.
+  </Step>
+
+  <Step title="Run signed images before writing anything">
+    Sign the loader, U-Boot and kernel, and on a device before the hash is written, confirm that correctly signed images boot and tampered ones stop. The Rockchip component of upstream OP-TEE (rk_secure_boot.c) has a simulation mode that tests only the flow without writing.
+  </Step>
+
+  <Step title="Write the public key hash and read it back">
+    In Rockchip's U-Boot, SPL looks at a flag in the FIT (burn-key-hash), writes the hash to OTP, and compares it after writing. It also includes processing that waits until the power supply is stable before writing.
+  </Step>
+
+  <Step title="Write the enable flag and lock">
+    The upstream OP-TEE component separates the operation of writing the hash from the operation of writing the enable flag and locking, and refuses to lock if the hash is still empty.
+  </Step>
+
+  <Step title="Check behavior after locking">
+    On real hardware, confirm and record that the device does not boot with unsigned images, old versions or tampered U-Boot environment variables, and what can be done in Maskrom mode.
+  </Step>
+</Steps>
+
+## What are the entry points in Maskrom mode and the flashing tools?
+
+A device in Maskrom mode appears as a device with vendor ID 0x2207 when connected over USB ([README.rockusb](https://github.com/rockchip-linux/u-boot/blob/next-dev/doc/README.rockusb)). [rkdeveloptool](https://github.com/rockchip-linux/rkdeveloptool), maintained by Rockchip, first sends a loader to the device (`db`), then reads (`rl`), writes (`wl`) and erases (`ef`) storage through that loader. For in-house flashing, upgrade_tool, which serves the same role, is also used.
+
+The important point here is that **what can be done over USB is determined by the loader sent to the device**. fit-sign.sh also signs the USB flashing loader. After secure boot is enabled, the design assumes that only loaders signed with your own key are accepted, but if that signed loader leaves the factory or repair sites, it can be used to read and write the contents. Some models, such as RV1106 and RV1126B, can stop flashing over USB or SD altogether with an OTP flag.
+
+## What weaknesses have been published?
+
+<Compare caption="Published weaknesses in Rockchip BootROM and secure boot">
+
+| Name | Affected | Details | Sources |
+| --- | --- | --- | --- |
+| CVE-2024-13942 (CVSS 3.1: 7.6) | RK3588s BootROM (secure) 350B20210512V100. Other versions may also be affected | When booting from external storage (SPI NOR, NAND, eMMC, SD), the loader header is read twice. The component hashes come from the first read and the signature check uses the contents of the second, so if the contents are swapped between reads, arbitrary code runs at the highest privilege level (EL3). Requires physical access to the device | [CVE record](https://www.cve.org/CVERecord?id=CVE-2024-13942) (published 19 August 2026), [Kaspersky advisory](https://github.com/klsecservices/Advisories/blob/master/KLSA-00230-Rockchip-RK3588s-Secure-BootROM-TOCTOU-vulnerability.md) |
+| BDU:2026-03417 (CVSS 3.1: 7.5) | RK3588 | Fault injection (an attack that briefly disturbs power or similar to cause malfunctions) bypasses secure boot and allows extraction of firmware encryption keys and more. The injection method has not been published | [BI.ZONE announcement](https://bi.zone/eng/news/my-obnaruzhili-uyazvimost-v-protsessore-rockchip/) (22 April 2026) |
+
+</Compare>
+
+CVE-2024-13942 is a BootROM flaw, so it cannot be fixed with a software update. The [CVE](/guides/cve/) record calls for applying mitigations according to the manufacturer's instructions, or discontinuing use if there are none. Which chip revision fixed it cannot be determined from the record. BootROM flaws in general are covered in "[BootROM vulnerabilities](/guides/bootrom-vulnerability/)", and fault injection in "[Fault injection attacks](/guides/fault-injection/)".
+
+## What is easy to miss in mass production?
+
+<Compare caption="What is easy to overlook when mass-producing Rockchip devices">
+
+| Easy to miss | What happens | Example check |
+| --- | --- | --- |
+| The hash is written but the enable flag is not | The device boots even with an unsigned loader | After locking, spot-check that unsigned images do not boot |
+| Development keys or SDK sample keys left in place | Anyone can sign with the same key | Read back the written hash and compare it against the production key |
+| Nothing verified beyond U-Boot | The loader is protected, but the kernel or rootfs can be swapped | Check end to end, including FIT `required` settings, AVB and dm-verity |
+| A signed flashing loader gets out | Contents can be read and written from Maskrom mode | Restrict who receives the flashing loader and tools. Use the disable flag on models that have one |
+| No rollback prevention | The device is reverted to an old, flawed version | Decide how `FIT_ROLLBACK_PROTECT` and version numbers are managed |
+| The hash writing step is not protected | Someone else's key hash gets written | Control the writing process and machines, and keep records. See [factory key provisioning](/guides/factory-key-provisioning/) for details |
+| Devices using RK3588s do not assume physical access | CVE-2024-13942 allows the first boot stage to be bypassed | Treat tampering with external storage as a threat, and review enclosure protection and key placement |
+
+</Compare>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading and writing in Maskrom mode and writing to OTP can damage a device or make it permanently impossible to update. Testing on another company's devices can also violate laws or contracts. Do this only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["The anchor of Rockchip secure boot is the public key hash written once to eFuses or OTP","The BootROM verifies only up to the first loader. U-Boot, OP-TEE and the kernel are chained through FIT signatures and AVB","What can be done in Maskrom mode depends on the loader and model settings, so check it on real hardware after locking","The RK3588s has a BootROM flaw (CVE-2024-13942) that cannot be fixed with a software update"]} />

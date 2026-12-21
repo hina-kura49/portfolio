@@ -1,0 +1,100 @@
+---
+title: "GDPR and IoT devices: 5 articles manufacturers should check"
+description: >-
+  The EU GDPR also applies to personal data collected by IoT devices. This guide sets out, from the text of the regulation, its reach to manufacturers outside the EU, data protection by design and by default, security of processing, 72-hour breach notification, and consent for reading information from devices.
+definition: >-
+  The GDPR is the EU General Data Protection Regulation (EU) 2016/679, which requires those who process personal data to follow processing principles, respect data subjects' rights, take security measures and notify breaches, among other things. It also applies to companies outside the EU if they provide devices or services to people in the EU and process their personal data.
+keyPoints:
+  - "Even without an establishment in the EU, the GDPR applies if you offer goods or services to people in the EU and process their personal data (Article 3(2))"
+  - "Build protection in from the design stage, and by default process only the data that is necessary (Article 25)"
+  - "Take security measures appropriate to the risk, such as encryption and a process for regularly testing the effectiveness of protections (Article 32)"
+  - "On becoming aware of a breach, notify the supervisory authority where feasible within 72 hours (Article 33)"
+  - "Reading information from a device may separately fall under Article 5(3) of the ePrivacy Directive"
+faq:
+  - q: "Does the GDPR apply to manufacturers that only sell devices and do not collect data?"
+    a: >-
+      The GDPR's obligations fall on the "controller", which determines the purposes and means of processing personal data, and on the "processor", which processes on its behalf. If data is processed only inside the device and the manufacturer receives none of it, its role may differ. However, if it receives data through the cloud or a companion app, it will in most cases be a controller or processor.
+  - q: "How large can fines be for violations?"
+    a: >-
+      Under Article 83, violations concerning protection by design or security measures (Articles 25 to 39 and others) can be fined up to EUR 10 million or 2% of worldwide turnover, whichever is higher. Violations of processing principles or data subjects' rights can be fined up to EUR 20 million or 4%, whichever is higher.
+  - q: "Is user consent needed every time device data is sent?"
+    a: >-
+      Not always. EDPB Guidelines 2/2023 state that instructing an IoT device connected to a public network to send information can fall under Article 5(3) of the ePrivacy Directive, but also that falling under it does not necessarily mean consent is required. Check case by case whether an exemption applies.
+keywords:
+  - "GDPR IoT devices"
+  - "GDPR data protection by design"
+  - "GDPR 72-hour breach notification"
+---
+
+The GDPR (General Data Protection Regulation) is EU Regulation (EU) 2016/679, which requires those who process personal data to follow processing principles, respect data subjects' rights, take security measures and notify breaches, among other things. IoT devices collect information that easily becomes personal data, such as location, video, audio, physical information and how people live, so the design of devices and their cloud connects directly to what the GDPR requires.
+
+This article narrows down and organises five articles that device manufacturers should check. The articles were checked against the [English text of the GDPR with a provisional translation](https://www.ppc.go.jp/files/pdf/gdpr-provisions-ja.pdf) published by the Personal Information Protection Commission. This article is not legal advice. Check your own processing with a specialist.
+
+## Does the GDPR apply to device manufacturers outside the EU?
+
+Article 3(2) states that the GDPR applies to controllers and processors not established in the EU where the processing relates to offering goods or services to people in the EU (irrespective of whether payment is required) or to monitoring their behaviour within the EU. If you deliver devices and cloud services to people in the EU, you may be covered even as a manufacturer outside the EU. In that case, under Article 27, you must in principle designate a representative in the EU in writing.
+
+The obligations fall on the "controller", which determines the purposes and means of processing (Article 4(7)), and on the "processor", which processes on its behalf. A manufacturer's role differs between a design where processing happens only inside the device and the manufacturer receives nothing, and one where data is collected in the cloud. Working out your role first makes it clear what is required.
+
+## Five articles device manufacturers should check
+
+<Compare caption="GDPR articles to check for IoT devices (compiled from the text published by the Personal Information Protection Commission)">
+
+| Article | What it requires | What to check on the device |
+| --- | --- | --- |
+| Article 3 | The scope that also covers companies outside the EU | Whether you deliver to people in the EU, and whether you need a representative |
+| Article 25 | Protection by design and by default | Whether the data collected by default is only what is necessary. Whether video or records are accessible to anyone without the individual's action |
+| Article 32 | Security measures appropriate to the risk | Encryption in transit and at rest, recovery after failures, and a process for regularly testing the effectiveness of protections |
+| Article 33 | Notification of breaches to the supervisory authority | Whether there are logs that let you notice a breach, and whether you are organised to notify within 72 hours |
+| Article 83 | Fines | Know the maximum for each type of violation |
+
+</Compare>
+
+### Article 25: protection by design and by default
+
+Article 25(2) requires that, by default, only personal data necessary for each specific purpose is processed, and in particular that **personal data is not made accessible without the individual's intervention to an indefinite number of people**. A design where a home camera's video can be viewed from the internet with the default settings runs directly against this article. Requirements in [ETSI EN 303 645](/guides/etsi-en-303-645/), such as not using a [default password](/guides/iot-default-password/) shared by every unit, give a lead on how to meet this article on devices.
+
+### Article 32: security of processing
+
+Article 32(1) lists, as measures ensuring a level of security appropriate to the risk, pseudonymisation and encryption of personal data, the ability to ensure the ongoing confidentiality, integrity, availability and resilience of systems, the ability to restore availability promptly after an incident, and **a process for regularly testing, assessing and evaluating the effectiveness of the measures**. Assessments of devices and the cloud provide material for this last item. Weaknesses on the cloud side are covered in "[IoT cloud APIs](/guides/iot-cloud-api/)".
+
+### Article 33: breach notification
+
+Article 33(1) requires that, on becoming aware of a personal data breach, you notify the supervisory authority without undue delay and, where feasible, **within 72 hours**, unless the breach is unlikely to result in a risk to individuals' rights. If notification is made after 72 hours, give the reasons for the delay. A processor notifies the controller without undue delay after becoming aware (paragraph 2). The CRA also has rules on reporting product vulnerabilities, so combining both sets of deadlines into a single procedure avoids confusion ([CRA overview](/guides/cra-overview/)).
+
+## What about consent for reading information from devices?
+
+Separately from the GDPR, Article 5(3) of the EU ePrivacy Directive in principle requires consent for storing information on, or gaining access to information stored in, a user's terminal equipment. [Guidelines 2/2023](https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-22023-technical-scope-art-53-eprivacy-directive_en) (version 2.0), adopted by the European Data Protection Board (EDPB) on 7 October 2024, say the following about IoT devices.
+
+- An IoT device connected directly or indirectly (for example through Wi-Fi or a smartphone) to a public network is itself "terminal equipment".
+- Having code built into the device send stored data to a server counts as "gaining access", so Article 5(3) applies. This is the same whether the data is sent continuously or stored first and sent later.
+
+On the other hand, the guidelines also state that the application of this article does not always mean consent is required. Check for each piece of data sent and each purpose whether an exemption applies.
+
+## Where should you start?
+
+<Steps>
+  <Step title="Map the data flows">
+    Draw a diagram of which personal data is processed, for what purpose, and where: on the device, in companion apps and in the cloud.
+  </Step>
+
+  <Step title="Review the default settings">
+    Minimise the data collected in the initial state and what is visible from outside.
+  </Step>
+
+  <Step title="Test the protections">
+    Check on both the device and the cloud that encryption, authentication and access control work, and keep records.
+  </Step>
+
+  <Step title="Decide the breach procedure">
+    Decide in advance how breaches are noticed, who makes the call, and how notification within 72 hours is carried out.
+  </Step>
+</Steps>
+
+The obligation to make data available to users is set out separately in the EU Data Act ("[The EU Data Act and IoT devices](/guides/eu-data-act-iot/)").
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Do not run tests that touch data on other people's devices or accounts. Check only on your own products or in environments you have permission to use.
+</Callout>
+
+<KeyPoints title="Summary" items={["The GDPR can apply to manufacturers outside the EU if they deliver devices or services to people in the EU and process personal data","Article 25 requires that default settings do not make data accessible to anyone without the individual's intervention","Article 32 lists encryption and a process for regularly testing the effectiveness of protections","Notify breaches to the supervisory authority where feasible within 72 hours","Having IoT devices send information can also fall under Article 5(3) of the ePrivacy Directive"]} />

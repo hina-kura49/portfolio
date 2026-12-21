@@ -1,0 +1,110 @@
+---
+title: "Embedded Linux security configuration: 8 items to review before shipping"
+description: >-
+  If an embedded Linux device ships with its development configuration, root login and unneeded services remain. Based on official Yocto Project and kernel documentation, this guide covers eight items to review before shipping and how to check them.
+definition: >-
+  Embedded Linux security configuration is the work of preparing the OS and programs of a Linux-based device before shipping: removing permissive settings meant for development, stopping unneeded functions, and making it harder for damage to spread if attacked. It is also called hardening.
+keyPoints:
+  - "Settings for development convenience (an empty root password, debug services) tend to remain in the production build as they are"
+  - "Dividing the review into eight items (login, services, debugging, privileges, compiler protections, kernel, access control and over-disclosure of information) makes omissions less likely"
+  - "The Yocto Project recommends removing permissive development settings from production builds and using security_flags.inc to enable compiler protections all at once"
+  - "Check the configuration not by what was written but against the image in its shipping form and on real hardware"
+faq:
+  - q: "Where should we start reviewing a device built with the Yocto Project?"
+    a: >-
+      First, check whether development settings such as allow-empty-password, empty-root-password and allow-root-login remain in the image configuration. The Yocto Project documentation recommends removing these before a production build. Next, enable security_flags.inc.
+  - q: "What should we do about programs that only run as root?"
+    a: >-
+      Consider splitting only the processing that needs root into a small program, and running the part that receives network input with ordinary user privileges. ETSI EN 303 645 also gives the example of running network-facing processes as a user with minimal privileges rather than root.
+  - q: "Isn't SELinux too heavy for embedded?"
+    a: >-
+      It depends on the device's resources and what you want to protect. The Yocto Project documentation recommends considering mandatory access control such as SMACK or SELinux. A realistic approach is to first move ahead with privilege separation and removing unneeded services, and then decide whether it is needed.
+  - q: "How far is \"enough\"?"
+    a: >-
+      There is no fixed line. Treat what the standards of the markets you sell in (ETSI EN 303 645, JC-STAR, CRA Annex I) require as the minimum, and go deeper according to how many entry points the device exposes to the outside.
+keywords:
+  - "embedded Linux security configuration"
+  - "embedded Linux hardening"
+  - "Yocto security"
+  - "security_flags.inc"
+---
+
+Many IoT devices, such as routers, cameras and industrial gateways, run on Linux. During development, a configuration that lets you log in immediately and see everything is convenient. But if the device ships with that configuration, it becomes a convenient device for attackers too. This article explains the items to review before shipping, divided into eight.
+
+## Why does embedded Linux configuration need review?
+
+Linux has many features intended for PCs and servers. When features the device does not need remain, there are correspondingly more entry points that can be reached from outside and more things that can be done once inside.
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) recommends enabling only the services needed for the intended use (5.6-5), minimizing code to what is necessary for operation (5.6-6), and running software with the least privilege necessary (5.6-7). Annex I of the EU [Cyber Resilience Act](/guides/cra-overview/) (CRA) also requires limiting attack surfaces and mechanisms that make exploitation harder. How to check these in firmware is summarized in "[Checking CRA Annex I in firmware](/guides/cra-annex-i-firmware/)."
+
+## What should be reviewed before shipping?
+
+<Compare caption="Eight items to review in embedded Linux before shipping">
+
+| Item | What often remains | Example review |
+| --- | --- | --- |
+| 1. Login | Empty root password, direct root login | Remove development settings. Use per-device passwords |
+| 2. Services | Unused telnet, FTP and web servers | Not just stop them, but remove them from the image |
+| 3. Debugging | UART console, debugger listeners, overly detailed logs | Disable in the production build |
+| 4. Privileges | Daemons (resident programs) that run everything as root | Run each process as a separate user |
+| 5. Compiler protections | Programs built without protection settings | Enable stack canaries, address randomization and read-only relocation settings |
+| 6. Kernel | Unsigned modules can be loaded, memory write and execute are not separated | Enable kernel protection settings |
+| 7. Access control | All programs can access the same scope | Consider mandatory access control (SELinux, SMACK) |
+| 8. Over-disclosure of information | Version numbers or kernel versions returned before authentication | Reduce the information returned before authentication |
+
+</Compare>
+
+## What should be reviewed in user space?
+
+Items 1 to 4 and 8 concern the programs and settings running on top of the OS.
+
+The [Yocto](/guides/yocto-security/) Project document "[Making Images More Secure](https://docs.yoctoproject.org/dev/security-manual/securing-images.html)" recommends removing image settings used during development, such as `allow-empty-password`, `empty-root-password` and `allow-root-login`, before a production build. It also advises not having unneeded network services listening, not installing unneeded software, removing debug features, and not using the same password on every unit.
+
+Password rules are summarized in "[IoT default password regulations](/guides/iot-default-password/)," and how to check open ports in "[Open ports and telnet on IoT devices](/guides/iot-open-ports/)." How to close the UART console is covered in "[Getting a shell over UART](/guides/uart-shell/)."
+
+On privileges, ETSI [EN 303 645](/guides/etsi-en-303-645/) gives the example of minimizing processes that run as root, and in particular running network-facing processes as a non-root user. This is so that, even if an attacker gets in, the damage stops at the privileges of that process.
+
+## What should be reviewed in programs and the kernel?
+
+Items 5 and 6 are settings that make memory errors harder to exploit.
+
+In the Yocto Project, including `security_flags.inc` enables compiler protections all at once. [OpenEmbedded's security_flags.inc](https://github.com/openembedded/openembedded-core/blob/master/meta/conf/distro/include/security_flags.inc) lists settings such as the following.
+
+- `-fstack-protector-strong`: places a canary value on the stack and stops if it overflows
+- `-D_FORTIFY_SOURCE=2`: checks sizes in string and memory operations
+- PIE: allows the location where the program is placed to be randomized each time
+- `-Wl,-z,relro,-z,now`: prevents the table of function call targets from being rewritten after loading
+
+On the kernel side, the Linux kernel document "[Kernel Self-Protection](https://docs.kernel.org/security/self-protection.html)" summarizes the approach. Examples include `CONFIG_STRICT_KERNEL_RWX`, which makes executable memory non-writable; `CONFIG_MODULE_SIG_FORCE`, which prevents unsigned modules from being loaded; `CONFIG_STACKPROTECTOR` for stack canaries; and `CONFIG_RANDOMIZE_BASE`, which changes where the kernel is placed at each boot. The available settings vary with the CPU type and kernel version.
+
+These do not eliminate memory errors themselves. The approach to reducing errors is explained in "[Memory safety in embedded systems](/guides/memory-safety-embedded/)." Also, even a well-configured system is meaningless if the software that boots can be rewritten. Combine it with [secure boot](/guides/secure-boot/).
+
+## How do you check?
+
+<Steps>
+  <Step title="Obtain the image in its shipping form">
+    Check the image actually written at the factory, not the build configuration. Development settings can creep in from elsewhere.
+  </Step>
+
+  <Step title="Look at accounts and login">
+    In the password files, check for empty passwords or values shared across all units, and for any entry point that allows direct root login.
+  </Step>
+
+  <Step title="Look at what is running">
+    Boot an authorized real device and list the listening ports and the running processes along with their users.
+  </Step>
+
+  <Step title="Look at program protections">
+    Check from the binary information whether the main programs are built with stack canaries, PIE and read-only relocation settings.
+  </Step>
+
+  <Step title="Look at the kernel configuration">
+    Obtain the list of kernel configuration settings and check that the protection settings above are enabled.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own company's devices or devices you are authorized to test">
+  Extracting images from another company's devices or trying to log in to them may violate laws or contracts. Do this only on your own company's products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Settings for development convenience tend to remain in the production build as they are","Review eight items: login, services, debugging, privileges, compiler, kernel, access control and over-disclosure of information","The Yocto Project recommends removing development settings and using security_flags.inc","Check the configuration against the image in its shipping form and on real hardware"]} />

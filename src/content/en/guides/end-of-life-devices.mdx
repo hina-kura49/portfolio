@@ -1,0 +1,113 @@
+---
+title: "The risks of end-of-life devices: the dangers of continued use, and how makers can prepare"
+description: >-
+  Explains the risks of continuing to use devices whose support has ended. Covers why they are targeted, what the FBI's warning and CISA's directive (BOD 26-02) say, replacement and interim protection for users, and what makers should prepare for the end of support.
+definition: >-
+  An end-of-life device is a device for which the manufacturer no longer releases updates, including security fixes. Newly discovered vulnerabilities remain unfixed, so the longer it stays in use, the more likely it is to be used in attacks.
+keyPoints:
+  - "Once support ends, new vulnerabilities are not fixed. Publicly disclosed weaknesses become entry points for attacks as they are"
+  - "In May 2025, the FBI warned that end-of-life routers were being hijacked and used as relays for crime"
+  - "In February 2026, CISA's directive BOD 26-02 required US federal agencies to inventory and remove end-of-support edge devices"
+  - "Makers should state the support period, notify users before it ends, and provide a way to safely shut down and erase devices after it ends"
+faq:
+  - q: "Does a device stop working as soon as its support ends?"
+    a: >-
+      Most keep working as they are. However, newly discovered vulnerabilities are not fixed, so they become more dangerous over time. The more directly a device is reachable from the internet, the sooner it should be replaced.
+  - q: "What should I do if I cannot replace it right away?"
+    a: >-
+      Reduce the risk by disabling remote management, moving it to a place not directly reachable from the internet, separating it from other networks, and monitoring its traffic. Some risk still remains, so set a deadline for replacement.
+  - q: "How should manufacturers state the support period?"
+    a: >-
+      State until when fixes will be released, in a form that is clear before purchase. The EU CRA requires the end of the support period to be indicated at least by month and year. Notify users as the end approaches.
+  - q: "Is there anything to watch out for when disposing of a device whose support has ended?"
+    a: >-
+      Check that no settings, connection information or user data remain. Check what the reset function erases and what it does not, and physically destroy the storage components if necessary.
+keywords:
+  - "end of life device risk"
+  - "EOL device security"
+  - "end of support router"
+---
+
+A router bought ten years ago is still running on an office shelf. Devices like that are not rare. As long as they keep working they seem harmless, but once the manufacturer's updates have ended, new vulnerabilities are not fixed even when they are found. This article explains the risks of devices whose support has ended, and what users and makers should each do.
+
+How to decide and state the support period is covered in "[The CRA support period](/guides/cra-support-period/)", and what standards require for handling devices that cannot be updated is covered in "[From IoT vulnerability fix to delivery](/guides/iot-patch-management/)". Here we focus on the risks after support ends and how to prepare.
+
+<Terms>
+  <Term name="EOS / EOL (End of Support / End of Life)">
+    When the manufacturer stops releasing updates, including fixes, for a product or version. This can be a different date from the end of sales (which is sometimes also called EOL), so check which meaning is intended.
+  </Term>
+
+  <Term name="Edge device">
+    A device such as a router, firewall or wireless access point that sits at the boundary between an organization's network and the outside, and is reachable from the internet.
+  </Term>
+</Terms>
+
+## Why are devices whose support has ended targeted?
+
+The reason is simple: weaknesses are made public and stay unfixed. Once a vulnerability is disclosed, attackers can use that information. Devices under support can be closed off by fixes, but devices whose support has ended stay open.
+
+In its [warning of 7 May 2025](https://www.ic3.gov/PSA/2025/PSA250507), the US FBI warned that end-of-life routers were being targeted.
+
+- Variants of malware called TheMoon were found on end-of-life routers with remote management enabled
+- Proxy software was installed on the hijacked routers, and criminals used them to hide their identities
+- Routers from 2010 or earlier are likely no longer receiving updates
+
+The recommendations include replacing the devices, disabling remote management and changing to strong passwords. Router protection is also covered in "[Router security](/guides/router-security/)". For the technique of bundling large numbers of hijacked devices, "[Mirai](/guides/mirai-botnet/)" is also a useful reference.
+
+On devices whose support has ended, weaknesses listed in the catalog of vulnerabilities confirmed to be exploited ([KEV](/guides/kev/)) are not fixed either. With no fix available, all users can do is replace the device or move it somewhere it cannot be reached. A manufacturer can tell users "upgrade to a supported version and it will be fixed" only while support continues.
+
+## What was required of US government agencies?
+
+On 5 February 2026, the US CISA issued [BOD 26-02](https://www.cisa.gov/news-events/directives/bod-26-02-mitigating-risk-end-support-edge-devices) (a directive on mitigating the risk of end-of-support edge devices). It applies to US federal executive agencies, but it is also a useful model for other organizations on how to handle edge devices.
+
+<Compare caption="Main requirements of BOD 26-02 (compiled from the text of the CISA directive)">
+
+| Deadline | What is required |
+| --- | --- |
+| Immediately | For devices the manufacturer still supports, if an end-of-support version of the software is running, update to a supported version |
+| 3 months | Inventory and report devices on CISA's list |
+| 12 months | Remove listed devices whose support ends by that deadline, and replace them if necessary. Also inventory devices whose support ends in the next 12 months |
+| 18 months | Remove all end-of-support edge devices identified |
+| 24 months | Build a process to keep discovering edge devices, and remove them before their support ends |
+
+</Compare>
+
+The directive defines end of support as the state in which "the original manufacturer no longer provides timely updates, including security patches".
+
+## What should users do?
+
+<Steps>
+  <Step title="Inventory the devices you have">
+    List each device's type, model number, [firmware](/guides/what-is-firmware/) version and location, and add the date the manufacturer's support ends.
+  </Step>
+
+  <Step title="Rank them by risk">
+    Put first the devices directly reachable from the internet, devices with remote management enabled, and devices on the same network as other important devices.
+  </Step>
+
+  <Step title="Set a replacement deadline">
+    Plan to replace devices before their support ends, and include it in the budget. When buying new devices, choose ones with a stated support period.
+  </Step>
+
+  <Step title="Reduce the risk in the meantime">
+    For devices you cannot replace right away, reduce the risk by disabling remote management, moving them out of reach of the internet, segmenting the network and [monitoring](/guides/iot-security-monitoring/) traffic.
+  </Step>
+
+  <Step title="Dispose of them safely">
+    Erase settings and connection information from removed devices before letting them go ([Device decommissioning and data erasure](/guides/device-decommissioning/)).
+  </Step>
+</Steps>
+
+## What should makers prepare for the end of support?
+
+The end of support is decided at the product design stage. Prepare the following so that users are not left in trouble after support ends.
+
+- **State the period**: state until when fixes will be released, in a form that is clear before purchase. The EU [CRA](/guides/cra-overview/) requires the end to be indicated at least by month and year (Article 13(19))
+- **Notify before the end**: deliver notice that the end is near and guidance on replacement through the product's screen or app and registered contact details
+- **Harden the final version**: end in a state where the risk is small even without fixes, for example by disabling remote management by default and closing unused functions
+- **Leave a way to shut down and erase**: let users erase their data themselves and disconnect the device from the network
+- **Publish a list**: publish the support end date for each model on a single page
+
+How CRA provisions apply can differ from product to product, so the explanation here is not legal advice.
+
+<KeyPoints title="Summary" items={["Devices whose support has ended keep publicly disclosed weaknesses unfixed","The FBI warned about hijacking of end-of-life routers, and CISA required federal agencies to remove such devices","Users should proceed with inventory, prioritization, replacement deadlines, interim protection and safe disposal","Makers should state the period, notify before the end, and harden the final version"]} />

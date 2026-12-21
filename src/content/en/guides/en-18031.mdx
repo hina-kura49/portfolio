@@ -1,0 +1,130 @@
+---
+title: "What is EN 18031: the three parts of the radio equipment security standard and how to use them"
+description: >-
+  What EN 18031 is, set out through the scope of its three parts, the types of mechanisms in its requirements (access control, authentication, updates, storage, communication and more), and the restrictions and assessment procedures when it is used as a harmonised standard. For device manufacturers complying with the RED delegated regulation.
+definition: >-
+  EN 18031 is a three-part European standard developed by CEN and CENELEC to meet the cybersecurity requirements of the EU Radio Equipment Directive (RED). It is a harmonised standard published in the Official Journal, so following it in a way not affected by the restrictions gives a presumption of conformity with the requirements.
+keyPoints:
+  - "EN 18031 has three parts. Part 1 covers internet-connected radio equipment, Part 2 radio equipment that processes data (including childcare equipment, toys and wearables), and Part 3 equipment that handles money or virtual currency"
+  - "Requirements are grouped by mechanism, such as access control, authentication and secure update, and most are checked in two stages: whether they apply and whether they are appropriate"
+  - "It was published in the Official Journal with restrictions. For example, designs that do not require users to set a password do not give a presumption of conformity"
+  - "Equipment to which the secure update assessment criteria of Part 3 (clause 6.3.2.4) apply always requires assessment by a notified body"
+  - "EN 18031 is a harmonised standard under the RED, not under the CRA. The RED delegated regulation will be repealed on 11 December 2027"
+faq:
+  - q: "Where can I get EN 18031?"
+    a: >-
+      It is a paid standard, purchased from national standardisation bodies. For example, the Slovak standardisation body publishes the English version of EN 18031-1:2024 as STN EN 18031-1.
+  - q: "If I follow EN 18031, can I affix the CE marking based on self-assessment alone?"
+    a: >-
+      The European Commission's guidance says that self-assessment (Module A) is acceptable only when EN 18031 is applied and none of the restrictions apply. If a restriction applies, the equipment is assessed by a notified body under the procedures of Article 17 of the RED.
+  - q: "If I comply with ETSI EN 303 645, do I also meet EN 18031?"
+    a: >-
+      Not necessarily. EN 18031-1 includes a mapping table to ETSI EN 303 645 (Annex C), but it is an informative annex. A presumption of conformity with the RED requirements applies when you follow EN 18031 as published in the Official Journal.
+  - q: "Can EN 18031 still be used after December 2027?"
+    a: >-
+      The RED delegated regulation (EU) 2022/30 will be repealed on 11 December 2027, and from then the CRA requirements apply. Designs prepared with EN 18031 also form a foundation for the CRA, but it is not a standard that gives a presumption of conformity with the CRA.
+keywords:
+  - "what is EN 18031"
+  - "EN 18031-1"
+  - "EN 18031 requirements"
+  - "EN 18031 self-assessment"
+---
+
+EN 18031 is a three-part European standard for meeting the cybersecurity requirements that apply when selling radio equipment in the EU. This article explains the scope of the three parts, how the requirements are structured, and the restrictions and assessment procedures when using it.
+
+The scope and timing of the law that is the reason for using this standard (the RED delegated regulation) are covered in "[Cybersecurity requirements of the RED delegated regulation](/guides/red-delegated-act/)", and how harmonised standards work, together with the overall picture of restrictions when they are published in the Official Journal, in "[What are harmonised standards](/guides/harmonised-standards/)". This article is not legal advice.
+
+## Who made EN 18031, and for what purpose?
+
+According to [CEN-CENELEC's announcement](https://www.cencenelec.eu/news-events/news/2025/newsletter/ots-59-cybersecurity-standards/), EN 18031 was developed by JTC 13 (Cybersecurity and Data Protection), a joint technical committee of CEN and CENELEC, at the request of the European Commission. Part 1 was approved by CEN on 1 August 2024, and member states were to publish it as a national standard by February 2025 (foreword of the [preview of STN EN 18031-1](https://normy.normoff.gov.sk/norma/139453/nahlad)).
+
+The introduction to Part 1 states its aim as enabling radio equipment to protect its "security assets" and "network assets" against common threats. It also says that a single measure is not enough and that mechanisms need to be combined.
+
+## How do the three parts differ?
+
+Each of the three parts corresponds to one of points (d), (e) and (f) of Article 3(3) of the RED.
+
+<Compare caption="The three parts of EN 18031 (compiled from each part's title and table of contents)">
+
+| Part | Scope | Corresponding RED requirement | Mechanisms not in Part 1 |
+| --- | --- | --- | --- |
+| EN 18031-1:2024 | Internet-connected radio equipment | (d) Does not harm the network | ― |
+| EN 18031-2:2024 | Radio equipment that processes data (internet-connected equipment, childcare equipment, toys and wearables) | (e) Personal data and privacy | Logging (LGM), deletion (DLM), user notification (UNM) |
+| EN 18031-3:2024 | Internet-connected radio equipment that processes virtual money or monetary value | (f) Protection from fraud | Logging (LGM) |
+
+</Compare>
+
+More than one part can apply to a single piece of equipment. For example, a security camera that connects to the internet and handles personal data must be checked against both Part 1 and Part 2.
+
+## How are the requirements structured?
+
+Requirements are grouped by "mechanism". The table of contents of Part 1 lists the following 11 mechanisms.
+
+<Compare caption="Requirement mechanisms in EN 18031-1:2024 (compiled from the table of contents)">
+
+| Code | Mechanism | Main content (from the table of contents headings) |
+| --- | --- | --- |
+| ACM | Access control | Applicability, appropriateness |
+| AUM | Authentication | Verifying authentication information, changing it, password strength, protection against brute force |
+| SUM | Secure update | Update mechanism, secure update, automatic update |
+| SSM | Secure storage | Protection of stored data against tampering and disclosure |
+| SCM | Secure communication | Protection against tampering, spoofing, disclosure and replay |
+| RLM | Resilience | Applicability, appropriateness |
+| NMM | Network monitoring | Applicability, appropriateness |
+| TCM | Traffic control | Applicability, appropriateness |
+| CCK | Confidential cryptographic keys | Key generation, not using fixed factory default keys |
+| GEC | General equipment capabilities | No known vulnerabilities, no unnecessary services or external interfaces exposed, input validation |
+| CRY | Cryptography | Cryptography following best practices |
+
+</Compare>
+
+Most mechanisms are structured in two stages: first check "whether the mechanism is needed (applicability)", then "whether the chosen mechanism is appropriate". For example, ACM-1 determines whether the equipment needs access control, and ACM-2 looks at whether that design is appropriate. The standard also provides assessment criteria for each.
+
+GEC-5, "no unnecessary external interfaces exposed", also relates to how [debug ports](/guides/jtag-swd/) on the board are handled. SUM ties directly to [firmware signing](/guides/firmware-signing/) and [OTA updates](/guides/ota-update-security/), and CCK to the problem of keys shared across all units.
+
+Part 1 also includes mapping tables to other standards. Annex B maps to IEC 62443-4-2, Annex C to [ETSI EN 303 645](/guides/etsi-en-303-645/), and Annex D to SESIP.
+
+## What restrictions apply when it is used as a harmonised standard?
+
+In January 2025, EN 18031 was added to the list of RED harmonised standards with restrictions. The European Commission's "[Guidance on the application of EN 18031](https://digital.gob.es/content/dam/portal-mtdfp/avance-digital/telecomunicacion-e-infraestructuras-digitales/areas_interes/equipos-telecomunicacion/documents/Guia-aplicacion-EN-18031.pdf)" (a copy posted on a Spanish government site) divides the restrictions into four and shows whether each requires assessment by a notified body.
+
+<Compare caption="Restrictions on EN 18031 and whether notified body assessment is required (compiled from the European Commission's guidance)">
+
+| Restriction | Parts affected | Notified body assessment |
+| --- | --- | --- |
+| The "rationale" and "guidance" sections do not give a presumption of conformity | Parts 1, 2 and 3 | Not required (this only clarifies that they are informative sections) |
+| Choosing a design under clauses 6.2.5.1 and 6.2.5.2 where users need not set a password does not give a presumption of conformity | Parts 1, 2 and 3 | Not required if that option is not chosen |
+| For toys and childcare equipment, if parental control of use is not ensured, there is no presumption of conformity with (e) | Part 2 | Not required if parental control is built in |
+| The secure update assessment criteria (clause 6.3.2.4) do not give a presumption of conformity with (f) | Part 3 | Always required for equipment to which that clause applies, regardless of design |
+
+</Compare>
+
+The guidance says that self-assessment (Module A) can be used only when EN 18031 is applied and none of the restrictions above apply. Otherwise, under the procedures of Article 17 of the RED, ask a notified body responsible for RED cybersecurity to carry out the assessment. The guidance also says that deciding which products it applies to and how is the manufacturer's responsibility, and that the European Commission does not give advice on individual products.
+
+## How should device manufacturers proceed?
+
+<Steps>
+  <Step title="Decide which parts apply">
+    Decide which of Parts 1 to 3 to use based on internet connectivity, personal data and handling of money. Check whether the equipment is in scope against the text of the RED delegated regulation.
+  </Step>
+
+  <Step title="Record, for each mechanism, whether it is needed and whether it is appropriate">
+    Go through ACM to CRY in order. For those you decide are not needed, record the reason; for those that are needed, record the design and the verification results in the technical documentation.
+  </Step>
+
+  <Step title="Remove designs that fall under the restrictions">
+    If you remove default settings that allow use without a password, and toys without parental control, at the design stage, you can proceed with self-assessment.
+  </Step>
+
+  <Step title="Verify on the real device">
+    Back up known vulnerabilities, open services and unnecessary interfaces (GEC), as well as protection against brute force (AUM-6), with testing on the real device, not just documentation.
+  </Step>
+</Steps>
+
+From 11 December 2027, the CRA requirements apply in place of the RED delegated regulation. Designs prepared with EN 18031 form a foundation, but the CRA also has requirements not in EN 18031, such as vulnerability handling and reporting. How to check the CRA requirements in [firmware](/guides/what-is-firmware/) is covered in "[Checking Annex I in firmware](/guides/cra-annex-i-firmware/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Perform testing on real devices (such as port scanning and brute-force tests) only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["EN 18031 is a three-part harmonised standard corresponding to RED points (d), (e) and (f)","Requirements are checked for about 11 mechanisms in two stages: whether they are needed and whether they are appropriate","Designs without passwords and toys without parental control do not give a presumption of conformity","Equipment to which clause 6.3.2.4 of Part 3 applies always requires notified body assessment","From 11 December 2027 the CRA takes over. EN 18031 is a foundation, but it is not a CRA standard"]} />

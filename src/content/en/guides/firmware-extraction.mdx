@@ -1,0 +1,125 @@
+---
+title: "How to extract firmware: from update files to reading the board"
+description: >-
+  Firmware extraction methods, ordered from least to most risk of damage. Covers the differences between public update files, update traffic, debug ports, flash readout and chip-off, what to check after extraction, and how manufacturers can protect against it.
+definition: >-
+  Firmware extraction is taking the software running inside a device (its firmware) and obtaining it as a file in a form that can be analyzed. There are several routes, from obtaining the manufacturer's update files to directly reading the memory chips on the board.
+keyPoints:
+  - "Extraction routes fall broadly into update files, update traffic, debug ports, flash readout and chip-off"
+  - "Try the routes with the least risk of damage first, and leave removing chips until last"
+  - "After extraction, read several times to confirm the contents match, and examine the structure before moving on to analysis"
+  - "Manufacturers should design so that extraction does no harm. Encryption, signing and per-device keys are the pillars"
+faq:
+  - q: "Is extracting firmware not illegal?"
+    a: >-
+      The premise is that it is done on your own products, or on devices whose owner has given permission, within the bounds of contracts and law. Analyzing other companies' devices without permission may violate contracts or laws. Before starting, confirm your rights and scope.
+  - q: "What is the easiest extraction method?"
+    a: >-
+      Obtaining the update files the manufacturer publishes. There is no need to open the device, and there is no risk of damage. However, they may be encrypted, or contain only some partitions.
+  - q: "If you have the update file, do you still need to read from the board?"
+    a: >-
+      Often, yes. Update files do not contain things created inside the device after shipment, such as settings, keys and user data. To check what remains inside the device, read from the board.
+  - q: "If the extracted firmware is encrypted, can it not be assessed?"
+    a: >-
+      It can. Whether the encryption is working correctly is itself something to check. Check through other entry points, such as where the key is stored or the stage of boot at which decrypted contents appear.
+keywords:
+  - "firmware extraction methods"
+  - "how to extract firmware"
+  - "firmware dump"
+  - "how to obtain firmware"
+---
+
+To check the security of [firmware](/guides/what-is-firmware/), you first need to obtain its contents. This article sets out firmware extraction methods in order of increasing risk of damage, and covers what to check after extraction and how manufacturers can protect against it.
+
+<Terms>
+  <Term name="Extraction (dump)">
+    Copying data inside a device into a file in its original order.
+  </Term>
+
+  <Term name="Image">
+    The entire contents of a memory chip in a single file.
+  </Term>
+
+  <Term name="Debug port">
+    A connector on the board used during development, such as UART or JTAG.
+  </Term>
+</Terms>
+
+## What does firmware extraction involve?
+
+It means getting the software running inside a device into a form that can be analyzed on your own computer. The contents of routers and cameras are usually stored in memory chips on the board ([SPI flash](/guides/spi-flash/), [NAND flash](/guides/nand-flash/), [eMMC](/guides/emmc-dump/) and so on). By reading these out, or by obtaining the update files the manufacturer distributes, you can examine the settings and keys inside and how the programs are built.
+
+In OWASP's "[Firmware Security Testing Methodology](https://github.com/scriptingxss/owasp-fstm)" (FSTM), which sets out assessment steps, the second of its nine stages is "obtaining firmware". It lists methods such as asking the manufacturer, downloading from the support site, capturing update traffic, extracting through UART or JTAG, and dumping from the [bootloader](/guides/bootloader/), and treats removing the flash chip as a last resort.
+
+## Where can firmware be obtained from?
+
+What you get and the effort involved differ by route.
+
+<Compare caption="Main firmware extraction methods">
+
+| Route | Open the device? | What you get | Risk of damage |
+| --- | --- | --- | --- |
+| Public update files | No | The version the manufacturer distributes (sometimes encrypted) | None |
+| Capturing update traffic | No | The update file the device downloads | None |
+| UART, bootloader | Yes | The range readable during boot | Low |
+| JTAG, SWD | Yes | The chip's internal memory and connected memory chips | Low |
+| Reading flash on the board | Yes | The entire contents of the memory chip | Medium |
+| Chip-off | Yes | The entire contents of the memory chip | High |
+
+</Compare>
+
+### Routes that do not open the device
+
+Update files are the easiest, but they do not contain settings, keys and user data created inside the device after shipment. Capturing update traffic works for devices that fetch updates without encryption. Put the other way round, being able to do this is itself a weakness.
+
+### Routes that use the board
+
+You can make the [UART](/guides/uart-shell/) console or [U-Boot](/guides/uboot-secure-boot/) print the contents of memory chips to the screen. If [JTAG and SWD](/guides/jtag-swd/) are open, the chip's internal memory can also be read. Even when these are closed, you may be able to connect directly to the memory chip and read it. Removing the chip from the board and reading it is [chip-off](/guides/chip-off/).
+
+## In what order should you try them?
+
+Try the routes with the least risk of damage first.
+
+<Steps>
+  <Step title="Collect the model number and public information">
+    Collect the device's model number and version, the manufacturer's update files, photos from certification filings and so on. If you know the part numbers of components on the board, you can check how to read them in the datasheets.
+  </Step>
+
+  <Step title="Obtain it without opening the device">
+    Download the update files, and also look at the update traffic. Once you have the contents, you can start analysis without touching the board.
+  </Step>
+
+  <Step title="Look for debug ports">
+    Open the board and look for candidate UART and JTAG pins. Even the boot log alone tells you the partition layout and the types of components.
+  </Step>
+
+  <Step title="Read the memory chip on the board">
+    Connect to the memory chip with a clip or fine wires, and copy its contents with a reader. If other components on the board interfere, adjust how power is applied.
+  </Step>
+
+  <Step title="Remove the chip last">
+    Only remove and read the chip when no other route works. Heat may damage components or the board.
+  </Step>
+</Steps>
+
+## What should you check after extraction?
+
+First, read the same contents two or more times and compare whether the hashes (short values calculated from the contents) match. Analyzing without noticing errors during readout wastes time.
+
+Next, examine the internal structure. Tools such as [binwalk](https://github.com/ReFirmLabs/binwalk) find and extract file systems and compression formats inside an image. Check for the partition table, file systems and any encrypted sections before moving on to [static and dynamic analysis](/guides/firmware-static-dynamic/).
+
+## How can manufacturers make extraction harder?
+
+Completely stopping extraction itself is difficult, so **design so that extraction does no harm**.
+
+- Encrypt the contents and keep the key inside the main chip (being read reveals nothing)
+- Add [secure boot](/guides/secure-boot/), which checks the signature at every boot (modified firmware does not run)
+- Do not share keys or passwords across all units; vary them per device (the contents of one unit do not spread to others)
+- Close debug ports on shipped devices and enable [eFuses and read protection](/guides/efuse-readout-protection/)
+- Fetch update files over encrypted connections, and sign the files too
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Extracting firmware from other companies' devices may violate contracts or laws. Connecting wires to the board and removing chips may also damage the device. Only do this on your own products or on devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["Extraction routes are update files, update traffic, debug ports, flash readout and chip-off","Try the routes with the least risk of damage first, and remove chips last","After extraction, read several times and compare, and examine the structure before analysis","Manufacturers should use encryption, signing and per-device keys so that extraction does no harm"]} />

@@ -1,0 +1,125 @@
+---
+title: "ISO/SAE 21434 vs. UN-R155: how the standard and the regulation relate"
+description: >-
+  ISO/SAE 21434 is a standard that defines how to engineer vehicle cybersecurity, while UN-R155 is a regulation that must be met as a condition of type approval. This guide uses primary sources to summarize the differences and relationship between the two, the CSMS assessment flow, and when they apply in Japan and the EU.
+definition: >-
+  ISO/SAE 21434 is an international standard for engineering the electrical and electronic systems of road vehicles while managing cybersecurity risk from concept to decommissioning. UN-R155 is a UN regulation that requires such an organization (CSMS) and vehicle-level measures as a condition of type approval, and ISO/SAE 21434 is used as a foundation for demonstrating conformity with R155.
+keyPoints:
+  - "ISO/SAE 21434 is a standard on \"how to build,\" and its use is voluntary. UN-R155 is a condition of type approval; without meeting it, vehicles cannot be sold"
+  - "UN-R155 is verified in two stages: a certificate of compliance for the vehicle manufacturer's organization (CSMS) and an assessment for each vehicle type"
+  - "The R155 interpretation document indicates that ISO/SAE 21434 can be used as the basis for a CSMS. However, following the standard does not automatically mean compliance"
+  - "In Japan, it began applying to new vehicle types that can be updated over the air in July 2022, and extends to motorcycles and others from July 2029"
+  - "Component suppliers are not certified under R155, but contracts with vehicle manufacturers require them to work and provide evidence in line with ISO/SAE 21434"
+faq:
+  - q: "If we follow ISO/SAE 21434, do we comply with UN-R155?"
+    a: >-
+      No. ISO/SAE 21434 can be used as a foundation for building and demonstrating a CSMS, but R155 compliance is decided by the approval authority or a technical service (the body that carries out the assessment), which assesses the organization and the vehicle against each R155 requirement. Assessors also check, for example, whether the risk assessment covered the list of threats and mitigations in Annex 5 of R155.
+  - q: "Do component suppliers also need UN-R155 certification?"
+    a: >-
+      It is the vehicle manufacturer that is certified under R155. However, R155 requires the manufacturer to demonstrate that it also manages risks from its suppliers, so component suppliers are often required through contracts to provide evidence of development in line with ISO/SAE 21434 and to handle vulnerabilities.
+  - q: "Does the CSMS certificate of compliance have a validity period?"
+    a: >-
+      Yes. The Italian approval authority's guidelines (2022) state that a CSMS certificate of compliance is valid for three years from issue and is renewed by repeating the assessment before it expires. During that period, the results of monitoring must be reported to the authority at least once a year (R155 7.4.1).
+  - q: "Does the EU Cyber Resilience Act (CRA) apply to automotive components?"
+    a: >-
+      The CRA excludes products covered by EU vehicle type-approval legislation from its scope (Article 2). Which components fall under this exclusion differs by product, so check with experts. An overview of the CRA is given in the CRA article.
+keywords:
+  - "ISO/SAE 21434 UN-R155"
+  - "what is ISO/SAE 21434"
+  - "what is UN-R155"
+  - "what is CSMS"
+---
+In vehicle cybersecurity, the names ISO/SAE 21434 and UN-R155 often appear side by side. They look like the same topic, but **21434 is a standard on "how to build," while R155 is a regulation that must be "met in order to sell,"** and their roles differ. This article sets out the differences and relationship between the two, the assessment flow, and when they started to apply in Japan and the EU.
+
+The content of the standard was checked against the publicly available sample of ISO/SAE 21434:2021 (foreword, structure and scope; [ISO standard page](https://www.iso.org/standard/70918.html)), the approach to R155 assessment against the [R155 guidelines version 1.0 (July 2022)](https://www.mit.gov.it/nfsmitgov/files/media/normativa/2022-09/3-8-22%20UN%20%20155%20Guidelines%20ver%201.0_EN.pdf) of the Italian approval authority (Ministry of Infrastructure and Transport), and the treatment in Japan against announcements by the Ministry of Land, Infrastructure, Transport and Tourism. This is not legal advice; check how your own products are treated with the approval authority or experts.
+
+## What does ISO/SAE 21434 define?
+
+ISO/SAE 21434 is a standard developed jointly by ISO (the International Organization for Standardization) and SAE International, a US engineering association. The first edition was published in August 2021. It replaces its predecessor, SAE J3061 (2016).
+
+Its scope is the electrical and electronic systems (E/E systems) of series-production road vehicles, including their components and interfaces. It specifies requirements for managing cybersecurity risk at each stage: concept, development, production, operation, maintenance and decommissioning. On the other hand, **it does not prescribe specific technologies or measures.** It is not "use cryptography this way" but rules on how to build: "identify risks, assess them, verify the measures decided on, and keep records."
+
+The chapters are organized as follows (from the standard's foreword).
+
+<Compare caption="Main clauses of ISO/SAE 21434:2021 (based on the standard's foreword)">
+
+| Clause | Content |
+| --- | --- |
+| 5, 6 | Organization-wide and project-specific cybersecurity management |
+| 7 | Division of work between the customer and component suppliers |
+| 8 | Information monitoring and vulnerability management (until end of support) |
+| 9-11 | Concept, product development and validation at vehicle level |
+| 12-14 | Production, operations and maintenance (incident response and updates), end of support and decommissioning |
+| 15 | Methods for threat analysis and risk assessment (TARA) |
+
+</Compare>
+
+The [TARA](/guides/tara/) (threat analysis and risk assessment) in clause 15 is a tool used repeatedly in the other clauses. How to perform it will be covered in a separate article (TARA).
+
+## What does UN-R155 require?
+
+UN-R155 is an international regulation on vehicle cybersecurity adopted in June 2020 at the UN WP.29 (World Forum for Harmonization of Vehicle Regulations). In countries that have adopted the regulations under this agreement, such as Japan and the EU, it is **a condition of type approval (the national approval needed to sell vehicles)**.
+
+R155 is verified in two stages.
+
+<Steps>
+  <Step title="Obtain a CSMS certificate of compliance">
+    The authority or a technical service audits whether the vehicle manufacturer has an organization for managing cybersecurity (CSMS: Cyber Security Management System). It checks whether there are procedures for identifying, assessing and treating risks, testing measures, monitoring and responding to attacks, managing suppliers, and so on.
+  </Step>
+
+  <Step title="Undergo assessment for each vehicle type">
+    For vehicles of that type, the assessment checks whether a risk assessment was performed, the threats and mitigations in Annex 5 were taken into account, and the effectiveness of the measures was verified by testing.
+  </Step>
+
+  <Step title="Monitor and report after launch">
+    The manufacturer reports the results of monitoring (including information on new attacks) to the authority or technical service at least once a year (7.4.1).
+  </Step>
+</Steps>
+
+According to the Italian guidelines, a CSMS certificate of compliance is valid for three years from issue. Why in-vehicle communication is targeted is covered in the [article on CAN bus security](/guides/can-bus-security/), and the sister regulation requiring an organization for software updates is [UN-R156](/guides/un-r156/) (to be covered in a separate article). The [CRA](/guides/cra-overview/), which applies in the EU to devices other than vehicles, excludes products covered by vehicle type approval from its scope.
+
+## How do the two differ, and how are they connected?
+
+<Compare caption="Differences between ISO/SAE 21434 and UN-R155 (based on the respective sources)">
+
+| Aspect | ISO/SAE 21434 | UN-R155 |
+| --- | --- | --- |
+| Type | International standard | UN regulation (condition of type approval) |
+| If not followed | No penalty (use is voluntary) | Approval for that vehicle type cannot be obtained |
+| Applies to | Organizations building vehicle E/E systems (including component suppliers) | Vehicle manufacturers |
+| Content | Engineering and risk management procedures, and records to produce | Demonstrating the organization (CSMS) and vehicle measures |
+| Specific measures | Not prescribed | Annex 5 lists threats and mitigations |
+
+</Compare>
+
+The connection lies in the R155 interpretation document (ECE/TRANS/WP.29/2022/61). Citing this document, the Italian guidelines show requirement by requirement that **ISO/SAE 21434 can be used as the basis for a CSMS**. For example, organizational and project management correspond to clauses 5 and 6, supplier management to clause 7, and monitoring to clause 8.
+
+However, following 21434 does not automatically mean compliance with R155. R155 also has requirements that are not in the standard, such as whether the threats in Annex 5 were addressed. Conversely, 21434 is usually also required as a procurement condition for component suppliers that are not certified under R155.
+
+## When did they start to apply in Japan and the EU?
+
+In Japan, the Ministry of Land, Infrastructure, Transport and Tourism amended the safety standards on 25 December 2020 to adopt R155 ([announcement by the Ministry of Land, Infrastructure, Transport and Tourism](https://www.mlit.go.jp/report/press/jidosha10_hh_000242.html)). The application dates depend on whether software can be updated over the air.
+
+<Compare caption="UN-R155 application dates in Japan (based on materials from the Ministry of Land, Infrastructure, Transport and Tourism)">
+
+| Vehicle category | New types | Vehicles in continued production |
+| --- | --- | --- |
+| Vehicles that can be updated over the air | 1 July 2022 | 1 July 2024 |
+| Vehicles that cannot be updated over the air | 1 January 2024 | 1 May 2026 |
+| Motorcycles, motorcycles with sidecars and three-wheelers | 1 July 2029 | 1 July 2031 |
+
+</Compare>
+
+The extension to motorcycles and others comes from an amendment on 10 January 2025 following a revision of R155 ([summary of the amendment by the Ministry of Land, Infrastructure, Transport and Tourism](https://www.mlit.go.jp/report/press/content/001854946.pdf)). In the EU, according to an [explanatory page](https://www.vehicle-certification-agency.gov.uk/?p=8716) by the UK approval authority VCA, it has been required for new types of cars, trucks and buses from 6 July 2022, and for already approved types from 7 July 2024.
+
+## What should component and device manufacturers do?
+
+It is the vehicle manufacturer that is certified under R155, but R155 also requires the management of supplier risks. As a result, companies making ECUs (control units in the vehicle) or in-vehicle communication devices are required through contracts to do things such as the following.
+
+- Agree on the division of work with the customer (who does what and which records are handed over) in line with clause 7 of ISO/SAE 21434
+- Perform a TARA within the scope of their own component and hand over the measures and the results of tests verifying those measures
+- Keep monitoring vulnerability information after launch and notify and fix when something is found. Many companies set up an in-house [PSIRT](/guides/psirt/) (product security incident response team)
+
+"Testing" here may include not only reviewing design documents but also penetration testing of actual components and [firmware extraction](/guides/firmware-extraction/). Carry out testing on your own company's products or products you are authorized to test.
+
+<KeyPoints title="Summary" items={["ISO/SAE 21434 is an engineering standard; UN-R155 is a regulation that is a condition of type approval","R155 is verified in two stages: a CSMS certificate of compliance and an assessment for each vehicle type","21434 can be used as the basis for a CSMS, but following it alone does not mean R155 compliance","In Japan it began with new vehicle types in July 2022 and extends to motorcycles and others from July 2029","Component suppliers are required through contracts to work and provide evidence in line with 21434"]} />

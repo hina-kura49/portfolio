@@ -1,0 +1,112 @@
+---
+title: "Memory safety in embedded systems: the weaknesses of C and four ways to reduce them"
+description: >-
+  Most embedded device software is written in C, and memory errors such as buffer overflows are a major cause of vulnerabilities. This guide covers what memory safety is, how common these errors are, why they are hard to deal with in embedded systems, and four ways to reduce them: language, compiler, testing and hardware.
+definition: >-
+  Memory safety is the property that a program is guaranteed by design not to read or write memory outside its permitted bounds, or to keep using memory it has finished with. C and C++ leave this to the programmer's care, so mistakes easily become vulnerabilities.
+keyPoints:
+  - "Memory errors include out-of-bounds writes, use after free and out-of-bounds reads, and several of them appear in the CWE Top 25 (2025)"
+  - "According to a document from US and partner agencies, about 70% of Microsoft's CVEs were memory safety vulnerabilities"
+  - "Embedded devices tend to suffer more from these errors because they often lack an MMU, run everything in a single memory space and carry a lot of legacy C code"
+  - "There are four ways to reduce them: language (gradually moving to memory safe languages), compiler protections, testing (sanitizers and fuzzing) and hardware (MPU, execute-never and memory tagging)"
+faq:
+  - q: "Should we rewrite embedded code in Rust?"
+    a: >-
+      You do not need to rewrite everything at once. Documents from CISA and others recommend a plan that starts with new code and migrates gradually, prioritising highly privileged parts and parts that receive external input. Code that calls C libraries will remain, so validating input at that boundary matters.
+  - q: "Is it enough to enable compiler protections?"
+    a: >-
+      No. Mechanisms such as stack canaries make errors harder to exploit or help detect them, but they do not eliminate the errors themselves. Combine them with language choices and testing.
+  - q: "Is there anything we can do on microcontrollers without an MMU?"
+    a: >-
+      Yes. Many microcontrollers have an MPU, which controls whether reads, writes and execution are allowed for each memory region. It can be used, for example, to stop execution when the end of the stack is touched, or to prevent instructions from running in data regions.
+  - q: "Where in our own code should we start?"
+    a: >-
+      Starting with the parts that parse data received from outside (parsers), such as network, wireless and USB input, is effective. These are the first places an attacker touches, and also where bounds calculation errors are most likely.
+keywords:
+  - "embedded memory safety"
+  - "buffer overflow embedded"
+  - "memory safe language Rust embedded"
+  - "memory safety roadmap"
+---
+
+Most embedded device software is written in C. C is fast and runs even on small microcontrollers, but it leaves memory handling to the programmer's care. As a result, a mistake that overwrites memory outside the permitted bounds can lead directly to device takeover. This article explains memory safety in embedded systems and the ways to reduce these errors.
+
+<Terms>
+  <Term name="Buffer overflow">
+    Writing past the size of the area that holds data (a buffer) and corrupting adjacent memory. If the return address is corrupted, execution jumps to code prepared by the attacker.
+  </Term>
+
+  <Term name="Use after free">
+    Continuing to use memory after it has been released. It ends up modifying memory that is now used for something else.
+  </Term>
+
+  <Term name="Memory safe language">
+    A language that prevents out-of-bounds access and use after free through its own mechanisms, such as Rust, Go, Java and C#.
+  </Term>
+</Terms>
+
+## How common are memory errors?
+
+They account for a large share of software vulnerabilities. "[The Case for Memory Safe Roadmaps](https://www.cisa.gov/resources-tools/resources/case-memory-safe-roadmaps)", published in December 2023 by CISA, the NSA and the FBI in the US together with agencies from Australia, Canada, the UK and New Zealand, cites the following figures from industry reports.
+
+- About 70% of Microsoft's [CVEs](/guides/cve/) were memory safety vulnerabilities (CVEs from 2006 to 2018)
+- About 70% of the vulnerabilities found in Google's Chromium were memory safety vulnerabilities
+- In an analysis by Google's Project Zero, 67% of [zero-day](/guides/zero-day/) vulnerabilities in 2021 were memory safety vulnerabilities
+
+Looking at weakness types, MITRE's [2025 CWE Top 25](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html) includes out-of-bounds write (CWE-787, 5th), use after free (CWE-416, 7th), out-of-bounds read (CWE-125, 8th), buffer copy without checking size (CWE-120, 11th), NULL pointer dereference (CWE-476, 13th), and stack-based and heap-based buffer overflow (CWE-121 and CWE-122, 14th and 16th). How to read CWE is explained in "[What is CWE](/guides/cwe/)".
+
+These figures come from large software such as PC software and browsers. Among the sources checked for this article, there were no comparable figures counting embedded devices alone.
+
+## Why does the impact tend to be larger in embedded systems?
+
+- **Fewer protection mechanisms**: small microcontrollers lack an MMU to separate memory per program, and everything often runs in a single memory space. One error can let an attacker overwrite everything
+- **The same layout every time**: without a mechanism to randomise placement (ASLR), attackers can know addresses in advance
+- **A lot of legacy C code**: much long-lived code and many libraries distributed by chip vendors are written in C
+- **Tight resource and timing constraints**: the CISA document also notes that the delays and overhead of garbage collection (automatic memory cleanup) can be a problem on constrained devices such as embedded systems
+
+Hardening settings for devices running Linux are covered in "[Embedded Linux security hardening](/guides/embedded-linux-hardening/)".
+
+## How can these errors be reduced?
+
+<Compare caption="Four ways to reduce memory errors (compiled from CISA documents and ETSI EN 303 645)">
+
+| Approach | What to do | Effect | Caveat |
+| --- | --- | --- | --- |
+| Language | Write new code and parts that receive external input in a memory safe language | Eliminates whole classes of error | The boundary with C libraries remains |
+| Compiler | Enable stack canaries and size checks (FORTIFY) | Makes exploitation harder and detects errors | The errors themselves remain |
+| Testing | Run tests with AddressSanitizer and similar tools. Fuzzing, static analysis and human review | Finds errors before shipping | Will not find everything |
+| Hardware | Separate regions with an MPU or MMU. Prohibit execution in data regions. Memory tagging | Contains or detects the impact of errors | Depends on the chip |
+
+</Compare>
+
+The February 2025 alert from CISA and the FBI, "[Eliminating Buffer Overflow Vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-buffer-overflow-vulnerabilities)", also recommends a gradual move to memory safe languages, compiler protections, unit testing with sanitizers (tools that run code with instrumentation to detect errors), [fuzzing](/guides/fuzzing-embedded/), static analysis and human review, and root cause analysis of past vulnerabilities.
+
+As a hardware measure, the CISA document describes Arm's Memory Tagging Extension (MTE), which stops execution as an error when the tag attached to memory does not match the tag used by the accessor, and notes that Arm estimates its overhead at 1-2%. The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) also recommends having hardware mechanisms that control memory access, such as an MMU or MPU, execute-never bits and memory tagging (5.6-8).
+
+## Where should you start?
+
+<Steps>
+  <Step title="List the parts that receive external input">
+    List the parts that parse data coming from outside, such as network, wireless, USB and file loading. These are the first places an attacker touches.
+  </Step>
+
+  <Step title="Harden the existing code">
+    Enable compiler protections and the chip's MPU settings, and fuzz the parts that receive external input.
+  </Step>
+
+  <Step title="Decide the language for new code">
+    Plan to use a memory safe language, starting with newly written parts and parts scheduled for rewriting. Documents from CISA and others recommend creating and publishing this plan (roadmap).
+  </Step>
+
+  <Step title="Record root causes and eliminate them class by class">
+    Record the cause of each error found with its CWE number, and check whether the same class keeps appearing.
+  </Step>
+</Steps>
+
+Memory errors are exploited not only through software input but also in combination with attacks that disrupt processing through voltage glitches and the like. These are explained in "[What is fault injection](/guides/fault-injection/)". Weaknesses in parts with a lot of external input, such as web admin interfaces, are summarised in "[IoT web admin interface vulnerabilities](/guides/iot-web-admin/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Testing another company's device by sending it malformed data may stop or break the device, and may violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Memory errors are a major cause of software vulnerabilities, and several appear in the CWE Top 25","Embedded systems have fewer protection mechanisms, so a single error tends to have a larger impact","Combine four approaches: language, compiler, testing and hardware","Start with the parts that receive external input, and move new code to memory safe languages gradually"]} />

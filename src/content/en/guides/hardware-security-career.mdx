@@ -1,0 +1,120 @@
+---
+title: "Hardware security careers: types of roles and the skills they require"
+description: >-
+  An overview of the roles in hardware security across six settings: device manufacturers, assessment firms, semiconductors, automotive, industrial equipment, and evaluation and certification. Covers the skills each requires and a practice path for getting closer to the field without prior experience.
+definition: >-
+  Hardware security work means designing a device's boards, chips and firmware so they cannot be attacked, verifying them, and fixing problems when they are found. Roles differ by position: those who build (manufacturers), those who verify (assessment and evaluation), those who make the components (semiconductors), and so on.
+keyPoints:
+  - "Work settings broadly divide into device manufacturers, assessment firms, semiconductors, automotive, industrial equipment, and evaluation and certification"
+  - "Three foundations are common to all: electronic circuits, embedded software and security"
+  - "Builders are tested especially on design and vulnerability response; verifiers on analysis and report writing"
+  - "Without experience, the shortcut is to work hands-on with your own devices and keep records in a form you can publish"
+faq:
+  - q: "Can I get into this work without knowledge of electronic circuits?"
+    a: >-
+      It depends on the role. Some people enter firmware analysis or security management roles from a software background. However, roles that involve handling boards require the basics of voltage, signals and soldering, so learning them gradually is the realistic approach.
+  - q: "Do I need certifications?"
+    a: >-
+      They are often not required, but they help show your foundation of knowledge. How to choose embedded and security certifications is covered in the certifications article.
+  - q: "What can I show before I have a track record?"
+    a: >-
+      Records of what you tried on your own devices or practice boards, CTF results and tools you built can all serve as material. Only include records of analysing other people's devices if you had permission.
+keywords:
+  - "hardware security jobs"
+  - "embedded security engineer"
+  - "IoT security careers"
+---
+
+When people hear "hardware security work", many picture someone wiring up a board to investigate what is inside a device. That is one kind of work, but in practice the field is broader. This article sets out what roles exist in which settings, and what skills they require. The overall approach to learning is in "[How to study hardware security](/guides/learn-hardware-security/)".
+
+## What settings are there for hardware security work?
+
+There are six broad settings. Even under the same "hardware security" label, day-to-day work differs considerably depending on whether you are on the building side or the verifying side.
+
+<Compare caption="Settings and roles in hardware security work (a general overview)">
+
+| Setting | Main roles | Skills especially required |
+| --- | --- | --- |
+| Device manufacturers | Security design, pre-shipment checks, receiving and fixing vulnerability reports | Design knowledge, internal coordination, understanding of regulations |
+| Assessment and evaluation firms | Analysing devices on commission and reporting weaknesses and how to fix them | Hands-on analysis skills, report writing |
+| Semiconductor and component makers | Building chip security features (key storage, boot verification) | Deep knowledge of circuits and cryptography |
+| Automotive | Building in protection for vehicle electronic control units following set processes | Development practices that follow standards |
+| Industrial equipment and facilities | Protecting control equipment in factories and facilities | Knowledge of field equipment and standards |
+| Evaluation and certification | Checking whether products meet criteria, following set procedures | Ability to read standards, precision in verification |
+
+</Compare>
+
+### Work on the building side
+
+At device manufacturers, you design protections following [security by design](/guides/security-by-design/) (the idea of building in protection from the start of design), check them before shipping, and respond to vulnerabilities found after shipping. Receiving and fixing vulnerability reports is the job of the [PSIRT](/guides/psirt/) (the team that responds to product vulnerabilities).
+
+In automotive, development often follows sector standards such as [ISO/SAE 21434](/guides/iso-21434/), and in industrial equipment [IEC 62443](/guides/iec-62443/).
+
+### Work on the verifying side
+
+At assessment firms, you investigate the boards, [firmware](/guides/what-is-firmware/) and communications of devices on commission, and summarise weaknesses and how to fix them in a [report](/guides/assessment-report/). The ability to communicate findings in a form the client can fix is tested as much as hands-on analysis skill.
+
+Evaluation and certification work checks products against set criteria and procedures. Schemes for demonstrating device security are taking shape, such as the EU [CRA](/guides/cra-overview/) (Cyber Resilience Act) and Japan's [JC-STAR](/guides/jc-star-overview/), so work that involves reading criteria and verifying against them is becoming relevant both inside and outside manufacturers.
+
+## Should you start on the building side or the verifying side?
+
+There is no single right answer, but what you learn differs.
+
+<Compare caption="What you learn on the building side and the verifying side (general tendencies)">
+
+| Aspect | Building side (manufacturers, etc.) | Verifying side (assessment, evaluation) |
+| --- | --- | --- |
+| Products you work on | Your own company's products, deeply and over a long time | Many different products over short periods |
+| Skills you gain | Design, mass production, post-shipment response | Analysis, finding weaknesses, reporting |
+| What you see | The reasons behind decisions and trade-offs with cost | Trends in common weaknesses |
+| Hard parts | Balancing protection against usability and cost | Investigating deeply in limited time |
+
+</Compare>
+
+Moving to the verifying side after design experience on the building side makes your fix recommendations more convincing. Conversely, moving to the building side after seeing the weaknesses of many products on the verifying side tells you what to watch for from the start of design. Experience on either side pays off on the other.
+
+## What skills are common to every role?
+
+Although roles differ, the following three foundations are shared.
+
+- **Electronic circuits**: understanding voltage, signals and the roles of components, and being able to read [datasheets](/guides/datasheet-reading/)
+- **Embedded software**: understanding the C language, how firmware is built and the boot flow
+- **Security**: understanding cryptography, key handling, types of vulnerabilities and how to think about protection
+
+Add the ability to read documentation in English, and you can check standards and vendor documents for yourself.
+
+## What tools and documents are used on the job?
+
+It varies by role, but on the verifying side the following are used every day.
+
+- **Measurement tools**: a multimeter, [logic analyzer](/guides/logic-analyzer/), oscilloscope and soldering iron
+- **Readout and analysis tools**: tools that connect to debug ports, and tools for unpacking and reading firmware (such as [Ghidra](/guides/ghidra-firmware/))
+- **Documents**: datasheets, standards, official vendor documentation and vulnerability records such as [CVE](/guides/cve/)
+
+On the building side, you also deal with design documents, threat analysis materials and internal rules. On either side, being able to explain "what you are using a tool to check" matters more than how to use the tool.
+
+## What can you do to get closer without experience?
+
+<Steps>
+  <Step title="Build up the foundational knowledge">
+    Start with whichever of electronic circuits, embedded systems and security is your weakest. To check your knowledge, you can also use exams such as IPA's [Registered Information Security Specialist Examination](https://www.ipa.go.jp/shiken/kubun/sc.html) and [Embedded Systems Specialist Examination](https://www.ipa.go.jp/shiken/kubun/es.html). How to choose is covered in "[IoT security certifications](/guides/iot-security-certifications/)".
+  </Step>
+
+  <Step title="Work hands-on with your own devices">
+    On your own devices you no longer use or on practice boards, try [identifying pins with a multimeter](/guides/multimeter-pin-identification/), checking waveforms with an [oscilloscope](/guides/oscilloscope-basics/), and reading out firmware.
+  </Step>
+
+  <Step title="Keep records in a form you can show">
+    Write down what you tried in a way that shows the steps and your reasoning. Results from a [hardware CTF](/guides/hardware-ctf/) also count as material.
+  </Step>
+
+  <Step title="Report weaknesses you find through the right channel">
+    If you find a vulnerability in your own device, report it following the manufacturer's [vulnerability disclosure policy](/guides/vulnerability-disclosure-policy/). Do not publish it on your own.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Practise and build your records only on your own devices or devices you have permission to test. Investigating other people's devices, or devices whose terms of use prohibit analysis, may break laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["Work settings divide into manufacturers, assessment firms, semiconductors, automotive, industrial equipment, and evaluation and certification","Builders are tested on design and vulnerability response; verifiers on analysis and reporting","Electronic circuits, embedded software and security are the three common foundations","Without experience, work hands-on with your own devices and keep records in a form you can show"]} />

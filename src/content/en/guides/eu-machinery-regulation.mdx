@@ -1,0 +1,106 @@
+---
+title: "Cybersecurity requirements of the Machinery Regulation: what machinery must meet from 2027"
+description: >-
+  The cybersecurity requirements that the EU Machinery Regulation (EU) 2023/1230 places on machinery, set out from Annex III sections 1.1.9 (protection against corruption) and 1.2.1 (control systems), together with third-party assessment of AI-based safety components and the date of application.
+definition: >-
+  The Machinery Regulation (Regulation (EU) 2023/1230) is an EU regulation setting the health and safety requirements for machinery sold in the EU. It replaces the Machinery Directive 2006/42/EC and applies from 20 January 2027. It also requires software and data relevant to safety to be protected against corruption, so that connectivity does not lead to hazardous situations.
+keyPoints:
+  - "The Machinery Regulation replaces the Machinery Directive and applies from 20 January 2027. Machinery placed on the market before then follows the current Machinery Directive"
+  - "Annex III section 1.1.9 requires that connections do not lead to hazardous situations, and that software and data critical for safety are protected against corruption, with evidence of interventions collected"
+  - "Section 1.2.1 requires control systems to withstand malicious attempts from third parties and to be able to keep records such as safety software versions for five years"
+  - "Safety components and systems with self-evolving behaviour using machine learning fall under Part A of Annex I and need third-party assessment"
+  - "Certification under a scheme of the Cybersecurity Act (Regulation (EU) 2019/881) gives a presumption of conformity with sections 1.1.9 and 1.2.1"
+faq:
+  - q: "When does the Machinery Regulation have to be complied with?"
+    a: >-
+      According to the European Commission's machinery page, it applies from 20 January 2027. The text published in the Official Journal gave 14 January 2027, but this was corrected by a corrigendum. Machinery placed on the market before then follows the current Machinery Directive 2006/42/EC.
+  - q: "Does section 1.1.9 apply to machinery that is not connected to a network?"
+    a: >-
+      Section 1.1.9 requires not only that connections to other devices do not lead to hazardous situations, but also that software and data critical for safety are protected against both accidental and intentional corruption. Even machinery without network connections is concerned if there is a way in for modifying its software.
+  - q: "Does all machinery that uses AI need third-party assessment?"
+    a: >-
+      No. Part A of Annex I covers components and systems that ensure safety functions and change all or part of their behaviour by themselves through machine learning. The recitals state that these rules do not apply to software that cannot learn or evolve and is programmed only to execute certain automated functions.
+  - q: "Can machinery also be covered by the CRA?"
+    a: >-
+      Machinery with connected components may also be a "product with digital elements" under the CRA, so it is safest to check both. Confirm how the overlap between the two laws is handled in the European Commission's guidance before deciding.
+keywords:
+  - "Machinery Regulation cybersecurity"
+  - "Machinery Regulation 2023/1230"
+  - "Machinery Regulation 1.1.9 protection against corruption"
+  - "Machinery Regulation AI self-evolving behaviour"
+  - "Machinery Regulation 2027"
+---
+
+For manufacturers selling machinery in the EU, 20 January 2027 is a major milestone. The Machinery Regulation (EU) 2023/1230 applies in place of the Machinery Directive 2006/42/EC, and its safety requirements include provisions on network connectivity and on corruption of software. This article reads the provisions related to cybersecurity and sets out what needs to be built in.
+
+The provisions were checked against the [Spanish-language version of the Official Journal (OJ L 165, 29 June 2023)](https://www.boe.es/doue/2023/165/L00001-00102.pdf) (a copy published by Spain's official gazette agency). This article is not legal advice. Check how it applies to your own products against the original text and with specialists.
+
+## What is the Machinery Regulation, and when does it apply?
+
+The Machinery Regulation is an EU regulation adopted on 14 June 2023 that repeals and replaces the Machinery Directive 2006/42/EC and Directive 73/361/EEC. Unlike a directive, it applies directly without being transposed into national law.
+
+The [European Commission's machinery page](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/machinery_en) states that it applies from 20 January 2027 and that machinery placed on the market before then follows the current Machinery Directive. The text in the Official Journal (Article 54) gave 14 January 2027, but the same page explains that the error in the date of application was corrected by a corrigendum.
+
+## Which provisions relate to cybersecurity?
+
+The core is two sections of Annex III (essential health and safety requirements).
+
+<Compare caption="Main cybersecurity-related requirements of the Machinery Regulation (compiled from Annex III)">
+
+| Section | What it requires (summary) | Examples of what to look at in the device |
+| --- | --- | --- |
+| 1.1.9 Protection against corruption | Connection to other devices or remote devices does not lead to a hazardous situation | Remote operation and maintenance access |
+| Same | Hardware components (such as communication components) relevant for connection or access to software critical for safety are protected against accidental or intentional corruption, and evidence of legitimate or illegitimate interventions is collected | Programming interfaces on the board, update paths |
+| Same | Software and data critical for safety are identified and protected. The safety software installed can be identified at all times, and evidence of changes to software or configuration is collected | Display of firmware version, change logs |
+| 1.2.1 Safety and reliability of control systems | Withstands external influences, including reasonably foreseeable malicious attempts from third parties, without leading to a hazardous situation | Protection of control communication |
+| Same | The limits of safety functions are established in the risk assessment, and no modification of settings or rules, including during the learning phase, that could lead to hazardous situations is allowed | Permissions to modify settings |
+| Same | Data generated in relation to an intervention and the versions of safety software uploaded after placing on the market can be traced for five years after upload (used exclusively to demonstrate conformity upon request from an authority) | Retention of update records |
+
+</Compare>
+
+Section 1.2.1 also addresses control systems that change their own behaviour (self-evolving), requiring, among other things, that the machinery does not perform actions beyond its defined task and movement space.
+
+Meeting these requires building in measures such as not running modified software through [firmware signing](/guides/firmware-signing/) and [secure boot](/guides/secure-boot/), keeping records of updates and configuration changes, and protecting programming access points such as [debug interfaces](/guides/jtag-swd/).
+
+## How are AI-based safety components treated?
+
+Annex I lists the machinery subject to stricter conformity assessment. The following two items were added to its Part A.
+
+- Safety components with fully or partially self-evolving behaviour using machine learning approaches ensuring safety functions (item 5)
+- Machinery with embedded systems of the same kind that have not been placed on the market independently (in respect only of those systems; item 6)
+
+For products in Part A, Article 25(2) requires one of: EU type-examination (Module B) followed by conformity to type (Module C), full quality assurance (Module H), or unit verification (Module G). All of these procedures involve a notified body, and self-assessment (Module A) cannot be used.
+
+Recital (54) explains that self-evolving systems can increase the probability and severity of harm because of their data dependency, opacity, autonomy and connectivity. Recital (55), on the other hand, states that these rules do not apply to software that cannot learn or evolve and is programmed only to execute certain automated functions.
+
+## How does it connect with other certification and cybersecurity legislation?
+
+Article 20(9) states that machinery certified, or for which a statement of conformity has been issued, under a cybersecurity certification scheme adopted under the EU Cybersecurity Act (Regulation (EU) 2019/881) is presumed to comply with sections 1.1.9 and 1.2.1 to the extent covered by that certificate (provided the scheme has been published in the Official Journal).
+
+Connected machinery may also fall under the CRA (EU Cyber Resilience Act). The scope and timeline of the CRA are covered in "[Cyber Resilience Act (CRA) compliance](/guides/cra-overview/)", the mechanism by which standards give a presumption of conformity in "[What are harmonised standards](/guides/harmonised-standards/)", and how to affix the mark in "[What is CE marking](/guides/ce-marking/)". For machinery that carries radio components, the [RED Delegated Act](/guides/red-delegated-act/) is also relevant.
+
+## Where should machinery manufacturers start?
+
+<Steps>
+  <Step title="Identify the software and data critical for safety">
+    List what section 1.1.9 requires to be protected, such as the control [firmware](/guides/what-is-firmware/), safety function settings and trained models.
+  </Step>
+
+  <Step title="Count the ways in for modification">
+    List every place where software or data can be tampered with, such as remote maintenance, update paths, programming interfaces on the board and connections to maintenance PCs.
+  </Step>
+
+  <Step title="Build in protection and records">
+    Design in signature verification, separation of permissions, and records of changes and versions (in a form that can be kept for five years).
+  </Step>
+
+  <Step title="Verify on the real machine">
+    Whether it withstands malicious attempts from third parties should be backed up by testing the real machine, not by documents.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own machinery or machinery you are authorized to test">
+  Tests that probe machine control can injure people or damage equipment. Only carry them out on your own machinery or machinery you have permission to test, with safety ensured.
+</Callout>
+
+<KeyPoints title="Summary" items={["The Machinery Regulation (EU) 2023/1230 applies in place of the Machinery Directive from 20 January 2027","Annex III sections 1.1.9 and 1.2.1 require protection against corruption and control systems that withstand malicious attempts","Keeping records of safety software versions and changes is also required","Safety components and systems that change their behaviour through machine learning need third-party assessment"]} />

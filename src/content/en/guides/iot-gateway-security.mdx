@@ -1,0 +1,108 @@
+---
+title: "IoT gateway security: protecting the boundary between the field and the cloud"
+description: >-
+  IoT gateway security, covered in order: the entry points most often targeted, a cellular gateway case added to KEV, what manufacturers should check, what deployers should watch for, and how the CRA and other rules apply. It explains why boundary devices are targeted.
+definition: >-
+  IoT gateway security means protecting the relay device placed between sensors and equipment in the field and the cloud or corporate network (the IoT gateway) from takeover and interception of communications. Because a gateway reaches both sides, a takeover spreads harm to both the field devices and the cloud.
+keyPoints:
+  - "A gateway reaches both the field network and outside networks and also holds the keys for connecting to the cloud, so the harm from a takeover is wide"
+  - "The main entry points are four: the web management interface, the remote management mechanism, field-side communication and update distribution"
+  - "Vulnerabilities in a cellular gateway published in 2019 were added to CISA's KEV in 2025"
+  - "Because these devices stay in the field for a long time, keep updating and keeping an inventory on the assumption that old vulnerabilities will be exploited years later"
+faq:
+  - q: "What is the difference between an IoT gateway and a router?"
+    a: >-
+      A router is a device that relays communication between networks. An IoT gateway also converts field communication such as BLE, Zigbee and Modbus into a form the cloud understands, and buffers and sends data. Cellular routers often double as gateways, and the regulatory category is determined by the core functionality.
+  - q: "How should the cloud keys in a gateway be protected?"
+    a: >-
+      The first step is to use a different key and certificate for each device, rather than the same key on every unit. Where possible, store them in a component that does not let keys out, such as a secure element or TPM, so that if one leaks, only that one unit needs to be revoked.
+  - q: "What should we check first after deployment?"
+    a: >-
+      Three things: whether the management interface or remote management entry point is directly reachable from the internet, whether the default password is still in use, and whether the firmware is up to date. With many units, make a list of model numbers and versions and match it against the manufacturer's advisories.
+keywords:
+  - "IoT gateway security"
+  - "IoT gateway vulnerabilities"
+  - "industrial router security"
+  - "cellular gateway security"
+---
+
+An IoT gateway is a relay device that connects sensors and equipment in the field to the cloud or the corporate network. It is installed in factories, buildings, farms, shops and so on, receives field communication such as [BLE](/guides/ble-security/), [Zigbee](/guides/zigbee-security/) and Modbus, and sends it to the cloud over [MQTT](/guides/mqtt-security/) (a common way of sending data in IoT) or similar. Many models have a built-in cellular modem and double as a [router](/guides/router-security/). **Because it reaches both the field and the cloud and also holds the keys for connecting to the cloud**, losing the gateway spreads harm to both sides.
+
+## Where are IoT gateways most often attacked?
+
+<Compare caption="Entry points often targeted on IoT gateways">
+
+| Entry point | Common issues | What goes wrong |
+| --- | --- | --- |
+| Web management interface | Command injection, file writes, default passwords | The whole device is taken over |
+| Remote management mechanism | Management endpoint left exposed to the internet, weak authentication | Many units are controlled at once |
+| Field-side communication | No authentication or encryption on field communication | Fake commands are sent to field devices |
+| Keys for connecting to the cloud | A key shared by all units, stored in plaintext | A key extracted from one unit is used to impersonate devices to the cloud |
+| Update distribution | No signature verification, distribution to downstream devices not protected | Modified firmware spreads across the field |
+
+</Compare>
+
+How to hold keys is covered in "[IoT device certificates](/guides/device-certificates/)", and how to protect updates in "[OTA update security](/guides/ota-update-security/)".
+
+## What published cases are there?
+
+In 2019, the US CISA published seven vulnerabilities in a family of cellular routers and gateways in [advisory ICSA-19-122-03](https://www.cisa.gov/news-events/ics-advisories/icsa-19-122-03). The manufacturer released fixed versions. They are listed here to learn from as patterns, not to blame a particular company.
+
+- **Command injection** in the management interface, and **writing executable files** ([CVE-2018-4063](https://www.cve.org/CVERecord?id=CVE-2018-4063)).
+- A **hard-coded privileged account** usable when a specific feature is enabled.
+- Login information for the management interface **sent unencrypted**.
+
+According to the advisory, this product family was used worldwide in sectors such as water, energy, transportation and emergency services. And [CVE-2018-4063](https://www.cve.org/CVERecord?id=CVE-2018-4063) was added to CISA's [KEV](/guides/kev/) (the list of vulnerabilities confirmed as exploited) in December 2025, more than six years after it was published. **With gateways that stay in the field for years, old vulnerabilities get exploited later**, because many units keep running without being updated.
+
+In a [2025 advisory](https://www.ipa.go.jp/security/anshin/heads-up/alert20250801.html), IPA (Information-technology Promotion Agency, Japan) also noted a series of attacks exploiting vulnerabilities in internet-connected devices, and cited the harm of hijacked devices being used as relays for attacks on other organisations.
+
+## What should manufacturers check before shipping?
+
+<Steps>
+  <Step title="Check how the management interface handles input">
+    Check that command or path injection does not work in setting values, file writes and diagnostic functions (such as ping) ([vulnerabilities in IoT management interfaces](/guides/iot-web-admin/)).
+  </Step>
+
+  <Step title="Leave no hidden accounts or shared keys">
+    Unpack the [firmware](/guides/what-is-firmware/) and look for fixed accounts and keys or certificates shared by all units ([hard-coded credentials](/guides/hardcoded-credentials/)).
+  </Step>
+
+  <Step title="Do not expose by default">
+    Check that, as shipped, the management interface and remote management endpoint cannot be reached from the cellular or internet side.
+  </Step>
+
+  <Step title="Separate the field side from the outside">
+    Decide which traffic is allowed from the field network to outside networks and from outside into the field, and block everything else.
+  </Step>
+
+  <Step title="Build a mechanism to deliver updates for a long time">
+    Provide signed updates and remote updates that can be distributed even to large numbers of units, and state the support period up front.
+  </Step>
+</Steps>
+
+Test only your own products or devices you have permission to test.
+
+## What should deployers watch for?
+
+- **Do not expose management entry points to the internet.** At deployment, check whether the management interface is open on the cellular side.
+- **Change [default passwords](/guides/iot-default-password/) and disable unused accounts.**
+- **Make a list of model numbers and versions.** The more units you have, the more you need a way to match them against the manufacturer's advisories.
+- **Update the firmware and know when support ends.** The older the vulnerability, the more likely it is to be exploited later.
+- **Monitor gateway traffic.** Make sure you can notice traffic to unusual destinations or repeated failed logins to the management interface.
+
+## Which regulations apply?
+
+The category of a gateway changes with its core functionality. This is not legal advice, so check the details in each article and in the original texts.
+
+<Compare caption="Main regulations and standards relevant to IoT gateways">
+
+| Regulation or standard | How it applies |
+| --- | --- |
+| EU CRA | Class I if the core functionality is a router or a modem for internet connection (including cellular). Otherwise a default product ([product categories](/guides/cra-product-classes/)) |
+| EU RED delegated regulation | Covers models that have radio and connect to the internet (repealed on 11 December 2027, when it moves to the CRA; see the [CRA overview](/guides/cra-overview/)) |
+| IEC 62443 | Models used in factories and facilities may be asked by purchasers to meet component requirements ([IEC 62443](/guides/iec-62443/)) |
+| Japan's JC-STAR | A labelling scheme for IoT products. Start by checking conformity with ★1 ([JC-STAR ★1](/guides/jc-star-level1/)) |
+
+</Compare>
+
+<KeyPoints title="Summary" items={["An IoT gateway reaches both the field and the cloud, and also holds keys","The entry points are the management interface, remote management, field-side communication and update distribution","A vulnerability published in 2019 was added to KEV in 2025, showing that old holes get exploited later","The CRA category is determined by the core functionality; a gateway acting as a router or modem is Class I"]} />

@@ -1,0 +1,102 @@
+---
+title: "UPnP security: weaknesses of the mechanism that opens holes in routers, and how to protect it"
+description: >-
+  The key points of UPnP security, explained through how devices connect automatically, automatic port opening on routers, and published weaknesses such as CallStranger. What makers should check in default settings and listening services, based on CERT/CC and OCF documents.
+definition: >-
+  UPnP security means protecting the mechanism by which devices on the same network find and control each other without configuration (UPnP) so that it does not become an entry point for outside control or takeover. Many devices operate on the assumption that everything on the same network is trusted, so not answering from outside and disabling unused functions are key.
+keyPoints:
+  - "UPnP was designed on the assumption that devices on the same network are trusted, and many devices do not require authentication for control actions"
+  - "A router's UPnP opens ports at the request of devices on the network, so devices can end up exposed to the outside without anyone noticing"
+  - "Routers that answer UPnP from the outside (WAN) side and vulnerabilities in old UPnP components have been published by CERT/CC"
+  - "Makers should check that the device does not answer on the outside, that only necessary functions are enabled by default, and that components are kept up to date"
+faq:
+  - q: "Should UPnP be turned off?"
+    a: >-
+      If you are not using it, turning it off is safer. CERT/CC recommends disabling UPnP if it is not used. If it is used by game consoles or calling apps, check that UPnP does not answer on the router's outside side and that the list of open ports can be viewed.
+  - q: "What is CallStranger?"
+    a: >-
+      A UPnP weakness published in 2020 (CVE-2020-12695). With SUBSCRIBE, a function that notifies of changes on a device, the notification destination could be set to any external address, so it could be used for DDoS attacks or data exfiltration. OCF, which maintains the UPnP specifications, fixed the specification as of April 17, 2020.
+  - q: "Who maintains the UPnP specifications now?"
+    a: >-
+      The Open Connectivity Foundation (OCF), which took over the work of the UPnP Forum. The core specification, UPnP Device Architecture 2.0, has also been published as ISO/IEC 29341-1-2:2017.
+  - q: "Do devices other than routers also need UPnP checks?"
+    a: >-
+      Yes. NAS units, cameras, TVs and others also listen for UPnP so that they can be discovered, and may ask the router to open ports. Document in the specification what they listen for and what they request, and check it before shipping.
+keywords:
+  - "UPnP security"
+  - "UPnP vulnerability"
+  - "CallStranger"
+  - "UPnP port forwarding risk"
+---
+
+Many home routers, NAS units, TVs and game consoles use a mechanism called UPnP to find each other without configuration and ask the router to "open this port to the outside". It is convenient, but depending on the maker's default settings, devices can end up exposed to the outside without anyone noticing, or become an entry point for takeover. This article covers how UPnP's protection works, common configuration gaps, published weaknesses, and what makers should check.
+
+<Terms>
+  <Term name="UPnP (Universal Plug and Play)">
+    A set of specifications that lets devices on the same network find each other and call each other's functions without configuration.
+  </Term>
+
+  <Term name="SSDP (Simple Service Discovery Protocol)">
+    The protocol UPnP uses to discover devices. It uses UDP port 1900.
+  </Term>
+
+  <Term name="IGD (Internet Gateway Device)">
+    The UPnP function for routers. At the request of devices on the network, it can add or remove port forwarding that lets outside traffic through to the inside.
+  </Term>
+</Terms>
+
+## How does UPnP work, and what does it protect?
+
+The UPnP specifications are now maintained by the Open Connectivity Foundation (OCF). The core specification, "[UPnP Device Architecture 2.0](https://openconnectivity.org/upnp-specs/UPnP-arch-DeviceArchitecture-v2.0-20200417.pdf)", defines the flow of discovering devices (SSDP), reading device descriptions, calling functions, and notifying of changes.
+
+UPnP was originally designed on the assumption that **devices on the same network can be trusted**. As a result, on many devices, calling functions requires no authentication. An additional service to add authentication and authorization (DeviceProtection:1) is also defined, but whether to use it is up to the maker. In other words, much of the protection relies not on cryptography in the specification but on the maker's design: "unreachable from outside the network" and "do not enable functions that are not needed".
+
+## Where are the common configuration gaps?
+
+<Compare caption="Configuration gaps that often occur with UPnP">
+
+| Gap | What happens | Published example |
+| --- | --- | --- |
+| Answering UPnP on the outside (WAN) side | Forwarding can be added and the internal network probed from outside | VU#357851 |
+| Answering SSDP port 1900 on the outside side | Vulnerabilities in UPnP components can be exploited from outside | VU#922681 |
+| Not checking the SUBSCRIBE notification destination | The device can be made to send large volumes of traffic to any external address | VU#339275 (CallStranger) |
+| IGD enabled by default | If a device on the network is taken over, it can open holes to the outside at will | Design issue |
+| Continuing to use old UPnP components | Published vulnerabilities remain | VU#922681 |
+
+</Compare>
+
+The first is especially important. IGD's "add port forwarding" action assumes requests come from inside the network, so it has no authentication. If it is reachable from the outside, anyone outside can open holes in the router. How to examine open ports is covered in "[Open ports on IoT devices](/guides/iot-open-ports/)".
+
+## What weaknesses have been published?
+
+- **Routers answering UPnP on the outside side (2011)**: CERT/CC's [VU#357851](https://www.kb.cert.org/vuls/id/357851) disclosed that some routers accepted UPnP requests such as AddPortMapping (adding forwarding) arriving from the outside side. Without authentication, it could be possible to probe devices on the network or use the router as a relay.
+- **Vulnerabilities in libupnp's SSDP handling (2013)**: [VU#922681](https://www.kb.cert.org/vuls/id/922681) disclosed stack overflows in the functions that handle SSDP requests in libupnp, a widely used UPnP component (CVE-2012-5958 through CVE-2012-5965). They could allow arbitrary code execution without authentication and were fixed in libupnp 1.6.18. The existence of devices that also answered on the outside side made the impact much wider.
+- **CallStranger (2020)**: [VU#339275](https://www.kb.cert.org/vuls/id/339275) (CVE-2020-12695) concerned the ability to set the SUBSCRIBE notification destination to an external address, which could be used for DDoS attacks or data exfiltration. OCF fixed the specification as of April 17, 2020, and CERT/CC recommended that makers disable SUBSCRIBE by default and, if it is used, have users enable it only for limited networks.
+
+An example of UPnP components included in a device SDK is covered in "[Realtek SDK vulnerabilities](/guides/realtek-sdk-vulnerability/)", and the entry points of routers as a whole in "[Router security](/guides/router-security/)".
+
+## What should device makers check?
+
+<Steps>
+  <Step title="List what the device listens for and requests">
+    Write out in the specification SSDP port 1900, the HTTP endpoints that receive descriptions and control actions, and the forwarding requested from the router. For devices other than routers, also document which ports they ask to have opened.
+  </Step>
+
+  <Step title="Confirm it does not answer from the outside">
+    In the as-shipped state, send SSDP, requests to the UPnP HTTP endpoints, and SUBSCRIBE from the outside (WAN) side, and confirm there is no answer. Do not forget to check the IPv6 side too.
+  </Step>
+
+  <Step title="Enable only necessary functions by default">
+    Disable IGD and SUBSCRIBE by default unless there is a reason to use them. If they are enabled, provide a screen where users can see a list of open forwards and remove them.
+  </Step>
+
+  <Step title="Keep UPnP components up to date">
+    Record components such as libupnp and MiniUPnP and their versions in the [SBOM](/guides/sbom/), and track published vulnerabilities. These are components that often go unnoticed inside an SDK.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Sending UPnP requests to someone else's router or network can violate laws or contracts. Do your checks only on your own products, or on devices and networks you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["UPnP assumes the same network is trusted, and many devices do not require authentication for control actions","Answering on the outside side, using old components, and enabling everything by default led to many of the published weaknesses","CallStranger was a gap in checking the SUBSCRIBE destination, and OCF fixed the specification as of April 17, 2020","Makers should confirm before shipping that the device does not answer on the outside and that only necessary functions are enabled by default"]} />

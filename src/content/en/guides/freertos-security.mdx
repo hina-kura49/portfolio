@@ -1,0 +1,87 @@
+---
+title: "FreeRTOS security: MPU configuration, LTS and tracking vulnerabilities"
+description: >-
+  Protecting devices built on FreeRTOS, based on the official repository's configuration template and LTS information. Covers the settings to decide on MPU-enabled ports, defaults that stay permissive unless set, the 2-year LTS, how to follow FreeRTOS-Plus-TCP advisories, and common gaps.
+definition: >-
+  FreeRTOS security means isolating tasks with MPU-enabled ports and settings in FreeRTOS, an RTOS (real-time operating system) for microcontrollers, and continuing to follow official advisories and take in fixes, including for components such as networking.
+keyPoints:
+  - "To isolate tasks, you need to choose an MPU-enabled port and set configENABLE_MPU and related options"
+  - "Some settings fall back to permissive defaults if left unset, such as letting unprivileged tasks disable interrupts"
+  - "LTS lasts 2 years. As of December 2026, the latest is 202604-LTS, supported until April 30, 2028"
+  - "The TCP/IP component FreeRTOS-Plus-TCP has continued to receive fixes with CVEs in 2026"
+faq:
+  - q: "Where do I report a FreeRTOS vulnerability?"
+    a: >-
+      According to the kernel repository's SECURITY.md, report it to AWS security (the vulnerability reporting page or aws-security@amazon.com). It asks that you do not post it in a public GitHub issue.
+  - q: "How long is FreeRTOS LTS?"
+    a: >-
+      According to the LTS information, security fixes and critical bug fixes are provided for 2 years. AWS also offers a paid Extended Maintenance Plan that maintains a chosen LTS version for up to 10 more years.
+  - q: "If I use the MPU, will bugs in one task stop spreading?"
+    a: >-
+      It depends on the configuration. Even on an MPU-enabled port, what unprivileged tasks are allowed to do (disable interrupts, access other kernel objects) is decided by settings. Some fall back to permissive defaults if left unset, so go through the template and decide each one.
+keywords:
+  - "FreeRTOS security"
+  - "FreeRTOS MPU configuration"
+  - "FreeRTOS vulnerability"
+---
+FreeRTOS is widely used as an RTOS for microcontrollers (a small operating system focused on finishing work within a set time). It is now maintained by AWS and published under the MIT license. Besides the kernel, there are components such as the TCP/IP stack FreeRTOS-Plus-TCP and [MQTT](/guides/mqtt-security/) and HTTP libraries.
+
+This article uses the official repository's [configuration template](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/examples/template_configuration/FreeRTOSConfig.h) and the [LTS information](https://github.com/FreeRTOS/FreeRTOS-LTS) to cover the protection features, how to configure builds for shipping, how to track vulnerabilities, and common gaps. Protection for RTOSes in general and the idea behind the MPU are covered in [RTOS security](/guides/rtos-security/).
+
+## What protection features does FreeRTOS have?
+
+Out of the box, FreeRTOS lets every task freely access the same memory. Protection features are added through the port (the version for each type of chip) and configuration.
+
+<Compare caption="Main FreeRTOS protection settings (compiled from the official configuration template)">
+
+| Setting | Purpose | Value if not set |
+| --- | --- | --- |
+| `configENABLE_MPU` | Uses the MPU (memory protection unit) to restrict the range each task can access | 0 (not used). On ARMv8-M ports, the build fails if it is not set |
+| `configALLOW_UNPRIVILEGED_CRITICAL_SECTIONS` | Whether unprivileged tasks are allowed to disable interrupts | 1 (allowed) |
+| `configENABLE_ACCESS_CONTROL_LIST` | Limits the kernel objects unprivileged tasks can access to those explicitly granted | 0 (not used) |
+| `configUSE_MPU_WRAPPERS_V1` | Whether to use the old MPU wrappers (v1). 0 uses v2, available from 10.6.0 | 0 (v2) |
+| `configCHECK_FOR_STACK_OVERFLOW` | Detects stack overflows. 2 is slower but catches more | 0 (not checked) |
+| `configENABLE_TRUSTZONE` | On ARMv8-M, allows calling functions on the secure side | On ARMv8-M ports, the build fails if it is not set |
+
+</Compare>
+
+Many of the MPU-related settings take effect **only on Cortex-M MPU-enabled ports**. If you choose a regular ARMv7-M port, no isolation is created even if you write the settings. The idea behind TrustZone (a mechanism that splits a chip into a secure side and a normal side) is explained in [TrustZone](/guides/trustzone/).
+
+## How should builds for shipping be configured?
+
+<Steps>
+  <Step title="Choose an MPU-enabled port">
+    Chip vendors' examples sometimes use ports without the MPU. If you have tasks that parse traffic arriving from outside, choose an MPU-enabled port.
+  </Step>
+
+  <Step title="Close permissive defaults explicitly">
+    If unprivileged tasks should not disable interrupts, set `configALLOW_UNPRIVILEGED_CRITICAL_SECTIONS` to 0 explicitly. If you use ACLs (access control lists of what may be accessed) with the v2 MPU wrappers, set `configENABLE_ACCESS_CONTROL_LIST` to 1 and decide which kernel objects to grant to each task.
+  </Step>
+
+  <Step title="Enable overflow detection">
+    Set `configCHECK_FOR_STACK_OVERFLOW` and `configASSERT`, and decide how to stop when a problem is detected (reboot, logging).
+  </Step>
+
+  <Step title="Pin networking component versions">
+    Record the versions of FreeRTOS-Plus-TCP and the cryptography components, and list them in the [SBOM](/guides/sbom/). If you use TLS, also see the approach in [TLS on microcontrollers](/guides/tls-on-microcontrollers/).
+  </Step>
+</Steps>
+
+The kernel repository's SECURITY.md asks reporters to read the official kernel threat model before reporting. It describes the assumptions about what the kernel does and does not protect.
+
+## How do you track vulnerability information?
+
+According to the [kernel's SECURITY.md](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/.github/SECURITY.md), reports are accepted through AWS security. Fix announcements are published as security advisories in each component's GitHub repository.
+
+According to the LTS information, **LTS components receive security fixes and critical bug fixes for 2 years**. As of December 2026, the latest is 202604-LTS, which includes kernel 11.3.0, FreeRTOS-Plus-TCP 4.4.1 and others, and is supported until April 30, 2028. Version names are the year and month, followed by a patch number (such as 202604.01).
+
+Fixes keep coming. In FreeRTOS-Plus-TCP's [security advisories](https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/security/advisories), five issues (CVE-2026-7422 to 7426), including out-of-bounds writes and reads in the handling of router advertisements (messages used in IPv6) and DHCPv6, were fixed in 4.2.6 and 4.4.1 in April 2026. In October, two issues where the senders of DNS responses and router advertisements were not verified (CVE-2026-102551 and 102552) were fixed in 4.4.2. **Staying on 4.4.1, the version included in the LTS, does not include the October fixes.** Even on LTS, you need to keep taking in patch releases.
+
+## What are the common gaps?
+
+- **Shipping on a port that does not use the MPU.** A bug in one task can lead to a takeover of the whole device
+- **Relying on permissive defaults by not writing settings.** Check the values used when a setting is left unset in the template's comments
+- **Copying components into the project and never updating them.** Companies sometimes do not record the versions of FreeRTOS and Plus-TCP bundled with a chip vendor's SDK
+- **Not taking in LTS patch releases.** Even if you choose 202604-LTS, issues are not fixed unless you apply patches such as 202604.01
+
+<KeyPoints title="Summary" items={["Isolation is created with an MPU-enabled port and configuration","Settings that become permissive if left unset should be closed explicitly","LTS lasts 2 years. 202604-LTS is supported until April 30, 2028","Follow Plus-TCP advisories and take in patch releases even on LTS"]} />

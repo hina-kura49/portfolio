@@ -1,0 +1,102 @@
+---
+title: "Hardware security books: choosing introductory and practical reading by goal"
+description: >-
+  A guide to choosing hardware security books by what you want to learn. Covers books on board-level attacks, end-to-end IoT assessment and real-world hardware manufacturing, with titles and editions checked on the publishers' official pages, a suggested reading order, and free public resources to read alongside them.
+definition: >-
+  Hardware security books are technical books that systematically explain how a device's boards, chips and firmware are attacked and how to protect them. Their strength is that they let you learn, step by step, how tools and ways of thinking connect, which is hard to see from scattered online articles.
+keyPoints:
+  - "Choose books by one of three goals: board-level attacks, end-to-end IoT assessment, or real-world manufacturing"
+  - "Most of the books are in English. Check the edition and year of publication on the publisher's official page before choosing"
+  - "Do not just read: work hands-on with your own device or a practice board as you go"
+  - "Standards and public-sector documents are free to read and fill in the defender's perspective"
+faq:
+  - q: "Are there books in languages other than English?"
+    a: >-
+      There are, but this article lists only books whose titles and editions could be confirmed in official sources, so it focuses on English books. When choosing a book in another language, also check the edition and year of publication on the publisher's official page.
+  - q: "Which book should I read first?"
+    a: >-
+      It depends on your goal. To learn attacks on and defences for boards and chips in depth, The Hardware Hacking Handbook is a candidate; to see the whole of IoT assessment including networks and apps, Practical IoT Hacking is.
+  - q: "Can I try the procedures in these books on devices I have at hand?"
+    a: >-
+      Only try them on your own devices or devices you have permission to test. Trying them on other people's devices, or on devices whose terms of use prohibit analysis, may break laws or contracts.
+keywords:
+  - "hardware security books"
+  - "hardware hacking books"
+  - "IoT security books"
+---
+
+Hardware security spans electronic circuits, [firmware](/guides/what-is-firmware/), cryptography and measurement tools. Online articles may go into detail on individual techniques, yet leave the overall picture unclear. That is where books help. This article organises books so you can choose them by goal. Titles, authors and editions were checked on the publishers' official pages (14 December 2026). It does not recommend any particular shop or edition. The overall approach to learning is covered in "[How to study hardware security](/guides/learn-hardware-security/)".
+
+## What goals do you choose books for?
+
+Hardware security books fall broadly into three goals.
+
+- **Learning attacks on boards and chips in depth**: physical techniques such as [fault injection](/guides/fault-injection/) and [power analysis](/guides/power-analysis/), and how to defend against them
+- **Learning end-to-end IoT assessment**: the flow beyond the board, through networks, wireless, apps and the cloud
+- **Understanding real-world manufacturing**: what happens in component sourcing, manufacturing and mass production
+
+## Which books are there for each goal?
+
+<Compare caption="Examples of books on hardware security (checked on the publishers' official pages)">
+
+| Book | Authors | Publisher and edition | Goal |
+| --- | --- | --- | --- |
+| The Hardware Hacking Handbook: Breaking Embedded Security with Hardware Attacks | Jasper van Woudenberg, Colin O'Flynn | No Starch Press, November 2021, ISBN 9781593278748 | Attacks on boards and chips |
+| Practical IoT Hacking: The Definitive Guide to Attacking the Internet of Things | Fotios Chantzis and 5 others | No Starch Press, March 2021, ISBN 9781718500907 | End-to-end IoT assessment |
+| The Hardware Hacker: Adventures in Making and Breaking Hardware | Andrew "bunnie" Huang | No Starch Press, paperback edition August 2019, ISBN 9781593279783 | Real-world manufacturing |
+| Hacking the Xbox | bunnie (Andrew Huang) | No Starch Press, free PDF edition available | Analytical thinking through real cases |
+
+</Compare>
+
+### To learn attacks on boards and chips
+
+[The Hardware Hacking Handbook](https://nostarch.com/hardwarehacking) covers physical attacks on embedded devices, spanning fault injection, power analysis, and analysis of interfaces and firmware. Combining it with a practice board such as [ChipWhisperer](/guides/chipwhisperer/), a tool for trying power analysis and fault injection, makes it easier to check what you read on your own bench.
+
+### To learn end-to-end IoT assessment
+
+[Practical IoT Hacking](https://nostarch.com/practical-iot-hacking) covers IoT networks, communication protocols, hardware, wireless and smart home systems broadly, from an assessor's point of view. It suits people who want to grasp the assessment flow including everything beyond the board.
+
+### To understand real-world manufacturing
+
+[The Hardware Hacker](https://nostarch.com/hardwarehacker) draws on the author's experience to discuss manufacturing in China, handling of intellectual property, open hardware initiatives and more. It is not a book of attack techniques, but it provides background for thinking about the risks of [counterfeit components](/guides/counterfeit-chips/) and the [supply chain](/guides/hardware-supply-chain/). The same author's [Hacking the Xbox](https://nostarch.com/xbox.htm) is available as a free PDF edition released by the publisher and the author.
+
+## What should you check when choosing a book?
+
+Even with the same title, the contents can change between editions. Before choosing, check the following.
+
+- **Year of publication and edition**: tools and chips are replaced within a few years. If there is a newer edition, choose it
+- **Intended readers**: whether it assumes basic knowledge of electronic circuits, or is for complete beginners
+- **Scope**: whether it covers only boards and chips, or also networks and apps
+- **Practice material**: whether it provides material you can try yourself, or guidance on practice boards
+
+## In what order should you read?
+
+This is a field where reading alone rarely makes things stick. Here is an example order for reading while working hands-on.
+
+<Steps>
+  <Step title="Build a map with a broad book">
+    Use a book covering end-to-end IoT assessment to grasp what lies where across the board, firmware, communications and the cloud.
+  </Step>
+
+  <Step title="Get your tools and try the basic chapters">
+    Put together a [tool kit](/guides/hardware-hacking-starter-kit/) and try the chapters on identifying interfaces and reading out firmware on your own device.
+  </Step>
+
+  <Step title="Learn physical attacks and defences from an in-depth book">
+    Try the chapters on fault injection and power analysis on a practice board. As a defender, read with attention to which countermeasures work.
+  </Step>
+
+  <Step title="Test yourself in practice environments">
+    Check your skills by solving set challenges, for example in a [hardware CTF](/guides/hardware-ctf/).
+  </Step>
+</Steps>
+
+## Which free public resources are worth reading alongside books?
+
+As time passes after publication, the tools and techniques in books become dated. Fill in the defender's perspective with standards and public-sector documents.
+
+- [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf), the European standard for consumer IoT ([explainer](/guides/etsi-en-303-645/)): the protection items required of devices
+- [OWASP IoT Top 10](/guides/owasp-iot-top10/): a list of common weaknesses in IoT
+- Component [datasheets](/guides/datasheet-reading/): the specifications of the chips in the device you have. Essential for applying what you learned from books to real hardware
+
+<KeyPoints title="Summary" items={["Choose books by one of three goals: board-level attacks, end-to-end IoT assessment, or real-world manufacturing","Most are in English; check the edition and year of publication on the publisher's page","Read hands-on, from a defender's point of view","Fill in newer thinking with standards and public-sector documents"]} />

@@ -1,0 +1,122 @@
+---
+title: "What is chip-off reading: removing storage chips to read them, and how to defend against it"
+description: >-
+  What chip-off reading is, explained through how it differs from reading on the board, the workflow, and its difficulties. Its position is confirmed against a NIST document, and the guide summarizes designs that keep contents unreadable even if the chip is removed (encryption and per-device keys).
+definition: >-
+  Chip-off is a method of removing a storage component such as flash memory from the board and reading its contents directly with a dedicated reader. It obtains the data in the component as is, without going through the device's CPU or software protections.
+keyPoints:
+  - "Chip-off is a method of removing a storage component from the board and reading it directly with a reader"
+  - "Even if debug ports are closed, the data in the component can be read"
+  - "Heat can damage the component or board, and reassembling the data that was read also takes effort"
+  - "The defense is that the contents remain unintelligible even if the chip is removed: encrypting the contents, with per-device keys kept inside the chip"
+faq:
+  - q: "Can chip-off be used on any device?"
+    a: >-
+      It can be used on devices where the storage is a separate component from the CPU. When the storage is inside the same chip as the CPU, as in a microcontroller, removing it does not let you read it, so a different method is needed.
+  - q: "Does closing debug ports prevent chip-off?"
+    a: >-
+      No. Chip-off reads the component directly without going through the CPU, so debug port settings are irrelevant. Encrypt the contents so that being read does no harm.
+  - q: "Can a component removed by chip-off be put back?"
+    a: >-
+      Sometimes, but heat can damage the component or the board. In assessments, use samples that need not be restored, or agree on this with the client in advance.
+  - q: "Can BGA components also be read?"
+    a: >-
+      Often, yes. A dedicated socket matching the ball-shaped contacts (balls) on the underside of the component is used. However, managing heat during removal is difficult, and the contacts also need to be reworked.
+keywords:
+  - "chip-off reading"
+  - "what is chip-off"
+  - "flash removal reading"
+  - "BGA reading"
+---
+
+Chip-off is used in [firmware extraction](/guides/firmware-extraction/) when all other routes are closed. This article explains what chip-off reading is, when it is chosen, what is difficult about it, and how manufacturers can defend against it.
+
+<Terms>
+  <Term name="Chip-off">
+    Removing a storage component from the board and reading it directly.
+  </Term>
+
+  <Term name="BGA (Ball Grid Array)">
+    A package with ball-shaped contacts arranged in a grid on the underside. The pins are not visible from outside, so it is hard to attach wires while it is still mounted.
+  </Term>
+
+  <Term name="Reflow">
+    Melting solder with heat to attach or remove components.
+  </Term>
+</Terms>
+
+## What is chip-off?
+
+Chip-off is a method of removing a storage component from the board and reading its contents directly with a reader.
+
+The US NIST (National Institute of Standards and Technology) "[Guidelines on Mobile Device Forensics](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-101r1.pdf)" (SP 800-101 Rev. 1, May 2014) divides methods of extracting data from mobile devices into five levels and places chip-off at level 4. Because the component is removed and read, it says that in-depth knowledge of both electronics and file systems is required. The same document also says that chip-off is difficult because of the many types of chips and raw data formats and the risk of damaging the component during the work, and that JTAG extraction is more commonly used.
+
+## When is chip-off chosen?
+
+When the component cannot be read on the board. In most cases, methods that read the component while it stays attached are tried first.
+
+<Compare caption="Differences between reading on the board and chip-off">
+
+| Aspect | Reading on the board | Chip-off |
+| --- | --- | --- |
+| Is the component removed? | No | Yes |
+| Suitable components | Components with exposed pins (SOIC, etc.) | Components whose pins are hard to reach, such as BGA |
+| What gets in the way | Other components on the board use the same lines | Almost nothing |
+| Risk of damage | Small | Large (heat, damaged contacts) |
+| Restoring | Not needed | Must be reattached |
+
+</Compare>
+
+Chip-off is chosen in cases such as the following.
+
+- The component is BGA, and wires cannot be attached while it is mounted
+- When connected on the board, the CPU or other parts use the same lines, so it cannot be read
+- [UART](/guides/uart-shell/) and [JTAG and SWD](/guides/jtag-swd/) are closed
+
+## How does chip-off proceed?
+
+The workflow is summarized at the level of detail defenders need to verify it.
+
+<Steps>
+  <Step title="Identify the part number and how to read it">
+    Look up the part number from the markings on the top of the component, and check the pinout, voltage and read commands in the datasheet.
+  </Step>
+
+  <Step title="Remove the component">
+    Melt the solder with heat and remove the component. Too much heat or heating for too long damages the component or the board.
+  </Step>
+
+  <Step title="Rework the contacts">
+    Clean up the solder left on the contacts of the removed component. For BGA, the balls are sometimes reattached.
+  </Step>
+
+  <Step title="Read with a reader">
+    Place it in a socket matching the component's package and read it. Read the same contents two or more times and compare whether the results match.
+  </Step>
+
+  <Step title="Reassemble the contents">
+    Convert the raw contents into a form that can be analyzed. Depending on the type of component, this is the most time-consuming step.
+  </Step>
+</Steps>
+
+## What is difficult about it?
+
+Two places: the removal work, and reassembly after reading.
+
+Removal requires heat management. If the component breaks, its contents can never be read, so you need to be especially careful when you have only one sample.
+
+The effort of reassembly varies greatly by component type. With NOR flash such as [SPI flash](/guides/spi-flash/), the contents read can often be used as is. With [NAND flash](/guides/nand-flash/), you need to decode the error-correcting codes and the handling of bad blocks. The NIST document also says that turning the data into a contiguous form requires decoding the mechanism that spreads writes (wear leveling). [eMMC](/guides/emmc-dump/) has a controller circuit inside the component and can be read as an ordinary storage device after removal, so reassembly is comparatively easy.
+
+## How should manufacturers prepare for chip-off?
+
+Assume that anyone who has the component in hand can do chip-off given enough time. Closing debug ports does not protect the contents of the component. The pillar of defense is that **the contents remain unintelligible even if the component is removed**.
+
+- Encrypt the contents of the storage component, and keep the key inside the main chip. For example, [ESP32](/guides/esp32-security/) [flash encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html) encrypts the contents with a key stored in [eFuse](/guides/efuse-readout-protection/) inside the chip
+- Do not share keys or passwords across all units (so that if one unit is removed and read, the damage does not spread to other devices)
+- Use [secure boot](/guides/secure-boot/), which verifies the signature at every boot, so that a modified component does not run even if it is reattached
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Chip-off carries a high risk of destroying the device. Doing it on other companies' devices may also violate contracts or laws. Do it only on your own products or devices whose owners have given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["Chip-off is a method of removing a storage component and reading it directly with a reader","The component's contents can be read regardless of debug port settings","Heat during removal and reassembly after reading are the difficult parts","The defense is encrypting the contents, with per-device keys kept inside the chip"]} />

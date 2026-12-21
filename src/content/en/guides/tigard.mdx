@@ -1,0 +1,129 @@
+---
+title: "How to use Tigard: one tool for connecting to UART, SPI and JTAG"
+description: >-
+  How to use Tigard, explained from its official GitHub repository. Covers its FT2232H-based design, the supported signals and voltages, the header pinouts, the software used with it such as OpenOCD and flashrom, and what to check before connecting.
+definition: >-
+  Tigard is an open hardware tool built around FTDI's FT2232H chip that lets a single device connect to UART, SPI, I2C, JTAG and SWD interfaces.
+keyPoints:
+  - "Tigard sits between a PC and a board and handles many kinds of interfaces with a single device"
+  - "Of its two ports, one is dedicated to UART and the other is shared between SPI, I2C, JTAG and SWD"
+  - "Signal voltage can be set from 1.8 to 5.5 V, matched to the board with a switch"
+  - "Reading and writing contents is done with existing software such as OpenOCD, flashrom and pyftdi"
+faq:
+  - q: "Can Tigard do everything on its own?"
+    a: >-
+      Tigard's role is to be the port between a PC and a board. What it does is determined by the software used with it. Use OpenOCD for JTAG and SWD, flashrom for SPI flash, and so on.
+  - q: "Can UART and JTAG be used at the same time?"
+    a: >-
+      According to the official description, one of the two ports is dedicated to UART and the other is shared by the other interfaces. So you can watch UART while using JTAG or similar on the other port.
+  - q: "How is the voltage matched?"
+    a: >-
+      With the switch on the device, either match the board's voltage (VTGT) or choose the device's own 1.8 V, 3.3 V or 5.0 V. Before connecting, measure the board's voltage with a multimeter.
+keywords:
+  - "how to use Tigard"
+  - "what is Tigard"
+  - "FT2232H hardware hacking"
+---
+
+In device assessments, you move between several kinds of interfaces: viewing the boot log over UART, reading the [SPI flash](/guides/spi-flash/), and halting the chip over JTAG or SWD. Redoing the wiring every time you switch tools is tedious and a source of mistakes. Tigard is a tool for handling all of these with a single device.
+
+<Terms>
+  <Term name="FT2232H">
+    An FTDI chip that bridges USB and various interfaces. It has two independent ports.
+  </Term>
+
+  <Term name="Level shifter">
+    A component that matches signal voltage levels between a tool and a board.
+  </Term>
+
+  <Term name="Boundary scan">
+    A mechanism that uses [JTAG](/guides/jtag-swd/) to read and write the state of a chip's pins. It is used to investigate board wiring.
+  </Term>
+</Terms>
+
+## What kind of tool is Tigard?
+
+The [official GitHub repository](https://github.com/tigard-tools/tigard) describes Tigard as "an open source FTDI 2232H-based, multi-protocol, multi-voltage tool for hardware hacking". The design is published under CC BY-SA 4.0, so you can build or modify it yourself. According to the repository, the boards sold are made and supported by SecuringHardware.com.
+
+The FT2232H has two ports. On Tigard, one is dedicated to [UART](/guides/uart-shell/) and the other is shared by SPI, I2C, JTAG and SWD. A convenient point is that you can watch the boot log over UART while using another interface on the other port.
+
+The supported interfaces are UART, SPI, I2C, JTAG (debugging and boundary scan) and SWD. It also supports programming the iCE40 FPGA and AVR programming (ISP), and from version 1.0 there is a header for a [logic analyzer](/guides/logic-analyzer/).
+
+## What are the voltages and headers?
+
+Signal voltage can be set from 1.8 to 5.5 V with level shifters. With the switch on the device, you choose either the voltage supplied by the board (VTGT) or the device's own 1.8 V, 3.3 V or 5.0 V.
+
+<Compare caption="Tigard's headers (summarized from the official repository)">
+
+| Header | Layout | Use |
+| --- | --- | --- |
+| UART | 1×9, 2.54 mm | Boot logs and shells |
+| JTAG | 1×8, 2.54 mm | Debugging, boundary scan |
+| SWD | 2×5, 1.27 mm | Debugging Arm chips |
+| SPI/I2C | 2×4, 2.54 mm | Same layout as 8-pin SPI flash and I2C parts |
+| I2C | 1×4, 1 mm JST SH | Same form as Qwiic and STEMMA QT |
+| LA | 2×7, 1.27 mm | For a logic analyzer |
+
+</Compare>
+
+The SPI/I2C header matches the layout of 8-pin flash chips, so wiring mistakes are less likely when you clip onto a chip to read it.
+
+## What software is used with it?
+
+Tigard plays the role of a port, so what it does depends on the software used with it. The software listed in the official repository is arranged by purpose below.
+
+<Compare caption="Software used with Tigard">
+
+| What you want to do | Example software |
+| --- | --- |
+| Halt and read a chip over JTAG or SWD | [OpenOCD](/guides/openocd/) (0.12 or later; SWD requires building from source), Black Magic Debug |
+| Boundary scan | UrJTAG, JTAG Boundary Scanner, PyJTAGBS |
+| Read SPI flash | [flashrom](/guides/flashrom/) (ft2232_spi) |
+| Drive SPI and I2C yourself | pyftdi, libmpsse |
+| Watch UART | A terminal such as screen |
+| Program AVR | avrdude (7.1 or later) |
+
+</Compare>
+
+## In what order do you proceed when using it?
+
+<Steps>
+  <Step title="Measure the board's voltage">
+    Measure the board's supply voltage with a multimeter and set Tigard's switch to match. If you do not know the pins, find them first with a tool such as the [JTAGulator](/guides/jtagulator/).
+  </Step>
+
+  <Step title="Start with UART">
+    Connect the UART port and watch the boot log. It gives clues about which chips are doing what.
+  </Step>
+
+  <Step title="Choose the header and software for your goal">
+    For SPI flash, use the SPI/I2C header and flashrom; for chip debugging, use JTAG or SWD with OpenOCD.
+  </Step>
+
+  <Step title="Keep a record of what you read">
+    Record what you read together with its hash (a fingerprint of the contents), and read the same thing twice to check that the results match.
+  </Step>
+</Steps>
+
+Precautions for reading flash while it is still on the board are explained in "[How to use flashrom](/guides/flashrom/)".
+
+## What should you check when it will not connect?
+
+Most connection problems are caused by wiring and voltage, not the tool. Checking in the following order speeds up troubleshooting.
+
+- **The voltage switch**: does it match the board's voltage? If you chose VTGT, is the board's voltage line actually connected?
+- **Ground**: is there at least one ground connection between Tigard and the board?
+- **The port in use**: UART is on the dedicated port and the others are on the shared port, so is the correct port selected in the software?
+- **Other components on the board**: SPI flash left on the board may contend for the lines with the main chip
+
+JTAG boundary scan reads the state of a chip's pins from outside, so it also helps when investigating board wiring. You can confirm which pin connects to which pad and use that as a clue for [PCB reverse engineering](/guides/pcb-reverse-engineering/).
+
+## How do you choose between it and other tools?
+
+A tool with a similar role is the [Bus Pirate](/guides/bus-pirate/). On the Bus Pirate, the [firmware](/guides/what-is-firmware/) inside the device handles the interfaces, and you talk to components with commands from a terminal. Tigard is designed to lend its ports to existing software on the PC side. It is easiest to choose by purpose: Tigard when you want to use OpenOCD or flashrom as they are, and the Bus Pirate when you want to check how a component behaves interactively. How it compares with dedicated debugging tools is covered in "[Debugger comparison](/guides/hardware-debugger-comparison/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting wires to the board of another company's device and reading its contents can violate laws or contracts. Getting the voltage wrong can also break the device. Do this only on your own devices or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Tigard uses the FT2232H to handle UART, SPI, I2C, JTAG and SWD with a single device","One port is dedicated to UART, so you can use another interface while watching the boot log","The voltage can be set from 1.8 to 5.5 V, and the headers match the layouts of commonly used parts","What it does is determined by the software used with it, such as OpenOCD and flashrom"]} />

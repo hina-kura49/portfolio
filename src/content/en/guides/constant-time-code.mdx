@@ -1,0 +1,126 @@
+---
+title: "What is constant-time code: writing code that does not leak secrets through execution time"
+description: >-
+  What constant-time implementation means, explained from how execution time can leak keys and passwords. Covers how to fix secret-dependent branches, table lookups, variable-time instructions and early-exit comparisons, compiler pitfalls, and how to verify the result.
+definition: >-
+  Constant-time implementation means writing code so that the time it takes does not vary with secret values such as keys or passwords. It is the basic defense against timing attacks, keeping secrets from being revealed even if the execution time is measured.
+keyPoints:
+  - "If execution time varies with a secret value, the secret can be guessed bit by bit just by measuring time (a timing attack)"
+  - "The typical sources of leaks are four: branches that depend on secrets, table locations determined by secrets, instructions whose speed varies, and comparisons that stop early"
+  - "The correct goal is not \"always the same time\" but \"time that does not depend on secrets\". Compilers may rewrite code, so verify the generated machine code"
+  - "Even with constant-time code, leaks through power consumption and electromagnetic emissions remain a separate issue"
+faq:
+  - q: "Does constant-time mean always finishing in the same amount of time?"
+    a: >-
+      Strictly speaking, no. BearSSL's explanation defines the goal as "execution time does not depend on secret elements". It is fine for the time to vary with public values such as the input length.
+  - q: "What is wrong with comparing MACs or passwords with memcmp?"
+    a: >-
+      Many memcmp implementations stop at the first differing byte, so how many bytes matched shows up in the timing. The CWE-208 examples include a case where HMAC signatures were checked with an ordinary string comparison (CVE-2019-10071) and a router that checked passwords with a comparison that stopped at the first differing character (CVE-2014-0984).
+  - q: "Should we write our own constant-time code?"
+    a: >-
+      Avoid it where possible and use cryptographic libraries that are designed and verified to be constant-time. Limit your own code to small pieces such as a function that compares secret values, and verify it with the generated machine code and measurements.
+  - q: "Does constant-time code prevent side-channel attacks?"
+    a: >-
+      It works against leaks through timing, but leaks through power consumption and electromagnetic emissions remain. If someone holding the device can take measurements, defenses against power analysis such as masking are also needed.
+keywords:
+  - "constant-time implementation"
+  - "constant-time comparison"
+  - "timing attack mitigation"
+  - "constant-time"
+  - "constant-time code C"
+---
+
+Nobody usually pays attention to how long a cryptographic computation or a password check takes. But if that time varies even slightly with a secret value, the secret can sometimes be guessed just by measuring the time from outside. The way of writing code that prevents this is constant-time implementation. This article explains what causes leaks, how to rewrite code, and how to verify it. Side-channel attacks as a whole are covered in "[Side-channel attacks](/guides/side-channel-attack/)".
+
+<Terms>
+  <Term name="Timing attack">
+    An attack that guesses secret values from differences in execution time. A type of side-channel attack.
+  </Term>
+
+  <Term name="Constant-time">
+    A way of writing code whose execution time does not depend on secret values. The correct meaning is "unrelated to secrets" rather than "fixed time".
+  </Term>
+
+  <Term name="Branch">
+    Changing which instruction runs next depending on a condition, such as an if statement.
+  </Term>
+</Terms>
+
+## Why does execution time leak secrets?
+
+Because the flow and speed of processing change with secret values. Timing attacks were demonstrated by Paul Kocher in 1996 in the paper "[Timing Attacks on Implementations of Diffie-Hellman, RSA, DSS, and Other Systems](https://www.paulkocher.com/doc/TimingAttacks.pdf)". By measuring the time of RSA and similar computations many times, the bits of the key can be guessed in turn.
+
+It is not limited to cryptographic computations. The weakness classification [CWE](/guides/cwe/) groups weaknesses where differences in time reveal internal state as [CWE-208](https://cwe.mitre.org/data/definitions/208.html) (Observable Timing Discrepancy). One example is a router check that compared passwords from the first character and stopped at a differing character (CVE-2014-0984). How many characters matched shows up in the timing, so the password can be guessed one character at a time.
+
+With devices, the means of measuring time may be over the network, or someone holding the device may be able to measure it precisely. The latter reveals much smaller differences. A published example is "[TPM-FAIL](/guides/tpm-fail/)", where keys were recovered from the timing of signature computations inside a [TPM](/guides/tpm/).
+
+## What causes leaks?
+
+BearSSL's explanation ([Constant-Time Crypto](https://www.bearssl.org/constanttime.html)) lists the following as the main ways time can depend on secrets.
+
+<Compare caption="Sources of leaks and how to fix them">
+
+| Source of leak | Why the time varies | Example fix |
+| --- | --- | --- |
+| Branches that depend on secrets | The number of instructions changes with the path taken | Compute both and select one with bitwise operations |
+| Table locations determined by secrets | Read speed changes depending on whether the data is in the cache | Read the whole table and keep only what is needed, or use a computation without tables |
+| Instructions whose speed varies | On some hardware, division and similar operations finish early depending on the value | Do not divide by secret values. Check the instruction timing of the hardware you use |
+| Comparisons that stop early | Stopping at a difference reveals how much matched | Compare to the end, accumulate all differences, then decide |
+
+</Compare>
+
+On instruction timing, BearSSL's explanation also notes that division and, on some circuits, shift instructions can vary in speed with the value, and that on some older designs multiplication time varies. Check the documentation of the chip you use to see which instructions are safe.
+
+## How should comparisons be rewritten?
+
+The most familiar case is how MACs and tokens are compared. The CWE-208 examples include a case where [HMAC](/guides/hash-hmac/) signatures were checked with an ordinary string comparison (CVE-2019-10071).
+
+<CodeBlock title="Example of a comparison that does not stop early (C)">
+
+```c
+/* The length len is public. The contents of a and b are secret. */
+int ct_equal(const unsigned char *a, const unsigned char *b, size_t len)
+{
+    unsigned char diff = 0;
+    for (size_t i = 0; i < len; i++) {
+        diff |= a[i] ^ b[i];   /* Accumulate all differences. Do not stop early */
+    }
+    return diff == 0;          /* Decide only once, at the end */
+}
+```
+
+</CodeBlock>
+
+The key points are not to `return` partway through and not to vary the compared length with a secret value. Even this form is not a guarantee, however, because, as the next section explains, the compiler may rewrite it. Many cryptographic libraries provide a constant-time comparison function, so use that first.
+
+## Why might code not run as written?
+
+Compilers rewrite code to make it faster. They may turn a selection written with bitwise operations back into a branch, or turn a loop into one that exits early. Just changing optimization settings or the compiler version can remove the protection.
+
+For this reason, verification is done on the generated machine code.
+
+<Steps>
+  <Step title="Read the machine code">
+    For functions that handle secret values, check that the generated machine code has no branches that depend on secrets and no loads from locations determined by secrets. Recheck whenever the compiler or settings change.
+  </Step>
+
+  <Step title="Trace with tools">
+    There are tools that mark secret values and trace whether they are used for branches or load addresses. Approaches using Valgrind are well known.
+  </Step>
+
+  <Step title="Measure and compare timing">
+    Measure the time many times while varying the secret value, and look for differences statistically. The paper by Reparaz et al., "[Dude, is my code constant time?](https://eprint.iacr.org/2016/1123)", presents a tool (dudect) based on this idea.
+  </Step>
+</Steps>
+
+## Is constant-time code enough on its own?
+
+No. Constant-time code protects against leaks through timing, but leaks through power consumption and electromagnetic emissions remain. For products where someone holding the device can take measurements, defenses such as masking (hiding intermediate values with random values) are also needed. How power is measured and how to defend against it is explained in "[Power analysis attacks](/guides/power-analysis/)".
+
+Choosing cryptographic components is covered in "[Cryptography basics for embedded devices](/guides/embedded-crypto-basics/)" and "[Implementing AES in embedded systems](/guides/aes-embedded/)". Table-based AES implementations tend to leak through table locations on CPUs with caches, so choose hardware AES or an implementation without tables.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Running tests that guess secrets by measuring time against another company's devices or services may violate laws or contracts. Only do this on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["If execution time varies with a secret, the secret can be guessed just by measuring time","Avoid branches that depend on secrets, table locations determined by secrets, variable-time instructions and comparisons that stop early","Compilers rewrite code, so verify with the generated machine code and measurements","Constant-time code protects against timing leaks. Leaks through power and electromagnetic emissions need separate defenses"]} />

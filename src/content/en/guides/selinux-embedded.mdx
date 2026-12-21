@@ -1,0 +1,109 @@
+---
+title: "Using SELinux in embedded systems: the basics of modes, policies and labels"
+description: >-
+  The basics of using SELinux on embedded devices, explained through enforcing and permissive modes, the different ways of building policies, and file labeling. Examples from Android and OpenWrt, based on the official SELinux guide and Android's official documentation.
+definition: >-
+  SELinux is Linux's mandatory access control mechanism. It uses a policy (a list of rules) to define, for each program, what it may do to which files, devices and network connections, and enforces this even on programs running as root. On embedded devices, it is used to limit the damage when a single program is taken over.
+keyPoints:
+  - "SELinux has three modes: enforcing, permissive and disabled. Products should ship in enforcing mode"
+  - "Permissive mode only logs what should have been denied, so it is used while developing a policy"
+  - "On embedded devices that do not change their policy, a monolithic policy keeps things small"
+  - "File systems that support extended attributes need a step to label files"
+  - "Android has run in enforcing mode throughout since 5.0"
+faq:
+  - q: "Is SELinux too heavy for embedded devices?"
+    a: >-
+      It depends on how it is built. The official SELinux guide recommends a monolithic policy to minimize resources, and explains that if the policy is not rebuilt on the device, the policy-building tools do not need to be on the device. As an alternative when it still does not fit, it also mentions the smaller Smack.
+  - q: "Is it acceptable to ship in permissive mode?"
+    a: >-
+      Not recommended. In permissive mode, operations that violate the policy are only logged, not stopped. As protection, it is the same as being disabled. Switch to enforcing mode before shipping, and confirm that no denials appear in the logs.
+  - q: "Once SELinux is in place, is it fine even if root is taken?"
+    a: >-
+      Even root can no longer do what the policy does not allow. However, an overly broad policy weakens it, and if a hole in the kernel itself is exploited, SELinux is broken too. Combine it with protections for the kernel such as lockdown.
+  - q: "Which is better, SELinux or AppArmor?"
+    a: >-
+      Neither can be called better outright. The design differs: SELinux writes rules using labels attached to files and other objects, while AppArmor writes rules using file locations (paths). Choose based on whether your distribution and build system support it, and whether you have people who can maintain the policy.
+keywords:
+  - "SELinux embedded"
+  - "SELinux enforcing permissive"
+  - "mandatory access control embedded Linux"
+---
+
+On embedded Linux devices, many programs such as the web admin page, network listeners and the update mechanism often run as root. If any one of them is taken over, everything on the device is within reach. SELinux defines what each program can do, confining the damage from a takeover to the range allowed for that program. This article explains what to decide when using SELinux on embedded devices. The overall review of settings is covered in "[Embedded Linux security settings](/guides/embedded-linux-hardening/)".
+
+<Terms>
+  <Term name="MAC (Mandatory Access Control)">
+    A way of restricting what can be done using system-wide rules that neither the owner nor root can change freely.
+  </Term>
+
+  <Term name="Policy">
+    A list of rules stating which kinds of programs may do what to which kinds of objects.
+  </Term>
+
+  <Term name="Security context">
+    A type name in SELinux attached to programs and files. Policies are written using these names.
+  </Term>
+</Terms>
+
+## What does SELinux protect?
+
+Normal Linux permissions (file ownership and read/write permissions) can be changed freely by the owner or root. SELinux adds another layer of system-wide rules on top. Operations not in the rules are denied, even for root.
+
+Android's official documentation ([Security-Enhanced Linux in Android](https://source.android.com/docs/security/features/selinux)) explains that SELinux applies mandatory access control to all programs, including those running with root privileges, and logs denied operations to `dmesg` and `logcat`. Android began using SELinux for the boundary of app isolation in 4.3, enforced it partially in 4.4, and has used enforcing mode throughout since 5.0.
+
+## How are the three modes, enforcing, permissive and disabled, used?
+
+The official SELinux guide ([The SELinux Notebook](https://github.com/SELinuxProject/selinux-notebook/blob/main/src/modes.md)) describes the modes as follows.
+
+<Compare caption="The three SELinux modes">
+
+| Mode | What happens | When to use it |
+| --- | --- | --- |
+| Enforcing | Stops operations that violate the policy and logs them | When shipping as a product |
+| Permissive | Loads the policy but does not stop anything. Only logs violating operations | While creating or fixing a policy |
+| Disabled | The SELinux mechanism itself does not run | When not using it |
+
+</Compare>
+
+The mode is set with `SELINUX=` in `/etc/selinux/config`. The guide states that disabling through this setting will eventually be removed, in favor of the boot parameter `selinux=0`.
+
+You can also put only specific types of programs into permissive mode (the `permissive` rule in the policy). This is used while developing the policy for a new program, keeping everything else in enforcing mode.
+
+### How is a policy created?
+
+<Steps>
+  <Step title="Run in permissive mode">
+    Exercise the device's normal usage (boot, configuration changes, updates, communication) end to end, and collect the denial logs.
+  </Step>
+  <Step title="Add rules from the logs">
+    Use `audit2allow` and `audit2why` to identify the causes in the logs and candidate rules to add. Do not add the candidates as is; check one by one whether each operation is really needed.
+  </Step>
+  <Step title="Check in enforcing mode">
+    Switch to enforcing mode and try the same usage, confirming that no functions stop and no denial logs appear.
+  </Step>
+</Steps>
+
+## What should be decided for embedded devices?
+
+The guide's "[Embedded Systems](https://github.com/SELinuxProject/selinux-notebook/blob/main/src/embedded_systems.md)" chapter lists what needs to be decided for embedded use. The main points are summarized here.
+
+- **Policy type**: A monolithic policy uses fewer resources but is hard to change on the device. A modular policy can be changed while running, but needs space and tools for that. If you will not change it on the device, use monolithic
+- **What to put on the device**: At minimum, only `libselinux`, `libsepol`, `restorecon` and the policy. If the policy is not rebuilt on the device, tools such as `checkpolicy` are not needed
+- **Labeling**: On file systems that support extended attributes (xattr), label files according to `file_contexts`. Label RAM-based file systems before use
+- **How to write the policy**: Use the Reference Policy or write your own. If writing your own from scratch, it recommends the CIL language
+
+### Examples from OpenWrt and Android
+
+The guide gives two examples. [OpenWrt](/guides/openwrt-security/) enables SELinux in the build configuration (`make menuconfig`) and lets you choose the Reference Policy or a policy written in CIL. Android builds each service on the assumption of SELinux, and its way of loading the policy is also its own. The guide explains the difference: OpenWrt builds its protection through the policy, while Android also adds SELinux-aware design on the service side.
+
+Android's mechanism for protecting the entire boot flow is covered in "[Android Verified Boot](/guides/android-verified-boot/)".
+
+## What SELinux alone cannot protect
+
+SELinux enforces its rules inside the kernel, so it is ineffective if the kernel itself can be modified. Combine it with "[Linux kernel lockdown](/guides/linux-kernel-lockdown/)", which protects the kernel from root, and [secure boot](/guides/secure-boot/), which verifies signatures at boot.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Examining the policy of another company's device or working around its protections can violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["SELinux lets even programs running as root do only what the policy allows","Ship products in enforcing mode. Use permissive mode only while creating the policy","On embedded devices, a monolithic policy and minimal tools keep it small","Combine it with kernel protections (lockdown, secure boot)"]} />

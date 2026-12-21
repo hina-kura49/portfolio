@@ -1,0 +1,112 @@
+---
+title: "CAN bus security: why unauthenticated communication is targeted, and how to protect it"
+description: >-
+  CAN bus security explained, starting from why CAN is vulnerable to spoofing. This guide covers fake messages, disrupting communication and abuse of diagnostic ports, along with message authentication (AUTOSAR SecOC), separation at gateways, and CANsec for CAN XL.
+definition: >-
+  A CAN bus is a communication system inside vehicles and industrial machines in which many control units (ECUs) share two wires to exchange messages. It has no built-in way to verify the sender, so if any one component or connected tool is compromised, it can send messages that impersonate other components.
+keyPoints:
+  - "CAN messages carry no sender name, and receivers trust the content based on the ID alone. Protection against spoofing has to be added outside the standard"
+  - "The targets are fake messages, disrupting communication, and abuse of diagnostic ports (such as OBD-II)"
+  - "AUTOSAR SecOC adds a MAC (a tag that reveals tampering) and a freshness value to messages to detect forgeries and replays"
+  - "Separate components that connect externally from components that control driving and stopping with a gateway, and restrict which messages pass"
+  - "For CAN XL, CANsec, which provides protection at the communication layer, is being developed as CiA 613-2"
+faq:
+  - q: "Is CAN communication not encrypted?"
+    a: >-
+      The CAN standard itself has neither encryption nor sender verification. Protection is added through design, such as adding an authentication tag to messages at a higher layer as with AUTOSAR SecOC, or separating networks with gateways. SecOC mainly verifies whether a message is genuine and fresh; it does not hide the content.
+  - q: "Can someone get into CAN from outside the vehicle?"
+    a: >-
+      Even without a direct connection, a component that communicates externally (such as a telematics unit or infotainment system) could be compromised and used to send messages onto CAN. That is why components that connect externally are separated from control components, and the messages passed between them are restricted.
+  - q: "Isn't a SecOC MAC of only 24 bits weak?"
+    a: >-
+      The AUTOSAR specification itself states that truncating the MAC lowers protection against attacks that guess a single forgery. It notes that 64 bits or more is generally considered sufficient, and requires experts to decide whether to truncate based on the use case. On networks that can carry more data, such as CAN FD, the MAC can be longer.
+  - q: "Is CAN only used in vehicles?"
+    a: >-
+      No. It is used inside many kinds of equipment, including industrial machinery, agricultural machinery, medical devices and elevators. The ideas in this article apply as they are to devices other than vehicles.
+keywords:
+  - "CAN bus security"
+  - "what is CAN bus"
+  - "CAN spoofing attack"
+  - "SecOC"
+  - "in-vehicle network security"
+---
+
+A vehicle carries dozens of control units (ECUs), and many of them are connected by CAN. CAN is also widely used inside industrial machines and robots. It is robust, inexpensive and delivers messages within a fixed time, but when it was created, it assumed that "every component inside is a friend." This article explains where that assumption breaks down today and how to protect against it.
+
+<Terms>
+  <Term name="ECU (Electronic Control Unit)">
+    A small computer that controls the engine, brakes, doors and so on. A single vehicle carries dozens of them.
+  </Term>
+
+  <Term name="CAN ID (CAN identifier)">
+    A number that indicates the type and priority of a message. It is not the sender's name.
+  </Term>
+
+  <Term name="MAC (Message Authentication Code)">
+    A short tag that only someone who knows the key can create. Attaching it to a message lets the receiver check that it was not altered along the way and that it was created by the right party.
+  </Term>
+
+  <Term name="Gateway">
+    A component that connects several CAN networks and decides which messages to pass.
+  </Term>
+</Terms>
+
+## Why is a CAN bus vulnerable to spoofing?
+
+On CAN, every component sends messages onto the same wires, and everyone listens. A message contains an ID and content, but not "who sent it." Receivers decide that "this ID is sent by the brake component" and trust it. As a result, any component connected to the wires, or any tool plugged in, can send any ID.
+
+This is less a flaw in CAN than an assumption from the time it was created. What matters now is that vehicles and machines connect externally, creating routes for a single component to be compromised remotely. If a component that connects externally is also connected to CAN, it could be used as a stepping stone to send fake messages to components involved in driving and stopping.
+
+## What attacks are possible on a CAN bus?
+
+<Compare caption="Main attacks to consider on a CAN bus, and defenses">
+
+| Attack | What happens | Example defenses |
+| --- | --- | --- |
+| Fake messages | Posing as another component to change displays or behavior | Message authentication (SecOC), filtering at gateways |
+| Replay | Sending recorded genuine messages later | Including a freshness value (counter) in the MAC |
+| Disrupting communication | Continuously sending high-priority IDs, or corrupting bits to shut components down | Separating components, monitoring for anomalies |
+| Abuse of diagnostic ports | Changing settings or rewriting firmware through diagnostic communication | Require strong authentication for diagnostics and restrict it while driving |
+| Compromising a component | Entering CAN from a component that connects externally | Separate external-facing components from control components |
+
+</Compare>
+
+### Attacks that disrupt communication
+
+CAN has a mechanism by which a component with many errors removes itself from communication. Turning this against it, an attacker who corrupts bits in time with another component's transmissions can silence a targeted component. In its 2017 alert "[CAN Bus Standard Vulnerability](https://www.cisa.gov/news-events/ics-alerts/ics-alert-17-209-01)," the US CISA covered the publication of a disruption attack that exploits a weakness in the CAN protocol to cause component faults at the bit level rather than with complete messages. The only mitigation given at the time was to limit access to entry points such as OBD-II.
+
+### Diagnostic ports
+
+A vehicle's OBD-II connector or a machine's maintenance connector is an entry point that is often connected directly to CAN. Diagnostic communication can sometimes change component settings or rewrite [firmware](/guides/what-is-firmware/). If the unlocking mechanism is weak, anyone who plugs a tool into the connector can use those functions.
+
+## What does message authentication (AUTOSAR SecOC) do?
+
+AUTOSAR, the common standard for software in vehicle components, has a mechanism called SecOC that protects communication between components. According to the [SecOC specification (R24-11)](https://autosar.org/fileadmin/standards/R24-11/FO/AUTOSAR_FO_PRS_SecOcProtocol.pdf), the sender attaches a MAC and, where needed, a freshness value to the message, and the receiver verifies them to check whether the message is genuine and fresh. The freshness value is always included in the MAC calculation, so recorded messages sent later can be detected.
+
+<Steps>
+  <Step title="The sender attaches a tag">
+    It creates a MAC from the key, the message ID, the content and the freshness value, attaches it to the message and sends it.
+  </Step>
+
+  <Step title="The receiver verifies it">
+    The receiver creates a MAC with the same key and freshness value and compares it with the MAC it received. If they do not match, it discards the message.
+  </Step>
+</Steps>
+
+There are two points to note. The first is that classic CAN carries only 8 bytes per message, so the MAC is truncated. In Profile 1 of the specification, only 24 bits of the MAC and 8 bits of the freshness value are carried. The specification states that truncation lowers protection against attacks that guess a single forgery and that 64 bits or more is generally considered sufficient, and it requires experts to decide the length. The second is key management. If many components share the same key, extracting the key from one component breaks protection for the whole system. Attacks that extract keys from components are covered in "[Fault injection](/guides/fault-injection/)" and "[JTAG and SWD](/guides/jtag-swd/)."
+
+### The new generation: CAN XL and CANsec
+
+According to the [CAN XL overview](https://www.can-cia.org/can-knowledge/can-xl) from CiA, the CAN organization, CAN XL is the third generation of CAN, specified in ISO 11898-1:2024, and can send up to 2,048 bytes at a time. CANsec, which provides protection at the communication layer, is being developed as CiA 613-2 and is described as an optional function that adds, among other things, a 16-byte tag used to verify the sender.
+
+## Where should device manufacturers start?
+
+First, draw a diagram of which components connect externally and which are safety-related. Then separate the external-facing components from the safety-related components with a gateway, and restrict the messages that pass by ID and direction. Add authentication such as SecOC to safety-related messages, and keep keys in a protected location in each component. Protect diagnostic ports with strong authentication and by limiting the situations in which they can be used.
+
+Much of the software in components that run on CAN runs on an RTOS (a small OS that finishes processing within a fixed time). Protection inside components is covered in "[RTOS security](/guides/rtos-security/)." Regulations and standards for vehicle cybersecurity will be covered in a separate article.
+
+<Callout kind="danger" title="Only on your own devices or devices you are authorized to test. Never on a moving vehicle">
+  Sending messages onto the CAN of someone else's vehicle or machine breaks the law and could cause an accident. Test only your own products or devices you have permission for, with them stopped or on a test bench.
+</Callout>
+
+<KeyPoints title="Summary" items={["CAN messages have no sender, so anyone connected can send forgeries","The targets are fake messages, replays, disrupting communication and diagnostic ports","SecOC detects forgeries and replays with a MAC and a freshness value. Watch the MAC length and key management","Separate external-facing components from safety-related components with a gateway, and restrict which messages pass"]} />

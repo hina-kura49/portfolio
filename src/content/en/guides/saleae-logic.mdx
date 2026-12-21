@@ -1,0 +1,113 @@
+---
+title: "How to use Saleae Logic: recording and decoding signals with Logic 2"
+description: >-
+  How to use Saleae Logic, based on the manufacturer's official pages. The differences between models, recording and decoding communication in Logic 2, extensions and automation in Python, the order to use it in during assessments, and what to watch out for before connecting.
+definition: >-
+  Saleae Logic is Saleae's line of USB logic analyzers together with its dedicated software, Logic 2. It records signals on a board and decodes them into the contents of SPI, I2C, UART and other communication.
+keyPoints:
+  - "Saleae Logic is the combination of the hardware unit and Logic 2, which handles recording and decoding"
+  - "Logic Pro 8 and Logic Pro 16 can record at 500 MS/s on up to 4 channels, and at 100 MS/s on all channels"
+  - "The Pro models can record analog waveforms in addition to digital signals"
+  - "Logic 2 includes more than 25 protocol decoders, and you can write extensions and automation in Python"
+faq:
+  - q: "How is Saleae Logic different from other logic analyzers?"
+    a: >-
+      The basics of recording and decoding are the same. The differences are recording speed, whether analog can be captured, and how easy the software is to use and extend. Choose based on what you want to record. Rather than ranking them against each other, check whether one fits the speed and voltage of the signals you have.
+  - q: "Can it be used on a USB 2.0 port?"
+    a: >-
+      Saleae's documentation says USB 3.0 is required to record at the advertised speeds. It also says that the Logic Pro 16 can only use 8 channels when connected to USB 2.0, because of power limits.
+  - q: "Can recordings be taken automatically?"
+    a: >-
+      Logic 2 has an automation API (a defined way for other software to control it) that is driven from Python, so you can script starting and saving recordings. This is useful when taking the same recording under the same conditions many times.
+keywords:
+  - "how to use Saleae Logic"
+  - "Saleae Logic 2"
+  - "Logic Pro 16"
+---
+
+The quickest way to find out what is being said on a board is to record the signals and read them. The tool for this is a logic analyzer, and Saleae Logic is one of the most widely used products. The concepts behind logic analyzers and the basics of reading [UART](/guides/uart-shell/), SPI and I2C are covered in "[How to use a logic analyzer](/guides/logic-analyzer/)", so this article focuses on Saleae's models and how to use its software.
+
+<Terms>
+  <Term name="Sample rate">
+    How many times per second the state of a signal is recorded. MS/s is a unit of one million times per second.
+  </Term>
+
+  <Term name="Protocol analyzer">
+    A feature that decodes recorded signals into meaningful data according to protocols such as SPI and I2C.
+  </Term>
+
+  <Term name="Threshold">
+    The voltage boundary that separates a signal into 0 and 1. Set it to match the board's voltage.
+  </Term>
+</Terms>
+
+## What Saleae Logic is, and what it does
+
+Saleae Logic is the combination of a unit that connects to a PC over USB and Logic 2, the software that handles recording and decoding. The [official product page](https://www.saleae.com/products/logic-pro-16) explains that Logic 2 runs on Windows, Mac and Linux and has a Python automation API.
+
+## How do the models differ?
+
+The main differences are summarized below from the [official page on choosing a model](https://www.saleae.com/support/specifications-hardware/product-comparison-and-selection/which-logic-analyzer-to-get) and the [Logic Pro 16 data sheet](https://downloads.saleae.com/specs/Logic+Pro+16+Data+Sheet.pdf).
+
+<Compare caption="Saleae Logic models (summarized from official documentation)">
+
+| Aspect | Logic 8 | Logic Pro 8 | Logic Pro 16 |
+| --- | --- | --- | --- |
+| Channels | 8 | 8 | 16 |
+| Digital sample rate | 100 MS/s on 3 channels | 500 MS/s on up to 4 channels, 100 MS/s on all | 500 MS/s on up to 4 channels, 100 MS/s on all |
+| Analog recording | Not listed on the selection page | Up to 50 MS/s, 12-bit | Up to 50 MS/s, 12-bit |
+| Input protection | ±25 V | ±25 V | ±25 V |
+
+</Compare>
+
+The Pro models are described as having selectable thresholds and handling low-voltage signals down to 1.2 V. The analog input range is −10 to +10 V; outside that range the signal clips.
+
+No model is simply better than the others. Choose based on the speed and voltage of the signals you want to record, and whether you also want to see analog waveforms. When you want to see fast SPI, or power supply fluctuations alongside signals, a model with headroom in speed and analog capability is the better fit.
+
+## How do you record and read in Logic 2?
+
+<Steps>
+  <Step title="Connect ground and the probes">
+    Connect the unit's ground to the board's ground, and attach probes to the signals you want to see. Do not connect to anything beyond the input protection range (±25 V).
+  </Step>
+
+  <Step title="Set the sample rate and threshold">
+    Record at several times the signal's speed or more. On the Pro models, choose a threshold that matches the board's voltage.
+  </Step>
+
+  <Step title="Set a trigger and record">
+    You can start recording on a change in a channel or on specific communication contents. This makes it harder to miss the moment you want to see, such as right after boot.
+  </Step>
+
+  <Step title="Decode with analyzers">
+    Adding analyzers such as UART, SPI or I2C shows the data on top of the waveform. The official page says more than 25 decoders are included. You can also search the contents.
+  </Step>
+</Steps>
+
+How to choose the sample rate and what to watch for when reading each protocol are explained in "[How to use a logic analyzer](/guides/logic-analyzer/)".
+
+## How do you write extensions and automation in Python?
+
+Logic 2 can be extended with Python in two ways.
+
+- **Extensions (High Level Analyzer)**: According to the [official documentation](https://www.saleae.com/support/extensions-api/extensions/high-level-analyzer-extensions), these are Python components that take the results decoded by other analyzers and output them as new, meaningful groupings. On a device with its own proprietary protocol, for example, they can show command names.
+- **Automation API**: Starting, configuring and saving recordings can be done from Python. This suits tasks such as taking the same recording many times under the same conditions, or preparing recordings consistently as material for a report.
+
+In assessments, making each device's proprietary protocol readable with extensions and automating the recording procedure so the same results can be captured again makes the report and any later [retest](/guides/retest/) easier.
+
+## How to keep recordings as assessment evidence
+
+Recordings serve as evidence in a report of what you looked at and how you reached your judgment. So that you or someone else can capture the same results again later, keep the following together.
+
+- **Recording files**: Save the Logic 2 recordings as they are. Keep the original waveforms, not just the decoded results
+- **Settings**: The sample rate, threshold, trigger conditions, and the analyzers used and their settings
+- **Connection points**: Mark on a photo of the board which probe was connected to which pin
+- **Device state**: The [firmware](/guides/what-is-firmware/) version, the steps performed, and the date and time of the recording
+
+Pay attention to the USB port as well. Saleae's documentation says USB 3.0 is required to record at the advertised speeds, and that the Logic Pro 16 can only use 8 channels on USB 2.0 because of power limits. If the speed is insufficient and samples are dropped, it can lead to wrong conclusions.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting probes to the board of another company's device and recording its signals can violate laws or contracts. Getting the voltage range wrong can also damage the tool or the device. Do this only on your own devices or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Saleae Logic records and decodes signals with the combination of the hardware unit and Logic 2","The Pro models can record at 500 MS/s on up to 4 channels and can also capture analog waveforms","Logic 2's decoders show the contents of UART, SPI, I2C and more on top of the waveform","Python extensions and automation make it easier to decode proprietary protocols and to capture recordings again"]} />

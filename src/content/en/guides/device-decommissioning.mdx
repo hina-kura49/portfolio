@@ -1,0 +1,140 @@
+---
+title: "Device disposal and data sanitization: what a factory reset leaves behind, and how to erase reliably"
+description: >-
+  Data sanitization when disposing of or handing over a device, explained through the three methods of NIST SP 800-88 Rev.2: clear, purge and destroy. Why a factory reset alone can leave keys and connection details behind, the conditions for cryptographic erase, and how to keep records.
+definition: >-
+  Data sanitization at device disposal means putting the user data, keys and connection details left in a device's storage components into a state where they cannot be recovered with a given level of effort, before the device is given up, thrown away or passed to someone else.
+keyPoints:
+  - "NIST SP 800-88 Rev.2 (September 2025) divides sanitization methods into three: clear, purge and destroy"
+  - "An on-screen factory reset usually corresponds to \"clear\", and remnants may be visible to someone who reads the memory from the board"
+  - "Flash memory may keep old contents in another location even after overwriting, so hard disk erasure methods do not work as-is"
+  - "Cryptographic erase is fast and reliable, but only works when conditions are met, such as how keys are generated, whether copies exist, and whether any data is stored in plaintext"
+  - "Makers should decide in the design what a reset erases, and verify it. Users should record the method and the result"
+faq:
+  - q: "Does a factory reset erase the data?"
+    a: >-
+      It may disappear from the screen but remain in the storage components. NIST SP 800-88 Rev.2 explains that for devices that cannot be overwritten, the manufacturer's reset procedure may be the only means of "clear". That is a level intended to prevent simple recovery through the same interfaces as the user, not protection against someone who reads the memory from the board.
+  - q: "Is flash memory safe if the whole thing is overwritten with zeros?"
+    a: >-
+      Not necessarily. Flash memory redirects writes to other internal locations and has spare areas that are invisible to the user. NIST SP 800-88 Rev.2 warns that carrying hard disk overwriting habits over to flash increases the risk of unintended leakage.
+  - q: "What is cryptographic erase?"
+    a: >-
+      A method of making data unreadable by storing it encrypted and then deleting the key. NIST SP 800-88 Rev.2 treats it as one of the purge methods, and states that while it is fast, it only works when conditions are met, such as how keys are generated, whether backups exist, and that no data is stored in plaintext.
+  - q: "What should we receive when we outsource disposal?"
+    a: >-
+      A record showing which devices were sanitized, by which method, by whom and when. Appendix C of NIST SP 800-88 Rev.2 contains a sample format for a certificate of sanitization. Where cryptographic erase is used, it recommends adding a description of the cryptography and key handling to the record.
+keywords:
+  - "device disposal data sanitization"
+  - "IoT factory reset data remains"
+  - "cryptographic erase"
+  - "NIST SP 800-88"
+---
+
+Stories of a previous owner's Wi-Fi password or cloud account details being found in second-hand routers and cameras, or in discarded business equipment, are not unusual. This article explains data sanitization when disposing of or handing over a device, from both the maker's and the user's side. The risks of continuing to use devices whose support has ended are covered in "[Risks of end-of-life devices](/guides/end-of-life-devices/)", and handling devices returned for repair in "[Returns and repair security](/guides/rma-security/)".
+
+<Terms>
+  <Term name="Clear">
+    Erasing data in user-accessible locations through the same interfaces as the user (read/write commands or the reset menu). A level that prevents simple recovery.
+  </Term>
+
+  <Term name="Purge">
+    Making data unrecoverable even with state-of-the-art laboratory techniques while leaving the component reusable. Done with dedicated sanitize commands, cryptographic erase and the like.
+  </Term>
+
+  <Term name="Destroy">
+    Making data unrecoverable even with state-of-the-art laboratory techniques and leaving the component permanently unusable. Shredding, melting, incineration and so on.
+  </Term>
+
+  <Term name="CE (Cryptographic Erase)">
+    A method of making data unreadable by storing it encrypted and then deleting the key.
+  </Term>
+</Terms>
+
+## What remains when a device is disposed of?
+
+Besides the data users put in, devices accumulate things while they run.
+
+- User data: recordings, audio, photos, settings, contacts
+- Connection details: Wi-Fi passwords, tokens for connecting to the cloud, VPN settings
+- Keys and certificates: per-device private keys, keys added by the user ([device key management](/guides/device-key-management/))
+- Records: operation history, error records ([device logs](/guides/device-logging/))
+
+In many cases these are stored in non-volatile storage components such as [SPI flash](/guides/spi-flash/) or [eMMC](/guides/emmc-dump/). For someone who reads them out from the board, it makes no difference whether they were deleted on screen.
+
+## The three methods of NIST SP 800-88 Rev.2
+
+A widely used reference for thinking about data sanitization is the US NIST "[SP 800-88 Rev.2 Guidelines for Media Sanitization](https://csrc.nist.gov/pubs/sp/800/88/r2/final)" (September 2025). It replaced Rev.1 from 2014. It divides sanitization methods into three.
+
+<Compare caption="The three sanitization methods (compiled from Section 3.1 of NIST SP 800-88 Rev.2)">
+
+| Method | Protects against | Can the component be reused? | Device examples |
+| --- | --- | --- | --- |
+| Clear | Simple recovery through the same interfaces as the user | Yes | Reset menu, overwriting with write commands |
+| Purge | State-of-the-art laboratory techniques | Possibly | Dedicated sanitize commands of the storage component, cryptographic erase |
+| Destroy | State-of-the-art laboratory techniques | No | Shredding, melting, incineration |
+
+</Compare>
+
+Rev.2 recommends using purge rather than clear where possible. It also removed the Rev.1 tables of specific methods for each type of storage component, and now refers to standards such as IEEE 2883 (a standard for storage sanitization) for component-specific techniques. The change log in Appendix D also states that repeated multiple overwrites are unnecessary (countering wording from an old US Department of Defense procedure).
+
+### Which method does a factory reset correspond to?
+
+Rev.2 explains that for devices such as office equipment and simple mobile phones that have no means of overwriting and can only be returned to factory settings, the manufacturer's reset procedure may be the only means of "clear". In other words, a reset is in many cases not "purge". After a reset, it is possible for only the information pointing to files to be deleted while the contents remain.
+
+## Why does overwriting not erase flash memory?
+
+To reduce rewrites to the same location, flash memory redirects writes to other internal locations. It also has spare areas invisible to the user. Rev.2 warns that carrying hard disk overwriting habits over to flash increases the risk of unintended leakage, because old contents you thought you had overwritten may remain in another location.
+
+On devices that handle raw flash ([NAND flash](/guides/nand-flash/)) directly on the board, partitions you thought were erased may also remain, depending on how the file system erases them.
+
+## Under what conditions does cryptographic erase work?
+
+Cryptographic erase makes data unreadable by storing it encrypted and deleting the key. Rev.2 treats it as one of the purge methods and lists conditions such as the following in Section 3.2.
+
+- The key is generated from sufficient randomness ([randomness in embedded devices](/guides/embedded-randomness/))
+- The cryptographic algorithm and implementation are sufficiently strong
+- The means of deleting the key works in a way that the key cannot be recovered (in line with zeroization in ISO/IEC 19790)
+- No copies or backups of the key exist elsewhere, or if they do, they can be deleted too
+- The data to be protected is not stored unencrypted in plaintext
+
+Applied to devices: ESP32 flash encryption, for example, keeps its key in [eFuse](/guides/efuse-readout-protection/) inside the chip ([SPI flash article](/guides/spi-flash/)). This key is one per chip and cannot be rewritten, so it cannot be used as-is to erase user data. If you want to erase user data by cryptographic erase, design it so that data is wrapped with a separate key that can be regenerated per user and per reset ([secure storage in embedded devices](/guides/secure-storage-embedded/)).
+
+## What should makers design for?
+
+Standards and laws also require that users can erase data. The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) makes a function to easily erase all user data mandatory (5.11-1), and recommends deletion of related personal data on the cloud side (5.11-2), clear instructions on how to erase (5.11-3) and clear confirmation that erasure has completed (5.11-4). The same standard distinguishes "deletion", which merely frees space in the file system, from "erasure", which makes recovery impractical. The EU [CRA](/guides/cra-overview/) also requires, in Annex I, Part I, (2)(m), that data and settings can be securely removed (see "[CRA Annex I requirements](/guides/cra-annex-i-firmware/)").
+
+<Steps>
+  <Step title="List what needs erasing">
+    Write down which partitions of which components hold user data, connection details, keys and records.
+  </Step>
+
+  <Step title="Decide what a reset erases">
+    Separate what is kept, such as per-device factory keys, from what is per user. Include unlinking on the cloud side.
+  </Step>
+
+  <Step title="Match the erasure method to the component">
+    For flash, use per-partition erase commands or cryptographic erase rather than only deleting files.
+  </Step>
+
+  <Step title="Verify by reading from the board">
+    After a reset, read out the memory and check that nothing you meant to erase remains.
+  </Step>
+</Steps>
+
+## What should users do at disposal?
+
+When a company disposes of devices, returns leased equipment or sells them second-hand, decide the following in advance.
+
+- Whether to use clear, purge or destroy, according to the sensitivity of the data in the device
+- Whether, in addition to the reset, to deregister the device from cloud accounts and revoke its certificates
+- A record of who sanitized which device, when and by which method
+
+Appendix C of Rev.2 contains a sample format for a Certificate of Sanitization. Section 3.2.5 recommends adding a description of the cryptography and key handling to the record when cryptographic erase is used.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Only read memory from a board to check for remnants on your own products or on devices you have permission to test. Reading data from devices discarded by others may break the law.
+</Callout>
+
+Checking before disposal is also covered as one item in the "[IoT security checklist](/guides/iot-security-checklist/)".
+
+<KeyPoints title="Summary" items={["NIST SP 800-88 Rev.2 divides sanitization methods into clear, purge and destroy","A factory reset usually corresponds to clear and does not protect against someone reading from the board","Overwriting flash does not necessarily erase old contents. Use a method suited to the component","Cryptographic erase only works when its conditions are met, and needs a design with keys that can be regenerated per user","Makers decide in the design what to erase and verify it; users record the method and the result"]} />

@@ -1,0 +1,118 @@
+---
+title: "Scanning IoT devices with nmap: options that map the entry points without breaking anything"
+description: >-
+  How to approach scanning IoT devices with nmap, covering TCP and UDP scans, version detection, throttling for fragile devices and choosing NSE script categories, checked against the official nmap documentation.
+definition: >-
+  nmap is an open-source tool that discovers devices on a network and the ports and services those devices have open. In IoT device assessments, it is used to map the entry points a device exposes and to identify the service behind each one.
+keyPoints:
+  - "IoT devices often run services that speak UDP (CoAP, SNMP, UPnP and others), so do not stop at TCP"
+  - "-sV (version detection) is useful but puts load on the device. The documentation also says skipping version detection is more effective at reducing load"
+  - "--max-rate and --scan-delay let you slow the scan down"
+  - "Choose NSE scripts by category. Use anything outside safe (intrusive, dos, brute and so on) on the assumption that it may stop the device"
+faq:
+  - q: "Can nmap break an IoT device?"
+    a: >-
+      It can. The nmap documentation says that crashing devices at the default timing (-T3) is rare, but lists low-powered devices and networks among the causes of slow hosts. It also states plainly that scripts in the NSE intrusive and dos categories may crash the target. Scan development devices, or an environment where a crash does no harm.
+  - q: "Is adding -A enough?"
+    a: >-
+      -A enables OS detection, version detection, default scripts and traceroute all at once. It is convenient, but it increases the load on the device. Some default scripts are also in the intrusive category. Specifying the options you need individually, so you know what is running, makes the results easier to explain.
+  - q: "Should I scan every UDP port as well?"
+    a: >-
+      Ideally all of them, but UDP often gets no response and takes a very long time. The realistic approach is to start with the most common ports (--top-ports) and the UDP ports listed in the specification, then widen the scan as needed.
+  - q: "What is the difference between checking from inside the device and scanning from outside with nmap?"
+    a: >-
+      Looking at the list of listening sockets inside the device tells you which program has each port open. nmap checks only the entry points actually reachable from outside. Comparing the two reveals entry points that are not visible from outside, or entry points that are not in the specification.
+keywords:
+  - "nmap IoT"
+  - "nmap options"
+  - "nmap NSE categories"
+  - "nmap IoT device scan"
+  - "nmap UDP scan IoT"
+---
+nmap is an open-source tool that discovers devices on a network and the ports (the numbers that identify a service's listening point) those devices have open. In IoT device assessments, it is used to map the entry points a device exposes and to check which service, and which version, sits behind each one.
+
+Which entry points tend to be left open, and how to close them, is covered in "[Open ports and telnet on IoT devices](/guides/iot-open-ports/)". This article explains the nmap options used for that check, together with points of caution specific to IoT devices. The meaning of each option was checked against nmap's [official options summary](https://nmap.org/book/man-briefoptions.html). As of December 2026, the latest stable release on the [official download page](https://nmap.org/download.html) is 7.993 (23 October 2026 in the [changelog](https://nmap.org/changelog.html)).
+
+<Terms>
+  <Term name="Port scan">
+    Querying a device's ports one after another to find out whether each is open, closed or not responding.
+  </Term>
+
+  <Term name="NSE (Nmap Scripting Engine)">
+    The mechanism for running scripts written in Lua in nmap. It collects detailed information per service or checks for known weaknesses.
+  </Term>
+</Terms>
+
+## How does scanning an IoT device differ from scanning an ordinary server?
+
+There are three differences. First, many services use UDP. [CoAP](/guides/coap-security/) (port 5683), [SNMP](/guides/snmp-security/), [UPnP](/guides/upnp-security/) discovery (SSDP) and others speak UDP, so scanning only TCP misses them. Second, devices have little processing power, and a flood of queries can delay their responses or stop them altogether. Third, they may be listening on IPv6 as well as IPv4.
+
+## Which options should you combine?
+
+The table lists commonly used options with what the documentation says they mean.
+
+<Compare caption="Options commonly used when scanning IoT devices (compiled from the nmap options summary)">
+
+| Option | Meaning in the documentation | Use with IoT |
+| --- | --- | --- |
+| `-sn` | Do not scan ports; only check whether the host is up | Enumerate devices on the test network |
+| `-Pn` | Skip host discovery and treat all hosts as up | Devices that do not answer ping |
+| `-sS` / `-sT` | TCP SYN scan / TCP connect scan | Scan TCP entry points |
+| `-sU` | UDP scan | Scan CoAP, SNMP, SSDP and so on |
+| `-p` / `--top-ports` | Scan only the specified ports / the most common ports | `-p 1-65535` for all TCP ports |
+| `-sV` | Probe open ports to determine service and version | Find services running old versions |
+| `-6` | Scan over IPv6 | Find entry points open only on IPv6 |
+| `-oA` | Save results in three formats at once | For reports and comparing re-tests |
+
+</Compare>
+
+`-A` enables OS detection, version detection, default scripts and traceroute all at once. It is convenient, but it makes it harder to explain in a report what was run, and it increases the load on the device, so specifying the options you need individually is recommended.
+
+## How should you throttle the scan for fragile devices?
+
+nmap's [performance documentation](https://nmap.org/book/man-performance.html) lists the ways to throttle a scan.
+
+- `--max-rate`: the upper limit on packets sent per second. The documentation gives an example of holding it to 100 per second even on a fast network
+- `--scan-delay`: adds a delay between probes to the same host. The documentation gives the example that `1s` suits a device that responds to only one UDP probe per second
+- `-T0` to `-T5`: timing templates. `-T2` (polite) saves bandwidth and target resources, but can take about 10 times as long as the default
+
+The same documentation says that crashing devices or saturating bandwidth at the default timing (`-T3`) is rare, and that if you want to reduce load, skipping version detection (`-sV`) is far more effective than tweaking the timing template. Splitting the work into two stages, first mapping the entry points without version detection and then running `-sV` only against the ports you need, keeps the load on the device down.
+
+<CodeBlock title="Example of a two-stage scan (against your own test device)">
+
+```sh
+# Stage 1: map the entry points (no version detection)
+nmap -Pn -sS -p 1-65535 --max-rate 100 -oA step1 192.168.0.50
+# Stage 2: check versions only on the ports found
+nmap -Pn -sV -p 22,80,443 -oA step2 192.168.0.50
+```
+
+</CodeBlock>
+
+## How should you choose NSE scripts?
+
+Choose them by category. nmap's [NSE usage documentation](https://nmap.org/book/nse-usage.html) describes the categories as follows.
+
+<Compare caption="Main NSE categories (compiled from the nmap documentation)">
+
+| Category | Meaning in the documentation | Handling for IoT devices |
+| --- | --- | --- |
+| safe | Designed not to crash services, use large amounts of resources or exploit vulnerabilities | Start here |
+| discovery | Gathers information about the network | Use together with safe |
+| default | The standard set run by `-sC` and `-A` | Includes a few intrusive scripts |
+| intrusive | High risk of crashing the target, using many resources and so on | Only on devices that are allowed to stop |
+| dos, brute, exploit | Stop the target, brute-force, or exploit vulnerabilities | Only within the agreed scope |
+
+</Compare>
+
+Examples of safe scripts for IoT include [coap-resources](https://nmap.org/nsedoc/scripts/coap-resources.html) (retrieves the list of resources listed in `/.well-known/core` from a CoAP device) and [mqtt-subscribe](https://nmap.org/nsedoc/scripts/mqtt-subscribe.html) (connects to an [MQTT](/guides/mqtt-security/) broker and collects the messages flowing through it). The latter is in the safe category, but against a broker with no authentication it can read other people's messages, so use it only against your own broker. The documentation warns that NSE scripts do not run in a sandbox, so you should use only scripts from authors you trust or scripts whose contents you have checked yourself.
+
+## How should you use nmap's results?
+
+What nmap shows is limited to the entry points reachable from outside. What flows through an open entry point is checked with [Wireshark](/guides/wireshark-iot/), and the contents of a web management interface or API with [Burp Suite](/guides/burp-iot/). In an assessment, nmap is used by comparing its results with the list of listening sockets inside the device to see whether any entry point exists that is not in the specification.
+
+<Callout kind="warning" title="Only on your own devices, or devices and networks you are authorized to test">
+  Scanning other people's devices or networks can breach laws or contracts, or stop their devices. Only scan your own products, or within a scope you have permission for.
+</Callout>
+
+<KeyPoints title="Summary" items={["IoT devices run many UDP services, so use -sU as well","Version detection (-sV) is heavy, so split it from entry-point mapping into two stages","--max-rate and --scan-delay let you slow the scan down","Start NSE with safe, and use intrusive and dos only on devices that are allowed to stop"]} />

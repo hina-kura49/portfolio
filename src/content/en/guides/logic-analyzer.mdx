@@ -1,0 +1,146 @@
+---
+title: "How to use a logic analyzer: reading UART, SPI and I2C signals"
+description: >-
+  How to use a logic analyzer, following the flow of a device assessment. Checking voltages before connecting, choosing the sample rate, decoding UART, SPI and I2C, and keeping records with sigrok-cli, based on official documentation.
+definition: >-
+  A logic analyzer is a measurement tool that records many digital signals on a circuit board at the same time and makes them readable as sequences of 0s and 1s or as the contents of communication such as UART, SPI and I2C.
+keyPoints:
+  - "A logic analyzer records not the \"shape\" of a signal but whether it is 0 or 1, on many lines at once and over long periods"
+  - "Before connecting, use a multimeter to check the voltage (1.8 V, 3.3 V, 5 V and so on) and ground"
+  - "Saleae's guideline for the sample rate is at least 4 times the signal bandwidth. For 1 MHz SPI, that means 4 MS/s or more"
+  - "Recorded waveforms can be read as the contents of UART, SPI and I2C using the protocol decoding feature"
+  - "With sigrok-cli, capture and decoding can be kept as commands, which makes them easy to use as reproduction steps in a report"
+faq:
+  - q: "What is the difference between an oscilloscope and a logic analyzer?"
+    a: >-
+      An oscilloscope is a tool for looking at the shape of a voltage in detail, and it shows relatively few channels. A logic analyzer only records whether a signal is above or below a set threshold, but in exchange it can record many channels over long periods, which makes it suited to decoding the contents of communication.
+  - q: "What sample rate should I use?"
+    a: >-
+      Saleae's documentation recommends recording digital signals at least 4 times faster than their bandwidth. For example, 100 kHz I2C needs 1 MS/s or more, and 1 MHz SPI needs 4 MS/s or more. The faster the rate, the finer the time resolution.
+  - q: "Can a cheap logic analyzer be used for assessments?"
+    a: >-
+      If you only need to read UART or slower I2C and SPI, it is often enough. However, the maximum sample rate, supported voltages and number of channels usable at the same time differ by model, so check the specifications to see whether it suits the signals you want to read.
+  - q: "Can a logic analyzer modify the contents of communication?"
+    a: >-
+      No. A logic analyzer is a tool for recording and reading, and it does not send signals. For writing or interacting, use other tools such as a USB-UART adapter or an SPI programmer.
+keywords:
+  - "how to use a logic analyzer"
+  - "what is a logic analyzer"
+  - "sigrok PulseView"
+  - "logic analyzer sample rate"
+  - "UART waveform analysis"
+---
+
+When you want to know what is being said on a circuit board, a logic analyzer is one of the first tools to reach for. It is used to find the pins of a [UART (a port for exchanging text)](/guides/uart-shell/), to watch reads from an [SPI flash](/guides/spi-flash/), and to follow I2C communication between chips. This article follows the flow of an assessment, from preparation before connecting through capture, decoding and keeping records.
+
+<Terms>
+  <Term name="Sample rate">
+    How many times per second the signal is recorded as 0 or 1. Expressed in units such as MS/s (one million samples per second).
+  </Term>
+
+  <Term name="Threshold">
+    The voltage boundary above which a signal is treated as 1 and below which it is treated as 0.
+  </Term>
+
+  <Term name="Protocol decoder / analyzer">
+    A feature that reinterprets a sequence of 0s and 1s as meaningful units, such as UART characters or SPI commands.
+  </Term>
+</Terms>
+
+## What is a logic analyzer, and what does it do?
+
+A logic analyzer records many digital signals at the same time and shows them side by side along a timeline. It does not look at the shape of the voltage itself. It only records whether the signal is above or below a set threshold, in other words whether it is 0 or 1. In exchange, it can record many lines, such as 8 or 16, together over long periods.
+
+<Compare caption="Differences between a logic analyzer and an oscilloscope">
+
+| Aspect | Logic analyzer | Oscilloscope |
+| --- | --- | --- |
+| What it records | 0 or 1 | The shape of the voltage |
+| Channels viewed at once | Many (such as 8 to 16) | Few (such as 2 to 4) |
+| Strengths | Reading the contents of communication, long recordings | Looking at noise, voltage levels and waveform distortion |
+| Use in assessments | Decoding UART, SPI and I2C, narrowing down pins | Power behaviour, measurements for [side-channel attacks](/guides/side-channel-attack/) |
+
+</Compare>
+
+For software, people often use the device maker's own (such as [Saleae](/guides/saleae-logic/) Logic 2) or the open-source [sigrok](https://sigrok.org/wiki/Main_Page) (PulseView for graphical use and sigrok-cli for the command line). sigrok is a project that aims to be a "portable, cross-platform, Free/Libre/Open-Source signal analysis software suite", and it supports many inexpensive models.
+
+## What should you check before connecting?
+
+A logic analyzer only reads signals, but connecting it incorrectly can damage the device or the tool. Check things in the following order.
+
+<Steps>
+  <Step title="With the power off, find ground">
+    Use the continuity mode of a multimeter to find the board's ground. Always connect the logic analyzer's ground to the target's ground. Without a ground connection, the waveforms will be meaningless.
+  </Step>
+
+  <Step title="Turn the power on and measure the signal voltages">
+    Measure the voltage of the pins you want to connect with a multimeter. Embedded boards mix 1.8 V, 3.3 V, 5 V and other levels. Check the voltage range the logic analyzer supports and its threshold settings in the model's specifications.
+  </Step>
+
+  <Step title="Connect the wires and note which channel goes where">
+    Record the channel numbers and the pins they are connected to (candidate names) with photos and notes. You will need this when reviewing captures later and when writing the report.
+  </Step>
+</Steps>
+
+## How do you choose the sample rate?
+
+Record at several times the speed of the signal. Saleae's documentation ([What Sampling Rate Should I Use?](https://www.saleae.com/support/logic-software/capturing-data/what-sample-rate-is-required)) recommends recording digital signals at least 4 times faster than their bandwidth.
+
+<Compare caption="Guidelines from Saleae's documentation">
+
+| Signal | Speed | Recommended minimum sample rate |
+| --- | --- | --- |
+| I2C | 100 kHz | 1 MS/s or more |
+| SPI | 1 MHz | 4 MS/s or more (at least 4 times the clock line) |
+| Serial | 9600 baud | Any rate is fine |
+
+</Compare>
+
+**If the rate is too slow, short pulses are missed and the contents of communication are misread.** If you are unsure whether to raise or lower the rate, one approach is to record briefly at close to the model's maximum, look at the signal speed, and then decide the setting again. On some models the maximum rate drops as more channels are used, so check the specifications.
+
+## How do you read the contents of UART, SPI and I2C?
+
+Apply protocol decoding to the recorded waveform. How to read it differs by type of communication.
+
+<Compare caption="Three commonly read types of communication and the settings to choose for decoding">
+
+| Communication | Lines | Main decoding settings | Use in assessments |
+| --- | --- | --- | --- |
+| UART | Transmit (TX), receive (RX) | Baud rate (speed), number of data bits, parity | Read the boot log and look for a way into the console |
+| SPI | Clock, data out, data in, chip select | Clock polarity and phase, bit order | See commands sent to the flash and the data read or written |
+| I2C | Clock, data | (Mostly automatic) | See exchanges with EEPROMs and sensors, and their addresses |
+
+</Compare>
+
+For UART, the first step is to find the pin where text flows at boot. If a line shows 0s and 1s at regular intervals right after power-on, it is a candidate for the transmit line. The width of the shortest pulse gives an estimate of the baud rate. Once you have an estimate, reconnect to a USB-UART adapter and read the text. What comes next is covered in "[Getting a shell from UART](/guides/uart-shell/)".
+
+For SPI, watching the reads during boot from flash shows which commands read which locations. If you want to extract the entire contents, use a reading tool such as [flashrom](/guides/flashrom/) rather than a logic analyzer.
+
+## How do you keep capture and decoding as commands?
+
+In an assessment, it matters that the same capture can be reviewed later and that the steps can be reproduced. With sigrok-cli, capture, saving and decoding can be written as commands. Below is an example following the usage shown on the [sigrok-cli wiki](https://sigrok.org/wiki/Sigrok-cli) (`fx2lafw` is the name of the driver for commonly used inexpensive models).
+
+<CodeBlock title="Example of capturing with sigrok-cli and reading it as UART">
+
+```sh
+# Find connected devices
+sigrok-cli --scan
+
+# Capture at 1 MHz and save to a session file (.sr)
+sigrok-cli -d fx2lafw --config samplerate=1m --samples 1000000 -o boot.sr
+
+# Load the saved file and decode line D0 as 115200 baud UART
+sigrok-cli -i boot.sr -P uart:baudrate=115200:rx=D0
+```
+
+</CodeBlock>
+
+Use `-P` to choose the decoder and its settings, and `-A` to choose which annotations to show. `.sr` files can also be opened in PulseView, so what you checked on screen can be kept in a form that can be reproduced with commands. baudhound, which can be used together with [hwntools](/guides/hwntools/), is described in its README as a tool that finds the UART line, baud rate and format from a logic analyzer capture.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Connecting wires to another company's circuit board and recording its communication may breach contracts or laws. Connecting without checking the voltage can also damage the device or the tool. Do this only on your own company's products or on devices you have permission to test.
+</Callout>
+
+Terms are also collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["A logic analyzer records many digital signals at the same time and reads them as the contents of communication","Check ground and voltage before connecting","Use a sample rate of at least 4 times the signal bandwidth as a guideline","Keep captures as files and commands so they can be reproduced later"]} />

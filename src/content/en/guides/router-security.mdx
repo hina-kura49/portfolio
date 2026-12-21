@@ -1,0 +1,120 @@
+---
+title: "Router security and vulnerabilities: the entry points attackers target and how manufacturers can check them"
+description: >-
+  Home and small office routers, once compromised, are used to relay attacks. This guide covers the entry points most often targeted, published CVEs and alerts from public agencies, what manufacturers should check, what users should watch for, and the applicable regulations.
+definition: >-
+  Router security means protecting routers, which sit at the boundary between a home or office network and the internet, from takeover and configuration tampering. Routers are always connected and handle the traffic passing through them, so a weakness affects the entire network.
+keyPoints:
+  - "Routers sit at the network boundary, and once compromised they are used to relay attacks or eavesdrop on traffic"
+  - "Entry points most often targeted are the web admin interface, services reachable from outside, default passwords and firmware that is never updated"
+  - "The US CISA and FBI call on manufacturers to eliminate admin interface weaknesses at the design stage and make default settings secure"
+  - "For users, the basics are updates, passwords, and checking for unfamiliar settings (VPN, DDNS, remote management)"
+faq:
+  - q: "Are router vulnerabilities actually being exploited?"
+    a: >-
+      Yes. For example, the admin interface command injection CVE-2023-1389 was added by the US CISA to its catalog of known exploited vulnerabilities (KEV) on 1 May 2023. Routers are always connected to the internet, so published weaknesses are targeted quickly.
+  - q: "What should users of home routers check?"
+    a: >-
+      The basics are three things: keep the firmware up to date, change the default password, and consider replacing models whose support has ended. In 2023, the Tokyo Metropolitan Police Department urged users to regularly check that unfamiliar VPN, DDNS or remote admin interface access settings have not been enabled.
+  - q: "Which regulations apply to router manufacturers?"
+    a: >-
+      In Japan, the default password rules of the Ordinance on Terminal Facilities apply; in the EU, the delegated regulation under the Radio Equipment Directive (RED) and, from December 2027, the CRA. Under the CRA, routers are Class I "important products". Japan's JC-STAR also has ★3 requirements for communication equipment.
+  - q: "Is it fine to make the admin interface usable from outside?"
+    a: >-
+      If it is not needed, keep it unusable from outside. The CISA and FBI document also recommends that manufacturers ship with default settings that place the admin interface on the inside of the network (the LAN side).
+keywords:
+  - "router security vulnerabilities"
+  - "home router abuse"
+  - "router admin interface vulnerability"
+---
+
+A router is a device placed at the boundary between a home or office network and the internet. If one is compromised, the traffic passing through it can be watched, or it can be used to relay attacks on other devices. This article covers, in order, the entry points most often targeted on routers, public cases, what manufacturers should check, what users should watch for, and the applicable regulations.
+
+## Why are routers so often targeted?
+
+Compared with other IoT devices (devices connected to the internet), routers are more likely to be targeted for the following three reasons.
+
+- **They are always exposed to the internet.** They have an external address and run 24 hours a day, so attackers can easily find them by scanning automatically
+- **They sit on the path of traffic.** Once taken over, they can be used to change where passing traffic goes, or as a foothold to enter the internal network from outside
+- **Users rarely look at them.** Once installed, people often do not open the settings screen for years, so updates and anomalies are easy to miss
+
+The malicious program [Mirai](/guides/mirai-botnet/), which spread in 2016, logged in to routers, cameras and other devices with default passwords to spread its infection ([Understanding the Mirai Botnet, USENIX Security 2017](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/antonakakis)). Default passwords are covered in "[IoT default password regulations](/guides/iot-default-password/)".
+
+## Where are routers most often targeted?
+
+<Compare caption="Entry points most often targeted on routers">
+
+| Entry point | Common weaknesses | Related article |
+| --- | --- | --- |
+| Web admin interface | Passing input directly to commands, missing authentication | [IoT web admin vulnerabilities](/guides/iot-web-admin/) |
+| Services reachable from outside (ports) | Product-specific services, telnet, remote management ports | [IoT open ports and telnet](/guides/iot-open-ports/) |
+| Default ID and password | Same on every unit, easy to guess | [Hardcoded passwords](/guides/hardcoded-credentials/) |
+| Firmware updates | No automatic updates, support ends | [OTA update security](/guides/ota-update-security/) |
+| Features such as VPN and DDNS | Enabled without permission after takeover | Later in this article |
+
+</Compare>
+
+Router [firmware](/guides/what-is-firmware/) (the software running inside the device) is often built on development components (SDKs) distributed by chip manufacturers, and a weakness in a component can end up in many products at once. Component management is covered in "[What is an SBOM](/guides/sbom/)".
+
+## What public cases are there?
+
+### Command injection in the admin interface
+
+[CVE-2023-1389](https://www.cve.org/CVERecord?id=CVE-2023-1389) is a weakness in a router's admin interface in which the country setting value was passed to popen() (a function that runs commands) without validation. According to the [CVE](/guides/cve/) record, an unauthenticated attacker could run commands with root privileges with a single POST request. The US CISA (Cybersecurity and Infrastructure Security Agency) added it to [KEV](https://www.cisa.gov/known-exploited-vulnerabilities) (the catalog of known exploited vulnerabilities) on 1 May 2023. An example involving a product-specific port is [CVE-2017-17215](https://www.cve.org/CVERecord?id=CVE-2017-17215) (sending crafted packets to port 37215 allowed arbitrary code execution).
+
+### Tampering with settings to use the router as a relay
+
+In its "[Alert on the misuse of home routers](https://www.keishicho.metro.tokyo.lg.jp/kurashi/cyber/notes/router.html)" (updated 5 April 2023), the Tokyo Metropolitan Police Department reported that investigations had confirmed a technique in which attackers operate routers remotely to enable features and keep them in a state where they can continue to misuse them. Because previous countermeasures (changing passwords and updating) do not undo this, it urges users to regularly check for unfamiliar settings.
+
+### What public agencies ask of manufacturers
+
+On 31 January 2024, CISA and the FBI issued a document for manufacturers of small office and home office routers (SOHO routers), "[Secure by Design Alert: Security Design Improvements for SOHO Device Manufacturers](https://www.cisa.gov/resources-tools/resources/secure-design-alert-security-design-improvements-soho-device-manufacturers)". It calls for eliminating exploitable weaknesses in admin interfaces at the design and development stages, enabling automatic updates by default, placing the admin interface on the inside of the network (the LAN side), and requiring manual changes to turn off security settings.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Count the entry points reachable from outside">
+    In the shipped state, scan for listening services from the WAN (outside) side and the LAN (inside) side, and confirm there is nothing not in the specification. Also check that ports such as remote management, UPnP and [TR-069](/guides/tr-069-security/) are not open to the outside by default.
+  </Step>
+  <Step title="Check admin interface input">
+    Search the firmware for places where setting values are passed to shell commands. Also check processing reachable before authentication and protection against CSRF (an attack that makes users send operations without noticing).
+  </Step>
+  <Step title="Check default settings and updates">
+    Check that passwords differ per device, that automatic updates are enabled by default, that update files are signed, and that the support period is shown to users.
+  </Step>
+  <Step title="Cross-check component weaknesses">
+    List the versions of SDKs and open-source components, and cross-check them against published CVEs.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Examining someone else's router or trying to get into its admin interface can be illegal. Test only your own products or devices you have permission to test.
+</Callout>
+
+## What should users watch for?
+
+Based on the Tokyo Metropolitan Police Department's alert and the CISA document, here is what users should check.
+
+- Keep the firmware up to date. If automatic updates are available, enable them
+- Change the default ID and password to ones that are hard to guess
+- Models whose support has ended will receive no fixes, so consider replacing them
+- From time to time, check that no unfamiliar VPN or DDNS settings, or settings that allow access to the admin interface from outside, have been enabled
+- If there are unfamiliar settings, reset the device, update to the latest firmware and change the password
+
+## Which regulations apply to routers?
+
+<Compare caption="Main regulations and schemes relevant to routers">
+
+| Regulation / scheme | How it applies to routers | Detailed article |
+| --- | --- | --- |
+| Japan's Ordinance on Terminal Facilities | A function prompting a change of the default ID and password, or a unique value per device (from April 2020) | [IoT default password regulations](/guides/iot-default-password/) |
+| JC-STAR | ★1 is common to IoT products. ★3 has requirements for "communication equipment" | [How to obtain JC-STAR ★1](/guides/jc-star-level1/) |
+| EU RED delegated regulation | Applies to internet-connected radio equipment from 1 August 2025 | [RED delegated act](/guides/red-delegated-act/) |
+| EU CRA | Routers, modems and switches are Class I "important products" | [CRA important products](/guides/cra-product-classes/) |
+| UK PSTI Act | Three requirements for consumer connectable products: passwords, a reporting contact and the update period | [UK PSTI Act](/guides/uk-psti/) |
+
+</Compare>
+
+On 12 June 2026, IPA published the conformity requirements for "communication equipment" and "network cameras" under [JC-STAR ★3](https://www.ipa.go.jp/security/jc-star/tekigou-kizyun-guide/label3/index.html). The camera requirements are examined in "[JC-STAR ★3 network camera requirements](/guides/jc-star-level3-camera/)".
+
+<KeyPoints title="Summary" items={["Routers sit at the network boundary, and once compromised they are used for relaying and eavesdropping","The admin interface, services reachable from outside, default passwords and updates are the main entry points","CISA and the FBI call for eliminating admin interface weaknesses by design and making default settings secure","Users should check updates and passwords, and look for unfamiliar VPN, DDNS and remote management settings"]} />

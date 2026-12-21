@@ -1,0 +1,89 @@
+---
+title: "What is EUCLEAK? The case where YubiKey private keys leaked through electromagnetic emissions"
+description: >-
+  EUCLEAK is a 2024 case in which ECDSA private keys could be extracted through electromagnetic emissions from the modular inversion in Infineon's cryptographic library. This guide covers the impact on YubiKey and other products, what was weak, and lessons for device makers.
+definition: >-
+  EUCLEAK is a vulnerability (CVE-2024-45678) published by NinjaLab in September 2024, showing that because the time taken by the modular inversion in ECDSA signing in Infineon's cryptographic library was not constant, the private key could be extracted from electromagnetic measurements.
+keyPoints:
+  - "The modular inversion using the \"extended Euclidean algorithm\" in Infineon's cryptographic library did not run in constant time"
+  - "It was shown on the YubiKey 5 series that with physical access to the device and a few minutes of electromagnetic measurements, the ECDSA private key could be extracted"
+  - "According to the disclosure, the weakness went unnoticed for 14 years and passed about 80 Common Criteria evaluations at the highest level"
+  - "YubiKey switched to its own cryptographic library from firmware 5.7, and earlier versions are affected"
+faq:
+  - q: "Can EUCLEAK be exploited over a network?"
+    a: >-
+      No. According to the disclosure, it requires physical access to the secure element, plus expensive equipment for measuring electromagnetic emissions, custom software and technical skill. Yubico also states that it requires physical possession of the device and specialised equipment.
+  - q: "Does it affect products other than YubiKey?"
+    a: >-
+      NinjaLab writes that it extends to security microcontrollers that use Infineon's cryptographic library (including Infineon TPMs and the Optiga Trust M). It says passports and cryptocurrency wallets may also use it, but that it has not verified the impact.
+  - q: "What should I do with an affected YubiKey?"
+    a: >-
+      Yubico's advisory YSA-2024-03 recommends keeping the key in your possession, removing it from each service immediately if lost, and using RSA or ed25519 for signing keys. It states that no replacement programme has been set up.
+keywords:
+  - "EUCLEAK"
+  - "CVE-2024-45678"
+  - "YubiKey vulnerability"
+  - "Infineon cryptographic library"
+---
+EUCLEAK is a weakness in Infineon's cryptographic library, published in September 2024 by Thomas Roche of NinjaLab. The time taken by the computation when creating an ECDSA signature inside a [secure element](/guides/secure-element/) (a dedicated chip that protects keys) was not constant, and measuring the electromagnetic emissions from the chip made it possible to extract the private key. The best-known affected product is the YubiKey 5 series of login keys.
+
+This article summarises what could be confirmed from [NinjaLab's disclosure](https://ninjalab.io/eucleak/), Yubico's advisory and the [CVE](/guides/cve/) record. For the overall picture of attacks that read secrets from electromagnetic emissions or power, see "[What is a side-channel attack?](/guides/side-channel-attack/)", and for how to measure and defend, see "[What is a power analysis attack?](/guides/power-analysis/)".
+
+## What happened?
+
+On 3 September 2024, Yubico issued advisory [YSA-2024-03](https://www.yubico.com/support/security-advisories/ysa-2024-03/). The severity is Moderate ([CVSS](/guides/cvss/) 4.9). The record for CVE-2024-45678 was published on the same day.
+
+<Compare caption="Affected Yubico products (compiled from YSA-2024-03)">
+
+| Product | Affected versions | Unaffected versions |
+| --- | --- | --- |
+| YubiKey 5 series (including FIPS and CSPN) | Before 5.7 | 5.7.0 and later |
+| YubiKey Bio series | Before 5.7.2 | 5.7.2 and later |
+| Security Key series | Before 5.7 | 5.7.0 and later |
+| YubiHSM 2 (including FIPS) | Before 2.4.0 | 2.4.0 and later |
+
+</Compare>
+
+According to NinjaLab, YubiKey switched to Yubico's own cryptographic library in [firmware](/guides/what-is-firmware/) 5.7 (6 May 2024), and the author considers that version unaffected.
+
+## What was weak?
+
+In an ECDSA signature, the "inverse" of a one-time random number (nonce) is computed modulo a fixed number. According to the [CVE record](https://www.cve.org/CVERecord?id=CVE-2024-45678), Infineon's library computed this inverse using the extended Euclidean algorithm (a method that reaches the answer by repeated division), and that computation did not run in constant time.
+
+When the way the computation proceeds changes with the value of the nonce, the shape of the electromagnetic emissions from the chip changes too. EUCLEAK read clues about the nonce from that shape and recovered the private key. The idea is the same as [TPM-FAIL](/guides/tpm-fail/): **a design in which the processing flow changes with a secret value leaked the key in a form observable from outside.** The basic defence is a design that behaves the same regardless of the secret ([constant-time implementation](/guides/constant-time-code/)). Concrete exploitation steps are not covered here.
+
+## How far did the impact spread?
+
+According to NinjaLab's disclosure, the weakness went unnoticed for 14 years and passed about 80 Common Criteria (an international security evaluation) evaluations at the highest level. It states that the impact extends to security microcontrollers in general that use Infineon's cryptographic library (including Infineon [TPMs](/guides/tpm/) and the Optiga Trust M).
+
+On the other hand, the attack requires physical access to the chip, a few minutes of electromagnetic measurement, and expensive equipment, custom software and technical skill. For FIDO keys, the main concern is that the extracted key could be used to make a clone. Yubico also lists keeping the device in your possession as the first countermeasure.
+
+## What can device makers learn?
+
+- **Certification is not a guarantee that there are no implementation weaknesses.** Even components that passed high-level evaluations dozens of times can have oversights.
+- **Libraries inside components are also part of your product.** You need a way to track the version and advisories of the cryptographic library running inside the secure element ([managing third-party components](/guides/third-party-components/)).
+- **Weaknesses in components you cannot fix yourself can only be compensated for in operation.** The published countermeasures lean towards operation: physical protection, deregistering when lost, and using a different signature scheme. For a product, build in the flow for revoking and regenerating keys from the start ([device key management](/guides/device-key-management/)).
+- **Design so that a key leaking from one unit does not spread to others.** If every unit has its own key, the damage from a physical attack stays with that one unit.
+
+## What should you check on current devices?
+
+<Steps>
+  <Step title="Identify the components that protect keys">
+    Check the manufacturer, part number and internal cryptographic library version of the secure element or TPM using the bill of materials and the manufacturer's documentation.
+  </Step>
+  <Step title="Compare against advisories">
+    Check whether advisories from component makers such as Infineon and Yubico apply. For Infineon products, ask the manufacturer about the status of the library version you use.
+  </Step>
+  <Step title="Assume physical access is possible">
+    In threat modelling, check what would happen if a device were stolen or found and the ECDSA key inside it were extracted.
+  </Step>
+  <Step title="Check the path for revocation and regeneration">
+    Check that the procedure for invalidating a key and replacing it with a new key and certificate works on devices already shipped.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Attempts to probe keys by measuring electromagnetic emissions should be made only on your own company's products or on devices you have permission to test. Doing so against other people's keys or devices may violate laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["EUCLEAK is a case where ECDSA keys leaked from the modular inversion in Infineon's cryptographic library","The weakness was a computation whose time was not constant, readable through electromagnetic measurement","An attack requires obtaining the device and measuring it with expensive equipment","It can happen even in highly certified components, so track library versions and have a key revocation flow"]} />

@@ -1,0 +1,100 @@
+---
+title: "How to learn hardware security: 5 stages from the basics to real devices"
+description: >-
+  A five-stage path for learning hardware security that beginners can follow in order: electronics basics, practice without real hardware, UART and SPI flash on your own devices, JTAG and glitching, and public methodologies, each linked to the relevant articles.
+definition: >-
+  Learning hardware security means learning, by checking with your own hands, where a device's board, chips, interfaces and firmware can be looked into and how they are protected. Progressing from electronics basics to practice without real hardware, hands-on work on your own devices, and then methodology makes it easier not to get lost.
+keyPoints:
+  - "Start with electronics basics (voltage, GND, datasheets). Skipping this makes it easy to damage devices and tools"
+  - "Before buying hardware, you can learn the flow of UART, U-Boot and flash readout through simulators and browser-based challenges"
+  - "Use only real devices you own or are authorized to test. Start with something you do not mind breaking, such as a cheap second-hand router"
+  - "Difficulty and the cost of tools rise in the order UART and SPI flash → JTAG and SWD → glitching and side channels"
+  - "Finally, use OWASP's public methodologies to reorganize what you have learned into a thorough way of checking"
+faq:
+  - q: "Where should I start learning hardware security?"
+    a: >-
+      Start with electronics basics, such as voltage, GND and the 0s and 1s of signals, and how to use a multimeter. Next, learn the flow of UART and U-Boot operations in a practice environment that needs no hardware, then try the same things on your own device. That makes it harder to stumble.
+  - q: "Can I learn without real hardware?"
+    a: >-
+      Yes. There are learning materials, such as the Learn mode in hwntools, that let you practice everything from reading UART to reading out flash against a simulated router. Practice in extracting and reading firmware files can also be done without hardware.
+  - q: "Can I practice on any device?"
+    a: >-
+      Use only devices you own or have the owner's permission to use. Disassembling or analyzing someone else's device or a borrowed device without permission may violate laws or contracts. It is safest to start with a second-hand device you bought yourself and do not mind breaking.
+  - q: "What should I use to round off my learning?"
+    a: >-
+      Published methodologies such as OWASP's IoT Security Testing Guide (ISTG) and Firmware Security Testing Methodology (FSTM) are useful. You can apply the techniques you have learned to their lists of items to check and review whether anything is missing.
+keywords:
+  - "how to learn hardware security"
+  - "hardware hacking for beginners"
+  - "learn IoT security"
+---
+
+Hardware security can seem like a lot to learn. That is because the entry points are scattered: boards, chips, communication standards, [firmware](/guides/what-is-firmware/) and cryptography. This article divides the path into five stages so that beginners can progress in order, and summarizes what to learn and in which order. The details of each stage are left to the individual articles.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Practice only on devices you own or have the owner's permission to use. Disassembling someone else's device or reading out its contents without permission may violate laws or contracts.
+</Callout>
+
+## In what order should you learn hardware security?
+
+Progress in order of increasing difficulty and tool effort. The overall flow is shown in the table.
+
+<Compare caption="Five stages of learning hardware security">
+
+| Stage | What to learn | Hardware | Main articles |
+| --- | --- | --- | --- |
+| 1. Basics | Voltage, GND, signals, datasheets, multimeter | Not needed (multimeter only) | [Identifying pins with a multimeter](/guides/multimeter-pin-identification/) |
+| 2. Practice without hardware | The flow of UART, U-Boot and flash readout, firmware extraction | Not needed | [hwntools](/guides/hwntools/), [Hardware CTF](/guides/hardware-ctf/) |
+| 3. Hands-on with your own device | Shell over UART, SPI flash readout, observing signals | Needed | [UART](/guides/uart-shell/), [SPI flash](/guides/spi-flash/), [Logic analyzer](/guides/logic-analyzer/) |
+| 4. Going deeper | JTAG and SWD, glitching, side channels | Needed | [JTAG and SWD](/guides/jtag-swd/), [Fault injection](/guides/fault-injection/) |
+| 5. Methodology | Lists of items to check, how to write up reports | Either | OWASP ISTG and FSTM, [Assessment reports](/guides/assessment-report/) |
+
+</Compare>
+
+## 1. First, get the electronics basics down
+
+What you need first are the basics: voltage and GND (the 0 V reference line), and that the 0s and 1s of a signal are represented by high and low voltage. Many device interfaces run at 3.3 V or 1.8 V, and connecting a tool with a mismatched voltage can damage them. Skipping this is a cause of broken tools and devices.
+
+At the same time, learn how to read a [datasheet](/guides/datasheet-reading/) (the specification published by the component manufacturer) and how to use a multimeter. Being able to tell GND and power pins apart with a multimeter makes the next stage much easier. Before getting hands-on, also read [soldering basics](/guides/soldering-basics/) and the safety rules.
+
+## 2. Before buying hardware, learn the flow in a simulated environment
+
+Learning the workflow in a simulated environment before working on real hardware reduces mistakes.
+
+[hwntools](/guides/hwntools/), which I develop, includes Learn challenges (`hwn learn`) for practicing against a simulated router. Following an introduction, you can work through eight challenges without a board or soldering iron: reading the UART log, finding the baud rate, stopping [U-Boot](/guides/uboot-secure-boot/), reading out flash, analyzing firmware, getting a shell, SPI flash and JTAG, and a final capture the flag.
+
+Other options that need no hardware include [hardware CTFs](/guides/hardware-ctf/) solved in a browser or with distributed challenges, and practice extracting update files with [binwalk](/guides/binwalk/) and reading them in [Ghidra](/guides/ghidra-firmware/).
+
+## 3. Work with UART and SPI flash on your own device
+
+Next, gather a [set of tools](/guides/hardware-hacking-starter-kit/) and practice on a device you do not mind breaking, such as a second-hand router you bought yourself.
+
+1. Probe the board's contacts with a multimeter and tell apart the GND, power and signal pins
+2. Connect to [UART](/guides/uart-shell/) and read the boot log. See whether you can get into the U-Boot console
+3. Read out the contents of the [SPI flash](/guides/spi-flash/) with a tool such as [flashrom](/guides/flashrom/)
+4. Extract what you read out and look at how settings and keys are stored
+5. Check UART and SPI signals as waveforms with a [logic analyzer](/guides/logic-analyzer/)
+
+At this stage you get a feel for "how the inside looks" on many devices.
+
+## 4. Move on to JTAG, glitching and side channels
+
+Once you are comfortable, work with [JTAG and SWD](/guides/jtag-swd/) (debug interfaces for halting a chip and reading its contents) using [OpenOCD](/guides/openocd/). Beyond that are [fault injection](/guides/fault-injection/), which briefly disturbs power or clock to cause a malfunction, and [side-channel attacks](/guides/side-channel-attack/), which infer secrets from power consumption.
+
+Both require tools and knowledge. Starting with a tool that comes with hands-on learning notebooks, such as [ChipWhisperer](/guides/chipwhisperer/), lets you learn while comparing the theory with the results.
+
+## 5. Reorganize what you have learned with public methodologies
+
+Finally, reorganize the techniques you have learned into "a thorough way of checking." OWASP's [IoT Security Testing Guide (ISTG)](https://github.com/OWASP/owasp-istg) divides a device into processing units, memory, firmware, data exchange services, internal interfaces, physical interfaces, wireless interfaces and user interfaces, and lists the items to check for each. [OWASP FSTM](https://github.com/scriptingxss/owasp-fstm) organizes the flow of examining firmware into nine stages: information gathering, obtaining, analyzing, extracting the filesystem, analyzing filesystem contents, emulation, dynamic analysis, runtime analysis and binary exploitation.
+
+Reviewing your own practice against these items shows where you are strong and what you are missing.
+
+## Things to watch while learning
+
+- **Safety**: Watch out for electric shock, burns, static electricity and lithium batteries. Remove the battery from battery-powered devices before working on them. Details are in [soldering basics](/guides/soldering-basics/)
+- **Permission**: Practice only on your own devices or devices you are authorized to use
+- **Records**: Keep the wiring, photos and commands. This lets you check the same thing later and can be used in reports
+
+If you get stuck on terminology, also use the "[Hardware security glossary](/guides/glossary/)."
+
+<KeyPoints title="Summary" items={["Start with electronics basics and a multimeter","Before buying hardware, learn the workflow in a simulated environment","Work with UART and SPI flash on a device of your own that you do not mind breaking","Progress to JTAG, glitching and side channels, and finally reorganize with OWASP methodologies"]} />

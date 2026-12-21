@@ -1,0 +1,104 @@
+---
+title: "What is TARA: the steps and rating levels of threat analysis and risk assessment"
+description: >-
+  TARA (threat analysis and risk assessment) traces attack paths from the assets to protect and the damage that could occur, determines a risk value and chooses how to treat it. Based on the process in the automotive standard ISO/SAE 21434, this covers what each step decides and what to watch for when applying it to IoT devices.
+definition: >-
+  TARA (Threat Analysis and Risk Assessment) is an analysis process that starts from what to protect (assets) and the damage that could occur, estimates attack paths and how feasible they are, determines a risk value, and chooses how to treat the risk. The process is defined in the automotive standard ISO/SAE 21434, and its approach is also used for other devices.
+keyPoints:
+  - "TARA proceeds in the order assets → damage → threats → attack paths → feasibility → risk value → treatment"
+  - "The ISO/SAE 21434 pattern rates damage in four categories (safety, financial, operational and privacy) on four levels"
+  - "Feasibility is estimated using one of three approaches: the capability an attack requires, the attack vector, or CVSS"
+  - "The risk value is an integer from 1 to 5, determined by combining the impact and the feasibility"
+  - "The standard defines the process and framework, but the detailed scoring is decided and recorded by the organization"
+faq:
+  - q: "How is TARA different from threat modeling?"
+    a: >-
+      Threat modeling is a general term for the approach and activity of identifying what could go wrong, and the method is up to you. TARA usually refers to a process that rates damage and feasibility on defined levels and produces a risk value. Diagrams drawn during threat modeling can be used as input to TARA.
+  - q: "Can TARA be used for IoT devices that are not cars?"
+    a: >-
+      The approach can be used. The damage categories (safety, financial, operational and privacy) and the ways of estimating feasibility are useful regardless of the type of device. However, rebuild the rating tables to fit your own product and its usage scenarios.
+  - q: "Is TARA done once and finished?"
+    a: >-
+      No. Review it when the assumptions change because of design changes, newly published vulnerabilities, assessment results and so on. Feasibility can rise as attack tools and knowledge spread.
+  - q: "How can vulnerability assessment results be used in TARA?"
+    a: >-
+      An attack path estimated on paper as "difficult" can turn out to be easy on the real device. Revising feasibility based on assessment results brings TARA's values closer to reality.
+keywords:
+  - "TARA threat analysis and risk assessment"
+  - "what is TARA"
+  - "ISO/SAE 21434 TARA"
+---
+
+TARA is a method for assessing risk with a defined procedure that became widespread through automotive cybersecurity standards. Many people know the name but find it hard to grasp what is decided at which step. This article follows the TARA flow in [ISO/SAE 21434](/guides/iso-21434/) (the cybersecurity standard for automotive electrical and electronic components) and explains what each step decides and what to watch for when applying it to IoT devices.
+
+Because the text of the standard is paid, the names of the steps and the rating levels were confirmed in a paper explaining the standard's TARA (Abouelnaga and Jakobs, "[Security Risk Analysis Methodologies for Automotive Systems](https://arxiv.org/abs/2307.02261)", 2023).
+
+## In what order does TARA proceed?
+
+TARA starts from what to protect and ends with a risk value. Here are the ISO/SAE 21434 steps as summarized in the paper.
+
+<Steps>
+  <Step title="Identify assets">
+    List what to protect (keys, [firmware](/guides/what-is-firmware/), user data, functions such as braking, etc.) and decide the property each must keep (confidentiality, integrity, availability). From each pair of asset and property, write down the damage scenarios that could occur.
+  </Step>
+
+  <Step title="Identify threat scenarios">
+    Write down the causes that lead to the damage scenarios. Identifying them with diagrams (see "[Threat modeling for IoT](/guides/threat-modeling-iot/)") helps here.
+  </Step>
+
+  <Step title="Rate the impact">
+    For each damage scenario, rate its impact on defined levels.
+  </Step>
+
+  <Step title="Analyze attack paths">
+    Write down the paths by which a threat would actually happen. Use attack trees that break things down from the top, or analysis that traces weaknesses from the bottom.
+  </Step>
+
+  <Step title="Rate attack feasibility">
+    For each attack path, estimate how feasible it is.
+  </Step>
+
+  <Step title="Determine the risk value">
+    Combine the impact and the feasibility to produce a risk value. Based on that value, decide how to treat the risk.
+  </Step>
+</Steps>
+
+## How are impact and feasibility rated?
+
+According to the paper, TARA in ISO/SAE 21434 defines the rating levels as follows.
+
+<Compare caption="The rating framework of TARA in ISO/SAE 21434 (organized from Abouelnaga and Jakobs 2023)">
+
+| What is rated | Categories and approaches | Levels |
+| --- | --- | --- |
+| Impact | Safety (S), financial (F), operational (O), privacy (P). Further categories can be added with justification | 4 levels (severe, major, moderate, negligible) |
+| Attack feasibility | One of: based on the capability an attack requires, based on the attack vector, or based on CVSS exploitability | 4 levels (High, Medium, Low, Very low) |
+| Risk value | Combination of impact and feasibility | An integer from 1 (lowest) to 5 (highest) |
+
+</Compare>
+
+The standard does not prescribe a single formula or table for combining them; the organization decides and records it. To keep assessments of the same product consistent, it is important to keep the table and the reasons for each judgment.
+
+Using the [CVSS](/guides/cvss/) exploitability metrics to estimate feasibility is convenient because you can reuse an existing scoring scale. However, attacks that involve taking a device apart and touching the board get an attack vector of "Physical" in CVSS and tend to look low. Add a separate note in cases such as when a secret that works on every unit can be extracted from a single device in hand.
+
+## What to watch for when applying it to IoT devices
+
+The TARA approach can be used for devices other than cars, but bringing it over as is creates mismatches.
+
+- **Fit the damage categories to the product.** For home appliances and cameras, privacy and the takeover of many devices (botnets, etc.) can weigh more than safety. Rewrite the criteria for each category's levels in terms of your own product.
+- **Include people who have the device in hand.** IoT devices sit in users' homes or outdoors. Do not leave attack paths through the board's [debug interfaces](/guides/jtag-swd/) or [flash chips](/guides/spi-flash/) out of the diagram.
+- **Revise with results from real devices.** Estimates on paper can be wrong once an actual assessment is done. Revise feasibility based on vulnerability assessment results.
+
+For control systems, IPA's "[Security Risk Analysis Guide for Control Systems, 2nd Edition](https://www.ipa.go.jp/security/controlsystem/riskanalysis.html)" (April 2026) explains an asset-based approach and a business-impact approach that uses attack trees. Its flow of tracing attack paths from business damage is similar to TARA, and it is a useful reference when you want to check the procedure in detail.
+
+## Why does the TARA record matter?
+
+The value of TARA lies less in the final value than in the record of the reasons behind it. If you write down why the impact was rated "major" and the assumptions behind rating feasibility "Low" (the tools and knowledge an attacker needs, the time they need with the device, etc.), you will know what to revisit when those assumptions change.
+
+Regulators and business partners increasingly ask for an explanation of how risk was assessed. With the tables and reasons in place, you do not have to rebuild the same explanation over and over.
+
+## How are TARA results used?
+
+Starting with the highest risk values, decide the design protections (requirements) and the scope of the assessment that checks those protections are in place (see "[How to scope an IoT vulnerability assessment](/guides/assessment-scope/)"). When rating the severity of individual weaknesses found in an assessment, the impact decided in TARA is also the starting point (see "[How to rate vulnerability severity](/guides/severity-rating/)").
+
+<KeyPoints title="Summary" items={["TARA is a process that starts from assets and decides the risk value and treatment","Damage is rated in four categories on four levels, feasibility on four levels, and risk is expressed from 1 to 5","The organization decides and records the combination table and the reasons for each judgment","For IoT devices, add your own damage categories and attacks by people who have the device in hand","Revise feasibility based on assessment results"]} />

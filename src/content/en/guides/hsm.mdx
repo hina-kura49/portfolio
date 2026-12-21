@@ -1,0 +1,114 @@
+---
+title: "What is an HSM: the role of the dedicated device that protects device makers' signing keys, and how to choose one"
+description: >-
+  What an HSM is, explained through how it differs from a TPM or secure element. Covers the keys a device manufacturer should keep in an HSM (firmware signing and manufacturing CA keys), how to read FIPS 140-3 validation, and the operational essentials such as key ceremonies and backups.
+definition: >-
+  An HSM (hardware security module) is a dedicated device that keeps cryptographic keys locked inside and lets outside systems request only signing and cryptographic operations. Because keys cannot be extracted, it prevents key leakage and unauthorized use.
+keyPoints:
+  - "An HSM protects important keys that apply to many devices, on the company side (factory, signing system, cloud)"
+  - "A TPM or secure element is a component inside a single device that protects that device's keys. What they protect and at what scale differ"
+  - "Typical keys a device manufacturer keeps in an HSM are the firmware signing key and the manufacturing certificate authority key"
+  - "Validation (such as FIPS 140-3) shows how the device is built but does not prevent operational mistakes. Define key ceremonies, backups and logs and use it accordingly"
+faq:
+  - q: "What is the difference between an HSM and a TPM?"
+    a: >-
+      They differ in which keys they protect and where they are located. A TPM is a component inside a single device that protects that device's keys. An HSM sits on the company side and protects keys that apply to every unit, such as the firmware signing key. In speed and user management, too, the HSM assumes a larger scale.
+  - q: "Do small manufacturers need an HSM?"
+    a: >-
+      If you sign and distribute firmware, you need a setup in which the signing key is not stored on an ordinary PC. Besides buying a dedicated device, you can use a cloud key management service or a small device that connects over USB. Which to choose depends on how important the key is and on who uses it and how often.
+  - q: "Is an HSM secure if it has FIPS 140-3 validation?"
+    a: >-
+      Validation shows that the device's design passed defined tests, but that alone is not enough. If operations are missing, such as who can sign and when, how backups are protected, and who reviews the logs, the key will be used without authorization. Validation also assumes the device is used in its validated configuration (mode of operation).
+  - q: "How are backups of keys inside an HSM made?"
+    a: >-
+      Many HSMs can export a key only in a form wrapped by another key. The wrapping key is commonly split among several people so that it cannot be restored unless a set number of them are present. Without backups, a device failure can lose the key and leave you unable to update your devices.
+keywords:
+  - "what is an HSM"
+  - "hardware security module"
+  - "HSM signing key"
+  - "FIPS 140-3"
+---
+
+The most important keys that protect devices are not inside the devices but in the manufacturer's hands: the key that signs the [firmware](/guides/what-is-firmware/) for every unit, and the certificate authority key that issues certificates for every unit. If these leak, fake firmware and fake devices both pass as "genuine". The dedicated device that protects those keys is the HSM. This article explains the role of an HSM and how device manufacturers use one. The overall map of cryptography is in "[Cryptography basics for embedded devices](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="HSM (Hardware Security Module)">
+    A dedicated device that performs signing and cryptographic operations while keeping keys locked inside. It comes in forms such as cards that plug into servers, network-attached appliances, small USB devices and cloud services.
+  </Term>
+
+  <Term name="Cryptographic module">
+    A set of hardware or software responsible for cryptographic operations and key protection. FIPS 140-3 testing is done per module.
+  </Term>
+
+  <Term name="Key ceremony">
+    Carrying out work such as generating, backing up and restoring important keys with designated people, procedures and records.
+  </Term>
+</Terms>
+
+## What does an HSM do?
+
+An HSM lets keys be used without letting them out. To request a signature, you send the data to be signed (or its hash) and receive only the signature. The key itself never leaves the device.
+
+Requests from outside are usually made through a defined interface (API) called PKCS #11. PKCS #11 is a standard defined by OASIS, and [version 3.1](https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.1/os/pkcs11-spec-v3.1-os.html) became an OASIS Standard in July 2023. It allows key-holding devices to be used without worrying about differences between products.
+
+HSMs also provide user authentication (who can request signatures), operation logs, and physical protections such as erasing keys if the device is forced open.
+
+## How is it different from a TPM or secure element?
+
+All of them "keep keys in a place they cannot be extracted from", but they differ in which keys they protect and at what scale.
+
+<Compare caption="Comparing components and devices that protect keys">
+
+| Aspect | HSM | TPM | Secure element |
+| --- | --- | --- | --- |
+| Location | Company side (factory, data center, cloud) | Inside a single device | Inside a single device |
+| Keys protected | Keys that apply to every unit (signing, certificate authority) | That device's keys and boot measurements | That device's keys |
+| Users | Designated people and systems within the company | That device's software | That device's software |
+| Scale | Many signatures quickly, managed by several people | One device | One device |
+
+</Compare>
+
+The components inside devices are explained in "[TPM](/guides/tpm/)" and "[Secure element](/guides/secure-element/)". This article deals with keys on the company side.
+
+## Which keys do device manufacturers keep in an HSM?
+
+When deciding where to keep a key, think in terms of "if this key leaks, how many units does it affect?".
+
+- **Firmware signing key**: if it leaks, fake firmware runs on every unit. The signing mechanism is explained in "[Firmware signing](/guides/firmware-signing/)"
+- **Manufacturing certificate authority key**: if it leaks, genuine certificates can be issued to fake devices. Its use in the factory is covered in "[Key provisioning in the factory](/guides/factory-key-provisioning/)"
+- **Keys the cloud uses to verify devices**: if they leak, communication with devices can be impersonated
+- **Key-wrapping keys**: keys that protect backups of other keys. If one leaks, every backup can be opened
+
+Protection of the device's boot (the [Root of Trust](/guides/root-of-trust/)) ultimately leads back to this signing key. However hardened the inside of the device is, if the manufacturer's key is kept on an ordinary PC, that becomes the weakest point.
+
+## How should validation be read?
+
+The typical validation showing that an HSM's design passed testing is the US FIPS 140-3. NIST's [FIPS 140-3](https://csrc.nist.gov/pubs/fips/140-3/final) was approved on 22 March 2019 and defines four security levels. The higher the level, the stricter the physical protections and user authentication.
+
+For validations under the previous version, FIPS 140-2, NIST's [transition notice](https://csrc.nist.gov/projects/fips-140-3-transition-effort) states that they will be moved to the "historical list" in September 2026. If you are choosing one now, check the FIPS 140-3 certificate number and the validated mode of operation (which configuration is within the scope of the validation).
+
+Japan has a cryptographic module testing and validation scheme run by IPA (the [JCMVP](https://www.ipa.go.jp/security/jcmvp/index.html)), but according to IPA's notice, acceptance of applications for cryptographic module validation has been suspended since 1 April 2024, and only cryptographic algorithm validation is currently accepted.
+
+## How should an HSM be operated?
+
+Buying the device alone does not protect the keys. Turn the decisions about operations into procedures.
+
+<Steps>
+  <Step title="Generate keys in a key ceremony">
+    Important keys are generated with designated people present, following the written procedure, and with records kept (including video). Keys are generated inside the HSM, never outside.
+  </Step>
+
+  <Step title="Make backups and split custody">
+    Back up keys in a form wrapped by another key. Split the wrapping key among several people so that it cannot be restored unless a set number of them are present. Keep backups in a different location from the main device.
+  </Step>
+
+  <Step title="Restrict who and what can sign">
+    Allow signing requests only through defined paths, such as the build system. Use separate keys for production and testing, so that anything signed with a test key does not run on production devices.
+  </Step>
+
+  <Step title="Review the logs">
+    Cross-check the number of signatures against the number of firmware releases shipped. If there is a signature you cannot account for, investigate how the key has been used.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["An HSM is a device that protects keys that apply to every unit on the company side, so that they cannot be extracted","It differs from a TPM or secure element, which protect keys inside a single device, in which keys it protects and at what scale","Keep the firmware signing key and the manufacturing certificate authority key in an HSM or with equivalent protection","Validation only shows how it is built. Define key ceremonies, backups, signing paths and log reviews in operations"]} />

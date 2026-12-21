@@ -1,0 +1,108 @@
+---
+title: "Soldering basics: tools and steps for attaching wires to board pads for analysis"
+description: >-
+  Soldering basics, focused on attaching wires and pins to board pads when analyzing devices. Covers the tools to get, how to attach wires to small pads, how to check the result, and precautions for burns, fumes, static electricity and lithium batteries.
+definition: >-
+  Soldering for analysis is the work of electrically connecting wires or pins for measurement or communication to pads and test points on a device's board, using molten solder. The basics are to attach them quickly with little heat and little solder, so that the board is not damaged and they can be removed afterwards.
+keyPoints:
+  - "In analysis, soldering is used to attach pins or thin wires to pads such as UART"
+  - "A temperature-controlled iron, flux, desoldering braid and fine-tipped tweezers make it easier to attach to small pads"
+  - "The steps: remove power and batteries → clean and apply flux → pre-tin → hold the wire in place and heat briefly → check with a multimeter"
+  - "Prepare for four hazards before you start: burns, fumes, static electricity and lithium batteries"
+faq:
+  - q: "Is soldering always needed for analysis?"
+    a: >-
+      Not always. If the pads have pins, you can connect with grabber probes or clips. For pads without pins, or places where you cannot keep holding a probe by hand, soldering a thin wire is more reliable.
+  - q: "What temperature should the iron be set to?"
+    a: >-
+      Follow the instructions from the solder and iron manufacturers. If the temperature is too high, board pads lift more easily; if it is too low, it takes longer and heats up the surrounding components too.
+  - q: "What should be checked after soldering?"
+    a: >-
+      Use the multimeter's continuity test to confirm that the wire and pad are connected, and that the wire is not connected (bridged) to the neighboring pad. Turn on the power only after checking.
+  - q: "Are solder fumes harmful?"
+    a: >-
+      The UK Health and Safety Executive (HSE) states that fumes from rosin (colophony) based flux can damage health, and has issued guidance on controlling them with local exhaust ventilation and similar measures. Work with a fume extractor and ventilation.
+keywords:
+  - "soldering basics for hardware hacking"
+  - "soldering wires to PCB"
+  - "soldering to test pads"
+---
+
+The [UART](/guides/uart-shell/) pads on a device's board often have no pins fitted, just a row of round pads (places to solder). Connecting wires to them is the main role of soldering in analysis. This article covers only the parts of electronics soldering that are needed for analysis. The overall learning order is in "[How to study hardware security](/guides/learn-hardware-security/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to work on">
+  Soldering leaves marks on the board and can break it. Do it only on things you own or devices you have permission to work on. At first, get used to it on a practice board you do not mind breaking.
+</Callout>
+
+## What is soldering used for in analysis?
+
+Mainly the following three things.
+
+<Compare caption="Main uses of soldering in analysis">
+
+| Use | What you do | Ways without soldering |
+| --- | --- | --- |
+| Connecting wires to pads such as UART | Attach pins or thin wires to the pads | Grabber probes, pressing spring pins against the pads |
+| Observing signals | Attach wires to test points and connect them to a [logic analyzer](/guides/logic-analyzer/) | Touching them with fine-tipped probes |
+| Removing a chip from the board | Remove the component and read it with another tool | Connecting with a clip while it stays on the board |
+
+</Compare>
+
+Removing chips ([chip-off](/guides/chip-off/)) is difficult work that also needs hot air tools, so leave it until you are experienced. This article covers attaching wires and pins to pads.
+
+## Tools to get
+
+- **A temperature-controlled soldering iron** and an iron stand. Fine tips make it easier to attach to narrow pads
+- **Solder**: thinner solder makes it easier to control the amount
+- **Flux**: a chemical that helps solder flow. Especially effective when attaching to pads on old boards
+- **Desoldering braid**: removes excess solder and bridges
+- **Fine-tipped tweezers** and a **magnifier**
+- **A fume extractor**, an **anti-static wrist strap and mat**, and **safety glasses**
+
+How to choose the whole set of tools is covered in "[A hardware hacking toolkit](/guides/hardware-hacking-starter-kit/)".
+
+## Steps for attaching a wire to a pad
+
+<Steps>
+  <Step title="Turn off the power and remove batteries">
+    Unplug the adapter, and remove the battery from battery-powered devices. Large capacitors can hold charge even after the power is off, so wait a little.
+  </Step>
+  <Step title="Take photos and decide which pads to use">
+    Photograph the board before you start. Decide in advance which pads to attach wires to, following the steps in [identifying pins with a multimeter](/guides/multimeter-pin-identification/).
+  </Step>
+  <Step title="Clean the pads and apply flux">
+    Remove dirt and the surface of old solder from the pads, and apply a thin layer of flux.
+  </Step>
+  <Step title="Put a thin layer of solder on both the pad and the wire (pre-tinning)">
+    Putting a thin layer of solder on each first means joining them takes only a short time.
+  </Step>
+  <Step title="Hold the wire in place and heat briefly">
+    Hold the wire against the pad and heat briefly with the iron so the solder melts together. Holding the iron there for too long can lift the pad or damage nearby components.
+  </Step>
+  <Step title="Secure the wire">
+    Fix the base of the wire to the board with heat-resistant tape or similar. If the wire is pulled, the pad can come off with it.
+  </Step>
+  <Step title="Check with a multimeter before turning on the power">
+    Use the continuity test to confirm that the wire and pad are connected and that it is not connected to the neighboring pad.
+  </Step>
+</Steps>
+
+A multimeter's continuity test is done with the circuit de-energized, and it beeps if there is a connection ([Fluke's explanation](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-test-for-continuity)).
+
+## Common causes when it will not attach properly
+
+- **Solder balls up and will not stick**: the pad is dirty or there is not enough flux
+- **The surface is grainy and dull**: not heated long enough, or the wire moved partway through
+- **It is connected to the neighboring pad**: too much solder. Remove it with desoldering braid
+- **The pad lifted**: too much heat, or the wire was pulled. Look for a nearby test point or component lead where you can pick up the same signal
+
+## Safety rules to always follow
+
+- **Burns**: always put the iron in its stand, and turn it off when you are done. Do not touch the tip
+- **Fumes**: the UK Health and Safety Executive (HSE) states that fumes from rosin-based flux can damage health, and sets out control measures using local exhaust ventilation ([INDG249](https://www.hse.gov.uk/pubns/indg249.htm)). Use a fume extractor and ventilate
+- **Static electricity**: static damages components. Discharge your body with a wrist strap and work on an anti-static mat (for the principles, see the [ESD Association's explanation](https://www.esda.org/about-esd/esd-fundamentals/part-1-an-introduction-to-esd/))
+- **Lithium batteries**: they are sensitive to heat and can catch fire if damaged. Keep the iron away from batteries and remove them before you start
+- **Lead**: if you use leaded solder, wash your hands after work and do not eat or drink at the workbench
+- **Electric shock**: do not touch power circuits connected to the wall outlet (the AC mains side)
+
+<KeyPoints title="Summary" items={["The main role of soldering in analysis is attaching wires and pins to pads","Attach quickly, with little heat and little solder","After attaching, check continuity and bridges with a multimeter before turning on the power","Prepare for burns, fumes, static electricity and lithium batteries before you start"]} />

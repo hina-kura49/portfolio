@@ -1,0 +1,90 @@
+---
+title: "What is GPUHammer: how bit flips in GPU memory break AI models"
+description: >-
+  GPUHammer is research showing that Rowhammer bit flips can be induced in GPU memory (GDDR6) to degrade the accuracy of another user's AI model. This guide sets out what was shown, which GPUs are affected, and how ECC protects against it, based on the paper.
+definition: >-
+  GPUHammer is attack research that, for the first time, actually induced Rowhammer on NVIDIA GPUs: rapidly and repeatedly reading the same row of GPU memory (GDDR6) to flip bits in adjacent rows. It showed that a single flip can sharply degrade an AI model's accuracy.
+keyPoints:
+  - "The research was presented at USENIX Security 2025, a computer security conference"
+  - "On an NVIDIA RTX A6000 (GDDR6), bit flips were induced from CUDA code running with ordinary user privileges"
+  - "Flipping just one bit in a model's weights dropped image classification accuracy from about 80% to 0.1%"
+  - "The defense is to enable the GPU's ECC (error-correcting mechanism). Performance and memory capacity drop slightly"
+faq:
+  - q: "Which GPUs does GPUHammer apply to?"
+    a: >-
+      The paper actually induced flips on the RTX A6000 (GDDR6). The researchers believe the H100 (HBM3) and RTX 5090 (GDDR7), which have on-die ECC, currently mask single-bit flips. For other GDDR6 GPUs, check whether ECC is available and how it is configured.
+  - q: "If a device uses the GPU for a single app only, do I need to worry?"
+    a: >-
+      This attack assumes the attacker can run code on the same GPU. If only one app uses the GPU and code cannot be introduced from outside, the risk is lower. Designs that share the GPU across multiple users or apps need to take it into account.
+  - q: "Once ECC is enabled, am I safe?"
+    a: >-
+      The single-bit flips found so far can be corrected by ECC. However, the researchers caution that ECC does not fix the underlying memory weakness, and could be bypassed if patterns that flip multiple bits are found.
+keywords:
+  - "GPUHammer"
+  - "GPU Rowhammer"
+  - "GDDR6 bit flip"
+---
+
+[Rowhammer](/guides/rowhammer/) is a phenomenon in which rapidly and repeatedly reading the same row of memory flips bits in adjacent rows. Until now it has mainly been studied on DDR memory attached to CPUs.
+
+**GPUHammer** is research that induced this in GPU memory, and moreover showed that it can break AI models. This article draws on the paper "[GPUHammer: Rowhammer Attacks on GPU Memories are Practical](https://arxiv.org/abs/2507.08166)" (Chris S. Lin, Joyce Qu and Gururaj Saileshwar, USENIX Security 2025) and the [authors' official page](https://gpuhammer.com/). For an overview of GPU weaknesses as a whole, see "[GPU security](/guides/gpu-security/)".
+
+## What did GPUHammer show?
+
+On an NVIDIA RTX A6000 (a professional GPU with 48 GB of GDDR6), the researchers induced bit flips from CUDA (NVIDIA's programming model for GPUs) code running with ordinary user privileges. According to the paper, flips occurred in all four banks (memory partitions) tested, with up to 8 flips.
+
+That may look like a small number, but **for AI models one bit was enough**. According to the authors' page, flipping one bit in a model's weights (arrays of numbers) dropped image classification accuracy from about 80% to 0.1%. For five models trained on ImageNet (a representative image classification dataset), accuracy reportedly fell below 1%.
+
+<Compare caption="Differences between CPU Rowhammer and GPUHammer (compiled from the paper and the authors' page)">
+
+| Aspect | CPU Rowhammer | GPUHammer |
+| --- | --- | --- |
+| Memory | DDR3, DDR4, etc. | GDDR6 (GPU memory) |
+| Attacker's position | A program running on the same machine | A CUDA program running on the same GPU |
+| Target | Privilege information, page tables, etc. | AI model weights, other users' data |
+| Main defenses | More frequent row refresh, ECC, etc. | Enable the GPU's ECC |
+
+</Compare>
+
+## Why was it hard to induce flips on GPUs?
+
+The paper lists three difficulties. First, the mapping of memory addresses to GDDR banks and rows is not public. Second, memory reads take a long time and row refresh (re-reading to prevent flips) is fast, so it is hard to read enough times. Third, GDDR memory contains undisclosed protections that are hard to study without dedicated test equipment.
+
+The researchers increased the hammering intensity and bypassed the protections with a technique for reverse-engineering the address-to-row mapping and GPU-specific memory access tricks. The detailed procedure is not covered here. **What matters is that the assumption that "GPU memory is immune to Rowhammer" has collapsed.**
+
+## Which devices and uses are affected?
+
+This attack assumes the attacker can **run their own code on the same GPU**. The authors' page explains that in environments where multiple users share one GPU by time-slicing, a malicious user could tamper with other users' data.
+
+- **More likely to be affected**: servers that rent out GPUs in the cloud or in-house, and devices where multiple apps or users share one GPU
+- **Less likely to be affected**: devices where only one fixed app uses the GPU and code cannot be introduced from outside
+
+The researchers believe the H100 (HBM3 memory) and RTX 5090 (GDDR7), which have on-die ECC, currently mask single-bit flips. However, they also write that these could be bypassed if patterns that flip multiple bits are found in the future.
+
+Another problem of the same "sharing a GPU gives access to other users' data" type is [LeftoverLocals](/guides/leftoverlocals/), where previous data remains in GPU memory. GPUHammer is on the "write" side rather than the "read" side.
+
+## How can you protect against it?
+
+The core defense listed on the authors' page is to **enable the GPU's ECC (a mechanism that detects and corrects memory errors)**. On NVIDIA's professional GPUs, you enable ECC with the management tool `nvidia-smi` and it takes effect after a reboot. Because the flips found are single-bit, ECC can correct them.
+
+However, there is a cost. According to the authors' page, on the RTX A6000 performance drops by up to about 10% and usable memory is reduced by 6.25%.
+
+<Steps>
+  <Step title="Check whether the GPU is shared">
+    Check whether the design lets multiple users, apps or externally introduced code use the same GPU.
+  </Step>
+
+  <Step title="Check ECC support and configuration">
+    Check whether the GPU you use supports ECC and whether it is enabled. Also check whether the GPU has on-die ECC or needs ECC to be enabled separately.
+  </Step>
+
+  <Step title="Check model integrity">
+    For models used for important decisions, consider a mechanism (such as hash verification) to confirm that the weights have not changed after loading.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Test bit flips only on your own company's devices or devices you have permission to test. Testing on a shared GPU will corrupt other users' data.
+</Callout>
+
+<KeyPoints title="Summary" items={["GPUHammer was the first to actually induce Rowhammer on a GDDR6 GPU","A single bit in the weights dropped classification accuracy from about 80% to 0.1%","The premise is that the attacker can run code on the same GPU","The core defense is ECC. Performance and memory capacity drop slightly"]} />

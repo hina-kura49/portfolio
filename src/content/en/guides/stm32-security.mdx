@@ -1,0 +1,183 @@
+---
+title: "STM32 security: RDP, TrustZone, H5 protections and their weaknesses"
+description: >-
+  Organizes STM32 security protections by device family, from RDP, PCROP, HDP and TrustZone to the STM32H5 product states. Also covers the differences between SBSFU, TF-M and STiRoT, pre-shipment configuration, public weaknesses, and what tends to slip through in mass production.
+definition: >-
+  STM32 security is the combination of mechanisms in ST's STM32 family of microcontrollers that stop reading, rewriting and debugging of the contents, and mechanisms that verify firmware at boot. Which mechanisms are available depends on the device, and they only take effect once configured before shipment.
+keyPoints:
+  - "The foundation of protection is readout protection (RDP). On the STM32H5 and some others, \"product state\" replaces RDP for managing protection levels"
+  - "PCROP, WRP and HDP are partial protections that make part of the flash \"execute-only\", \"non-rewritable\" or \"accessible only right after boot\". Availability differs by device"
+  - "On devices with TrustZone (STM32L5, U5, H5 and others), setting TZEN adds an RDP level 0.5, and clearing TZEN requires lowering RDP"
+  - "For secure boot, choose among X-CUBE-SBSFU, TF-M and STiRoT/OEMiRoT (STM32H5) according to the device"
+  - "In mass production, forgetting to raise the level, forgetting to set BOOT_LOCK, keys shared by all units, and not deciding on a regression procedure tend to slip through"
+faq:
+  - q: "Is setting RDP to Level 1 enough for STM32?"
+    a: >-
+      ST's AN5156 calls for at least Level 1 in consumer products and states that Level 2 is mandatory for applications that need stronger protection. Level 1 has been broken, as in the STM32F0 paper and public voltage fault injection examples, so combine it with other protections such as per-device keys and secure boot.
+  - q: "Does the STM32H5 not have RDP?"
+    a: >-
+      On the STM32H5, product states (Open, Provisioning, iRoT-Provisioned, TZ-Closed, Closed, Locked) manage the protection level instead of RDP. According to AN5156, Closed corresponds to Level 2 but can be reverted with the correct authorization, while Locked is the final state from which no further transition is possible.
+  - q: "Can PCROP and TrustZone be used together?"
+    a: >-
+      According to AN5156, PCROP is not present on devices with TrustZone and has been replaced by other protections (such as isolation of secure areas). Check the device's reference manual for the protections available.
+  - q: "Can an STM32 set to RDP Level 2 be reverted for failure analysis?"
+    a: >-
+      On most devices, no. According to AN5156, on the STM32C5, STM32U0 and STM32U5 series, it can be reverted by presenting a previously written key (password) to the debug port. On the STM32H5, if the product state is set to Closed, it can be reverted by presenting authorization.
+keywords:
+  - "STM32 security"
+  - "STM32 RDP"
+  - "STM32H5 product state"
+  - "STM32 TrustZone TZEN"
+  - "STM32 readout protection"
+---
+
+STM32 is ST's family of microcontrollers widely used in industrial equipment, home appliances and IoT devices. It has many protection mechanisms, and their names and behavior differ by device. This article organizes the components of STM32 security by device, and explains how to configure them before shipment, what weaknesses have been published, and what tends to slip through in mass production, based on ST's official documentation.
+
+The main source is ST's introductory application note on STM32 security, [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) (Rev 15, October 2026).
+
+<Terms>
+  <Term name="Option bytes">
+    A special area in the STM32 flash that holds configuration. The readout protection level and the ranges to protect are written here.
+  </Term>
+
+  <Term name="RDP (Readout Protection)">
+    STM32 readout protection that prevents the contents from being read via the debug port or the programming mode. It is selected as a level.
+  </Term>
+
+  <Term name="TZEN (TrustZone Enable)">
+    An option byte bit on STM32 devices with TrustZone that enables the separation between the secure world and the normal world.
+  </Term>
+</Terms>
+
+## What protection mechanisms does STM32 have?
+
+Broadly, they fall into mechanisms that protect the whole device (RDP or product state), mechanisms that protect part of the flash, and mechanisms for isolation at runtime. The main ones are organized from AN5156.
+
+<Compare caption="Main STM32 protections (organized from AN5156 Rev 15)">
+
+| Mechanism | What it does | Example devices |
+| --- | --- | --- |
+| RDP (readout protection) | Prevents reading the contents via debug, boot from SRAM or the built-in bootloader | All devices except those that replaced it with product state |
+| Product state | Level management that replaces RDP. Revert with authorization, or temporarily open debug | STM32H5 (introduced first), STM32H7Rx/Sx and others |
+| WRP (write protection) | Stops erasing and rewriting per page or sector | All devices with internal flash |
+| PCROP | Makes part of the flash "execute-only" and prohibits reading and writing | Devices without TrustZone |
+| HDP (secure hide protection) | An area accessible only right after boot and inaccessible by any means afterwards | STM32H7, G0, G4, L5, N6, U0, U3, U5, H5 |
+| Firewall | A protected area of code and data callable only through a defined entry point | STM32L0 and L4 only (replaced by TrustZone) |
+| TrustZone | Separates the secure world and the normal world by memory and peripheral | Devices such as Cortex-M33 (L5, U5, H5 and others) |
+| Boot entry lock (BOOT_LOCK) | Fixes boot to a single location and prevents booting from anywhere else | STM32Ux, Gx, Hx, Cx, WBA |
+
+</Compare>
+
+HDP has different names depending on the device. According to AN5156, it is called secure hide protection on the STM32L5, secure user memory on the STM32H7, and securable memory on the STM32G0. It also warns that when using PCROP, you must compile with settings that do not place constants inside the code, or your own code's execution will trip the protection.
+
+## How do you choose the RDP level?
+
+The levels (Level 0, 1, 2) and what each one stops are tabulated in "[eFuse and readout protection](/guides/efuse-readout-protection/)". A comparison of ways to close the debug port is covered in "[JTAG and SWD](/guides/jtag-swd/)". Here, only the key points for choosing are given.
+
+- AN5156 calls for at least Level 1 in consumer products
+- Reverting from Level 1 to Level 0 erases the entire flash (the contents are protected, but the device becomes unusable)
+- Level 2 cannot be reverted. The exception is the STM32C5, STM32U0 and STM32U5 series with a previously written key, which have separate keys for reverting from Level 2 and from Level 1
+- Even with RDP applied, the program running on the chip itself can still rewrite the flash. So provide the update mechanism inside the device
+
+### What changes on devices with TrustZone?
+
+On devices with TZEN set (STM32L5, U5 and others), a **Level 0.5** is added. At this level, debugging of the normal world is possible and debugging into the secure world is prohibited. The mechanism itself is explained in "[What is TrustZone](/guides/trustzone/)".
+
+TZEN and RDP are linked. According to ST's [AN5347](https://www.st.com/content/st_com/en/technical-documents/an5347-introduction-to-arm-trustzone-features-on-stm32l5-stm32u5-and-stm32u3-mcus-stmicroelectronics_asset/chunk-004-topic-an5347-tz-rdp-deactivation-stm32cubeprogr.html), TrustZone can only be disabled when reverting RDP to Level 0, and only the STM32L5 can revert from Level 0.5 to Level 0. RDP cannot be reverted while BOOT_LOCK is set, and on the STM32L5, BOOT_LOCK cannot be cleared once set. If you set it as an experiment during development, that board may become impossible to restore.
+
+## What are the "product states" of the STM32H5?
+
+On the STM32H5, product states manage the protection level instead of RDP. AN5156 describes the main states as follows.
+
+<Compare caption="STM32H5 product states (organized from AN5156 Rev 15)">
+
+| State | Meaning | RDP equivalent |
+| --- | --- | --- |
+| Open | For development. Debugging is possible | Close to Level 0 |
+| Provisioning | The root of trust (iRoT) is being installed | — |
+| iRoT-Provisioned | Installation of the root of trust is complete | Close to Level 0.5 |
+| TZ-Closed | The secure world is closed, and only debugging of the normal world is allowed | — |
+| Closed | Same as Level 2 from the outside. Can be reverted with the correct authorization | Level 2 (revertible) |
+| Locked | The final state. No further transition is possible | Level 2 |
+
+</Compare>
+
+To revert, or to temporarily open debugging, you present authorization (debug authentication). AN5156 states that some states use certificates for authorization. According to the [ST wiki](https://wiki.st.com/stm32mcu/wiki/Security:Product_state_for_STM32H5), the STM32H503, which has no TrustZone, uses only some of the states, without TZ-Closed.
+
+## What does STM32 use for secure boot?
+
+The options for a mechanism that verifies the [firmware](/guides/what-is-firmware/) signature at every boot ([secure boot](/guides/secure-boot/)) differ by device.
+
+<Compare caption="Choosing STM32 secure boot (organized from AN5156 Rev 15)">
+
+| Mechanism | What it is | Main devices |
+| --- | --- | --- |
+| X-CUBE-SBSFU | ST's reference for secure boot and secure update. Combines the device's protections such as RDP, PCROP, WRP, HDP and the firewall | Widely, mainly on devices without TrustZone |
+| TF-M | Arm's reference software for the secure world. Has a key hierarchy, secure storage and anti-rollback counters | STM32L5, U3, U5, H5 |
+| STiRoT | ST's immutable root of trust built into the chip | STM32H5 devices with cryptographic hardware |
+| OEMiRoT | A root of trust prepared and installed by the manufacturer (OEM) | STM32H5 (H563, H573 and others) |
+| Secure Manager | Closed secure-world software distributed by ST, aimed at certification | Supported STM32H5 devices |
+
+</Compare>
+
+According to AN5156, TF-M splits the root of trust into an immutable part and an updatable part, and because it has more features than the TrustZone version of SBSFU, it uses more memory. The [ST wiki](https://wiki.st.com/stm32mcu/wiki/Security:STiRoT_for_STM32H5) explains that STiRoT requires hardware cryptographic components and is therefore only available on the STM32H573 and STM32H533 series. Details are in ST's [AN6007](https://www.st.com/resource/en/application_note/an6007-getting-started-with-stirot-st-immutable-root-of-trust-for-stm32h5-mcus-stmicroelectronics.pdf). The concept of a root of trust is explained in "[Root of trust](/guides/root-of-trust/)".
+
+## How do you proceed with pre-shipment configuration?
+
+If you get the order wrong, you get stuck with settings that cannot be reverted. The approach is summarized as steps.
+
+<Steps>
+  <Step title="Check which protections the device supports">
+    In the reference manual, check whether the device uses RDP or product state, and whether it has HDP, BOOT_LOCK and TrustZone, then decide which protections to use.
+  </Step>
+
+  <Step title="Decide on the regression procedure first">
+    Decide how returned units will be examined (failure analysis). If the device supports regression keys, create a key per device and decide the procedure for storing it securely. On the STM32H5, decide whether to stop at Closed or Locked.
+  </Step>
+
+  <Step title="Protect programming even inside the factory">
+    According to AN5156, the STM32L4, L5, U3, U5, G5, H5, N6, WBA, WL, H7 and others support SFI, which programs encrypted contents using an [HSM](/guides/hsm/) (a dedicated machine that protects keys) in the factory. How to inject keys is covered in "[Factory key provisioning](/guides/factory-key-provisioning/)".
+  </Step>
+
+  <Step title="Set the partial protections, then raise the overall level">
+    Write WRP, HDP, BOOT_LOCK and so on first, and raise RDP or the product state last. At RDP Level 2, most option bytes are frozen, so they cannot be fixed later.
+  </Step>
+
+  <Step title="Verify on actual production units">
+    On devices in their shipping state, verify that the contents cannot be read via the debug port, that they cannot be read via the built-in [bootloader](/guides/bootloader/), and that the level is correct.
+  </Step>
+</Steps>
+
+## What weaknesses have been published for STM32?
+
+There are examples of chip protections being broken and ST security advisories about weaknesses in its bundled software.
+
+<Compare caption="Examples of public weaknesses related to STM32">
+
+| Target | What happened | Source |
+| --- | --- | --- |
+| STM32F0 RDP | Protected contents were read due to weaknesses such as the design of level downgrades. See the separate article for details | Obermaier and Tatschner ([WOOT '17](https://www.usenix.org/conference/woot17/workshop-program/presentation/obermaier)), table in "[eFuse and readout protection](/guides/efuse-readout-protection/)" |
+| STM32F429ZI RDP Level 1 | A public experiment that used voltage fault injection to skip the built-in bootloader's RDP check and read the contents | SEC Consult "[SECGlitcher (Part 1)](https://sec-consult.com/blog/detail/secglitcher-part-1-reproducible-voltage-glitching-on-stm32-microcontrollers/)" (January 2024) |
+| STM32Cube USB component (HAL PCD) | The size of received data was not checked, allowing out-of-bounds writes. If SRAM execution is not disabled, arbitrary code could be run | ST security advisory [SA0035](https://st.com/resource/en/security_advisory/sa0035-stm32cube-software-usb-driver-buffer-overflow-issues-stmicroelectronics.pdf) (Rev 1, February 2025; many versions affected, including STM32CubeF0 to H5 and U5) |
+| lwIP included in STM32Cube | Impact of CVE-2020-22283 and CVE-2020-22284 in the third-party component (lwIP) | ST advisory [SA0037](https://www.st.com/resource/en/security_advisory/sa0037-impacts-of-lwip-cve202022283-and-cve202022284-on-stm32-embedded-software-stmicroelectronics.pdf) |
+
+</Compare>
+
+The mechanisms of fault injection and countermeasures are summarized in "[Fault injection attacks](/guides/fault-injection/)". AN5156 states that even at RDP Level 2, the boot entry lock (BOOT_LOCK) adds protection against fault injection. The list of ST advisories can be viewed from ST's [vulnerability reporting page](https://www.st.com/content/st_com/en/security/report-vulnerabilities.html). Weaknesses in bundled software should be checked against the version of STM32Cube you use, separately from the chip's protections.
+
+## What tends to slip through in mass production?
+
+- **Forgetting to raise the level**: shipping at the development Level 0 (Open on the STM32H5). Raise the level at the end of the programming procedure, and verify in inspection that the contents cannot be read
+- **Forgetting to set the boot entry lock**: even if secure boot is placed in flash, without BOOT_LOCK there is still room to boot from another location
+- **Keys shared by all units**: if signing keys, encryption keys or regression keys are the same on all units, a leak from one unit spreads to all of them. For key handling, see "[Device key management](/guides/device-key-management/)"
+- **Forgetting to decide the regression procedure**: discovering after setting Level 2 or Locked that returned units cannot be examined. Conversely, stopping at Level 1 to keep units examinable weakens protection
+- **Outdated bundled software**: as with SA0035, weaknesses in STM32Cube USB or network components let attackers get inside the chip's protections
+- **Wrong TrustZone partitioning**: even with TZEN set, leaving keys or peripherals that belong in the secure world in the normal world undermines the point
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Attempting to remove the protection of another company's device or reading out its contents may violate laws or contracts. Fault injection experiments can also damage the device. Only do this on your own products or on devices you have permission to test.
+</Callout>
+
+Examples for other chips are covered in "[ESP32 security](/guides/esp32-security/)" and "[nRF52 security](/guides/nrf52-security/)".
+
+<KeyPoints title="Summary" items={["STM32 protection builds on RDP (product state on the STM32H5 and some others) and layers WRP, PCROP, HDP and TrustZone on top","Available protections differ by device. PCROP is absent on TrustZone devices, and HDP and BOOT_LOCK also depend on the device","Clearing TZEN requires reverting RDP to Level 0, and setting BOOT_LOCK can make it impossible to revert","Choose secure boot among SBSFU, TF-M and STiRoT/OEMiRoT according to the device","Forgetting to raise the level, shared keys, not deciding the regression procedure and outdated bundled software tend to slip through in mass production"]} />

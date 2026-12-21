@@ -1,0 +1,112 @@
+---
+title: "Smart speaker security: attacks by voice and light, and how to defend"
+description: >-
+  A smart speaker is an entry point for controlling home devices by voice. This covers the entry points most likely to be targeted (the microphone, add-on features, Bluetooth and accounts), published CVEs and research, what manufacturers should check, what users should watch out for, and the regulations that apply.
+definition: >-
+  Smart speaker security means protecting voice-controlled speakers from spoofed commands, unauthorized listening and account takeover. Because the speaker is an entry point for controlling the home's lights and locks by voice, a weakness in a single speaker spreads to the whole home.
+keyPoints:
+  - "A smart speaker is an entry point that controls home devices by voice, and it is hard to verify who issued a command"
+  - "The main entry points are the microphone (voice, sound, light), add-on features (skills), Bluetooth, and the user's account"
+  - "CVE-2022-25809, which makes the speaker command itself with its own audio, and research that injects commands into microphones with light have been published"
+  - "For heavy operations such as unlocking doors or making purchases, add a check separate from voice"
+faq:
+  - q: "Are smart speakers always listening to conversations?"
+    a: >-
+      Many products listen to sound inside the device at all times in order to wait for the wake word. Since the voice after the wake word is usually sent to the cloud, manufacturers should state what is sent and how long it is kept, and users can use the microphone-off button and delete recordings.
+  - q: "Can they be triggered by someone else's voice or by sound from a TV?"
+    a: >-
+      They can. If there is no voice recognition feature, or it is not enabled, nearby sound is accepted as a command. CVE-2022-25809 is an example in which the speaker accepted audio it played itself as a command. For heavy operations such as unlocking doors, add a PIN or confirmation on a smartphone.
+  - q: "What is an attack that injects commands with light?"
+    a: >-
+      It is research called Light Commands, presented at USENIX Security in 2020. It showed that shining light of varying intensity on a microphone component makes it pick the light up as sound, which is then accepted as a command. The researchers list additional confirmation and checking for disagreement among multiple microphones as countermeasures.
+  - q: "What should users watch out for?"
+    a: >-
+      The basics are an account password and two-factor authentication, removing add-on features you do not use, setting a PIN for purchases and lock operations, and reviewing voice recordings. When giving the speaker away, reset it and remove it from your account.
+keywords:
+  - "smart speaker security"
+  - "smart speaker eavesdropping"
+  - "voice assistant vulnerability"
+---
+
+A smart speaker is a speaker that plays music by voice and controls devices such as lights, air conditioners and locks. Because it is an entry point for controlling the devices in the home together, a weakness in the speaker spreads to every connected device. This article covers, in order, the entry points most likely to be targeted, public cases and research, what manufacturers should check, what users should watch out for, and the regulations that apply.
+
+## What is different about smart speakers?
+
+Compared with other IoT devices (devices connected to the internet), they have three distinctive features.
+
+- **It is hard to verify who issued a command.** A voice is hard to distinguish from people in the room, the TV or the sound of other devices. Even with a feature that recognizes the speaker's voice, it is not as reliable as a password
+- **They are always listening.** The microphone always picks up sound in order to wait for the wake word. What is sent where directly determines how personal information is handled
+- **They hold the keys to other devices.** The speaker and its account have permission to control lights, locks, cameras and so on through the cloud
+
+## Which entry points into a smart speaker are most likely to be targeted?
+
+<Compare caption="Entry points into a smart speaker most likely to be targeted">
+
+| Entry point | Common weaknesses | Impact |
+| --- | --- | --- |
+| Microphone (voice, sound, light) | Accepting sound from other people or other devices as commands | Unauthorized operations and purchases |
+| Add-on features (skills, actions) | Malicious add-on features issue commands or keep listening | Unauthorized operations, eavesdropping |
+| Bluetooth | Anyone can connect, weak pairing verification | Playing audio to make it issue commands |
+| User account | Reused passwords, no two-factor authentication | Controlling home devices, viewing voice recordings |
+| The device itself | Old firmware, debug interfaces | Takeover, eavesdropping |
+
+</Compare>
+
+Bluetooth protection is covered in "[BLE security vulnerabilities](/guides/ble-security/)", and cloud and account protection in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)".
+
+## What public cases are there?
+
+### Making the speaker command itself with its own audio
+
+[CVE-2022-25809](https://nvd.nist.gov/vuln/detail/CVE-2022-25809) is a weakness in the 3rd and 4th generations of a smart speaker that accepted audio played by the speaker itself as commands. According to the NVD record, a remote attacker could use a malicious add-on feature (skill), and a nearby attacker could connect a malicious Bluetooth device and play audio, to run arbitrary voice commands. The record calls it "Alexa versus Alexa (AvA)".
+
+### Injecting commands into the microphone with light
+
+[Light Commands](https://lightcommands.com/) (Sugawara et al., USENIX Security 2020) is research showing that shining light of varying intensity on a MEMS microphone (the small microphone component used in smartphones and speakers) makes it pick the light up as sound. According to the research page, on some devices commands could be injected from more than 110 m away with 5 mW of light. As countermeasures, the researchers list additional confirmation before commands, random questions, detecting disagreement among multiple microphones, and covers that keep light from reaching the microphone.
+
+Attacks using voice and sound will also be covered from the AI angle in "[Attacks on voice assistants](/guides/voice-assistant-attacks/)".
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Add a check separate from voice for heavy operations">
+    For commands such as unlocking doors, making purchases or turning off cameras, require a PIN or confirmation on a smartphone. Do not let them complete by voice alone.
+  </Step>
+  <Step title="Distinguish its own audio from outside sound">
+    Check that the speaker does not accept the audio it is playing as commands, and that audio from devices connected over Bluetooth does not become commands.
+  </Step>
+  <Step title="Restrict the permissions of add-on features">
+    Check the permission and review mechanisms so that add-on features cannot keep listening to conversations or control other devices without authorization.
+  </Step>
+  <Step title="Check the basics of the device and cloud">
+    Check [firmware](/guides/what-is-firmware/) signing and updates, disabling of debug interfaces, the scope and encryption of transmitted audio, and account protection.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Injecting commands into someone else's speaker with sound or light, or recording their conversations, breaks the law. Only check your own devices or devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Do not reuse your account password, and enable two-factor authentication
+- Set up a confirmation such as a PIN for purchases and lock operations
+- Remove add-on features you do not use. Before installing one, check who made it and what permissions it requests
+- Do not place the speaker where it can be seen or heard from outside, such as near a window
+- When you do not want to be heard, use the microphone-off button. Review voice recordings from time to time and delete those you do not need
+- When giving it away, reset it and remove it from your account
+
+## Which regulations apply to smart speakers?
+
+<Compare caption="Main regulations and schemes related to smart speakers">
+
+| Regulation / scheme | How it applies to speakers | Detailed article |
+| --- | --- | --- |
+| EU RED Delegated Regulation | Applies to radio equipment connected to the internet from August 1, 2025. The standards are the EN 18031 series | [RED Delegated Act](/guides/red-delegated-act/), [What is EN 18031](/guides/en-18031/) |
+| EU CRA | Fully applicable from December 11, 2027. For the category, see the item to be confirmed below | [Important products under the CRA](/guides/cra-product-classes/) |
+| JC-STAR ★1 | 16 requirements common to IoT products | [How to obtain JC-STAR ★1](/guides/jc-star-level1/) |
+| UK PSTI Act | Three requirements for consumer connectable products: passwords, a point of contact, and the update period | [UK PSTI Act](/guides/uk-psti/) |
+
+</Compare>
+
+<KeyPoints title="Summary" items={["A smart speaker is an entry point that controls home devices by voice, and it is hard to verify who issued a command","The microphone, add-on features, Bluetooth and accounts are the main entry points","A CVE that makes the speaker command itself with its own audio and research that injects commands with light have been published","Add a check separate from voice for heavy operations"]} />

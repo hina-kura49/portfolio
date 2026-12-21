@@ -1,0 +1,138 @@
+---
+title: "What is IoT key management: key types, where keys live, and their lifecycle"
+description: >-
+  IoT device key management explained in four parts: types of keys, the flow from creation to destruction, how to make keys unique per device, and where to store them in the chip. Based on NIST SP 800-57 and ETSI EN 303 645.
+definition: >-
+  IoT key management is the set of rules and mechanisms that protect the cryptographic keys used by devices and the manufacturer's servers at every stage: generation, distribution, storage, use, rotation and destruction. However strong the algorithm, protection ends once a key leaks.
+keyPoints:
+  - "Separate device keys by purpose: keys for device identity, keys for verifying updates, keys for encrypting data, and so on"
+  - "Make keys unique per device. A key shared by every unit spreads to all units from the analysis of one"
+  - "Where possible, generate private keys inside the device and never let them leave a protected area of the chip"
+  - "Decide the procedures for rotation, revocation and destruction before shipping"
+faq:
+  - q: "What should we decide first in IoT device key management?"
+    a: >-
+      Make a list of the keys on the device and the servers, and for each key decide who generates it, where it is stored, when it is rotated and what to do if it leaks. Without the list, you cannot tell the scope of the impact when a key leaks.
+  - q: "How do we make keys unique per device?"
+    a: >-
+      You can generate a key pair inside the device, or write a per-device key at the factory. You can also derive per-device keys from a single master key, but if the master key leaks it spreads to every unit, so protecting the master key becomes critical.
+  - q: "Where should private keys be stored?"
+    a: >-
+      The basic approach is to store them in a key-protecting component such as a secure element or TPM, or in a protected area inside the chip (such as TrustZone), and use them without ever taking them out. If they are stored in plaintext on external flash, they can be read off the board.
+  - q: "How do we protect signing keys (the manufacturer's keys)?"
+    a: >-
+      Do not keep them on developers' PCs. Store them in dedicated hardware such as an HSM, and limit who can use them and how. If they leak, fake firmware can be distributed with a valid signature.
+keywords:
+  - "IoT key management"
+  - "unique per-device keys"
+  - "cryptographic key lifecycle"
+---
+
+Handling keys is much harder than choosing a cryptographic algorithm. Where is a key born, where is it stored, when is it replaced, and how does it disappear along with a broken device? Ship without deciding this, and the analysis of one unit can put every unit at risk. This article explains the basics of key management for IoT devices. The overall map of cryptography is in "[Embedded cryptography basics](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="Key lifecycle">
+    The flow from generating a key through distributing, storing, using, rotating, revoking and destroying it.
+  </Term>
+
+  <Term name="Cryptoperiod">
+    The period during which a single key may be used. The longer it is used, the greater the damage if it leaks.
+  </Term>
+
+  <Term name="Key hierarchy">
+    Arranging keys in parent-child form, such as wrapping a data encryption key (DEK) with a key-encryption key (KEK).
+  </Term>
+</Terms>
+
+## What keys does a device have?
+
+A single device holds several keys with different purposes. The first rule is to **separate keys by purpose**. If one key is reused, a weakness in one use spreads to another.
+
+<Compare caption="Main keys on the device and manufacturer sides">
+
+| Key | Location | What happens if it leaks | Related article |
+| --- | --- | --- | --- |
+| Device identity private key | Device | The device can be impersonated | [Device certificates](/guides/device-certificates/) |
+| Update verification public key | Device (in a non-writable area) | If overwritten, fake updates are accepted | [Firmware signing](/guides/firmware-signing/) |
+| Signing private key | Manufacturer | Fake firmware can be distributed with a valid signature | [HSM](/guides/hsm/) |
+| Firmware encryption key | Device and manufacturer | The contents can be read | [Firmware encryption](/guides/firmware-encryption/) |
+| Stored data encryption key | Device | Users' data leaks | [Secure storage in embedded systems](/guides/secure-storage-embedded/) |
+| Ephemeral session key | Device (memory only) | The contents of that session leak | [TLS on microcontrollers](/guides/tls-on-microcontrollers/) |
+| Debug unlock key | Device and manufacturer | The debug port can be opened | [JTAG and SWD](/guides/jtag-swd/) |
+
+</Compare>
+
+## How are keys handled over their lifecycle?
+
+NIST [SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final) divides the key lifecycle into phases and sets out how to think about the period each type of key may be used (the cryptoperiod). Applied to devices, the flow looks like this.
+
+<Steps>
+  <Step title="Generate">
+    Generate with sufficient randomness. If the randomness is weak, the generated key itself can be guessed. Where possible, generate it inside a key-protecting component so the private key never leaves.
+  </Step>
+
+  <Step title="Distribute and provision">
+    Write per-device keys and certificates at the factory. The provisioning location and tools become the weak point where keys are most concentrated.
+  </Step>
+
+  <Step title="Store">
+    Store keys in a key-protecting component or a protected area inside the chip. Do not store them in plaintext on external flash.
+  </Step>
+
+  <Step title="Use">
+    Use them only for their intended purpose. Have the component do the computation without taking the private key out.
+  </Step>
+
+  <Step title="Rotate">
+    When a key expires or a leak is suspected, replace it with a new key through a [firmware](/guides/what-is-firmware/) update or over the network.
+  </Step>
+
+  <Step title="Revoke and destroy">
+    Make leaked keys, and keys of devices that have been disposed of, unusable on the server side. When resetting a device, make sure its keys are erased.
+  </Step>
+</Steps>
+
+Randomness is covered in detail in "[Randomness in embedded devices](/guides/embedded-randomness/)", factory provisioning in "[Factory key provisioning](/guides/factory-key-provisioning/)", and rotation in "[Key rotation in IoT](/guides/key-rotation-iot/)".
+
+## How do you make keys unique per device?
+
+[ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), the European standard for consumer IoT, requires that hard-coded critical security parameters in source code are not used (5.4-3), and that critical security parameters used for integrity and authenticity checks of software updates and for protection of communication with cloud services are unique per device (5.4-4). Why the same key remains on every unit, and how it is found, is covered in "[Hard-coded credentials](/guides/hardcoded-credentials/)".
+
+<Compare caption="Ways to create per-device keys">
+
+| Method | Advantages | Points to watch |
+| --- | --- | --- |
+| Generate a key pair inside the device | The private key never leaves | Requires strong randomness on the device and a procedure for collecting public keys at the factory |
+| Write per-device keys at the factory | Simple on the device side | Keys are concentrated where they are written. The factory must be protected |
+| Derive from a master key | No need to distribute keys | If the master key leaks, it spreads to every unit. Keep the master key in an HSM |
+| Buy components with keys pre-provisioned | Less work at the factory | Requires checking the component maker's procedures and the certificates you receive |
+
+</Compare>
+
+**Whatever the method, confirm that analysing one unit does not reveal the keys of other devices.**
+
+### Do not leave development keys in the product
+
+During development, test keys and test certificates are often used. If they stay in the product firmware as they are, the product is protected by public sample keys or keys that many people in the company know. Keep product keys and development keys separate in both where they are generated and where they are stored, and add a step before shipping to check that no development keys remain.
+
+## Where on the device are keys stored?
+
+Choose the location by balancing strength of protection against cost.
+
+- [Secure element](/guides/secure-element/): a dedicated chip that performs computations without letting keys out. Built to resist tampering and measurement
+- [TPM](/guides/tpm/): a key-protecting component with a standard specification. Easy to use on Linux devices
+- [TrustZone](/guides/trustzone/): divides a single chip into a secure side and a normal side
+- [eFuse and readout protection](/guides/efuse-readout-protection/): a write-once area inside the chip, and settings that prevent reading from outside
+
+On the manufacturer side, keep signing keys in an [HSM](/guides/hsm/) (dedicated hardware that protects keys), and limit who can use them and how.
+
+## What do you do when a key leaks?
+
+Decide the procedure for a leak before shipping.
+
+1. From the key list, work out which key leaked and which devices and uses it affects
+2. Make that key or certificate unusable on the server side
+3. Distribute new keys through the update mechanism. In case the update verification key itself leaks, prepare a way to replace the verification key
+4. Fix the cause (the factory, development procedures, or a weakness in the device)
+
+<KeyPoints title="Summary" items={["Separate keys by purpose, and make a list of device and server keys","Make keys unique per device so the analysis of one unit does not spread to others","Generate private keys in a protected area and use them without taking them out","Decide rotation, revocation and destruction procedures before shipping"]} />

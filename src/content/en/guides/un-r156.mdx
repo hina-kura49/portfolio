@@ -1,0 +1,99 @@
+---
+title: "What is UN-R156: the international standard for vehicle software updates"
+description: >-
+  UN-R156 is a UN regulation that makes a system for managing vehicle software updates, and the prevention of unsafe updates, a condition of type approval. This guide covers when it applies in Japan and the EU, how it differs from UN-R155, and how component suppliers should prepare.
+definition: >-
+  UN-R156 is the UN Regulation (No. 156) on "software update and software update management system" established by the UN World Forum for Harmonization of Vehicle Regulations (WP29). It requires vehicle manufacturers to have a system for managing updates and mechanisms that prevent unsafe or invalid updates.
+keyPoints:
+  - "It was adopted together with UN-R155 on cybersecurity at the WP29 plenary session in June 2020"
+  - "It requires an organizational system for managing updates (SUMS) and an update mechanism for each vehicle type"
+  - "In Japan, it applies to new types of vehicles that can be updated over the air from 1 July 2022, and to vehicles in continued production from 1 July 2024"
+  - "Japan also has a \"specified modification permit system\" that requires government permission for modifications that rewrite vehicle programs over a network"
+faq:
+  - q: "How does UN-R156 differ from UN-R155?"
+    a: >-
+      UN-R155 requires a system for managing vehicle cybersecurity (CSMS), and UN-R156 requires a system for managing software updates (SUMS). They are sister regulations adopted at the same time, and both are needed to perform over-the-air updates safely.
+  - q: "Does UN-R156 apply to vehicles that are not updated over the air?"
+    a: >-
+      In Japan, it also applies to vehicles that cannot be updated over the air: to new types from 1 January 2024, and to vehicles in continued production from 1 May 2026 (Ministry of Land, Infrastructure, Transport and Tourism documents). Only the application dates differ depending on whether updates are wireless; vehicles not updated over the air are also covered.
+  - q: "Do component suppliers also get UN-R156 approval?"
+    a: >-
+      It is the vehicle manufacturer that obtains approval. However, to demonstrate their system, manufacturers often ask component suppliers for documentation and support regarding the update design and version management of components such as ECUs.
+keywords:
+  - "UN-R156 software update"
+  - "what is UN R156"
+  - "what is SUMS"
+  - "UN Regulation No. 156"
+---
+UN-R156 is the UN Regulation (No. 156) on software updates and software update management systems established by the UN's WP29 (World Forum for Harmonization of Vehicle Regulations). It requires vehicle manufacturers to have a system for managing software updates and mechanisms that prevent unsafe or invalid updates, and makes this a condition of type approval (the national approval needed to sell a vehicle).
+
+This article is based on the Ministry of Land, Infrastructure, Transport and Tourism's [announcement of 25 December 2020](https://www.mlit.go.jp/report/press/jidosha10_hh_000242.html) and its [attachment](https://www.mlit.go.jp/report/press/content/001379922.pdf), and the [explanatory page](https://www.vehicle-certification-agency.gov.uk/?p=8716) of the UK approval authority VCA. This article is not legal advice.
+
+## Why was UN-R156 created?
+
+Many vehicle functions are now determined by software, and vehicles can be rewritten over a network after they are sold. The Ministry of Land, Infrastructure, Transport and Tourism's documents explain the background: rewriting the programs of electronic control units over a network to change performance or add functions has become possible "on a large scale and easily".
+
+Updates are a means of fixing vulnerabilities, but if the procedure goes wrong, performance may change from what was type approved, or a vehicle may become unsafe while driving. So, at the WP29 plenary session in June 2020, UN-R156 was adopted together with UN-R155 on cybersecurity.
+
+## What does it require?
+
+The Ministry of Land, Infrastructure, Transport and Tourism's attachment summarizes the main requirements as follows.
+
+<Compare caption="Main requirements of UN-R156 (compiled from the Ministry of Land, Infrastructure, Transport and Tourism's attachment)">
+
+| Requirement | Contents |
+| --- | --- |
+| Organizational management system (SUMS) | Have a company-level management system for carrying out software updates properly |
+| Prevent unsafe or invalid updates | Do not release incorrect updates or updates that make the vehicle unsafe |
+| Check in advance whether an update can be applied | Confirm beforehand whether the update can be applied to that vehicle |
+
+</Compare>
+
+SUMS (Software Update Management System) is for running the decisions and records before and after releasing an update as a company system, rather than leaving them to individual staff. Check the detailed requirements in the text of the regulation. The VCA cites ISO 24089 (road vehicles, software update engineering) as the closest standard to this.
+
+## How does it divide up with UN-R155 and ISO standards?
+
+<Compare caption="Rules for vehicle security and updates (compiled from each body's explanations)">
+
+| Name | Type | Requirements |
+| --- | --- | --- |
+| UN-R155 | UN Regulation (condition of type approval) | A cybersecurity management system (CSMS), and risk assessment, mitigation and testing of the vehicle |
+| UN-R156 | UN Regulation (condition of type approval) | A software update management system (SUMS) and safe updates |
+| ISO/SAE 21434 | International standard (voluntary) | How to engineer vehicle cybersecurity |
+| ISO 24089 | International standard (voluntary) | How to engineer vehicle software updates |
+
+</Compare>
+
+The relationship between UN-R155 and ISO/SAE 21434 is explained in "[ISO/SAE 21434 vs UN-R155](/guides/iso-21434/)". The division of roles, with the regulation setting "what to meet" and the standard setting "how to build it", is the same for R156 and ISO 24089.
+
+## When did it start applying in Japan and the EU?
+
+In Japan, the safety standards were amended on 25 December 2020, and standards that had previously applied only to vehicles equipped with automated driving systems were extended to other vehicles. The application dates according to the Ministry of Land, Infrastructure, Transport and Tourism's attachment are as follows.
+
+<Compare caption="Application dates in Japan (compiled from the Ministry of Land, Infrastructure, Transport and Tourism's attachment)">
+
+| Vehicle | New types | Vehicles in continued production |
+| --- | --- | --- |
+| Vehicles that can be updated over the air | 1 July 2022 | 1 July 2024 |
+| Vehicles that cannot be updated over the air | 1 January 2024 | 1 May 2026 |
+
+</Compare>
+
+In the EU, according to the VCA's explanation, where a manufacturer performs updates after registration that affect the content of type approval, it has been required for approval of new types of cars, trucks, buses and trailers since 6 July 2022, and has since been extended in stages. The vehicle categories covered also include agricultural vehicles and others.
+
+Separately, Japan has a **specified modification permit system**. It was introduced by the May 2019 amendment of the Road Transport Vehicle Act, and requires prior permission from the Minister of Land, Infrastructure, Transport and Tourism when rewriting programs in a way that may cause non-conformity with the safety standards over a network or similar means (or distributing programs for that purpose).
+
+## How should component suppliers prepare?
+
+It is the vehicle manufacturer that obtains approval, but the content of updates is often made by component suppliers of ECUs (electronic control units) and similar parts. For a vehicle manufacturer to demonstrate SUMS, the following are also required on the component side.
+
+- **Report versions correctly.** Make it possible to read and check the component's software version from the vehicle.
+- **Accept only valid updates.** Sign the update content and verify it on the component side ([firmware signing](/guides/firmware-signing/), [secure boot](/guides/secure-boot/)).
+- **Recover from failure.** Design it so that it does not become inoperable even if writing stops partway through ([OTA update security](/guides/ota-update-security/)).
+- **Close the diagnostic port.** Prevent unauthorized rewriting through the service port ([ECU security](/guides/automotive-ecu-security/)).
+
+<Callout kind="warning" title="Only on your own company's devices or devices you are permitted to test">
+  Test ECU rewriting and update mechanisms only on your own company's products or devices you have permission to test. Avoid testing on vehicles driven on public roads.
+</Callout>
+
+<KeyPoints title="Summary" items={["UN-R156 is a UN regulation that makes a software update management system (SUMS) and safe updates a condition of vehicle type approval","It was adopted together with UN-R155 in June 2020","In Japan, it applies to new types of vehicles that can be updated over the air from 1 July 2022","Japan also has a specified modification permit system","Component suppliers support it through version reporting, signing, recovery from failure and the diagnostic port"]} />

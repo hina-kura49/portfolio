@@ -1,0 +1,98 @@
+---
+title: "What is TinyML security? Key points for protecting AI on microcontrollers"
+description: >-
+  TinyML runs AI on microcontrollers with tens of kilobytes of memory. Based on primary sources, this guide explains how model extraction, model tampering and fault-injection errors happen on small devices with no OS, and what manufacturers should check.
+definition: >-
+  TinyML security means protecting AI models running on microcontrollers (small embedded computers), and their inference results, from extraction, tampering and malfunction. These devices often cannot rely on an OS or cryptographic components, so the protection of the microcontroller itself becomes the protection of the AI.
+keyPoints:
+  - "On TinyML devices, the model is often stored in flash together with the firmware, so protecting the firmware is protecting the model"
+  - "The main risks are four: model extraction, model tampering, inference errors from fault injection, and input deception"
+  - "Research has shown that laser fault injection targeting activation functions can cause misclassification"
+  - "Quantization (rounding numbers to fewer bits) and conversion to a C array provide no protection"
+faq:
+  - q: "TinyML devices are small, so aren't they unlikely targets?"
+    a: >-
+      They cannot be called unlikely targets. They ship in large numbers with the same model in every unit, so a model extracted from one unit, or a weakness found in it, works against all of them. Without readout protection or signature verification, extraction or tampering may be possible even without expensive tools.
+  - q: "If I quantize the model, will its contents be hidden?"
+    a: >-
+      No. Quantization is a conversion that makes a model smaller and faster, not a mechanism for hiding it. An extracted model can be run or analyzed as is. If you want to hide it, think about encryption and where to keep the key.
+  - q: "Can a model be protected on a microcontroller without TrustZone?"
+    a: >-
+      There are fewer layers of protection, but there is still a lot you can do. Flash readout protection, disabling debug ports and verifying update signatures are available on many microcontrollers. How far to go depends on what you want to protect and the attacker you assume.
+keywords:
+  - "TinyML security"
+  - "microcontroller AI vulnerabilities"
+  - "LiteRT for Microcontrollers security"
+  - "TinyML model extraction"
+  - "fault injection neural network"
+---
+TinyML is a technology for running machine learning models on devices such as microcontrollers that have only tens to hundreds of kilobytes of memory. It is used for tasks such as recognizing a wake word from sound, identifying movement from accelerometer data, and detecting whether a person is present using a camera.
+
+This article sets out the risks specific to TinyML devices and what manufacturers should check. The overall picture of devices with AI is left to the [Physical AI security article](/guides/physical-ai-security/), and the details of model extraction techniques to the [edge AI model extraction article](/guides/edge-ai-model-extraction/).
+
+## How small are TinyML devices?
+
+A representative runtime is Google's [LiteRT for Microcontrollers](https://developers.google.com/edge/litert/microcontrollers/overview) (formerly TensorFlow Lite for Microcontrollers). According to the official documentation, its core fits in 16 KB on an Arm Cortex-M3 and requires no OS, no standard C or C++ libraries and no dynamic memory allocation (borrowing memory while running). Supported boards listed include the STM32F746 evaluation board and ESP32 boards.
+
+This small size changes the assumptions behind protection.
+
+- **There is no OS protection.** The protections of Linux devices, such as separating user privileges or hiding files with file permissions, are not available.
+- **The model is often stored together with the [firmware](/guides/what-is-firmware/).** Because a file system is not assumed, the model is commonly written to flash (memory that keeps its contents with the power off) as part of the firmware.
+- **There is little headroom for cryptographic processing.** Heavy protection, such as decrypting the model for every inference, becomes difficult.
+
+In other words, **the protection of the microcontroller itself becomes the protection of the AI model.** The readout protection and [secure boot](/guides/secure-boot/) discussed in the [STM32](/guides/stm32-security/), [nRF52](/guides/nrf52-security/) and [ESP32](/guides/esp32-security/) articles are the foundation here too.
+
+## What is targeted on TinyML devices?
+
+The targets fall into four groups.
+
+<Compare caption="Main risks for TinyML devices (compiled from public sources)">
+
+| Risk | What happens | Main entry points | Detailed article |
+| --- | --- | --- | --- |
+| Model extraction | The effort spent on training, and clues to the model's weaknesses, leak | Debug ports, flash readout, update files | [Model extraction](/guides/edge-ai-model-extraction/) |
+| Model tampering | Decisions can be changed or a backdoor planted | Unsigned updates, debug ports left open for writing | [OTA updates](/guides/ota-update-security/) |
+| Inference errors | A specific input is made to produce a wrong answer | Voltage, clock and laser fault injection | [Fault injection](/guides/fault-injection/) |
+| Input deception | Things shown or played to the sensors cause errors | Sound, images, sensor values | [Physical adversarial examples](/guides/adversarial-examples-physical/) |
+
+</Compare>
+
+Of these, extraction and tampering are firmware problems not limited to AI. If [JTAG/SWD](/guides/jtag-swd/) is left open, the model can be read along with everything else. If update files are not verified with a [signature](/guides/firmware-signing/), the model can be swapped for another. Vulnerabilities in the code that loads model files are covered in the [model file parsing article](/guides/model-file-parsing/).
+
+## How does fault injection disrupt AI inference?
+
+TinyML devices are often in the attacker's hands, making them targets for fault injection (deliberately causing computation errors with voltage or lasers).
+
+The paper by Breier et al., "[DeepLaser: Practical Fault Attack on Deep Neural Networks](https://arxiv.org/abs/1806.05859)" (arXiv, 2018), presented experiments injecting faults with a laser into neural networks running on embedded devices. The targets were the activation functions ReLU, softmax, sigmoid and tanh (computations that bend a layer's output). It showed that injecting faults into these computations in hidden layers can cause misclassification. The authors state that similar faults could likely be caused with simpler methods as well, such as changing the supply voltage.
+
+Note that **AI faults are less conspicuous than cryptographic faults**. When a cryptographic computation is disrupted, the result is obviously wrong. When inference is disrupted, the output is a "plausible different answer". If you use AI for decisions such as unlocking a lock or not sounding an alarm, you need a mechanism that notices faults.
+
+## What should manufacturers check?
+
+The checks are listed in the order of design and pre-shipment verification.
+
+<Steps>
+  <Step title="Close the debug ports and flash readout">
+    Disable JTAG/SWD on production units and set the microcontroller's readout protection to the correct level. Do not just check the setting on one unit; confirm that it is applied every time in the production process (see the [readout protection article](/guides/efuse-readout-protection/)).
+  </Step>
+
+  <Step title="Sign firmware and model updates">
+    If the model can be updated separately, sign the model as well and verify it at every boot and every update.
+  </Step>
+
+  <Step title="Keep models you want to protect separate">
+    If TrustZone-M (the Cortex-M mechanism that separates a secure side from a normal side) is available, one option is to place the model and inference processing on the secure side (see the [TrustZone article](/guides/trustzone/)). When encrypting, where the key is kept determines how strong the protection is (see the [model protection article](/guides/on-device-model-protection/)).
+  </Step>
+
+  <Step title="Do not trust inference results as they are">
+    For important decisions, add checks such as running inference twice and comparing, cross-checking with other sensor values, and discarding impossible values. This helps against both fault injection and sensor deception.
+  </Step>
+</Steps>
+
+**Quantization and conversion to a C array are not hiding mechanisms.** They are conversions for making the model smaller, so if extracted, the model can be run as is.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Perform fault injection and flash readout only on your own devices or devices whose owner has given permission. Analyzing other people's devices without permission may break the law.
+</Callout>
+
+<KeyPoints title="Summary" items={["TinyML runs AI on microcontrollers with tens of kilobytes of memory and has no OS protection","The model is often stored together with the firmware, so the microcontroller's protection is the AI's protection","The risks are four: extraction, tampering, errors from fault injection and input deception","Inference errors are hard to notice, so add checks for important decisions","Quantization and conversion to a C array provide no protection"]} />

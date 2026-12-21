@@ -1,0 +1,115 @@
+---
+title: "What is certificate pinning: how to use it on IoT devices, and the pitfall of devices that can no longer connect"
+description: >-
+  What certificate pinning is, explained through how it differs from ordinary TLS verification. Covers what to pin (certificate or public key, and at which level), backup pins, the risk of devices losing connectivity when keys are rotated, and how to approach the design on IoT devices.
+definition: >-
+  Certificate pinning is a mechanism that accepts only the certificates or public keys you have decided on in advance from the other end of a connection. Even if a certificate was issued by a trusted certificate authority, the connection is refused if it does not match what was decided.
+keyPoints:
+  - "Pinning adds one more layer of restriction to ordinary TLS verification (whether the certificate was issued by any trusted certificate authority)"
+  - "The standard is to pin the hash of the public key (SPKI) rather than the certificate itself. If the key stays the same, the pin still matches after the certificate is renewed"
+  - "Without a backup pin, devices lose connectivity on the day the other end's key or certificate authority changes"
+  - "On devices, build a secure way to update the pin list before using pinning. If you cannot update it, deciding not to pin is also an option"
+faq:
+  - q: "Is certificate pinning always required for IoT devices?"
+    a: >-
+      Not always. If a device connects only to your own servers, simply configuring it to trust only your own certificate authority prevents impersonation using certificates from other authorities. Use pinning when that is still not enough, and only after preparing an update path.
+  - q: "Should I pin the certificate or the public key?"
+    a: >-
+      The standard is the hash of the public key (the SubjectPublicKeyInfo inside the certificate). The OWASP guidance also recommends public key pins, because a certificate changes every time it is renewed, but the pin still matches if the key stays the same.
+  - q: "Should pins have an expiration?"
+    a: >-
+      There are pros and cons. The official Android documentation says that an expiration prevents apps that are not updated from losing connectivity, but that setting one can also let attackers bypass the pins. On devices, think first about providing an update path that reliably reaches them, rather than about expiration.
+  - q: "Is there certificate pinning that works in browsers?"
+    a: >-
+      Not today. HTTP Public Key Pinning (HPKP, RFC 7469) has been removed from browsers. Pinning is something used on the side of apps and devices that you build and can update yourself.
+keywords:
+  - "certificate pinning"
+  - "certificate pinning IoT"
+  - "public key pinning"
+  - "SPKI pin"
+---
+
+Many IoT devices connect to cloud servers over TLS (the protocol that encrypts communication and verifies that the other end is genuine). Certificate pinning makes that "is the other end genuine" check one level stricter. It is effective, but if misused, shipped devices can all lose their connection to the server one day. This article explains the mechanism and how to approach it when using it on devices. The overall map of cryptography is in "[Cryptography basics for embedded devices](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="CA (Certificate Authority)">
+    An organization or system that signs certificates and vouches that "this public key belongs to this server".
+  </Term>
+
+  <Term name="Trust anchor">
+    A certificate authority's certificate (root certificate) that the device trusts from the start. The other end is verified by following signatures in sequence from here.
+  </Term>
+
+  <Term name="SPKI (SubjectPublicKeyInfo)">
+    The part of a certificate that describes the public key and its type. Pins often use the hash of this part.
+  </Term>
+</Terms>
+
+## What does certificate pinning restrict?
+
+In ordinary TLS verification, the other end's certificate is accepted if it is signed by "any trusted certificate authority". PCs and smartphones trust many certificate authorities from the start, so if any one of them mistakenly issues a fake certificate, impersonation succeeds.
+
+Pinning adds a check of "whether a chosen public key is included in the certificate chain". The OWASP guidance ([Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html)) describes pinning as "the process of associating a host with their expected X509 certificate or public key". The set of keys that may be accepted is called the "pinset".
+
+In the official Android documentation ([Network Security Configuration](https://developer.android.com/privacy-and-security/security-config)) as well, pins are written as SHA-256 hashes of the public key (SPKI), and a pin is satisfied if at least one pinned key appears in the certificate chain.
+
+## What should you pin?
+
+What you pin changes both how strong the protection is and how large the risk of losing connectivity is.
+
+<Compare caption="Comparing what to pin (compiled from the OWASP guidance)">
+
+| What to pin | Strength of restriction | Risk of losing connectivity | When it fits |
+| --- | --- | --- | --- |
+| The server certificate itself | Strong | Large (changes on every renewal) | Almost never recommended |
+| The server's public key (leaf key) | Strongest | Breaks when the key is replaced | When your company controls key rotation |
+| An intermediate CA's public key | Medium | Breaks when the CA changes its intermediate | When you can include a backup intermediate as well |
+| A root CA's public key | Weaker | Small | When using your own CA |
+
+</Compare>
+
+If your devices connect only to your own servers, the first design to consider is **making only your own CA's root the trust anchor**. Since there is no need to trust every public CA in the first place, you get an effect close to pinning with less risk. How to create certificates is covered in "[Device certificates](/guides/device-certificates/)", and mutual authentication, where the device also presents a certificate, in "[mTLS](/guides/mtls-iot/)".
+
+## Why do devices lose connectivity?
+
+It happens when a pinned key changes on the server side. The OWASP guidance says that a pin mismatch amounts to a denial of service against your own users.
+
+There are three common causes.
+
+- The server's key was replaced (suspected leak, scheduled rotation)
+- A public CA changed its intermediate CA
+- The certificate issuer changed for reasons on the cloud provider's side
+
+The validity period of public CA certificates is going to get shorter. In April 2025, the CA/Browser Forum put to a vote a proposal ([Ballot SC-081v3](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)) to reduce it from the current 398 days in stages starting in March 2026, down to 47 days in March 2029. The more often certificates change, the riskier it becomes to pin the leaf certificate.
+
+## How should you design it when using it on devices?
+
+<Steps>
+  <Step title="Decide whether it is really needed">
+    First consider whether making only your own CA the trust anchor is enough. The OWASP guidance recommends not pinning when you cannot update the pinset securely or cannot know the other end's key in advance.
+  </Step>
+
+  <Step title="Pin public keys, and always include a backup">
+    Write pins as public key hashes, and do not use just one. The HPKP specification ([RFC 7469](https://www.rfc-editor.org/rfc/rfc7469)) also required a "backup pin" that is not in the current certificate chain. Keep the backup key protected separately and off the server until the day it is used.
+  </Step>
+
+  <Step title="Build a way to update the pinset">
+    Make the pinset replaceable through signature-verified [firmware updates](/guides/ota-update-security/) or signed configuration. If the update connection itself relies on the pins, the path to fix things also closes when they break, so verify the update path with a different trust anchor.
+  </Step>
+
+  <Step title="Decide what happens when pins do not match">
+    When pins do not match, do not silently fall back to plaintext or skip verification. Log the event and allow only a defined recovery procedure (such as switching to the backup key).
+  </Step>
+</Steps>
+
+Pins and trust anchors stored in the device are not secret, but they become meaningless if they can be rewritten. How to store them so they are protected from tampering is explained in "[Storing secrets on embedded devices](/guides/secure-storage-embedded/)".
+
+## What do security assessments look at?
+
+In assessments, gaps in verification matter more than whether pinning is present. For example: the certificate chain is verified but the hostname is not; the connection continues even when verification fails; or a debug setting left in the product allows verification to be skipped. How to look at smartphone apps is covered in "[Assessing IoT companion apps](/guides/iot-companion-app/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Intercepting communication to test verification may violate laws or contracts when done against other companies' devices or services. Do this only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Pinning adds a check of chosen public keys on top of verification by trusted certificate authorities","Write pins as public key hashes, and always include a backup pin","Making only your own CA the trust anchor is often less risky","If there is no secure way to update the pinset, deciding not to pin is also an option"]} />

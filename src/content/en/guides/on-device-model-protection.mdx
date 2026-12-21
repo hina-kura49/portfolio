@@ -1,0 +1,103 @@
+---
+title: "AI model encryption and on-device protection: where you keep the key decides the defense"
+description: >-
+  Even if you encrypt an AI model on a device, it can be extracted if the key storage and the handling after decryption are weak. Based on official documents and papers, this guide covers when to use encryption, secure execution environments, signature verification and dedicated chips, how each is broken, and the order of design.
+definition: >-
+  On-device AI model protection is the design that protects an AI model loaded on a camera or robot from extraction (having its contents read) and substitution (being made to run a fake model). It is determined not by encryption alone but by the combination of where the key is kept, where the decrypted model is kept, and the checks performed at load time.
+keyPoints:
+  - "There are two goals: preventing extraction (confidentiality) and preventing substitution (integrity)"
+  - "The strength of encryption is largely determined by where the key is kept. A key inside the firmware can be read"
+  - "Decryption is needed during inference, so the design must cover who can read the decrypted model"
+  - "Preventing substitution requires signature verification, not encryption"
+  - "Perfect protection is impossible, so make the effort of breaking it greater than what can be gained"
+faq:
+  - q: "Is encrypting the model enough?"
+    a: >-
+      No. If the decryption key is stored in the firmware, it can be read along with everything else. Also, during inference the decrypted model is in memory, and that can be read too. Treat encryption as a set together with where the key is kept and how the model is handled after decryption.
+  - q: "Does encryption also prevent substitution?"
+    a: >-
+      Not necessarily. Encryption makes the contents harder to read; keeping a fake model from being loaded is a separate mechanism. Verify a signature at load time, and keep the verification key somewhere it cannot be overwritten.
+  - q: "Is it safe if it runs in a secure area such as TrustZone?"
+    a: >-
+      Protection improves greatly, but if there is a flaw in the interface between the secure world and the normal world, data can leak through it. Also, if the AI chips (NPU or GPU) cannot be used from the secure world, the model may have to be moved out into the normal world.
+  - q: "Can a smartphone app encrypt a model with an OS mechanism?"
+    a: >-
+      Apple's Core ML has a mechanism that encrypts the model when the app is built. You generate a model encryption key in Xcode and specify it in the build settings. On embedded devices, the same thing is built from chip features.
+keywords:
+  - "on-device AI model encryption"
+  - "on-device AI model protection"
+  - "prevent AI model tampering"
+---
+
+The [ways an AI model loaded on a device can be extracted](/guides/edge-ai-model-extraction/) were three: the stored file, memory during execution, and inference from the outside. This article covers how to defend against them. In short, the strength of the defense is decided less by "whether it is encrypted" than by "where the key is kept and who can read the decrypted model."
+
+## What are you protecting an AI model from?
+
+There are two goals, and different mechanisms work for each.
+
+- **Preventing extraction (confidentiality)**: keeping the model's structure and weights from being read. Encryption and limiting who can read it are what work
+- **Preventing substitution (integrity)**: keeping a model made by an attacker from being loaded. Signature verification is what works
+
+Substitution is often overlooked. For example, if the model in a camera that detects people is swapped for one that ignores a particular kind of clothing, the device appears to work as usual but fails exactly where it matters.
+
+## What mechanisms are there for protection?
+
+<Compare caption="Mechanisms for protecting AI models and how they are broken">
+
+| Mechanism | What it protects against | Example of how it is broken |
+| --- | --- | --- |
+| Encrypt the model file | Extraction | The decryption key is in the firmware and is read along with it |
+| Decrypt only just before execution | Extraction | The decrypted model is placed in memory readable from other processes or the debug interface |
+| Handle it in a secure area (TEE) | Extraction and substitution | Data leaks through a flaw in the interface with the secure area |
+| Verify the signature at load time | Substitution | The verification is skipped, or the verification key is overwritten |
+| Store the key in a dedicated chip | Key leakage | The protection check itself is skipped, for example by fault injection |
+
+</Compare>
+
+### Encryption and where the key is kept
+
+If the encryption key is stored on the same storage as the model or inside the [firmware](/guides/what-is-firmware/), simply [extracting the firmware](/guides/firmware-extraction/) yields both the key and the model. Keep the key in a place inside the chip that can be neither rewritten nor read out (such as eFuse) or in a dedicated component that protects keys. How to choose where to keep it is explained in "[eFuse and readout protection](/guides/efuse-readout-protection/)" and "[Secure element](/guides/secure-element/)."
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) also requires sensitive security parameters in persistent storage to be stored securely by the device (5.4-1). A model decryption key is one of these sensitive security parameters.
+
+### A smartphone example: Core ML encryption
+
+In some cases the OS provides the mechanism. With Apple's Core ML, you generate a model encryption key in Xcode ([Generating a Model Encryption Key](https://developer.apple.com/documentation/coreml/generating-a-model-encryption-key)), and when you specify `--encrypt` and the key file in the build settings, the model is encrypted when the app is built ([Encrypting a Model in Your App](https://developer.apple.com/documentation/coreml/encrypting-a-model-in-your-app)). The model is loaded the same way as an unencrypted one.
+
+### Handling it in a secure area (TEE)
+
+If the model is decrypted and inference is completed inside a TEE (Trusted Execution Environment, a secure execution area isolated from the normal OS), the model is harder to read even if the normal OS is taken over. On Arm devices, [TrustZone](/guides/trustzone/) is the foundation for this.
+
+There are two obstacles, however. One is that if there is a flaw in the interface between the secure world and the normal world (the exchange of inputs and results), data can leak through it. The other is that in many designs the AI chips (NPU and GPU) cannot be used from the secure world, so for speed the model has to be moved out into the normal world.
+
+### Preventing substitution with signature verification
+
+To prevent substitution, attach the manufacturer's signature to the model and verify it every time it is loaded. The idea is the same as [firmware signing](/guides/firmware-signing/): keep the public key used for verification somewhere it cannot be overwritten, and include model loading in the chain of verification that starts from [secure boot](/guides/secure-boot/). If the model is updated remotely, the protections for [OTA updates](/guides/ota-update-security/) are also needed.
+
+## In what order should you design?
+
+<Steps>
+  <Step title="Decide the goal">
+    Do you want to prevent extraction, substitution, or both? Decide based on the value of the model and the harm caused if it is substituted.
+  </Step>
+  <Step title="Decide where the key is kept">
+    Check whether a protected area inside the chip or a dedicated component can be used. Avoid designs that keep the key inside the firmware.
+  </Step>
+  <Step title="Decide where the decrypted model is kept">
+    Decide who can read the decrypted model during inference. Separate privileges, close the debug interface, and handle it in a secure area if one is available.
+  </Step>
+  <Step title="Add verification at load time">
+    Verify the model's signature, and make sure it is not loaded if verification fails. Apply the same verification on the update path.
+  </Step>
+  <Step title="Try to break it on real hardware">
+    Check on real hardware whether the protection works as designed, in order: storage, memory, then loading.
+  </Step>
+</Steps>
+
+Something in an attacker's hands can never be fully protected. The aim is to make the effort and cost of extraction or substitution greater than what can be gained. An assessment checks where the key is kept, memory during execution, and resistance to substitution.
+
+<Callout kind="warning" title="Only on your own company's devices or devices you are authorized to test">
+  Breaking the protection of another company's product to extract a model may violate laws or contracts. The explanation here is for designing and verifying your own company's products.
+</Callout>
+
+<KeyPoints title="Summary" items={["There are two goals: preventing extraction and preventing substitution","The strength of encryption is decided by where the key is kept","Design who can read the decrypted model during inference","Prevent substitution with signature verification","Perfect protection is impossible, so make breaking it cost more than it gains"]} />

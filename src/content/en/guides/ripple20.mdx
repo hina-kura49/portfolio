@@ -1,0 +1,88 @@
+---
+title: "What is Ripple20: the flaws in Treck's TCP/IP stack and the lessons"
+description: >-
+  Ripple20 is a set of 19 vulnerabilities in Treck's TCP/IP stack published in 2020. Based on public sources, this guide covers what happened, where the weaknesses were, why it was hard to narrow down affected devices, and what manufacturers should check on today's devices.
+definition: >-
+  Ripple20 is the collective name for 19 vulnerabilities published by JSOF in June 2020 in Treck's embedded TCP/IP stack (the software that handles network communication). They include flaws that let crafted traffic run code on a device remotely.
+keyPoints:
+  - "CERT/CC and CISA issued advisories on 16 June 2020. CISA counts 19 vulnerabilities"
+  - "Two are CVSS 10.0 (CVE-2020-11896 and CVE-2020-11897), and one lets a single DNS response run code remotely (CVE-2020-11901)"
+  - "The stack was used by many companies, sometimes built in under a different name, which made it hard to narrow down affected products"
+  - "Fixed versions are Treck 6.0.1.67 and later. Manufacturers need to know which TCP/IP stack and version are in their devices"
+faq:
+  - q: "Which devices does Ripple20 affect?"
+    a: >-
+      Devices that incorporate Treck's TCP/IP stack. The stack was sold to many companies and sometimes built into products under other names, so it is not determined by device type. Check whether a device is affected in its manufacturer's announcements.
+  - q: "CERT/CC says 23 and CISA says 19. Which is right?"
+    a: >-
+      It is a difference in counting. The CISA advisory lists 19 vulnerabilities in Treck's stack, while the CERT/CC note lists 23 CVEs, including numbers for related separate products.
+  - q: "How do we check whether our devices use Treck?"
+    a: >-
+      First check your component list (SBOM) and the documentation for the modules and chips you buy. Because component names may have been changed, the reliable way is to ask your suppliers directly where the TCP/IP stack comes from.
+keywords:
+  - "Ripple20"
+  - "Treck TCP/IP vulnerability"
+  - "embedded TCP/IP stack vulnerability"
+  - "CVE-2020-11901"
+---
+Ripple20 is the collective name for vulnerabilities in Treck's embedded TCP/IP stack, published in June 2020 by the Israeli research company JSOF. A TCP/IP stack is the software that handles the lowest layer of a device's network communication. If it has a flaw, the device is affected just by receiving traffic, regardless of which of its functions are in use.
+
+Based on the CISA and CERT/CC advisories, this article covers what happened with Ripple20, where the weaknesses were, why the impact spread, and what manufacturers should check on today's devices. A similar case published in the same year is [AMNESIA:33](/guides/amnesia33/), and one from the year before is [URGENT/11](/guides/urgent11/).
+
+## What happened with Ripple20?
+
+On 16 June 2020, CISA issued advisory [ICSA-20-168-01 "Treck TCP/IP Stack"](https://www.cisa.gov/news-events/ics-advisories/icsa-20-168-01). On the same day, CERT/CC also issued note [VU#257161](https://kb.cert.org/vuls/id/257161). The vulnerabilities were found by Moshe Kol and Shlomi Oberman of JSOF, and Treck published them in coordination with CERT/CC and others.
+
+The CISA advisory lists 19 vulnerabilities (CVE-2020-11896 to CVE-2020-11914) and names the affected parts as IPv4, IPv6, UDP, DNS, DHCP, TCP, ICMPv4 and ARP. The most severe are extracted below.
+
+<Compare caption="Main Ripple20 vulnerabilities (compiled from CISA ICSA-20-168-01)">
+
+| CVE | CVSS v3 | Part | Description |
+| --- | --- | --- | --- |
+| CVE-2020-11896 | 10.0 | IPv4/UDP | Inconsistent length values may allow remote code execution |
+| CVE-2020-11897 | 10.0 | IPv6 | Inconsistent length values may allow out-of-bounds writes |
+| CVE-2020-11901 | 9.0 | DNS resolver | Improper input validation may allow remote code execution |
+| CVE-2020-11898 | 9.1 | IPv4/ICMPv4 | Inconsistent length values cause out-of-bounds reads |
+
+</Compare>
+
+[CVSS](/guides/cvss/) is a score from 0 to 10 expressing the severity of a vulnerability. The [official record](https://www.cve.org/CVERecord?id=CVE-2020-11901) for CVE-2020-11901 states that a single invalid DNS response can allow remote code execution.
+
+## Where were the weaknesses?
+
+The CERT/CC note explains that most of the flaws stem from memory management errors. A common pattern is that when the length value in the traffic ("this part is so many bytes") does not match the length of the data actually received, processing continues without checking. This is a common error in embedded software written in C, covered in detail in [memory safety in embedded systems](/guides/memory-safety-embedded/).
+
+Flaws in networking components tend to be severe for the following reasons.
+
+- **They are reachable before login.** Receiving and parsing traffic happens before authentication.
+- **They remain even when features are turned off.** DNS and DHCP run almost always as long as the device is connected to the network.
+- **There is little isolation.** On devices with a small [RTOS](/guides/rtos-security/), the networking component and critical processing run in the same space, so a single error affects the whole device.
+
+## Why was the impact wide and hard to narrow down?
+
+Treck's stack was licensed to many companies and then made its way, through those companies' modules and chips, into other companies' products. The CERT/CC note states that KASAGO, a TCP/IP stack from Zuken Elmic in Japan, is also affected by some of the flaws. It is an example of the same component being sold under a different name.
+
+Because of these chains of "components within components", there were cases where the company that made a product did not itself know that Treck was inside. The CERT/CC note lists many vendors whose status remains "unknown".
+
+## What should manufacturers learn?
+
+1. **Know the origin and version of the TCP/IP stack.** Even if you did not choose it yourself, it is inside the modules and SDKs (development component sets) you buy. Include networking components in your [SBOM](/guides/sbom/) (component list).
+2. **Build relationships where you can ask suppliers where components come from.** Renamed components cannot be spotted from a list alone.
+3. **Prepare a path to deliver fixed versions.** Treck fixed the issues in 6.0.1.67 and later, but the fixes only reach products when each company rebuilds and distributes its [firmware](/guides/what-is-firmware/).
+4. **Turn off unused features.** CERT/CC lists mitigations such as disabling IP tunnelling, source routing and IPv6 multicast if not needed, and dropping unused ICMP.
+
+## What should you check on today's devices?
+
+<Steps>
+  <Step title="Identify the networking component">
+    From the firmware and supplier documentation, find out the name and version of the TCP/IP stack. Besides Treck and KASAGO, look at stacks from similar cases (uIP, picoTCP, IPnet and others) with the same eye.
+  </Step>
+  <Step title="Match against advisories">
+    Match the stack version against the CISA and CERT/CC advisories and supplier announcements. Contact suppliers whose status is "unknown" directly.
+  </Step>
+  <Step title="Test resilience to malformed traffic">
+    Send traffic with invalid length values and check that the device does not crash ([embedded fuzzing](/guides/fuzzing-embedded/)). Do this only on your own devices or devices you have permission to test, on a closed network.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Ripple20 is the collective name for vulnerabilities in Treck's TCP/IP stack published in June 2020","Two are CVSS 10.0, and one lets a single DNS response run code","Most are caused by memory handling errors that do not check length values","The stack was built in under other names, so manufacturers themselves found it hard to notice the impact","Know the origin and version of your networking components, and prepare a path to deliver fixed versions"]} />

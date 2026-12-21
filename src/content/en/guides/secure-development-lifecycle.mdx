@@ -1,0 +1,102 @@
+---
+title: "What is a secure development lifecycle: the work at each stage for embedded devices"
+description: >-
+  A secure development lifecycle builds security work into each stage, from requirements through design, implementation, verification, release and maintenance. This guide covers the structure of IEC 62443-4-1 and the NIST SSDF, and what to do at each stage for embedded devices.
+definition: >-
+  A secure development lifecycle (SDL) is a way of developing products that builds security work, in a defined form, into each stage from defining product requirements through design, implementation, verification, release and maintenance to end of support. Instead of relying on a single inspection before shipping, it keeps problems from being introduced or overlooked at every stage.
+keyPoints:
+  - "An SDL is a way of working that builds security work, in a defined form, into each stage"
+  - "For industrial equipment, IEC 62443-4-1 sets requirements for the development process in eight practices"
+  - "The NIST SSDF consists of four groups: preparing the organisation, protecting the software, producing well-secured software, and responding to vulnerabilities"
+  - "For embedded devices, work close to the hardware is added, such as debug ports, keys, the boot sequence and the update mechanism"
+faq:
+  - q: "What is the difference between an SDL and secure by design?"
+    a: >-
+      Secure by design is a concept or principle of "building it securely from the start", while an SDL is a way of working that turns it into tasks at each stage. It is easiest to think of an SDL as the mechanism that puts the concept into practice in real development.
+  - q: "Can a small team run an SDL?"
+    a: >-
+      Yes. Rather than introducing everything at once, start with what regulations tend to require, such as identifying threats, a component list (SBOM), pre-release checks and a vulnerability contact, and keep records for each stage.
+  - q: "How do we show that we have an SDL in place?"
+    a: >-
+      The basis is keeping records for each stage (threat models, review results, test results, SBOMs and records of vulnerability handling). For industrial equipment, there is also certification of the development organisation based on IEC 62443-4-1.
+keywords:
+  - "secure development lifecycle embedded"
+  - "IEC 62443-4-1 practices"
+  - "what is NIST SSDF"
+  - "SDL embedded devices"
+---
+A secure development lifecycle (SDL) is a way of developing products that builds security work, in a defined form, into each stage from defining product requirements through design, implementation, verification, release and maintenance to end of support. Instead of inspecting once just before shipping, it keeps problems from being introduced or overlooked at every stage.
+
+This article covers the structure of two representative frameworks and what to do at each stage for embedded devices. The concept itself is covered in the [article on secure by design](/guides/security-by-design/).
+
+## Why build it into each stage?
+
+With embedded devices, the closer to shipping a problem is found, the harder it is to fix. For example, a missing [readout protection](/guides/efuse-readout-protection/) setting or a design that uses the same key on every unit has to be fixed starting from the boot sequence or the factory programming procedure. After shipping, the only option is to [distribute fixes](/guides/iot-patch-management/). If the cause lies in the hardware design, it may not be fixable by an update at all.
+
+Deciding the work for each stage not only lets you find problems early but also leaves a record of "what was done". The EU [CRA](/guides/cra-overview/) requires records of design, development and vulnerability handling in the technical documentation (see the [article on CRA technical documentation](/guides/cra-technical-documentation/)), and SDL records serve as material for it.
+
+## How are the representative frameworks structured?
+
+The frameworks device manufacturers most often refer to are IEC 62443-4-1 from the industrial control field and the SSDF from the US NIST (National Institute of Standards and Technology).
+
+**IEC 62443-4-1:2018** is the part of the [IEC 62443](/guides/iec-62443/) series that sets out how product suppliers run development. Its requirements are divided into the following eight practices. The structure was checked against the [table of contents](https://www.isa.org/getmedia/99afef02-46b1-4d75-9b46-4c4531fd1c34/isa-62443-4-1-toc.pdf) published by ISA.
+
+<Compare caption="The eight practices of IEC 62443-4-1 (compiled from the ISA table of contents)">
+
+| Practice | Examples of content |
+| --- | --- |
+| 1. Security management (SM) | Defining the development process, roles, managing component suppliers, improvement |
+| 2. Specification of security requirements (SR) | Product security context, threat model, requirements review |
+| 3. Secure by design (SD) | Design principles, defence in depth, design review |
+| 4. Secure implementation (SI) | Implementation review, secure coding standards |
+| 5. Security verification and validation testing (SVV) | Security requirements testing, threat mitigation testing, vulnerability testing, penetration testing |
+| 6. Management of security-related issues (DM) | Receiving, assessing, addressing and disclosing reports |
+| 7. Security update management (SUM) | Verifying and delivering updates |
+| 8. Security guidelines (SG) | Guidance for users on hardening, disposal and operation |
+
+</Compare>
+
+**The NIST SSDF (SP 800-218)** is a list of secure software development practices that can be added to any development process. [Version 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) (February 2022) consists of four groups: Prepare the Organization (PO), Protect the Software (PS), Produce Well-Secured Software (PW) and Respond to Vulnerabilities (RV). In December 2025, a draft of version 1.2 adding a group was released for [public comment](https://csrc.nist.gov/pubs/sp/800/218/r1/ipd).
+
+The two have slightly different targets. IEC 62443-4-1 contains requirements that the development organisation of a product supplier meets, and certification is available. The SSDF is less a set of requirements than a list of practices, used by mapping it to other standards and internal rules.
+
+## What is done at each stage for embedded devices?
+
+Translating the frameworks' language into embedded device work gives the following.
+
+<Compare caption="Security work at each stage for embedded devices">
+
+| Stage | Main work | Related articles |
+| --- | --- | --- |
+| Requirements | Decide what to protect and who the attackers are, and identify threats | [Threat modeling](/guides/threat-modeling-iot/) |
+| Design | Decide the boot sequence, where keys are stored, how to close debug ports and the update mechanism | [Secure boot](/guides/secure-boot/), [JTAG and SWD](/guides/jtag-swd/) |
+| Implementation | Secure coding rules, not embedding credentials, managing component versions | [Hard-coded passwords](/guides/hardcoded-credentials/) |
+| Verification | Firmware analysis, fuzzing, checking the board and debug ports | [Fuzzing](/guides/fuzzing-embedded/) |
+| Release | Signing, SBOM, readout protection settings, writing keys at the factory | [SBOM](/guides/sbom/), [Firmware signing](/guides/firmware-signing/) |
+| Maintenance | Receiving reports, distributing fixes, announcing end of support | [PSIRT](/guides/psirt/), [Distributing fixes](/guides/iot-patch-management/) |
+
+</Compare>
+
+What differs from software-only products is that **hardware work enters the design and release stages**. When to close debug ports, where and by whom keys are written, and when readout protection is enabled are decided down to the factory procedures.
+
+## Where should you start?
+
+<Steps>
+  <Step title="Write down your current development flow">
+    Write down the stages, the people responsible and the records you keep, and see where the gaps are against the table above.
+  </Step>
+
+  <Step title="Fill in what regulations and business partners require first">
+    Start with work related to the CRA [Annex I](/guides/cra-annex-i-firmware/) and the standards your business partners require (identifying threats, SBOM, a vulnerability contact and so on).
+  </Step>
+
+  <Step title="Run pre-release checks against defined criteria">
+    Decide the items to check so that each version is checked against the same criteria, and keep records.
+  </Step>
+
+  <Step title="Feed problems found back into the stages">
+    Look back at which stage introduced problems found in verification or reports, and fix the rules.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["An SDL builds security work, in a defined form, into each stage","IEC 62443-4-1 sets requirements for the development process in eight practices","NIST SSDF 1.1 consists of four groups: PO, PS, PW and RV","For embedded devices, hardware work is added to the design and release stages","Start with what regulations and business partners require, and keep records"]} />

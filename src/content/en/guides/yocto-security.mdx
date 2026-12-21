@@ -1,0 +1,88 @@
+---
+title: "Yocto security: choosing an LTS release and the mechanism for checking CVEs"
+description: >-
+  The protections to use when building embedded Linux with the Yocto Project, organised from the official documentation. This guide covers how to choose an LTS release, how CVE checking changed to sbom-cve-check in 6.0, the reporting contact, and common gaps.
+definition: >-
+  Yocto security means, in the Yocto Project build system for embedded Linux, putting protective settings into the product image, checking the components used for vulnerabilities at every build, and staying on a release that continues to receive fixes.
+keyPoints:
+  - "The LTS releases are 5.0 (Scarthgap, until April 2028) and 6.0 (Wrynose, until April 2030). Non-LTS releases get 6 months"
+  - "In 6.0, the cve-check class was removed and replaced by sbom-cve-check. 5.0 still uses cve-check"
+  - "Fixed CVEs are recorded in the CVE field of the patch, and CVEs that do not apply are recorded in CVE_STATUS with a reason"
+  - "Fixes only reach maintained releases. Track the chip vendor's layer (BSP) and the kernel as well"
+faq:
+  - q: "Which Yocto Project release should we choose?"
+    a: >-
+      For products sold over a long period, choose an LTS release. According to the official list of releases, 5.0 (Scarthgap) is supported until April 2028 and 6.0 (Wrynose) until April 2030. Non-LTS releases are maintained for 6 months.
+  - q: "Our cve-check configuration stopped working in 6.0."
+    a: >-
+      According to the 6.0 migration guide, the cve-check class was removed and replaced by sbom-cve-check. The warning setting has also been renamed to SBOM_CVE_CHECK_SHOW_WARNINGS. Migrate your configuration following the guide.
+  - q: "How should we handle CVEs that are reported in error?"
+    a: >-
+      CVEs that do not apply are treated as "Ignored" when recorded in CVE_STATUS with a reason. If the component name has been mismatched, fix CVE_PRODUCT. Removing them without a reason means nobody can verify them later.
+keywords:
+  - "Yocto security"
+  - "Yocto CVE check"
+  - "sbom-cve-check"
+  - "Yocto LTS"
+  - "Yocto cve-check migration"
+---
+The Yocto Project is a system that assembles embedded Linux images from instructions for building each component (recipes). Many chip vendors distribute Yocto layers, so building a product's Linux with Yocto is common.
+
+Based on the official Yocto Project documentation, this article covers the protective features, how to approach a build for shipping, how to track vulnerabilities, and common gaps. The details of settings such as removing development login options and enabling compiler protections are covered in [embedded Linux security settings](/guides/embedded-linux-hardening/), and how to create an [SBOM](/guides/sbom/) (a list of components) is covered in [SBOM tools](/guides/sbom-tools/).
+
+## What protective mechanisms does the Yocto Project have?
+
+Protection in Yocto is not a single feature but a combination of several mechanisms. The ones listed in the official "[Making Images More Secure](https://docs.yoctoproject.org/dev/security-manual/securing-images.html)" are grouped by role below.
+
+<Compare caption="Protective mechanisms in the Yocto Project (compiled from the official Security Manual)">
+
+| Role | Mechanism | Details |
+| --- | --- | --- |
+| Remove development settings | Image features (such as `allow-root-login`) | Remove them before building the product image |
+| Compiler protections | `security_flags.inc` | Enables stack protection and similar together |
+| Access control | The `meta-selinux` layer, SMACK | Adds mandatory access control |
+| Security tools | The `meta-security` layer | A layer collecting components for security |
+| Vulnerability checking | `sbom-cve-check` (`cve-check` in 5.0) | Matches against CVEs at every build |
+| Component list | `create-spdx` | Generates an SBOM in SPDX format |
+
+</Compare>
+
+Mechanisms that check for tampering at boot ([secure boot](/guides/secure-boot/) and [dm-verity](/guides/dm-verity/)) are not added automatically by Yocto. The documentation only recommends enabling hardware secure boot on devices that support it; it has to be built in through the combination of chip and layers.
+
+## What needs deciding for a build you ship?
+
+First, **choose a release that is still maintained**. The official [list of releases](https://wiki.yoctoproject.org/wiki/Releases) (as of December 2026) is as follows.
+
+<Compare caption="Yocto Project LTS releases (compiled from the official list of releases)">
+
+| Version | Name | Released | End of maintenance | CVE checking mechanism |
+| --- | --- | --- | --- | --- |
+| 5.0 | Scarthgap | April 2024 | April 2028 | `cve-check` |
+| 6.0 | Wrynose | April 2026 | April 2030 | `sbom-cve-check` |
+
+</Compare>
+
+Non-LTS releases are maintained for 6 months. Future LTS releases are planned for 4 years. Next, remove the development settings from the image and include `security_flags.inc`. Finally, enable [CVE](/guides/cve/) checking in the build and make sure it produces warnings.
+
+## How do you track vulnerability information?
+
+According to the 6.0 [migration guide](https://docs.yoctoproject.org/dev/migration-guides/migration-6.0.html), the `cve-check` class was removed and replaced by `sbom-cve-check`. The decision was made to avoid carrying the old mechanism through four years of maintenance. The setting that produces warnings also changed from `CVE_CHECK_SHOW_WARNINGS` to `SBOM_CVE_CHECK_SHOW_WARNINGS`.
+
+According to the [documentation on checking for vulnerabilities](https://docs.yoctoproject.org/dev/security-manual/vulnerabilities.html), each CVE in the results is marked "Patched", "Unpatched" or "Ignored" (does not apply). The handling rules are as follows.
+
+- **When fixed, record it in the patch.** Writing a `CVE:` field and an `Upstream-Status:` field in the patch header makes it "Patched"
+- **When it does not apply, record it with a reason.** Adding a reason (for example, a component mismatch) to `CVE_STATUS` makes it "Ignored"
+- **When the name does not match, fix it.** By default, the name used to look up the CVE database is the recipe name. If it differs, fix `CVE_PRODUCT` or `CVE_VERSION`
+- **Narrow down the kernel separately.** Because the kernel has many CVEs, the documentation points to tools that generate exclusions from CVE records and tools that narrow them down using the sources actually built
+
+The [reporting contact](https://docs.yoctoproject.org/dev/security-reference/reporting-vulnerabilities.html) for vulnerabilities in the Yocto Project itself is Bugzilla for already public issues, and security AT yoctoproject DOT org for non-public ones. Public discussion takes place on the yocto-security mailing list. Releases that have reached end of maintenance do not, in principle, receive fixes.
+
+## What are the common gaps?
+
+- **The chip vendor's layer is outdated.** The vendor's layer (BSP) may be tied to an old Yocto release, so you cannot upgrade OE-Core (the core layer) alone. Check the maintenance plans for layers when choosing them
+- **The kernel is the vendor's own tree.** For kernels other than linux-yocto, CVE narrowing may not work as is
+- **Listing entries in `CVE_STATUS` without reasons.** Writing them just to silence warnings leads to missing CVEs that really do apply
+- **Not looking at recipes in your own layers.** Components you added yourself will not be matched unless their names and versions are correct
+- **Not keeping build results.** Without the results for shipped versions, you cannot later answer "which products are affected". This is the foundation of the work of a [vulnerability response team (PSIRT)](/guides/psirt/)
+
+<KeyPoints title="Summary" items={["Protection is a combination of removing development settings, compiler protections, access control and CVE checking","The LTS releases are 5.0 (until April 2028) and 6.0 (until April 2030)","In 6.0, cve-check was removed and replaced by sbom-cve-check","Record fixed CVEs in patches, and CVEs that do not apply in CVE_STATUS with a reason","Track the vendor's layers and the kernel as well"]} />

@@ -1,0 +1,107 @@
+---
+title: "Hardware hacking toolkit: what to get first, and in what order"
+description: >-
+  A hardware hacking toolkit, set out in the order to acquire it at each stage of learning. Covers multimeters, USB-UART adapters, logic analyzers, SPI flash readers, soldering irons and ESD protection, with what to look for when choosing and safety precautions.
+definition: >-
+  A hardware hacking toolkit is the set of tools used to probe the pins on a device's circuit board, connect to them, and read signals and memory contents. You start with a multimeter and a USB-UART adapter and add a logic analyzer and an SPI flash reader as you progress.
+keyPoints:
+  - "At first you only need a multimeter, a USB-UART adapter, jumper wires and screwdrivers. You do not need to buy everything at once"
+  - "The most important thing to check when choosing tools is supported voltage. Tools that do not match the device's pin voltage (3.3 V, 1.8 V and so on) can damage the device"
+  - "Choose logic analyzers and SPI flash readers by checking whether they work with open tools such as sigrok and flashrom"
+  - "Along with a soldering iron, get an iron stand, a fume extractor and ESD protection"
+faq:
+  - q: "What is the minimum needed to start hardware hacking?"
+    a: >-
+      A multimeter, a USB-UART adapter (a tool that connects a PC to a device's UART), jumper wires and screwdrivers to open devices. With these you can get as far as probing the board's pins and reading the UART log.
+  - q: "Is one multi-function tool enough?"
+    a: >-
+      Sometimes. For example, Tigard handles UART, SPI, I2C, JTAG and SWD in one unit and can be set to voltages from 1.8 to 5.5 V. However, tools with a different role, such as a multimeter or logic analyzer, are still needed separately.
+  - q: "Which manufacturer's tools should I choose?"
+    a: >-
+      No particular manufacturer is recommended here. Choose by three things: supported voltage, whether it works with the software you want to use (sigrok, flashrom, OpenOCD and so on), and whether documentation is available.
+  - q: "Is there anything I should have for safety?"
+    a: >-
+      An iron stand, a fume extractor, an anti-static wrist strap and mat, and safety glasses. When handling devices that contain lithium batteries, remove the battery before working and work in a place where fire is unlikely to spread.
+keywords:
+  - "hardware hacking toolkit"
+  - "hardware hacking tools list"
+  - "hardware hacking equipment for beginners"
+  - "IoT hacking tools"
+  - "what do I need for hardware hacking"
+---
+
+There are many kinds of hardware hacking tools, and it is hard to know what to buy first. This article sets out the order in which to acquire them and what to look for when choosing, following the stages in [how to learn hardware security](/guides/learn-hardware-security/). Prices and shops are not covered. Product names are given as "for example" to serve as a guide when choosing.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Once you have your tools, practice first on things you own or on devices you have permission to test. Taking apart or analyzing someone else's device without permission may violate laws or contracts.
+</Callout>
+
+## What matters most when choosing tools?
+
+Supported voltage. Device pins often run at 3.3 V or 1.8 V, and connecting a 5 V signal directly to a 1.8 V pin can damage the chip. Check whether the voltage can be switched, or whether there is a mechanism to match the target's voltage (level shifting).
+
+There are two other things to look at:
+
+- **Whether it works with the software you want to use**: for logic analyzers, whether [sigrok](https://sigrok.org/wiki/Supported_hardware) supports it; for SPI flash, [flashrom](https://flashrom.org/supported_hw/supported_prog/index.html); for debug interfaces, [OpenOCD](/guides/openocd/)
+- **Whether documentation and schematics are available**: so you can look things up yourself when stuck
+
+## Stage 1: tools for probing pins and reading UART
+
+This is all you need at first.
+
+<Compare caption="Tools to get first">
+
+| Tool | What it is for | What to look for |
+| --- | --- | --- |
+| Multimeter | Measuring voltage and continuity (whether things are connected), and identifying pins | Continuity buzzer and diode measurement |
+| USB-UART adapter | Connecting a PC to a device's UART | Whether it supports 3.3 V and 1.8 V. For example, there are adapters using FTDI, Silicon Labs or WCH chips |
+| Jumper wires and grabber probes | Connecting wires to pins | A tip shape that can grip thin pins |
+| Screwdrivers and pry tools | Opening enclosures | Whether bits for special screws are included |
+| Magnifier or loupe | Reading part numbers and silkscreen (text printed on the board) | Hands-free types are easier |
+
+</Compare>
+
+How to identify pins with a multimeter is explained in "[Identifying pins with a multimeter](/guides/multimeter-pin-identification/)", and what to do after connecting to UART in "[Getting a shell over UART](/guides/uart-shell/)".
+
+## Stage 2: tools for observing signals and reading memory contents
+
+Once you are comfortable with UART, move on to observing signals and reading [SPI flash](/guides/spi-flash/).
+
+<Compare caption="Tools to get next">
+
+| Tool | What it is for | Examples |
+| --- | --- | --- |
+| Logic analyzer | Recording 0s and 1s of signals over time and decoding UART, SPI and I2C | sigrok's support list includes, for example, Saleae Logic and DreamSourceLab DSLogic |
+| SPI flash reader | Reading out flash contents | flashrom's support list includes, for example, CH341A/B-based and FT2232-based programmers, Bus Pirate and serprog |
+| Chip clip | Connecting wires to a chip while it is still on the board | One that matches the chip's pin count and package (such as SOIC-8) |
+| Multi-function tool | Handling several protocols with one unit | For example, [Tigard](/guides/tigard/) handles UART, SPI, I2C, JTAG and SWD and can be set to 1.8 to 5.5 V ([official repository](https://github.com/tigard-tools/tigard)). There is also [Bus Pirate](/guides/bus-pirate/) |
+
+</Compare>
+
+How to use them is covered in "[How to use a logic analyzer](/guides/logic-analyzer/)" and "[How to use flashrom](/guides/flashrom/)".
+
+## Stage 3: soldering and workbench tools
+
+Many boards have no pins fitted to their headers, in which case you solder on wires.
+
+- A temperature-controlled soldering iron and iron stand
+- Flux (a chemical that helps solder flow), desoldering braid and fine solder
+- Fine-tipped tweezers
+- A fume extractor (so you do not breathe in solder fumes)
+- An anti-static wrist strap and mat
+- Safety glasses
+
+The procedure and precautions are explained in "[Soldering basics](/guides/soldering-basics/)". A DC power supply with an adjustable current limit is handy, as it lets you power devices safely instead of using batteries or adapters.
+
+## Stage 4: debug interface and glitching tools
+
+To work with [JTAG and SWD](/guides/jtag-swd/), you need a debugger that works with OpenOCD (see "[Debugger comparison](/guides/hardware-debugger-comparison/)" for how to compare them). For experiments that disturb power or clocks, and for measuring power consumption, there are dedicated tools such as [ChipWhisperer](/guides/chipwhisperer/). Both can wait until you are comfortable with stages 1 to 3.
+
+## Safety rules you must always follow
+
+- **Electric shock**: Do not touch the mains-powered circuitry (the AC side). Even after the power is off, large capacitors can hold a charge
+- **Burns**: Always put the soldering iron in its stand. Turn it off when you are finished
+- **Static electricity**: Before touching a board, discharge static from your body with a wrist strap
+- **Lithium batteries**: Remove the battery from devices before working on them. The National Institute of Technology and Evaluation (NITE) reports [2,140 accidents](https://www.nite.go.jp/jiko/chuikanki/press/2026fy/prs260715.html) involving products with lithium-ion batteries over the five years from 2021 to 2025, and advises not applying strong shocks or pressure and stopping use if anything seems abnormal. Do not damage or short-circuit batteries
+
+<KeyPoints title="Summary" items={["Start with a multimeter and a USB-UART adapter. Do not buy everything at once","The most important thing to check is supported voltage","Choose tools by checking whether they work with sigrok, flashrom and OpenOCD","Along with a soldering iron, prepare for fumes, static electricity and burns"]} />

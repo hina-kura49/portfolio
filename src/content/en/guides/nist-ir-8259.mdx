@@ -1,0 +1,86 @@
+---
+title: "What is NISTIR 8259: the nine foundational activities for IoT product manufacturers"
+description: >-
+  NISTIR 8259 is a US NIST document that sets out the foundational activities IoT product manufacturers should carry out before and after sale. This guide covers the nine activities in Rev. 1 of April 2026 and the core baselines in 8259A and 8259B.
+definition: >-
+  NISTIR 8259 is a document from the US NIST (National Institute of Standards and Technology) that sets out foundational security activities IoT product manufacturers should carry out before and after placing products on the market. The first edition was published in May 2020 and was revised as Rev. 1 in April 2026.
+keyPoints:
+  - "The first edition was published in May 2020. Rev. 1 was published on 20 April 2026, and the first edition was withdrawn"
+  - "Rev. 1 increases the activities to nine: six before sale and three after sale"
+  - "It broadens the scope from \"devices\" to \"IoT products\", including apps and the cloud"
+  - "The six core capabilities devices should have are in NISTIR 8259A, and the four supporting capabilities on the manufacturer's side are in NISTIR 8259B"
+  - "It is not a regulation, but it underlies the criteria for US government procurement and the Cyber Trust Mark"
+faq:
+  - q: "Is NISTIR 8259 a law?"
+    a: >-
+      No. It is a NIST report and does not impose obligations. However, the guidance US federal agencies use when buying IoT devices (SP 800-213) and the criteria for the consumer IoT label (Cyber Trust Mark) are based on this series of documents.
+  - q: "What is the difference between the 2020 edition and Rev. 1 of 2026?"
+    a: >-
+      The activities increased from six to nine. An "Activity 0" that prioritizes organizational security, a stage that defines product capabilities from the chosen means, and support through to end of support after sale have been added. The title also changed from "IoT Device Manufacturers" to "IoT Product Manufacturers".
+  - q: "What are the core capabilities in NISTIR 8259A?"
+    a: >-
+      There are six: device identification, device configuration, data protection, logical access to interfaces, software update, and cybersecurity state awareness.
+keywords:
+  - "NISTIR 8259"
+  - "NIST IR 8259 Rev. 1"
+  - "NISTIR 8259A core baseline"
+  - "NIST IoT manufacturers"
+---
+NISTIR 8259 is a document written by the US NIST (National Institute of Standards and Technology) for IoT product manufacturers. Its title is "Foundational Cybersecurity Activities for IoT Product Manufacturers", and it lists, in order, the activities manufacturers should carry out for security before and after selling a product.
+
+The first edition was published in May 2020. According to [NIST's publication page](https://csrc.nist.gov/pubs/ir/8259/r1/final), **Rev. 1** was published on 20 April 2026, and the first edition was withdrawn on the same day. This article is based on the text of Rev. 1.
+
+## What is NISTIR 8259 for?
+
+The abstract of Rev. 1 explains that the purpose is to make IoT products securable by their customers. Securable means that the product has **cybersecurity capabilities**. Capabilities include both functions that devices, the cloud and other components provide through their own mechanisms (technical means) and support the manufacturer provides, such as receiving vulnerability reports (non-technical means).
+
+The document is not a regulation but a recommendation. The activities are written so they can be built into manufacturers' existing development processes, and they are not assigned to particular departments of the organization.
+
+## What do the nine activities involve?
+
+Rev. 1 divides the activities into nine, numbered 0 to 8, with six before sale (pre-market) and three after sale (post-market).
+
+<Compare caption="The nine activities in NISTIR 8259 Rev. 1 (compiled from the text of Rev. 1)">
+
+| Stage | Activity | What it involves |
+| --- | --- | --- |
+| Before sale | 0 | Prioritize cybersecurity and maintain the organization's own security |
+| Before sale | 1 | Identify expected customers and define expected use |
+| Before sale | 2 | Research customers' cybersecurity needs and goals |
+| Before sale | 3 | Determine appropriate means across the whole product to address those needs |
+| Before sale | 4 | Define the product's cybersecurity capabilities based on those means |
+| Before sale | 5 | Plan for the support needed to keep addressing those needs |
+| After sale | 6 | Keep supporting the product's security throughout its life, up to end of support |
+| After sale | 7 | Define the approach to communicating with customers |
+| After sale | 8 | Decide what to communicate and how |
+
+</Compare>
+
+Activity 1 asks questions such as how long the product will be used, which components besides the device (apps or the cloud) it relies on, and how attackers might abuse it. This is the same starting point as [threat modeling](/guides/threat-modeling-iot/).
+
+## What changed from the 2020 edition?
+
+Comparing Appendix C of Rev. 1 (the change log) with the text of the 2020 edition, there are three main differences.
+
+- **Activity 0 was added.** It explains that organizational prioritization of security had been implicitly assumed, but was made explicit because some organizations have little experience.
+- **The means and capabilities stages were separated.** Activity 3 of the 2020 edition (determine how to address needs) is split in Rev. 1 into Activity 3 (determine the means) and Activity 4 (define the capabilities).
+- **Support after sale was added.** Activity 6 calls for supporting the product through to its End-of-Life. The questions also include how to have customers stop using the product safely once it can no longer be secured.
+
+The scope also broadened from "IoT devices" to "IoT products", which combine devices, apps, the cloud and so on.
+
+## What do 8259A and 8259B define?
+
+Two related documents are the starting point when considering "what capabilities to give the product" in Activity 4.
+
+- **[NISTIR 8259A](https://csrc.nist.gov/pubs/ir/8259/a/final)** (May 2020): six core technical capabilities devices should have. Device identification, device configuration, data protection, logical access to interfaces (limiting local and network interfaces to authorized entities), software update (only by authorized entities, using a secure method), and cybersecurity state awareness
+- **NISTIR 8259B**: four non-technical supporting capabilities on the manufacturer's side. Documentation, information and query reception, information dissemination, and education and awareness
+
+A version of these core capabilities with additions and removals to fit a customer sector is called a "profile". The profile for the US federal government is in the [NIST SP 800-213](/guides/nist-sp-800-213/) series, and the consumer profile is in NISTIR 8425, which underlies the criteria for the [Cyber Trust Mark](/guides/us-cyber-trust-mark/).
+
+## How should manufacturers use it?
+
+Even for companies that do not sell in the US, 8259 can be used as a document that shows the order in which to think things through. In particular, the flow of clarifying customers and expected use in Activities 1 and 2, and deciding how to communicate in Activities 7 and 8, overlaps with the technical documentation and information for users required by the EU [CRA](/guides/cra-overview/).
+
+Activities 6 to 8 after sale lead to setting up a [PSIRT](/guides/psirt/) and a [vulnerability disclosure policy](/guides/vulnerability-disclosure-policy/).
+
+<KeyPoints title="Summary" items={["NISTIR 8259 sets out foundational activities for IoT product manufacturers","Rev. 1 of April 2026 has nine activities, and the first edition was withdrawn","Six before sale and three after sale. Support through to end of support was added","Core device capabilities are in 8259A, manufacturer support in 8259B","It underlies the criteria for government procurement and the Cyber Trust Mark"]} />

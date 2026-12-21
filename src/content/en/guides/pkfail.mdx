@@ -1,0 +1,83 @@
+---
+title: "What is PKfail: secure boot shipped with test keys"
+description: >-
+  PKfail is an issue disclosed by Binarly in 2024 in which test Platform Keys were left in UEFI firmware as production keys. This guide covers what happened, where the weakness was, and what manufacturers should check in their key management.
+definition: >-
+  PKfail is an issue disclosed by Binarly in July 2024 in which keys meant for development testing were left as the production Platform Key in the UEFI firmware of PCs, servers and other devices. Anyone with the corresponding private key could create valid signatures for boot programs, rendering secure boot meaningless.
+keyPoints:
+  - "Binarly disclosed it on 25 July 2024, and it was assigned CVE-2024-8105. The CERT/CC vulnerability note is VU#455367"
+  - "The cause was device makers shipping test keys distributed by a firmware component vendor without replacing them with production keys"
+  - "There was no automated check to stop test keys from going into production"
+  - "Fixing it requires a firmware update, which is hard for users to address on their own"
+faq:
+  - q: "Which companies' products are affected by PKfail?"
+    a: >-
+      The CERT/CC vulnerability note lists servers from Fujitsu's European operations, Intel end-of-life products and older Supermicro BIOS versions as "affected". Many companies remain "unknown", so you need to check the manufacturer's announcement for each model.
+  - q: "How can I check whether my PC is affected?"
+    a: >-
+      Check the manufacturer's announcement and update to the latest UEFI firmware. CERT/CC also points to Binarly's detection tool and to a tool released by Microsoft and its partners for replacing the test keys.
+  - q: "Does this also concern embedded devices other than PCs?"
+    a: >-
+      The mechanism is the same. For any device that boots only what has been signed with a specific key, whether a test key remains in production units determines all of its protection.
+keywords:
+  - "PKfail"
+  - "CVE-2024-8105"
+  - "Platform Key test key"
+---
+PKfail is an issue disclosed in July 2024 by Binarly, a [firmware](/guides/what-is-firmware/) security company, in which test keys were left in UEFI firmware as production keys. UEFI is the firmware specification that runs first when a PC or server is powered on and handles everything up to booting the OS. In its [secure boot](/guides/secure-boot/) (a mechanism that boots only what has been signed with a specific key), a test key was used as the topmost key.
+
+How secure boot works, and the essentials of why shipping with test keys is dangerous, are covered in [What is secure boot](/guides/secure-boot/). This article looks in detail at what happened with PKfail, where the weakness was, how far the impact spread, the lessons for manufacturers, and what to check on today's devices.
+
+## What happened with PKfail?
+
+According to the CERT/CC vulnerability note [VU#455367](https://kb.cert.org/vuls/id/455367), Binarly disclosed it on 25 July 2024, and CERT/CC published its note on 30 August. The identifier is [CVE-2024-8105](https://www.cve.org/CVERecord?id=CVE-2024-8105).
+
+The CVE record describes the issue as follows. There is a vulnerability in [UEFI](/guides/uefi-secure-boot/) implementations that use a fixed, software-generated Platform Key (PK), and an attacker with the corresponding private key can sign arbitrary UEFI programs and have them trusted by the device.
+
+<Compare caption="The main UEFI secure boot keys (to the extent needed to explain PKfail)">
+
+| Key | Role | Relation to PKfail |
+| --- | --- | --- |
+| PK (Platform Key) | The topmost key. Authorizes changes to the keys below it | This is where the test key was |
+| KEK | Authorizes changes to the lists that permit booting | Anyone with the PK can change the KEK |
+| db, dbx | Lists of what may and may not boot | If the keys above are broken, these lists can be changed freely too |
+
+</Compare>
+
+## Where was the weakness?
+
+The weakness was not the strength of the cryptography but **the key management process**. CERT/CC writes that a firmware component vendor had distributed test keys for development, and that those keys were not meant for production manufacturing. It also points out that although test keys often carry a marker such as "DO NOT TRUST", there was no automated check to stop them from going into production firmware.
+
+In other words, three things came together.
+
+- The test keys could be used in the same form as production keys
+- The step of replacing them with production keys before mass production was missed
+- There was no step to check the keys included before shipping
+
+Because the test keys had been distributed, their private keys were outside the manufacturer's control. Once a manufacturer cannot control who holds the private key, the signing mechanism offers no protection. The principles of signing are covered in [Firmware signing](/guides/firmware-signing/).
+
+## How far did the impact spread?
+
+According to the [CVE](/guides/cve/) record and the CERT/CC note, an attacker with the private key can sign programs that run with high privileges at a very early stage of boot. As a result, they write, it could lead to malicious programs that survive OS reinstallation, backdoors, and devices being disabled or bricked.
+
+In the CERT/CC note, of 15 companies, Fujitsu's European operations (servers for data centers), Intel (end-of-life products) and Supermicro (fixed in current BIOS versions) are listed as affected, AMI, Phoenix Technologies and others as not affected, and most of the rest as "unknown".
+
+## What should manufacturers learn?
+
+1. **Generate production keys yourselves and never let the private keys out.** Protect private keys with an [HSM](/guides/hsm/) (a dedicated device that signs without letting keys out) or similar.
+2. **Stop test keys from going into production with an automated check.** At the end of the build process, check that the public keys included are production keys and do not carry a test marker.
+3. **Define the procedure for [key provisioning in the factory](/guides/factory-key-provisioning/).** Turn into a procedure which keys go into production units, when, and by whom.
+4. **Do not trust initial settings from component vendors as they are.** Always replace keys, passwords and certificates with your own once you receive them.
+
+## What should be checked on today's devices?
+
+| Point to check | Where to look |
+| --- | --- |
+| Keys included | Read the secure boot public keys and certificates from actual production units, and check that they are not marked as test keys or keys that were distributed |
+| Who generated the keys | Were the private keys generated in-house, and have they never left the company? |
+| Pre-shipment check | Is the replacement with production keys checked automatically within the process? |
+| Path to a fix | Can an update that replaces the keys be delivered to users' devices? |
+
+Check only your own devices or devices you have permission to test. For checking keys on embedded Linux devices, [Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/) is also a useful reference.
+
+<KeyPoints title="Summary" items={["PKfail is a secure boot issue disclosed in 2024 in which devices shipped with test keys (CVE-2024-8105)","The weakness was not the cryptography but the procedure for replacing them with production keys and the step to check it","Anyone with the private key could sign malicious programs that run early in boot","Many companies remain \"unknown\" as to whether they are affected, so each model needs checking","Generate production keys in-house, and check automatically before shipping that no test keys are included"]} />

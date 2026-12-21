@@ -1,0 +1,113 @@
+---
+title: "What is HMAC: how it differs from a hash, and how to use it correctly in devices"
+description: >-
+  What HMAC is, explained through how it differs from hash functions, why simply concatenating a key and data and hashing them is not enough, where it is used in devices, and what to watch out for in implementations. The status of SHA-2, SHA-3 and SHA-1 is also summarized from NIST and CRYPTREC documents.
+definition: >-
+  HMAC is a method that combines a secret key with a hash function to produce a tag attached to data (a message authentication code). Only parties holding the same key can produce a correct tag, so it confirms that the data was not modified along the way and that it came from someone holding the key.
+keyPoints:
+  - "Anyone can compute a hash, so a hash alone cannot prevent modification. With HMAC, only those holding the key can produce a tag"
+  - "Simply concatenating a key and data and running SHA-256 over them has the weakness that tags can be extended. HMAC avoids this"
+  - "Compare tags in a way whose time does not depend on how much matches"
+  - "HMAC uses a shared key, so if every unit has the same key, analyzing one unit lets someone forge tags for all of them"
+faq:
+  - q: "What is the difference between a hash and HMAC?"
+    a: >-
+      A hash uses no key, and anyone can compute the same value. HMAC uses a secret key, so only those holding the key can produce a correct tag. Where the person who modified the data can recompute the hash, a hash gives no protection.
+  - q: "When should HMAC be used and when should signatures be used?"
+    a: >-
+      HMAC is used where the sender and the verifier hold the same key. It is fast and runs lightly even on small devices. Where you do not want the verifiers (many devices) to be able to produce tags, as with firmware updates, use public-key signatures.
+  - q: "Is HMAC with SHA-1 no longer usable?"
+    a: >-
+      HMAC-SHA-1 is not built in a way that is directly affected by SHA-1's collision weakness. However, NIST plans to phase out SHA-1 by 31 December 2030, and SHA-1 is not among the recommended algorithms in Japan's CRYPTREC Ciphers List. For new designs, use SHA-256 or stronger.
+  - q: "Can passwords be stored with SHA-256?"
+    a: >-
+      Not recommended. A fast hash is also fast to brute-force. For passwords, use a method that is deliberately expensive to compute, such as PBKDF2.
+keywords:
+  - "what is HMAC"
+  - "hash vs HMAC"
+  - "HMAC SHA-256"
+---
+
+You want to check that a message sent to the cloud, or a configuration value stored in flash, has not been modified. That is where HMAC comes in. However, implementations built on the idea that "adding a hash is enough" or "concatenating the key and data and hashing them is fine" are often found in assessments. This article explains what HMAC is, how it differs from a hash, and how to use it in devices. The overall map of cryptography is in "[Embedded cryptography basics](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="Hash function">
+    A computation that produces a fixed-length value (a hash value) from data of any length. The same data always gives the same value, and the original data cannot be recovered from the value.
+  </Term>
+
+  <Term name="MAC (Message Authentication Code)">
+    A tag attached to data using a secret key. Only those holding the key can produce a correct tag. HMAC and CMAC are typical examples.
+  </Term>
+
+  <Term name="Collision">
+    Two different pieces of data producing the same hash value. A hash function in which collisions are easy to find can no longer be used for things like signatures.
+  </Term>
+</Terms>
+
+## What does a hash function do?
+
+A hash function computes a "fingerprint" of data. If even one bit differs, the value is completely different. In devices, it is used to check the contents of [firmware](/guides/what-is-firmware/), to prepare data before signing, as a building block in key derivation, and so on.
+
+<Compare caption="Status of the main hash functions">
+
+| Hash | Specification | Current status |
+| --- | --- | --- |
+| SHA-1 | FIPS 180-4 | Collisions have been found. NIST plans to phase it out by 31 December 2030 |
+| SHA-256, SHA-384, SHA-512 | [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) | Recommended by CRYPTREC. The current standard |
+| SHA3-256 and others | [FIPS 202](https://csrc.nist.gov/pubs/fips/202/final) | Recommended by CRYPTREC |
+| MD5 | (Not a NIST-approved algorithm) | Collisions can be produced easily. Do not use for protection |
+
+</Compare>
+
+The SHA-1 plan is based on NIST's [December 2022 announcement](https://www.nist.gov/news-events/news/2022/12/nist-retires-sha-1-cryptographic-algorithm). Japan's [CRYPTREC Ciphers List](https://www.cryptrec.go.jp/list.html) recommends SHA-256, SHA-384, SHA-512, SHA-512/256, SHA3-256 and others.
+
+### Why can a hash alone not protect data?
+
+A hash uses no key, so anyone can compute it. Someone who modifies the data can recompute the hash and replace it. **A hash only protects data when the hash value itself is received through a separate, secure path.** For example, when the firmware's hash value is written in a list protected by a signature.
+
+## How does HMAC work?
+
+HMAC is a method described in [RFC 2104](https://www.rfc-editor.org/rfc/rfc2104.html) (1997) and standardized by NIST in [FIPS 198-1](https://csrc.nist.gov/pubs/fips/198-1/final). It mixes the key in two ways and hashes twice.
+
+- Inner: mix a fixed value (ipad) into the key, concatenate it with the data, and hash
+- Outer: mix a different fixed value (opad) into the key, concatenate it with the inner result, and hash again
+
+Combined with SHA-256, it is called HMAC-SHA-256. Anyone who does not know the key cannot produce a correct tag, so they cannot re-tag modified data.
+
+### Why is concatenating the key and data and hashing them not enough?
+
+Simply concatenating "secret key + data" and running SHA-256 over it looks fine at first. However, with hashes built like SHA-256, computation can be continued from the hash value, so **even without knowing the key, it is sometimes possible to produce a correct tag for data with something appended to the end**. This is called a length extension attack. HMAC's double hashing is designed to prevent this. Do not build your own combination; use HMAC.
+
+## Where is HMAC used in devices?
+
+<Compare caption="Uses in devices and the methods to use">
+
+| Situation | Suitable method | Reason |
+| --- | --- | --- |
+| Verifying messages between the device and the server | HMAC or authenticated encryption | Both sides can hold the same key |
+| Verifying configuration values stored in flash | HMAC (with the key inside the chip) | Stays entirely within the device |
+| Verifying firmware updates | Public-key signatures | Devices are not given the ability to produce tags |
+| Deriving other keys from a key | HKDF (key derivation using HMAC) | Keys can be separated by purpose |
+| Storing passwords | PBKDF2 and similar | Deliberately expensive to compute |
+
+</Compare>
+
+If you also want to hide the contents, using AES-GCM or AES-CCM, which hide data and detect modification at the same time ("[AES implementation for embedded systems](/guides/aes-embedded/)"), leads to fewer mistakes than adding HMAC. To derive purpose-specific keys from a key, HKDF ([RFC 5869](https://www.rfc-editor.org/rfc/rfc5869.html)), which uses HMAC, is commonly used. On devices with AES hardware, CMAC, which uses AES, is also an option. The CRYPTREC Ciphers List names CMAC and HMAC as message authentication codes.
+
+## What should you watch out for in implementations?
+
+### Compare tags in constant time
+
+A comparison that checks the tag byte by byte from the start and stops as soon as a byte differs (such as `memcmp`) reveals in its processing time how far it matched. Someone who can measure the time can guess the tag one byte at a time. When comparing, use a function that compares every byte to the end. How to write this is covered in "[Constant-time code](/guides/constant-time-code/)".
+
+### Do not use the same key on every unit
+
+With HMAC, the producer and the verifier hold the same key. If every unit has the same key, extracting the key from a single unit is enough to forge tags impersonating any device. Use a different key for each device and keep it in a protected area inside the chip ("[Device key management](/guides/device-key-management/)").
+
+### Other precautions
+
+- Do not truncate tags too short
+- To prevent old tags from being sent again as they are (replay), include a counter or timestamp in what is tagged
+- Do not use data that fails verification. Do not return detailed reasons for the failure
+
+<KeyPoints title="Summary" items={["Anyone can compute a hash. Preventing modification needs HMAC, which uses a key","Do not use your own construction that simply concatenates the key and data and hashes them","Compare tags in constant time","Use a different HMAC key for each device and keep it in a protected area inside the chip"]} />

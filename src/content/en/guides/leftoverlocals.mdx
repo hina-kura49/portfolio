@@ -1,0 +1,98 @@
+---
+title: "What is LeftoverLocals: a case of AI responses leaking from the GPU"
+description: >-
+  LeftoverLocals (CVE-2023-4969) was a vulnerability in which GPU local memory was left uncleared and could be read by another program. This article covers what happened, where the weakness lay and the lessons for AI-enabled devices, based on primary sources.
+definition: >-
+  LeftoverLocals is a vulnerability disclosed in January 2024 in which, on some GPUs, local memory (a small scratch memory used during computation) was not cleared after use and could be read by another program. It was assigned CVE-2023-4969, and it was shown that responses from a locally run large language model (LLM) could be read.
+keyPoints:
+  - "It was disclosed on 16 January 2024 by researchers at Trail of Bits and by CERT/CC"
+  - "The weakness was that the GPU's scratch memory was not cleared for the next program to run"
+  - "It affected some GPUs from AMD, Apple, Qualcomm and Imagination, and each vendor worked on a response"
+  - "The more users or apps share the same GPU, the more care is needed"
+faq:
+  - q: "Can LeftoverLocals be exploited remotely?"
+    a: >-
+      No. It assumes the attacker can run a program that uses the GPU on the same device. For that reason, it is a particular problem in environments where multiple users or apps share the same GPU.
+  - q: "Which vendors' GPUs are affected?"
+    a: >-
+      CERT/CC's list marks AMD, Apple, Imagination and others as "affected", and NVIDIA, Intel, Arm and others as "not affected". Check each vendor's information for the status of individual products.
+  - q: "What should we watch out for when building edge AI devices?"
+    a: >-
+      Check whether AI inference and apps that can be installed from outside use the same GPU. If they share it, use GPU drivers and firmware versions that include the fix, and limit which apps can be installed.
+keywords:
+  - "LeftoverLocals GPU"
+  - "CVE-2023-4969"
+  - "GPU memory leak vulnerability"
+  - "LLM data leak GPU"
+  - "GPU local memory"
+---
+LeftoverLocals is a vulnerability disclosed in January 2024 in which, on some GPUs, local memory (a small scratch memory inside the GPU used during computation) was not cleared after use and could be read by another program. It was assigned CVE-2023-4969. The researchers showed that responses from a locally run large language model (LLM) could be read by another program.
+
+This article is meant for learning from a published case as a "pattern". The vendors have been working on fixes, and there is no intent to blame any particular company. The facts were checked against the researchers' [official report](https://blog.trailofbits.com/2024/01/16/leftoverlocals-listening-to-llm-responses-through-leaked-gpu-local-memory/), the [CERT/CC advisory (VU#446598)](https://kb.cert.org/vuls/id/446598) and the [CVE record](https://www.cve.org/CVERecord?id=CVE-2023-4969).
+
+## What happened?
+
+On 16 January 2024, Tyler Sorensen and Heidy Khlaaf of Trail of Bits published their report, and on the same day CERT/CC (the US vulnerability coordination center) issued an advisory. According to the report, on an AMD Radeon RX 7900 XT about 5.5 MB leaked each time the GPU ran, adding up to about 181 MB for a single query to a 7-billion-parameter LLM, which was enough to reconstruct the response quite accurately.
+
+<Compare caption="Status by vendor (compiled from CERT/CC and the researchers' report, as of January 2024)">
+
+| Vendor | CERT/CC assessment | Response at the time of the report |
+| --- | --- | --- |
+| AMD | Affected | Investigating mitigations |
+| Apple | Affected | Says a fix is included in the A17 and M3 generation |
+| Imagination | Affected | Fixed in DDK 23.3, December 2023 |
+| Qualcomm | Unknown (researchers reported it as affected) | Firmware fix for some devices |
+| NVIDIA, Intel, Arm | Not affected | ― |
+
+</Compare>
+
+## Where was the weakness?
+
+A GPU is a component for solving the same computation quickly by running it massively in parallel. Inside it is a fast, small scratch memory shared between nearby compute units. This is local memory, and programs (small programs that run on the GPU are called "kernels") read and write it themselves.
+
+The specifications say the contents of local memory are "not guaranteed to persist" after a kernel ends, **but they did not require it to be cleared either.** On affected GPUs, values left by the previous kernel remained and were handed over to the next kernel. A malicious program could pick up values left by other programs just by reading its own local memory.
+
+In OS memory, it is a given that contents are not visible between processes (the units of running programs). The lesson as a pattern is that the GPU's scratch memory needs the same separation. The attack program itself is not described here.
+
+## Impact on AI-enabled devices
+
+This attack cannot be carried out directly from outside; it assumes **the ability to run a program that uses the GPU on the same device**. Even so, on AI-enabled devices the following situations are conceivable.
+
+- On a smartphone or tablet, a local LLM and other apps use the same GPU (see the [on-device LLM article](/guides/on-device-llm-security/))
+- A single edge device runs apps and AI processing from multiple companies
+- In the cloud or on shared computers, multiple users share the same GPU
+
+GPU protection as a whole is covered in the [GPU security article](/guides/gpu-security/).
+
+## What manufacturers can learn
+
+<Compare caption="Lessons from this case and what manufacturers can do">
+
+| Lesson | What manufacturers can do |
+| --- | --- |
+| Even scratch memory leaks if it is shared | Use GPU drivers and firmware versions that include the fix |
+| Where a specification does not say "clear", memory may not be cleared | In processing that handles secrets, clear memory yourself after use (and make sure optimization does not remove the clearing) |
+| The risk depends on who runs on the same GPU | Separate AI processing from apps installed from outside. If they cannot be separated, limit which apps can be installed |
+| AI responses themselves can be secrets | Include model responses and intermediate values as assets to protect in threat modeling (see the [IoT threat modeling article](/guides/threat-modeling-iot/)) |
+
+</Compare>
+
+The researchers also present a workaround of filling local memory with zeros at the end of each kernel. However, they also note that it is hard to confirm whether this has been applied inside optimized components.
+
+## What to check on current devices
+
+<Steps>
+  <Step title="List the GPU and what runs on it">
+    List the device's GPU model and the processing that uses the GPU (AI inference, screen rendering, apps installed from outside).
+  </Step>
+  <Step title="Check vendor information">
+    Compare the GPU vendor's advisories against the driver and [firmware](/guides/what-is-firmware/) versions.
+  </Step>
+  <Step title="Review shared designs">
+    If AI processing that handles secrets and untrusted programs use the same GPU, separate them or limit which programs can be installed.
+  </Step>
+</Steps>
+
+Do these checks on your own products or on devices you have permission to test.
+
+<KeyPoints title="Summary" items={["LeftoverLocals was a vulnerability in which the GPU's scratch memory was left uncleared","It was shown that a program on the same GPU could read the responses of a local LLM","It cannot be exploited directly from outside; it requires the ability to run a program on the same device","Check whether AI processing and untrusted apps share the GPU"]} />

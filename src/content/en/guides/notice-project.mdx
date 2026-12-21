@@ -1,0 +1,100 @@
+---
+title: "What is NOTICE: how MIC and NICT survey IoT devices"
+description: >-
+  NOTICE is an initiative in which MIC, NICT and ISPs work together to find IoT devices with weak IDs and passwords or vulnerabilities and alert their users. This covers how the survey works, its legal basis, the latest figures, and what manufacturers should prepare.
+definition: >-
+  NOTICE is an initiative in which the Ministry of Internal Affairs and Communications (MIC), NICT (National Institute of Information and Communications Technology), internet service providers (ISPs) and others work together to find IoT devices that could be abused in cyberattacks and alert their users through the ISPs. It started on February 20, 2019.
+keyPoints:
+  - "It started on February 20, 2019, and is run jointly by MIC, NICT, ICT-ISAC, ISPs and others"
+  - "It looks at four types: easily guessed IDs and passwords, serious firmware vulnerabilities, malware infections, and devices usable as reflectors in reflection attacks"
+  - "As of October 2026, devices with easily guessed IDs and passwords numbered 13,951 per month"
+  - "The survey that tries passwords is carried out as a \"specified access act\" under the NICT Act, with authorization from the Minister for Internal Affairs and Communications"
+  - "Notifications go from NICT to ISPs, and from ISPs to users. Information is also shared with manufacturers"
+faq:
+  - q: "Isn't the NOTICE survey unauthorized access?"
+    a: >-
+      The NOTICE site explains that the survey that tries IDs and passwords is carried out as a "specified access act" under Article 18 of the NICT Act, based on a plan authorized by the Minister for Internal Affairs and Communications. The law permits this act for NICT only; it does not mean anyone else may do the same.
+  - q: "What should I do if I receive an alert from NOTICE?"
+    a: >-
+      Check the diagnosis and countermeasures for each type of device on the NOTICE site's page for people who have received an alert. Then also consult the device manufacturer's support, and keep managing the device after taking action.
+  - q: "If our devices are found by NOTICE, will the manufacturer be contacted too?"
+    a: >-
+      NOTICE's page on its observation method says that NICT also shares information with IoT device manufacturers and system integrators. Which route the information comes through and how detailed it is depends on the case, so it is important to have a clear point of contact for inquiries.
+  - q: "What kinds of devices are surveyed?"
+    a: >-
+      Mainly routers, network cameras and other devices directly reachable from the internet. Devices made reachable from outside through port forwarding on a home router can also be covered.
+keywords:
+  - "NOTICE MIC"
+  - "NOTICE IoT survey"
+  - "NICT specified access act"
+---
+NOTICE is an initiative that finds IoT devices that could be abused in cyberattacks and alerts their users. According to the [official NOTICE site](https://notice.go.jp/), it started on February 20, 2019, and is run by the Ministry of Internal Affairs and Communications (MIC), NICT (National Institute of Information and Communications Technology), ICT-ISAC (an information-sharing organization of telecom operators and others) and ISPs, joined by IoT device manufacturers, system integrators and others.
+
+This article covers how the survey works and what it looks for, its legal basis, the latest figures, and what device manufacturers should prepare.
+
+## Why NOTICE became necessary
+
+IoT devices are sometimes connected to the internet with their passwords left at the default, or set to easily guessed values. Such devices are used in attacks like Mirai (malware that takes over IoT devices and uses them for large-scale attacks; [see the article](/guides/mirai-botnet/)). A problem specific to IoT is that owners become participants in attacks without realizing it.
+
+NOTICE aims to find such devices from the outside and let their owners know so they can fix them.
+
+## How does the survey work?
+
+According to the [observation method page](https://notice.go.jp/observation), the process is as follows.
+
+<Steps>
+  <Step title="NICT observes">
+    NICT regularly observes IoT devices on the networks of ISPs participating in NOTICE. It collects IP addresses, port numbers, banners (the identifying strings a device returns) and so on.
+  </Step>
+
+  <Step title="Risky devices are identified">
+    From the observation results, it narrows down the devices most likely to be abused in attacks.
+  </Step>
+
+  <Step title="ISPs are informed">
+    NICT passes the information to the ISPs. It also shares information with manufacturers and system integrators.
+  </Step>
+
+  <Step title="ISPs alert users">
+    The ISPs contact the users of the devices by email, postal mail or other means.
+  </Step>
+</Steps>
+
+Four types are observed.
+
+<Compare caption="NOTICE observation types and figures as of October 2026 (compiled from the NOTICE site)">
+
+| Type | How it is checked | October 2026 |
+| --- | --- | --- |
+| Easily guessed IDs and passwords | Tries easily guessed IDs and passwords on devices that accept logins | 13,951 per month |
+| Serious firmware vulnerabilities | Collects the version and model and checks them against published vulnerability information | 2,135 per month |
+| Malware infections | Analyzes traffic arriving at unused addresses with NICTER (NICT's observation network) | Up to 215 per day (estimated to be Mirai) |
+| Reflectors for reflection attacks | Checks whether DNS, NTP or SSDP are configured so they can be used as reflectors | 12,093 per month |
+
+</Compare>
+
+According to the [latest observation status](https://notice.go.jp/status), the total number of observations is 118 million per month. A note says that devices may be counted more than once when their IP addresses change.
+
+## Why is trying passwords allowed?
+
+Logging in to someone else's device by entering an ID and password is normally prohibited by the Unauthorized Computer Access Act. For NOTICE, the law permits it for NICT only.
+
+The current basis is **Article 18** of the Act on the National Institute of Information and Communications Technology (the NICT Act). NICT prepares an implementation plan for "specified access acts" and carries out the survey with authorization from the Minister for Internal Affairs and Communications. The plan sets out the implementation period, the organization, the equipment used, the identification codes used (the IDs and passwords to be tried), how the collected information is handled, and so on. The IDs and passwords tried are limited to weak ones that do not meet criteria set by MIC ordinance, taking into account technical conditions such as those in the [Terminal Equipment Regulations](/guides/japan-terminal-equipment-rules/).
+
+Looking at the amendment history through the [e-Gov law API](https://laws.e-gov.go.jp/law/411AC0000000162), this provision was placed in Article 18 of the main body of the Act from October 1, 2026, by Act No. 43 of 2025. Before that, it was in the supplementary provisions.
+
+<Callout kind="warning" title="Do not do the same thing yourself">
+
+The NICT Act permits only the authorized NICT survey. Trying passwords on someone else's devices may break the law. Check only your own devices or devices you are authorized to test. This article is not legal advice.
+
+</Callout>
+
+## What should device manufacturers prepare for?
+
+What NOTICE finds are devices already shipped. There are broadly two things manufacturers can do.
+
+The first is to **build devices that will not be found**. The first two rows of the table, easily guessed passwords and neglected vulnerabilities, can be prevented through design and updates. Default passwords are covered in the [article on default passwords](/guides/iot-default-password/), and unused ports in "[Open ports on IoT devices](/guides/iot-open-ports/)". The amendment to the Terminal Equipment Regulations taking effect on April 1, 2027 also strengthens requirements on these two points.
+
+The second is to **have a structure ready to act when notified**. Decide how to respond when users ask about an alert from their ISP, and how to investigate and fix the issue when you are told that one of your models has been found. This is the job of a [PSIRT](/guides/psirt/) (a product security incident response team).
+
+<KeyPoints title="Summary" items={["NOTICE is an initiative started in February 2019 that finds weak IoT devices and notifies their users","It looks at four types: passwords, vulnerabilities, infections and reflectors for reflection attacks","The survey that tries passwords is carried out with authorization under Article 18 of the NICT Act","Notifications go from NICT to ISPs, and from ISPs to users. Manufacturers are also informed","Manufacturers should design devices that will not be found, and prepare a structure for when they are notified"]} />

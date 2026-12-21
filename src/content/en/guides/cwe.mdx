@@ -1,0 +1,128 @@
+---
+title: "What is CWE: how it differs from CVE, common weaknesses, and how to use it in development"
+description: >-
+  CWE is a numbered list of the "types" of software and hardware weaknesses. How it differs from CVE and CVSS, the hierarchy of entries, the 2025 list of the most common weaknesses, and how to use CWE in device design and development, based on MITRE's materials.
+definition: >-
+  CWE is a numbered list of "types of weakness" in software, firmware and hardware, run by MITRE. Whereas a CVE is the identifier for an individual vulnerability, a CWE represents the type of design or implementation error that caused it.
+keyPoints:
+  - "CVE tells you \"which vulnerability in which product\", CWE tells you \"what type of design error\", and CVSS tells you \"how severe\""
+  - "CVE records must state the vulnerability type or root cause, and using CWE for this is recommended"
+  - "Every year MITRE publishes the \"25 most dangerous weaknesses\" based on CVE records. There is also a separate list of hardware weaknesses"
+  - "In development, it can be used as a design review checklist, to classify analysis tool results, and to tally internal trends"
+faq:
+  - q: "Which should I learn first, CWE or CVE?"
+    a: >-
+      CVE first. It comes up every day when tracking known vulnerabilities. CWE is an identifier that classifies why a vulnerability arose, and it becomes useful at the stage of preventing recurrence.
+  - q: "Is CWE a classification for software only?"
+    a: >-
+      No. MITRE describes CWE as a list of software and hardware weaknesses. There are hardware entries too, such as insufficient access control on debug interfaces (CWE-1191) and insufficient protection against voltage and clock glitches (CWE-1247).
+  - q: "Can weaknesses that are not in the CWE Top 25 be ignored?"
+    a: >-
+      No. The Top 25 counts the weaknesses that appear most often in CVE records, and web software makes up a large share. For weaknesses specific to devices, choose from the list of hardware weaknesses and according to how your own products are built.
+  - q: "Does one vulnerability have only one CWE?"
+    a: >-
+      It can have several. The CVE operational rules allow a record to state multiple types or root causes. Several identifiers are sometimes listed to represent a chain of causes.
+keywords:
+  - "what is CWE"
+  - "CWE vs CVE"
+  - "CWE Top 25 2025"
+  - "hardware CWE"
+  - "using CWE in development"
+---
+CWE (Common Weakness Enumeration) is a numbered list of "types of weakness" in software, [firmware](/guides/what-is-firmware/) and hardware, run by MITRE (a US non-profit organization). For example, embedded passwords are CWE-798, and insufficient access control on debug interfaces is CWE-1191.
+
+This article covers how it differs from CVE, the hierarchy of entries, examples of common weaknesses, and how to use it in device development. The content was checked on [MITRE's CWE site](https://cwe.mitre.org/about/index.html).
+
+## How do CWE and CVE differ?
+
+MITRE describes a CWE "weakness" as a condition in a software, firmware, hardware or service component that, under certain circumstances, could contribute to the introduction of vulnerabilities. In other words, a CWE is a "type of design error", while a [CVE](/guides/cve/) is "a single vulnerability actually found in a particular product".
+
+<Compare caption="Differences between CVE, CWE and CVSS">
+
+| Name | Question it answers | Example | Managed by |
+| --- | --- | --- | --- |
+| CVE | Which vulnerability in which product | CVE-2021-20161 | The CVE Program (IDs assigned by CNAs) |
+| CWE | What type of design error | CWE-1191 | MITRE |
+| CVSS | How severe | 6.8 (Medium) | FIRST |
+
+</Compare>
+
+The three are connected. Section 5.1.7 of the CVE operational rules, "[CNA Operational Rules 4.2.1](https://www.cve.org/Resources/Roles/Cnas/CNA_Rules_v4.2.1.pdf)", requires CVE records to state the vulnerability type or root cause, and recommends using CWE for this. For example, CVE-2021-20161, in which a root shell was available over UART without a password, falls under the type "insufficient access control on debug and test interfaces" (CWE-1191) ([UART article](/guides/uart-shell/)).
+
+## What hierarchy do CWE entries have?
+
+CWE entries are divided by abstraction (how general they are). From most general: Pillar, Class, Base and Variant. In addition, there are Categories, which group entries by topic, and Views, which present them from a perspective suited to a purpose.
+
+When mapping a vulnerability to an entry, the basic rule is to **choose from Base or Variant**. MITRE's [mapping guidance](https://cwe.mitre.org/documents/cwe_usage/guidance.html) requires this. Details on how to choose are in the [findings management article](/guides/findings-management/).
+
+Useful for device design is the [CWE-1194 "Hardware Design" view](https://cwe.mitre.org/data/definitions/1194.html). It classifies weaknesses by topics that often come up in hardware design.
+
+- Manufacturing and life cycle (from factory processes to disposal)
+- Debug and test
+- Power, clock, thermal and reset
+- Security primitives such as cryptography
+- Peripherals, on-chip fabric and interfaces/IO
+- Memory and storage
+
+## What are the most common weaknesses?
+
+Every year, MITRE publishes the "25 Most Dangerous Software Weaknesses" (CWE Top 25) based on CVE records. The top 10 in the [2025 edition](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html) are as follows.
+
+<Compare caption="Top 10 of the 2025 CWE Top 25 (compiled from MITRE's list)">
+
+| Rank | ID | Weakness |
+| --- | --- | --- |
+| 1 | CWE-79 | Cross-site scripting (malicious code can be embedded in a web page) |
+| 2 | CWE-89 | SQL injection (commands to the database can be altered) |
+| 3 | CWE-352 | Cross-site request forgery (users are made to perform unintended actions) |
+| 4 | CWE-862 | Missing authorization (no permission check) |
+| 5 | CWE-787 | Out-of-bounds write (writing outside the intended memory range) |
+| 6 | CWE-22 | Path traversal (files outside the intended folder can be reached) |
+| 7 | CWE-416 | Use after free |
+| 8 | CWE-125 | Out-of-bounds read |
+| 9 | CWE-78 | OS command injection (arbitrary commands can be run on the device's OS) |
+| 10 | CWE-94 | Code injection (arbitrary code can be generated and executed) |
+
+</Compare>
+
+The top of the list is dominated by web weaknesses. Even so, they are not unrelated to devices. The management pages of routers and cameras are web pages, so CWE-79 and CWE-352 apply, and a hole that reaches OS commands from a settings page is CWE-78. In firmware written in C, memory handling errors (CWE-787, CWE-416, CWE-125) apply.
+
+For hardware, MITRE separately publishes a 2025 edition of the "[Most Important Hardware Weaknesses](https://cwe.mitre.org/topHW/archive/2025/2025_CWE_MIHW.html)". Here are some of the entries in it.
+
+<Compare caption="Examples of entries in the 2025 Most Important Hardware Weaknesses (compiled from MITRE's list)">
+
+| ID | Weakness | Related article |
+| --- | --- | --- |
+| CWE-1191 | Insufficient access control on the chip's debug and test interfaces | [JTAG and SWD](/guides/jtag-swd/) |
+| CWE-1234 | Internal or debug modes can override locks | [JTAG and SWD](/guides/jtag-swd/) |
+| CWE-1247 | Insufficient protection against voltage and clock glitches | [Fault injection](/guides/fault-injection/) |
+| CWE-1300 | Insufficient protection against physical side channels | [Side-channel attacks](/guides/side-channel-attack/) |
+| CWE-226 | Sensitive information not removed before reuse | - |
+
+</Compare>
+
+## How do you use CWE in device development?
+
+CWE can be used not only to classify vulnerabilities after they are found, but also for checks before building.
+
+<Steps>
+  <Step title="Use it as a design review checklist">
+    Use the CWE-1194 categories (debug and test, power and clock, cryptographic primitives and so on) as headings for design reviews. Rephrase each item as a question about your own product, such as "How will the debug port be closed at shipping?"
+  </Step>
+
+  <Step title="Classify analysis tool results">
+    Many source code analysis tools attach CWE identifiers to their findings. Grouping by identifier makes it easier to plan fixes for the same type of finding all at once.
+  </Step>
+
+  <Step title="Compare with assessment results">
+    Findings in assessment reports also carry CWEs. Counting which types of weakness are most common shows where design or training needs to be fixed.
+  </Step>
+
+  <Step title="State the type when issuing a CVE">
+    When disclosing a vulnerability in your own product, put the CWE in the type field of the CVE record. Users can then more easily check whether the same type of weakness exists in their environment.
+  </Step>
+</Steps>
+
+Annex I of the CRA (the EU [Cyber Resilience Act](/guides/cra-overview/)) lists 13 requirements on product properties. Some of them can be checked by linking them to CWE identifiers. Examples are a password shared by every unit (CWE-798) and not verifying the signatures of update files (CWE-347) ([Annex I article](/guides/cra-annex-i-firmware/)).
+
+<KeyPoints title="Summary" items={["CWE identifies types of weakness, while CVE identifies individual vulnerabilities","CVE records state the type or root cause, preferably using CWE","As a rule, choose entries from Base or Variant","For devices, the hardware weakness list and the CWE-1194 view are useful","Link design reviews, tool results and assessment results through the same identifiers"]} />

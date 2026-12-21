@@ -1,0 +1,97 @@
+---
+title: "What is threat modeling: finding what could go wrong with IoT devices at the design stage"
+description: >-
+  Threat modeling is the activity of identifying what could go wrong from a diagram of what you are building, and acting on it. Covers the four questions, identifying threats with STRIDE, and how to draw diagrams and proceed for IoT devices.
+definition: >-
+  Threat modeling is the activity of using a diagram of what you are building (a system or device) to identify what could go wrong in terms of security and privacy, and deciding how to address it. The earlier in design it is done, the less effort fixes take.
+keyPoints:
+  - "Threat modeling answers four questions: what are we working on, what can go wrong, what are we going to do about it, and did we do a good enough job"
+  - "STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) is commonly used to identify threats"
+  - "For IoT devices, include not only the network but also people who have the device in hand and the ports on the board in the diagram"
+  - "Do not do it just once; review it every time the design changes"
+faq:
+  - q: "What is the difference between threat modeling and vulnerability assessment?"
+    a: >-
+      Threat modeling mainly takes place at the design stage and considers, on a diagram, what could go wrong. Vulnerability assessment checks whether finished devices and firmware actually have weaknesses. The results of threat modeling are input for deciding the scope of an assessment.
+  - q: "Are threat modeling and TARA the same thing?"
+    a: >-
+      They overlap but are not the same. Threat modeling is a general term for an approach and activity, and the method is up to you. TARA usually refers to an analysis whose procedure and rating levels are defined, for example in the automotive standard ISO/SAE 21434, and which produces a risk value.
+  - q: "Is it impossible without dedicated tools?"
+    a: >-
+      No. You can start just by drawing a diagram on a whiteboard and placing sticky notes for the six STRIDE categories. Tools help with keeping records and reviewing them.
+  - q: "Who should take part?"
+    a: >-
+      Developers who know the design are at the center. Having people responsible for hardware, firmware, apps and the cloud together reduces what is missed at the boundaries between them.
+keywords:
+  - "threat modeling IoT"
+  - "what is threat modeling"
+  - "STRIDE threat analysis"
+---
+
+Threat modeling is a way to think, before building, about "where and how this product could be attacked". This article explains the approach of threat modeling, the commonly used identification pattern STRIDE, and how to draw diagrams and proceed when applying it to IoT devices. Analysis with a procedure defined by automotive standards (TARA) is covered separately in "[What is TARA](/guides/tara/)".
+
+## What questions does threat modeling answer?
+
+The "[Threat Modeling Manifesto](https://threatmodelingmanifesto.org/)", which sets out the approach to threat modeling, describes it as analyzing representations of a system (such as diagrams) to highlight concerns about security and privacy. It recommends answering the following four questions.
+
+<Steps>
+  <Step title="What are we working on?">
+    Draw the device, communications, apps and cloud as a diagram, and write down where data flows.
+  </Step>
+
+  <Step title="What can go wrong?">
+    For each component and line in the diagram, list the threats that could occur. This is where patterns such as STRIDE are used.
+  </Step>
+
+  <Step title="What are we going to do about it?">
+    For each threat, decide on an action such as preventing it, detecting it or accepting it, and turn it into design decisions or requirements.
+  </Step>
+
+  <Step title="Did we do a good enough job?">
+    Review whether anything was missed and whether the actions were actually put in place.
+  </Step>
+</Steps>
+
+The Manifesto says the best use is to analyze early and repeatedly, and that the model should be revisited as the design changes. The premise is not to file away a document made once, but to update it every time the design changes.
+
+## How do you identify threats with STRIDE?
+
+STRIDE is a pattern for dividing threats into six types so they can be considered without gaps. Each is explained in the documentation for Microsoft's threat modeling tool ([Threat Modeling Tool threats](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats)). They are listed below with examples for IoT devices.
+
+<Compare caption="The six STRIDE categories and examples for IoT devices (categories from Microsoft's documentation, examples by the author)">
+
+| Type | Meaning | Example for IoT devices |
+| --- | --- | --- |
+| Spoofing | Pretending to be someone or something else by using their authentication information | Connecting to the cloud while pretending to be another device |
+| Tampering | Modifying data without authorization | Modifying firmware or settings |
+| Repudiation | Being able to claim you did not do something you did | No record of operations is kept, so it is unclear who changed a setting |
+| Information Disclosure | Information becomes visible to people who should not see it | Keys are read from the flash chip |
+| Denial of Service | Legitimate users can no longer use it | Crafted traffic stops the device |
+| Elevation of Privilege | Someone without privileges gains high privileges | Getting an administrator shell through a debug interface |
+
+</Compare>
+
+Apply these six to each part of the diagram: components (devices, apps, servers), data stores, data flows, and trust boundaries (where ownership or the strength of protection changes).
+
+Once you start identifying threats, the count quickly reaches dozens. Rather than spending the same effort on all of them, decide actions first for those close to what you want to protect, those that cross trust boundaries, and those that spread from one unit to every unit. When you want to rate the severity of threats on defined levels, use a procedure such as TARA.
+
+## What should the diagram include for IoT devices?
+
+Threat modeling for web systems often focuses on network boundaries. For IoT devices, include the following points in the diagram as well.
+
+- **People who have the device in hand.** Devices sit in users' homes or outdoors. Draw people who take the device apart and connect to the board's [UART](/guides/uart-shell/) or [JTAG/SWD](/guides/jtag-swd/) as attackers.
+- **Boundaries on the board.** The lines between the main chip and external [flash](/guides/spi-flash/) are signal lines that can be read from outside. Draw the inside and outside of the chip as separate trust zones.
+- **Manufacturing and update flows.** Draw the flow of writing keys at the factory and the delivery flow of [OTA updates](/guides/ota-update-security/) as data flows too.
+- **From one unit to every unit.** Note on the diagram whether a secret extracted from one unit works on every unit (such as a key shared by all units). This matters when judging how wide the impact is.
+
+As another reference, IPA's "[Security Risk Analysis Guide for Control Systems, 2nd Edition](https://www.ipa.go.jp/security/controlsystem/riskanalysis.html)" (April 2026) explains two approaches: an "asset-based" approach that looks at each asset to protect, and a "business-impact-based" approach that traces attack paths from damage to the business. It is aimed at control systems, but its ideas can also be borrowed when organizing threats to devices.
+
+## How are the results of threat modeling used?
+
+Use the identified threats as follows.
+
+1. **Feed them back into design and requirements.** Turn them into requirements such as "do not boot [firmware](/guides/what-is-firmware/) without a signature", and put protections such as [secure boot](/guides/secure-boot/) in place.
+2. **Decide the scope of assessment.** Make the places where you want to confirm protections are in place part of the vulnerability assessment scope (see "[How to scope an IoT vulnerability assessment](/guides/assessment-scope/)").
+3. **Use them as the basis for severity.** Knowing which threat a discovered weakness leads to makes its severity easier to explain (see "[How to rate vulnerability severity](/guides/severity-rating/)").
+
+<KeyPoints title="Summary" items={["Threat modeling is an activity that answers four questions","Use the six STRIDE categories to list threats for each component and line in the diagram","For IoT devices, also draw people who have the device in hand, boundaries on the board, and manufacturing and update flows","Use the results for design requirements, assessment scope and the basis for severity","Review it every time the design changes"]} />

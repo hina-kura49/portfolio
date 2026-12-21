@@ -1,0 +1,133 @@
+---
+title: "Smart plug security: weaknesses of a small device that controls power, and how to check them"
+description: >-
+  Smart plug security explained through the entry points most likely to be targeted (local network communication, initial setup, the cloud, and board-level ports) and cases published as CVEs. Also covers what manufacturers should check before shipping and what users should watch out for.
+definition: >-
+  Smart plug security means protecting a device that plugs in between an outlet and an appliance to switch power on and off, so that others cannot control it or use it as a way into the home Wi-Fi. Even a small, cheap device is treated as a computer connected to the home network.
+keyPoints:
+  - "A smart plug holds both the power to switch power on and off and the password for the home Wi-Fi"
+  - "The entry points most likely to be targeted are four: local network communication, initial setup, the cloud and app, and board-level ports"
+  - "Published cases include weakly designed communication encryption, keys shared across all units, and management interfaces without authentication"
+  - "Manufacturers should check keys, communication, updates and ports; users should check updates and the support period"
+faq:
+  - q: "What happens if a smart plug is taken over?"
+    a: >-
+      The connected appliance may be switched on and off without permission. In addition, the home Wi-Fi password stored on the device may be read, or the device may be used as a foothold inside the home network.
+  - q: "Are cheap smart plugs dangerous?"
+    a: >-
+      Price alone does not decide it. Look at whether firmware updates continue, whether there is a point of contact for vulnerability reports, whether default passwords differ per device, and so on. Conformity labels such as Japan's JC-STAR are also a useful guide.
+  - q: "How should a smart plug that is no longer used be disposed of?"
+    a: >-
+      Before throwing it away or giving it away, remove it from the app and reset the device. The home Wi-Fi password may remain on the device.
+keywords:
+  - "smart plug security"
+  - "smart plug vulnerability"
+  - "are smart plugs safe"
+---
+
+A smart plug is a small device that lets you switch appliances on and off from a smartphone just by plugging it into an outlet. It is cheap and convenient, but inside it is a small computer connected to Wi-Fi. This article explains, in order, the entry points into smart plugs most likely to be targeted, published cases, and what manufacturers and users should check.
+
+<Terms>
+  <Term name="Smart plug">
+    A device that plugs in between an outlet and an appliance and switches the power on and off from an app or by voice. Also called a smart outlet.
+  </Term>
+
+  <Term name="CVE (Common Vulnerabilities and Exposures)">
+    A globally shared identifier assigned to published vulnerabilities.
+  </Term>
+
+  <Term name="UPnP (Universal Plug and Play)">
+    A mechanism that lets devices in the home find and control each other without configuration.
+  </Term>
+</Terms>
+
+## Why are smart plugs targeted?
+
+A smart plug holds two things. One is the power to switch the connected appliance on and off. The other is the password for connecting to the home Wi-Fi.
+
+If an attacker gains the former, appliances can be started or stopped without permission. If the latter leaks, it is the same as handing over the key to the home network. A taken-over device could also be used as a stepping stone to target PCs or [network cameras](/guides/network-camera-security/) on the same network.
+
+Cheaper devices sometimes cut corners on components and software. However, cheap does not necessarily mean weak. What to look at is how the entry points listed below are protected.
+
+## Which entry points are most likely to be targeted?
+
+The entry points into a smart plug fall into four broad groups.
+
+<Compare caption="Entry points into a smart plug and common weaknesses">
+
+| Entry point | Common weaknesses | Published examples |
+| --- | --- | --- |
+| Local network communication (the app talks to the device directly) | Keys shared across all units, weakly designed encryption, replay of old commands | CVE-2019-15745, CVE-2023-38907 |
+| Management interfaces (Telnet or UPnP) | No authentication, no check on the length of received strings | CVE-2014-7279, CVE-2023-27217 |
+| Initial setup and the cloud | Information passed in plain text during initial setup, missing authorization checks that allow controlling other people's devices | See "Published cases" below |
+| Board-level ports | A shell (an interface for controlling the device) can be reached through [UART](/guides/uart-shell/) | CVE-2023-36160 |
+
+</Compare>
+
+How the Wi-Fi password is passed during initial setup is covered in detail in "[Wi-Fi provisioning](/guides/wifi-provisioning/)", and gaps on the cloud side in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)".
+
+## What do published cases tell us?
+
+Here are some smart plug [CVEs](/guides/cve/) listed in the NVD (the U.S. database of vulnerability records). The point is not to judge particular companies, but to learn which kinds of weaknesses tend to appear.
+
+### Weakly designed communication encryption
+
+Researchers from the University of Catania in Italy and elsewhere reported weaknesses in communication between the app and devices such as the TP-Link Tapo P100 ([paper arXiv:2308.09019](https://arxiv.org/abs/2308.09019)). [CVE-2023-38907](https://nvd.nist.gov/vuln/detail/CVE-2023-38907) is a weakness that allows old commands encrypted with a still-valid session key to be resent (replay). [CVE-2023-38909](https://nvd.nist.gov/vuln/detail/CVE-2023-38909) is a weakness in the handling of the AES-128-CBC initialization vector (IV). According to the NVD record, P100 versions before 1.5.0 are affected.
+
+This is an example showing that merely using encryption is not enough; how keys are generated, how they are reused, and how old commands are rejected all need to be designed in.
+
+### Keys shared across all units
+
+[CVE-2019-15745](https://nvd.nist.gov/vuln/detail/CVE-2019-15745) records that the Eques elf smart plug and its app used an embedded, shared AES-256 key to encrypt commands. Extracting the key from one unit makes all communication of the same product readable. See "[Hardcoded credentials](/guides/hardcoded-credentials/)" for details.
+
+### Interfaces without authentication, and processing that does not check lengths
+
+[CVE-2014-7279](https://nvd.nist.gov/vuln/detail/CVE-2014-7279) records that the Konke Smart Plug K did not require authentication for Telnet (an old mechanism for controlling devices remotely) connections. [CVE-2023-27217](https://nvd.nist.gov/vuln/detail/CVE-2023-27217) records a stack buffer overflow in the processing of [UPnP](/guides/upnp-security/) requests on a Belkin Wemo smart plug, which could stop the device. In both cases, a [port](/guides/iot-open-ports/) left open was the entry point.
+
+### The day support ends
+
+Belkin announced in its [official notice](https://www.belkin.com/support/wemo) that cloud and app support for many Wemo products would end on January 31, 2026. Features that depend on the cloud stop working when support ends. Updates also stop, so vulnerabilities found later will not be fixed. This day will eventually come for every product.
+
+## What should manufacturers check?
+
+Checking in the following order before shipping reduces gaps.
+
+<Steps>
+  <Step title="Make keys and passwords per device">
+    Check that communication keys, default passwords and cloud registration information are not the same on every unit. Also check that they are not stored in plain text in the [firmware](/guides/what-is-firmware/).
+  </Step>
+
+  <Step title="Reduce open ports">
+    Close Telnet, debug interfaces and unused UPnP in production builds. Add authentication to the interfaces that remain, and check the length and format of the data they receive.
+  </Step>
+
+  <Step title="Check direct communication with the app">
+    Check whether resent old commands are rejected and when session keys expire. Look not just at the type of encryption but at how it is used.
+  </Step>
+
+  <Step title="Sign updates">
+    Sign [firmware updates](/guides/ota-update-security/) and verify them on the device. Decide on a support period and show it to users.
+  </Step>
+
+  <Step title="Close board-level ports">
+    Make sure a shell cannot be reached without a password through ports such as UART. CVE-2023-36160 records that information could be obtained from the UART console of a Qubo smart plug.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Analyzing the communication of another company's device or connecting wires to its board can violate laws or contracts. Do this kind of checking only on your own products or on devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Update the app and the device firmware. Enable automatic updates if available
+- Before buying, check how long the manufacturer will keep providing updates (the support period)
+- Do not connect appliances that are dangerous to switch on remotely, such as electric heaters
+- Before giving away or throwing out the device, remove it from the app and reset it
+- If your home Wi-Fi can create a separate network, such as a guest network, connect appliances to that
+
+## Which regulations apply?
+
+Smart plugs for home use are covered by the IoT rules of many countries. In Japan, there is IPA's [JC-STAR ★1](/guides/jc-star-level1/) conformity label. Selling in the EU involves the [CRA](/guides/cra-overview/) and [EN 18031](/guides/en-18031/), the standard for radio equipment; selling in the UK involves the [PSTI Act](/guides/uk-psti/). Rules on default passwords are summarized in "[Regulation of IoT default passwords](/guides/iot-default-password/)".
+
+<KeyPoints title="Summary" items={["A smart plug holds the power to switch power on and off and the home Wi-Fi password","The entry points are local network communication, management interfaces, initial setup and the cloud, and board-level ports","Published cases include weakly designed encryption, shared keys and interfaces without authentication","Manufacturers should check keys, ports, updates and board ports; users should check updates and the support period"]} />

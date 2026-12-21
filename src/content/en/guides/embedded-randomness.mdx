@@ -1,0 +1,128 @@
+---
+title: "Randomness and entropy in embedded devices: why weak keys happen and how to prevent them"
+description: >-
+  If an embedded device's random numbers are weak, its cryptographic keys and passwords can be guessed. This guide covers why entropy (unpredictability) runs short, the damage found by internet-wide studies, how to obtain proper random numbers on an OS and on a microcontroller, and how to check this in an assessment.
+definition: >-
+  Weak randomness in embedded devices is a state in which the random numbers used to create keys and passwords are not sufficiently unpredictable. It happens because there is not enough input (entropy) right after boot, or because the numbers are produced by a predictable calculation, and the generated keys themselves may be guessed.
+keyPoints:
+  - "The strength of cryptography assumes that keys are made from unpredictable random numbers. If the random numbers are weak, it can be broken even when correct cryptography is used"
+  - "A 2012 study was able to compute the RSA private keys of 0.50% of TLS servers. Most of the weak keys belonged to headless or embedded devices"
+  - "Embedded devices tend to generate keys without enough entropy, because they do so right after boot, every unit follows the same steps, and there is no human input"
+  - "On an OS, use a function that waits until the generator is ready. On a microcontroller, check the conditions of the hardware random number generator and expand its output with a cryptographic construction (DRBG)"
+faq:
+  - q: "Can I use rand() in C to generate keys?"
+    a: >-
+      No. General-purpose pseudo-random number generators such as rand() are not designed for cryptography, and later values can sometimes be predicted from earlier output. In MITRE's weakness classification this corresponds to CWE-338. Use a cryptographic random number mechanism.
+  - q: "Are /dev/urandom and getrandom() on Linux always safe?"
+    a: >-
+      By default, getrandom() waits until the random number generator is ready, so it does not return weak values right after boot. Avoid designs that add the non-blocking flag (GRND_NONBLOCK) to avoid waiting and then fall back to some other weak method when the call fails.
+  - q: "If a microcontroller has a hardware random number feature, is that enough on its own?"
+    a: >-
+      It depends on the conditions. For example, the official documentation for the ESP32 says that it produces true random numbers only while Wi-Fi or Bluetooth is running, or while the entropy source has been enabled with a specific function, and that otherwise the output should be treated as pseudo-random. Check the conditions for the chip you use in its documentation.
+  - q: "Can weak randomness be detected from the outside?"
+    a: >-
+      There are clues. Collecting the public keys or certificates of multiple devices and checking for identical keys or shared prime factors is a method that was also used in the 2012 study. To be certain, look at the code that generates random numbers and when it is called.
+keywords:
+  - "embedded random number entropy"
+  - "weak random number vulnerability IoT"
+  - "true random number generator TRNG"
+  - "getrandom early boot"
+---
+
+Cryptography is built on the assumption that keys cannot be guessed. Those keys are made from random numbers, so if the random numbers are predictable, protection breaks down no matter how correct the cryptographic scheme is. Embedded devices have all the conditions that make random numbers weak. This article explains why, and how to obtain random numbers properly.
+
+<Terms>
+  <Term name="Entropy">
+    The amount of unpredictability. It can be thought of as the "quality" of the input used to make random numbers. It is gathered from sources such as hardware noise.
+  </Term>
+
+  <Term name="TRNG (True Random Number Generator)">
+    A component that makes random numbers from physical phenomena such as electrical noise.
+  </Term>
+
+  <Term name="DRBG (Deterministic Random Bit Generator)">
+    A computational mechanism that produces many random numbers suitable for cryptography from a small amount of good input (a seed). If the seed is predictable, every value it outputs is predictable too.
+  </Term>
+</Terms>
+
+## What happens when random numbers are weak?
+
+Devices use random numbers in more places than you might think.
+
+- Generating per-device private keys, certificates and initial passwords
+- Generating one-time keys and values for every TLS or SSH session
+- Generating a per-signature value when creating signatures (in DSA and ECDSA, if this value leaks or repeats, the private key can be computed)
+- Setting the values for memory protections (stack canary values and mechanisms that randomise memory layout)
+
+In every case, protection breaks down if the values are predictable. The scale of the problem was shown by the 2012 study "[Mining Your Ps and Qs](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/heninger)" (USENIX Security 2012). Collecting the public keys of TLS and SSH servers across the entire internet revealed the following.
+
+- 0.75% of TLS certificates shared keys with others because of insufficient entropy when the keys were generated
+- From public keys sharing prime factors, the RSA private keys of 0.50% of TLS servers and 0.03% of SSH servers could be computed
+- Because of insufficient randomness during signing, the DSA private keys of 1.03% of SSH servers could be computed
+- Most of the weak keys belonged to headless or embedded devices
+
+The same paper also identified, as one of the causes, an "entropy hole" right after boot in the Linux random number mechanism. A well-known example of a software bug weakening random numbers is [CVE-2008-0166](https://www.cve.org/CVERecord?id=CVE-2008-0166), in which Debian's OpenSSL produced predictable random values.
+
+## Why do random numbers become weak on embedded devices?
+
+Because, unlike PCs, they have difficulty gathering entropy.
+
+- **Keys are generated right after boot**: In designs that generate SSH keys or certificates on first boot, there may still be little entropy at that point
+- **Every unit is the same**: They boot with the same [firmware](/guides/what-is-firmware/) and the same steps, so differences in entropy are small
+- **There is no human input**: There is no hard-to-predict input such as keyboard or mouse movements
+- **The hardware random number conditions are not understood**: Some components only produce true random numbers under specific conditions
+
+<Compare caption="Common random number mistakes and how to fix them (with CWE classifications)">
+
+| Common design | What goes wrong | Fix | CWE |
+| --- | --- | --- | --- |
+| Generating keys with a general-purpose pseudo-random generator such as rand() | Later values can be predicted from output | Use a cryptographic random number mechanism | CWE-338 |
+| Using the time or serial number as the seed | There are few candidate seeds, so brute force finds it | Seed from sources such as a hardware random number generator | CWE-330 |
+| Generating keys right after boot without enough entropy | Identical or similar keys appear on multiple devices | Wait until the generator is ready, or move key generation later | CWE-331 |
+| Using the hardware random number generator without meeting its conditions | What was meant to be true randomness becomes pseudo-random | Follow the conditions in the chip's documentation | CWE-1241 and others |
+
+</Compare>
+
+How to read CWE numbers is explained in "[What is CWE](/guides/cwe/)".
+
+## How should random numbers be obtained on devices with an OS?
+
+On Linux, use [getrandom()](https://man7.org/linux/man-pages/man2/getrandom.2.html) (available since Linux 3.17). By default it waits until the random number generator is ready, so it does not return weak values right after boot. With the non-blocking flag (GRND_NONBLOCK), it returns an error if the generator is not yet ready. Designs that then fall back to another method, such as one based on the time, are a cause of weak keys.
+
+In the design, the timing of key generation also matters. If keys are generated on first boot, generate them only after the random number generator is ready. If keys are generated and written one unit at a time in the factory, also check the quality of the random numbers on the equipment that generates them.
+
+## How should random numbers be obtained on microcontrollers?
+
+Check in the chip's documentation whether it has a hardware random number feature and what conditions apply.
+
+For example, the official documentation for Espressif's [ESP32](/guides/esp32-security/) ([Random Number Generation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/random.html)) states that esp_random() returns true random numbers only in cases such as when Wi-Fi or Bluetooth is running or while the entropy source has been enabled with bootloader_random_enable(), and that otherwise its output should be considered pseudo-random. If the hardware random number source cannot always be enabled, it recommends seeding a cryptographic DRBG (such as mbedTLS's CTR-DRBG) with true random numbers from the hardware.
+
+The principles of random number generation are set out in the SP 800-90 series of documents from the US NIST (National Institute of Standards and Technology). The design and testing of entropy sources are in [SP 800-90B](https://csrc.nist.gov/pubs/sp/800/90/b/final), and DRBG mechanisms are in SP 800-90A Rev. 1.
+
+## What should be checked in an assessment?
+
+<Steps>
+  <Step title="Find the code that generates random numbers">
+    Where keys, passwords and one-time values for communication are generated, check which functions are called, through the source code or by analysing the firmware.
+  </Step>
+
+  <Step title="Look at when it is called">
+    Check at which stage of boot keys are generated, and whether the random number generator is ready at that point.
+  </Step>
+
+  <Step title="Compare keys across multiple units">
+    Collect the public keys or certificates of multiple units you are authorised to test, and check for identical keys or shared prime factors.
+  </Step>
+
+  <Step title="Check the hardware conditions">
+    If a hardware random number generator is used, check whether it is called in a state that meets the conditions in the chip's documentation.
+  </Step>
+</Steps>
+
+Weak randomness is also connected to where generated keys are stored and how they are protected. The danger of keys being shared by every unit is covered in "[Hardcoded passwords](/guides/hardcoded-credentials/)", and how to create per-device initial passwords is covered in "[Regulations on IoT default passwords](/guides/iot-default-password/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Analysing another company's device firmware or collecting and examining its keys may breach laws or contracts. Do this only on your own company's products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["If random numbers are predictable, keys can be guessed even when correct cryptography is used","In the 2012 study, most weak keys belonged to embedded devices","Generating keys right after boot, identical units and no human input make random numbers on embedded devices weak","On an OS, use a function that waits until ready; on a microcontroller, check the hardware random number conditions and expand with a DRBG"]} />

@@ -1,0 +1,123 @@
+---
+title: "DNP3 security: protecting remote monitoring communications in the power grid"
+description: >-
+  DNP3 security explained from public sources, in order: why the original protocol has no protection, Secure Authentication for verifying commands, the ideas behind the next-generation DNP3-SL and AMP, disclosed vulnerabilities, and what device makers should check.
+definition: >-
+  DNP3 security means verifying that commands come from the right sender and protecting communications from tampering and eavesdropping in DNP3 (IEEE 1815), the protocol used for remote monitoring and control of power and water systems. The original DNP3 has no protection, so it is secured by combining Secure Authentication, which verifies commands, with network-level measures such as TLS.
+keyPoints:
+  - "DNP3 is a protocol for remotely monitoring and operating substation and distribution equipment from a central control station"
+  - "The original DNP3 has neither authentication nor encryption; Secure Authentication was added later"
+  - "The DNP Users Group is developing next-generation protection that authenticates and encrypts all communications (DNP3-SL) and a mechanism for distributing permissions (AMP)"
+  - "Most disclosed weaknesses were missing validation of received messages, causing devices to stop"
+faq:
+  - q: "Is DNP3 encrypted?"
+    a: >-
+      The original DNP3 is not encrypted. Secure Authentication is a mechanism for verifying that a command comes from the right sender; it does not hide the contents. The next-generation protection being developed by the DNP Users Group (DNP3-SL) is said to support encryption of communications.
+  - q: "What is the current version of IEEE 1815?"
+    a: >-
+      On the IEEE site, IEEE 1815-2012 has been treated as no longer active (Inactive-Reserved) since 30 March 2023, and a revision project (P1815) is under way. Check the name and content of the new version in the IEEE original.
+  - q: "How should older DNP3 devices be protected?"
+    a: >-
+      Make them unreachable from the internet and office networks, and restrict which parties DNP3 traffic is allowed to and from. A 2013 CISA advisory recommends blocking DNP3 traffic from reaching office networks using mechanisms that can recognise DNP3.
+  - q: "How have weaknesses in DNP3 devices been found?"
+    a: >-
+      Around 2013, researchers sent malformed messages to DNP3 implementations and found weaknesses in several products that made them hang or crash. CISA published these as advisories.
+keywords:
+  - "DNP3 security"
+  - "DNP3 Secure Authentication"
+  - "IEEE 1815"
+  - "DNP3 vulnerabilities"
+---
+
+DNP3 is a protocol for remotely monitoring and operating equipment such as power substations, distribution equipment and water pumping stations from a central control station. It is used in the power sector and, according to the [DNP Users Group](https://www.dnp.org/About/Overview-of-DNP3-Protocol), became a standard as IEEE 1815 in 2010. This article explains DNP3's protection mechanisms and where they tend to fall short. Protecting factory control devices themselves is covered in "[PLC security](/guides/plc-security/)".
+
+<Terms>
+  <Term name="Master station">
+    The central control station. The side that polls field devices for values and sends commands.
+  </Term>
+
+  <Term name="Outstation">
+    A field device, for example at a substation. The side that returns values and operates equipment when it receives commands.
+  </Term>
+
+  <Term name="Secure Authentication">
+    A mechanism added to DNP3 to verify that important commands arrived from the right sender.
+  </Term>
+
+  <Term name="RTU (Remote Terminal Unit)">
+    A device placed in the field that collects values from and operates equipment while communicating with the master station.
+  </Term>
+</Terms>
+
+## Why is the original DNP3 weak on protection?
+
+DNP3 was designed on the assumption that the master station and outstations communicate over dedicated lines or closed networks. The original protocol has no mechanism to verify the sender, and no encryption. Today it is often used over IP networks, so anyone who gets onto the network may be able to send outstations the same commands as the master station. In power equipment, some commands have a large physical effect, such as a command to open a circuit breaker.
+
+## How has DNP3 been protected?
+
+<Compare caption="Stages of DNP3 protection">
+
+| Mechanism | What it does | Points to watch |
+| --- | --- | --- |
+| Secure Authentication | For important commands, the receiver returns a challenge and the sender answers using a key, to confirm the command comes from the right sender | Does not encrypt the contents. Needs key management and update procedures |
+| Network-level TLS and similar | Encrypts the communication path between master station and outstations | Needs certificate management for each device |
+| DNP3-SL (next-generation protection) | Authenticates all communications and also supports encryption | Check the standard version and product support in the original documents and product descriptions |
+| AMP (mechanism for distributing permissions) | Centrally decides and distributes who may do what to which outstation | Same as above |
+
+</Compare>
+
+According to [material](https://www.dnp.org/API/Evotiva-UserFiles/FileActionsServices/DownloadFile?ItemId=5235&ModuleId=9582&TabId=66) from the DNP Users Group's Cyber Security Task Force (CSTF), the next-generation protection DNP3-SL (Secure Session Layer) authenticates all communications, removes the inefficient challenge-and-response exchanges used until now, and supports encryption of communications. The plan is to use widely adopted methods such as X.509 certificates.
+
+AMP (Authorization Management Protocol), in the same material, is a mechanism that centrally decides and distributes role-based permissions and allows permissions to be revoked quickly in the event of an attack. It also lists as a feature that **devices generate their own keys, so people never have to see the secrets**. The approach to handling keys is covered in "[Device key management](/guides/device-key-management/)".
+
+## What are common configuration gaps?
+
+<Compare caption="Gaps often found in DNP3 devices">
+
+| Gap | What happens |
+| --- | --- |
+| DNP3 outstations are reachable from the internet or office networks | Values can be read or commands sent from outside |
+| Secure Authentication is supported but left disabled | The device keeps running on unprotected communications |
+| The same key on every unit, or keys never changed | If the key is extracted from one unit, commands can be sent to other outstations as well |
+| Fully trusting the master station and not validating the format of received messages | Malformed messages stop the outstation |
+| A separate maintenance entry point (such as a management interface) is open | The device can be operated from outside the DNP3 protections |
+
+</Compare>
+
+## What weaknesses have been disclosed?
+
+In 2013, researchers Adam Crain and Chris Sistrunk found weaknesses in several products by sending malformed messages to DNP3 implementations. CISA (then ICS-CERT) published these as advisories.
+
+The key points of one of them, [advisory ICSA-13-219-01](https://www.cisa.gov/news-events/ics-advisories/icsa-13-219-01) for the RTAC product from Schweitzer Engineering Laboratories, are as follows.
+
+- In the DNP3 processing of a device acting as the master station, input validation was insufficient, and a crafted message could cause processing to never finish (enter an infinite loop)
+- [CVE-2013-2792](https://www.cve.org/CVERecord?id=CVE-2013-2792) covers attacks arriving over IP networks, and [CVE-2013-2798](https://www.cve.org/CVERecord?id=CVE-2013-2798) covers serial connections
+- In severe cases the device raises an alarm and its configuration has to be reloaded. The manufacturer released fixed [firmware](/guides/what-is-firmware/)
+
+What this example shows is that **if a device trusts and processes messages because they come from the master station, the receiving side can be stopped**. Not only outstations but also the master station side is a receiver of messages arriving from outside.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Test received messages with malformed input">
+    On both master station and outstation, feed messages with invalid formats and lengths and check that the device does not hang or crash ([fuzzing embedded systems](/guides/fuzzing-embedded/)).
+  </Step>
+
+  <Step title="Make protections such as Secure Authentication usable by default">
+    If you support protection mechanisms, provide defaults and procedures that make them easy to enable at installation, and show a warning when running with them disabled.
+  </Step>
+
+  <Step title="Use per-device keys and make them changeable">
+    Make shared keys unique per device and provide an update procedure. Writing keys is covered in "[Key provisioning in the factory](/guides/factory-key-provisioning/)".
+  </Step>
+
+  <Step title="List the entry points outside DNP3 too">
+    List entry points outside the DNP3 protections, such as management interfaces and maintenance ports, and close any that are not needed.
+  </Step>
+</Steps>
+
+Test only your own company's devices or devices you have permission to test. Sending messages to live power equipment can have major effects such as power outages.
+
+Devices at the edge of the power grid are covered in "[Smart meter security](/guides/smart-meter-security/)", factory equipment as a whole in "[Industrial IoT security](/guides/industrial-iot-security/)", and the underlying standard in "[IEC 62443](/guides/iec-62443/)".
+
+<KeyPoints title="Summary" items={["The original DNP3 has neither sender verification nor encryption","Secure Authentication verifies the sender of important commands but does not hide the contents","The DNP Users Group is developing DNP3-SL to protect all communications and AMP to distribute permissions","Most disclosed weaknesses were missing validation of received messages, causing devices to stop"]} />

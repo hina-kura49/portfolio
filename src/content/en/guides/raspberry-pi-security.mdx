@@ -1,0 +1,154 @@
+---
+title: "Raspberry Pi security: protection settings before building it into a product"
+description: >-
+  Protection for building Raspberry Pi into products, based on official documentation. Covers CM4 and CM5 secure boot and OTP, how to lock JTAG and the EEPROM, encryption, how the RP2350 was broken, and what is easy to miss in mass production.
+definition: >-
+  Raspberry Pi security (for products) is the set of settings and operating practices that protect the integrity of the software that boots, stored data and keys when building Raspberry Pi boards, Compute Modules or the RP2350 microcontroller into products. Most protection features are not enabled by default and only take effect once the manufacturer generates keys and writes them into OTP (one-time programmable memory).
+keyPoints:
+  - "Secure boot on Raspberry Pi 4/5 and CM4/CM5 uses a public key hash stored in OTP to verify the signatures of the EEPROM bootloader and boot.img. It is not enabled by default"
+  - "Writes to OTP cannot be undone. Decide the procedure and order before writing the key hash, the JTAG lock and the rejection of old bootloaders"
+  - "Raspberry Pi's documentation states that code running with kernel privileges can read OTP directly. A per-device key in OTP is only meaningful in combination with secure boot"
+  - "For the RP2350, a 2024 hacking challenge disclosed fault injection using voltage, electromagnetic pulses and lasers, and physical readout of OTP. The A4 stepping fixed some of these; OTP readout is not fixed"
+  - "In mass production, it is easy to miss shipping with a general-purpose OS on an SD card, the default user, or an open USB programming entry point"
+faq:
+  - q: "If we use a Raspberry Pi in a product, is secure boot active?"
+    a: >-
+      Not by default. It only becomes active once the public key hash is written into OTP and a signed EEPROM bootloader and boot.img are prepared. Raspberry Pi recommends the Secure Boot Provisioner (rpi-sb-provisioner) for mass production setup.
+  - q: "After enabling secure boot, can we change the key or disable it again?"
+    a: >-
+      No. Raspberry Pi's documentation states that secure boot settings written to OTP cannot be reverted and the key hash cannot be changed. If the signing key is lost, trusted bootloader updates and recovery become impossible, so store the key securely and keep a backup.
+  - q: "Can secure boot be used with Raspberry Pi OS as is?"
+    a: >-
+      Raspberry Pi's config.txt documentation states that secure boot is intended for custom OS images and that combining it with Raspberry Pi OS is not recommended. Build the product OS with only what is needed.
+  - q: "Has RP2350 secure boot been broken?"
+    a: >-
+      In a 2024 hacking challenge, methods such as skipping signature verification through fault injection were disclosed against an RP2350 with all protections enabled. Raspberry Pi announced that the A4 stepping fixed E16, E20, E21 and E24, and because physical readout of OTP is not fixed, it advises protecting secrets through how they are stored.
+keywords:
+  - "Raspberry Pi security product"
+  - "Raspberry Pi secure boot"
+  - "Compute Module security"
+  - "RP2350 security"
+---
+
+Raspberry Pi is used not only for prototypes but also inside products, mainly in the form of Compute Modules (CM4 and CM5). However, if a product ships with the Raspberry Pi OS on an SD card used during development, anyone holding the device can easily read and rewrite its contents. Based on Raspberry Pi's official documentation, this article covers the protection features for building Raspberry Pi into products, how to approach pre-shipment settings, and published weaknesses.
+
+The mechanisms differ by model, so this article distinguishes them by chip name. BCM2711 is the chip in Raspberry Pi 4, Raspberry Pi 400, CM4 and CM4S, and BCM2712 is the chip in Raspberry Pi 5, Raspberry Pi 500/500+ and CM5 ([Raspberry Pi hardware documentation](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)). The RP2350 is a microcontroller found in boards such as Raspberry Pi Pico 2 and is covered in a separate section.
+
+<Terms>
+  <Term name="OTP (One-Time Programmable memory)">
+    A memory area inside the chip that can be written only once. Once a bit is changed from 0 to 1, it cannot be changed back. Used to hold key hashes and protection settings. It plays the same role as eFuses.
+  </Term>
+
+  <Term name="Bootloader EEPROM">
+    The program, stored in a small memory component on the board of Raspberry Pi 4 and later and CM4 and later, that handles the early stages of booting.
+  </Term>
+
+  <Term name="RPIBOOT (rpiboot / usbboot)">
+    The mechanism and tool for sending a boot program to a Raspberry Pi from a PC connected over USB. Used for flashing CM4/CM5 and rewriting the [EEPROM](/guides/i2c-eeprom/).
+  </Term>
+</Terms>
+
+## What protection features do Raspberry Pi 4/5 and CM4/CM5 have?
+
+In boot order, each stage verifies the signature of the next. The general topic of [secure boot](/guides/secure-boot/) is left to a separate article; here, the points specific to Raspberry Pi are shown in a table. Sources are [Security architecture](https://www.raspberrypi.com/documentation/security/security-architecture.html), the usbboot [secure-boot documentation](https://github.com/raspberrypi/usbboot/blob/master/docs/secure-boot.md), the [Secure Boot section of config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html), and the [OTP definitions](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html).
+
+<Compare caption="Protection features of Raspberry Pi 4/5 and CM4/CM5 (compiled from official documentation)">
+
+| Feature | What it does | Differences by model |
+| --- | --- | --- |
+| Secure boot (`program_pubkey`) | Writes the hash of the customer's RSA 2048-bit public key into OTP and boots only a signed EEPROM configuration and boot.img (a FAT image bundling the kernel and more) | On BCM2711, the ROM verifies only Raspberry Pi's key and the bootloader verifies the customer's key. On BCM2712, the ROM also requires a countersignature with the customer's key |
+| Rejecting old bootloaders (`revoke_devkey`) | Stops attempts to remove protection by reverting to an old bootloader that does not support secure boot | Raspberry Pi 4 family only. With recovery.bin from 2025/05/16 onward, it is set automatically by `program_pubkey=1` |
+| Locking JTAG (`program_jtag_lock`) | Disables the JTAG of VideoCore (the GPU-side core) via OTP | Only takes effect when `program_pubkey` and `revoke_devkey` are set |
+| EEPROM write protection (`eeprom_write_protect`) | Write-protects the entire bootloader EEPROM | Used together with the /WP pin. On CM4 it is `EEPROM_nWP`, on Raspberry Pi 4 it is TP5, and on Raspberry Pi 5 /WP is low by default |
+| Per-device secret (device private key) | Stores a per-device key in OTP, read with `rpi-otp-private-key` | 8 rows (256 bits) on BCM2711, 16 rows (512 bits) on BCM2712 |
+| Customer OTP | 8 rows × 32 bits, free to use | Rows 36 to 43 on BCM2711, rows 77 to 84 on BCM2712 |
+| Disk encryption | Encrypts the root partition with LUKS (the Linux disk encryption format) and unlocks it with the per-device secret in OTP | Not in the ROM or firmware; done in the OS initramfs. AES-XTS by default on BCM2711/BCM2712 |
+
+</Compare>
+
+### What cannot be protected?
+
+The usbboot documentation states that Raspberry Pi computers have no secure enclave and that nothing prevents code running with kernel privileges from reading OTP directly. In other words, a per-device key in OTP assumes that "the software cannot be rewritten". If you only place a key without secure boot, it can be read once root is obtained. If you need a dedicated component to protect keys, consider adding a [secure element](/guides/secure-element/).
+
+## In what order should pre-shipment settings be considered?
+
+OTP cannot be reverted, so decide the order on test devices before moving into mass production. Raspberry Pi recommends the [Secure Boot Provisioner (rpi-sb-provisioner)](https://www.raspberrypi.com/documentation/security/secure-boot-provisioner.html) for mass production setup. It supports CM5, CM4, CM4S and Raspberry Pi 5/500/500+. There are three provisioning styles: `secure-boot` with everything, `fde-only` with encryption only, and `naked`, which does nothing; the documentation states that `fde-only` is not recommended because "the encryption key can be read by a third party".
+
+<Steps>
+  <Step title="Generate the signing key and decide where to keep it">
+    Generate an RSA 2048-bit key pair. Do not include the private key in the device OS image; store it securely and keep a backup. The usbboot documentation also explains how to hook up signing with an [HSM](/guides/hsm/) (a dedicated machine for protecting keys). For key handling, see also "[Factory key provisioning](/guides/factory-key-provisioning/)".
+  </Step>
+
+  <Step title="Build the OS for the product">
+    Raspberry Pi's documentation states that secure boot is intended for custom OS images and that combining it with Raspberry Pi OS is not recommended. Put only the kernel and what is needed into the signed boot.img. Hardening the OS is covered in "[Embedded Linux hardening](/guides/embedded-linux-hardening/)".
+  </Step>
+
+  <Step title="Verify boot, update and recovery on test devices">
+    Confirm that the device boots with the signed EEPROM and boot.img, that unsigned images do not boot, and that updates using tryboot (trial boot) work. When secure boot is enabled, tryboot loads tryboot.img instead of boot.img.
+  </Step>
+
+  <Step title="Decide what to write to OTP and in what order">
+    Decide at which stage to write the public key hash, the rejection of old [bootloaders](/guides/bootloader/), the JTAG lock and EEPROM write protection. The config.txt documentation cautions that locking JTAG makes failure analysis impossible, so it should be set only after the device has been thoroughly tested.
+  </Step>
+
+  <Step title="Write in mass production and record the results">
+    Connect with rpiboot, write, and record what was written for each device. If the signing key is lost, trusted bootloader updates and recovery become impossible.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="OTP writes cannot be undone">
+  Raspberry Pi's documentation repeatedly warns that OTP changes are permanent and that the secure boot key hash cannot be changed. Always verify the procedure on test devices, and do this only on your own products or devices you have permission to use.
+</Callout>
+
+## What protection does the RP2350 have, and how was it broken?
+
+The RP2350 is a microcontroller chip, separate from the boards that run Linux (there are the RP2350A/B and the RP2354A/B with built-in flash). According to the [product page](https://www.raspberrypi.com/products/rp2350/), its protection features are Arm [TrustZone](/guides/trustzone/), signature verification by the mask ROM (a boot program that cannot be rewritten) with the key fingerprint in OTP, protected OTP for holding the boot-time decryption key, a SHA-256 hardware block, and hardware countermeasures against fault injection. [picotool](https://github.com/raspberrypi/picotool/blob/master/README.md) uses a secp256k1 elliptic curve key as the signing key and warns that setting `SECURE_BOOT_ENABLE` without writing a key can make the chip unusable.
+
+In 2024, Raspberry Pi opened a [hacking challenge](https://github.com/raspberrypi/rp2350_hacking_challenge) to read the OTP secret from an RP2350 with protections enabled, and published the [results](https://www.raspberrypi.com/news/security-through-transparency-rp2350-hacking-challenge-results-are-in/) on 14 January 2025. The details are also summarized in the USENIX WOOT '25 paper "[Security through Transparency: Tales from the RP2350 Hacking Challenge](https://www.usenix.org/conference/woot25/presentation/muench)". The underlying ideas are covered in "[Fault injection](/guides/fault-injection/)" and "[Electromagnetic fault injection](/guides/emfi/)".
+
+<Compare caption="Weaknesses disclosed for the RP2350 (compiled from Raspberry Pi's announcements)">
+
+| ID | Type of technique | What could be done | Raspberry Pi's response |
+| --- | --- | --- | --- |
+| E16 | Manipulating OTP power | Disturbing power during OTP reads to make protection settings be misread, booting into a RISC-V core with debug open | Fixed the OTP circuit in the A4 stepping |
+| E20 | Supply voltage fault injection | Skipping one instruction in the reboot handling to run arbitrary code without signature verification | Fixed in A4. Before that, mitigated with OTP `BOOT_FLAGS0.DISABLE_WATCHDOG_SCRATCH` |
+| E21 | Double electromagnetic fault injection | Removing OTP page locks to read and write forbidden OTP | Fixed in A4. Before that, mitigated by disabling the USB programming entry points (PICOBOOT, MSD) via OTP |
+| E24 | Laser from the backside | Swapping the target of the signature computation to run unsigned firmware | Fixed in A4 |
+| No ID | Analysis with FIB (focused ion beam) | Reading the OR of two adjacent OTP bits | Not fixed even in A4. Protect through how values are stored, such as storing them as {0,1}/{1,0} pairs |
+
+</Compare>
+
+The fixes in A4 were announced in "[RP2350 A4, RP2354 and a new Hacking Challenge](https://www.raspberrypi.com/news/rp2350-a4-rp2354-and-a-new-hacking-challenge/)" (July 2025). The same article launched a second challenge targeting side-channel attacks (attacks that infer secrets from power consumption and the like; see [side-channel attacks](/guides/side-channel-attack/)) on the AES implementation used to decrypt [firmware](/guides/what-is-firmware/) at boot. For products, check the stepping of the chip you use (A2 or A4) at the component procurement stage, and if it is A2, apply the mitigation settings above.
+
+## Are there published weaknesses on the Linux board side too?
+
+As of December 2026, there is one disclosure listed on Raspberry Pi's [security page](https://www.raspberrypi.com/security/).
+
+<Compare caption="Disclosures for Raspberry Pi boards (from the security page)">
+
+| ID | Affected | Details | Fixed version |
+| --- | --- | --- | --- |
+| CVE-2026-13199 | rpi-eeprom before 28.22-1 on Raspberry Pi 5 and CM5 | The boot firmware passed predictable `kaslr-seed` and `rng-seed` values to the kernel | rpi-eeprom 28.22-1 (`pieeprom-2026-05-26`) |
+
+</Compare>
+
+The EEPROM bootloader is also subject to updates. Design shipped devices so that the EEPROM can be updated, and if secure boot is enabled, keep the key so that signed updates can be distributed. Update mechanisms are covered in "[OTA update security](/guides/ota-update-security/)".
+
+## What is easy to miss in mass production?
+
+<Compare caption="What is easy to miss in Raspberry Pi products">
+
+| Easy to miss | Why it is a problem | Example check |
+| --- | --- | --- |
+| Shipping with Raspberry Pi OS on an SD card | Removing the SD card allows the contents to be read or rewritten. There is no signature verification either | Are a product OS image and a signed boot.img used? |
+| Default user and password | The default `pi` user was removed in the April 2022 [update](https://www.raspberrypi.com/news/raspberry-pi-bullseye-update-april-2022/), but custom images tend to use the same name and password on every unit | Is authentication unique per device, or is password login disabled? |
+| USB programming entry point (rpiboot) | On CM4, the nRPIBOOT jumper, and on Raspberry Pi 4B/400, the GPIO selected with `program_rpiboot_gpio`, allow entry into programming mode | Have secure boot, `revoke_devkey` and EEPROM write protection all been completed? |
+| Shipping with `fde-only` (encryption only) | The official documentation states that the encryption key can be read by a third party | Are both secure boot and encryption used? |
+| Debug pins and console | A UART console, or Arm JTAG opened via `enable_jtag_gpio` in config.txt | Are they disabled in the shipping configuration? How they are opened is covered in "[JTAG and SWD](/guides/jtag-swd/)" |
+| RP2350 USB boot entry point | The E21 mitigation requires disabling USB programming | Stepping and the OTP `BOOT_FLAGS0` settings |
+
+</Compare>
+
+Reading OTP or inducing faults on another company's devices or devices you are not authorized to test can violate laws or contracts. Test only your own products or devices you have permission to test. The overall factory procedure is covered in "[Secure manufacturing](/guides/secure-manufacturing/)", and how to think about where to keep keys in "[eFuses and readout protection](/guides/efuse-readout-protection/)".
+
+<KeyPoints title="Summary" items={["Secure boot on Raspberry Pi 4/5 and CM4/CM5 verifies the signatures of the EEPROM and boot.img using the public key hash in OTP. It is not active by default","OTP writes cannot be undone. Decide the order of the key hash, old bootloader rejection, JTAG and EEPROM write protection on test devices","The per-device key in OTP can be read from the kernel, so use it in combination with secure boot","Fault injection attacks on the RP2350 were disclosed, and some were fixed in A4. Protect against physical OTP readout through how values are stored","A general-purpose OS on an SD card, shared passwords and USB programming entry points are easy to miss in mass production"]} />

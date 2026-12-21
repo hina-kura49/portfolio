@@ -1,0 +1,98 @@
+---
+title: "Identifying pins with a multimeter: how to tell GND, power and signals apart"
+description: >-
+  A beginner's guide to identifying the pins of a header on a circuit board with a multimeter. It covers finding GND with a continuity test, learning the power and signal levels from voltages, adding clues with a diode test, and the safety precautions to take while measuring.
+definition: >-
+  Identifying pins with a multimeter means measuring continuity and voltage to work out whether each unlabelled pin on a circuit board is GND, power or a signal. It is the first step towards connecting tools for UART, SPI and similar interfaces correctly.
+keyPoints:
+  - "Find GND first. With the power off, use a continuity test to find the pins connected to the board's GND"
+  - "Then turn the power on and measure voltages to learn which pins are power and what the signal level is (3.3 V, 1.8 V and so on). Match your tools' voltage to it"
+  - "Narrow down signal pins by how their voltage behaves (steady or fluctuating), and confirm them with a logic analyzer"
+  - "When measuring, do not short the probe tip to the neighbouring pin. Do not touch the mains side of the circuit"
+faq:
+  - q: "Can a multimeter alone tell me UART TX and RX?"
+    a: >-
+      It can give you a good guess. A pin whose voltage fluctuates during boot is often TX, where the device sends text. However, a multimeter only shows an average value, so checking the waveform with a logic analyzer is the reliable way.
+  - q: "What should I compare against to find GND?"
+    a: >-
+      The negative side of the power input, the outer metal of a USB connector, and the metal around the board's screw holes are often connected to GND. Put one multimeter probe there and measure continuity with the power off.
+  - q: "Can I measure continuity with the power on?"
+    a: >-
+      No. Fluke's explanation also says continuity tests should be done with the circuit de-energised. Measuring with the power on gives incorrect results and can damage the multimeter or the device.
+  - q: "Why does it help to know the signal voltage?"
+    a: >-
+      It lets you match the voltage of the tools you connect. Connecting a 3.3 V or 5 V tool to a pin that runs at 1.8 V can destroy the chip. Choose the settings of your USB-UART adapter and other tools to match the voltage you measured.
+keywords:
+  - "identify pins with multimeter"
+  - "multimeter circuit board pins"
+  - "how to find debug header pinout"
+---
+
+Sometimes there is a row of unlabelled pins at the edge of a circuit board. The first tool for finding out whether it is [UART](/guides/uart-shell/) or [JTAG and SWD](/guides/jtag-swd/), and which pin is which, is the multimeter. This article explains, for beginners, how to tell pins apart with a multimeter. Methods specific to UART are left to "[Getting a shell over UART](/guides/uart-shell/)"; here we cover a process that works for any header.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Open the case and measure the board only on devices you own or have permission to test. Do not touch the power circuit connected to the wall outlet (the mains AC side).
+</Callout>
+
+## Which multimeter functions do you use?
+
+The three functions commonly used for identifying pins are these.
+
+<Compare caption="Multimeter functions used for identifying pins">
+
+| Function | Power | What it tells you |
+| --- | --- | --- |
+| Continuity (beeper) | Off | Whether two points are connected. Used to find GND pins |
+| Diode | Off | The voltage drop across a semiconductor. A clue to how things are connected |
+| DC voltage | On | The voltage of power pins, the signal level, and whether a signal is fluctuating |
+
+</Compare>
+
+In a continuity test, with the circuit de-energised, you put the probes on two points, and the beeper sounds if they are connected. The resistance at which it beeps varies by multimeter and range ([Fluke's explanation](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-test-for-continuity)). The diode test is also done with the power off. Fluke explains that a common silicon diode reads about 0.5 to 0.8 V, and that it shows "OL" when reversed or open ([Fluke's explanation](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-test-diodes)).
+
+## Steps for telling pins apart
+
+<Steps>
+  <Step title="Take photos and number the pins">
+    Photograph the front and back of the board, and number the candidate pins starting from 1. Preparing a table to record results in saves confusion later.
+  </Step>
+  <Step title="With the power off, find GND">
+    Set the multimeter to continuity and put one probe on a point known to be GND (the negative side of the power input, the outer metal of a USB connector and so on). Touch the candidate pins in turn with the other probe; the pins that make it beep are GND.
+  </Step>
+  <Step title="With the power still off, add clues with the diode test">
+    Measure each pin against GND and write the values in the table. Pins with the same value may have the same kind of role. Treat the values only as clues, since they change depending on the connected components.
+  </Step>
+  <Step title="Turn the power on and measure voltages">
+    Set the multimeter to DC voltage and, keeping the black probe on GND, measure the voltage of each pin. Measure twice: right after power-on and after boot has finished.
+  </Step>
+  <Step title="Guess each pin's role from its behaviour">
+    Use the table in the next section to decide whether it is power or a signal. Confirm signal candidates by checking their waveforms with a logic analyzer.
+  </Step>
+</Steps>
+
+## What do the measured values tell you?
+
+<Compare caption="Voltage behaviour and likely roles (common tendencies; varies by device)">
+
+| Behaviour | Likely role | What to do next |
+| --- | --- | --- |
+| Has continuity with GND when the power is off | GND | Connect your tool's GND here |
+| Steady at 3.3 V or 1.8 V | A power pin, or a signal that is high while idle | Do not connect to power pins. Record it as the signal level |
+| Voltage fluctuates only during boot | A signal the device sends (such as UART TX) | Look at the waveform with a logic analyzer |
+| Close to 0 V and unchanging | Unused, a receiving signal, or connected to GND | Compare with the continuity results |
+
+</Compare>
+
+A pin with a steady voltage matters for two reasons. First, do not connect your tool's power to it. Second, that voltage is a clue to the signal level. Choose tools such as a USB-UART adapter to match this voltage. How to choose tools is covered in "[A hardware hacking starter kit](/guides/hardware-hacking-starter-kit/)".
+
+A multimeter only shows an average value, so a fast-changing signal can look like "a slightly lower steady voltage". Check what the fluctuation actually is using the steps in "[How to use a logic analyzer](/guides/logic-analyzer/)". For JTAG headers with many pins, there are also tools such as the [JTAGulator](/guides/jtagulator/) that try combinations automatically. If you can read the part number of a nearby chip, you can also use continuity to trace which chip pin each header pin connects to, based on the pinout in the [datasheet](/guides/datasheet-reading/).
+
+## What to watch out for when measuring
+
+- **Do not cause shorts**: if a probe tip touches the neighbouring pin while the power is on, it causes a short. Use fine-tipped probes or clip-style probes
+- **Check the function and input jack**: measuring voltage with the leads still in the current input jack damages the multimeter or the device. Check the dial and the jacks before touching the probes down
+- **Do not measure continuity with the power on**
+- **Electric shock**: do not touch the power circuit connected to the wall outlet. Even after the power is off, large capacitors can still hold a charge
+- **Static electricity and lithium batteries**: discharge static from your body before touching the board. On devices with batteries, do not damage or short the battery. For details, read the safety section of "[Soldering basics](/guides/soldering-basics/)"
+
+<KeyPoints title="Summary" items={["First, turn the power off and find GND with a continuity test","Turn the power on and measure voltages to learn the power pins and the signal level","Fluctuating pins are signal candidates. Confirm them with a logic analyzer","Watch out for shorts from the probes and for the mains side of the circuit"]} />

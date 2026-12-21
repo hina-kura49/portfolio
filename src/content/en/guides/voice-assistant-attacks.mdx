@@ -1,0 +1,98 @@
+---
+title: "Attacks on voice assistants: weaknesses in the three stages of hearing, interpreting and skills"
+description: >-
+  Attacks on voice assistants, organized by stage: picking up sound, converting it to text, and interpreting its meaning and passing it to a function. This guide covers the hidden commands and similarly named skills shown in research, and what developers should check.
+definition: >-
+  Attacks on voice assistants are attacks that make a voice-controlled device accept commands its owner did not intend, or steer the user to a different function. Weaknesses have been shown at each stage: where sound is picked up, where speech is converted to text, and where meaning is interpreted and passed to a function.
+keyPoints:
+  - "Attacks are easier to organize when divided into three stages: picking up sound, converting speech to text, and interpreting meaning and passing it to a function"
+  - "Research has shown that commands only speech recognition can pick out can be hidden in sound that people hear as noise or music"
+  - "There are also techniques that steer or eavesdrop on users with similarly named skills or skills that pretend to have ended"
+  - "The basics of defense are confirmation before important operations, speaker verification, and a mechanism that signals when a command has been accepted"
+faq:
+  - q: "Can commands people cannot hear really operate a device?"
+    a: >-
+      Research reports that they can. There are studies that inject commands with sounds people cannot make out, and studies that embed commands in music. However, it depends on conditions (distance, noise, type of device), and it does not work the same way on every product.
+  - q: "Why is it dangerous just for a skill's name to be similar?"
+    a: >-
+      Voice assistants choose a skill (an add-on function) by matching spoken words against names. If a malicious skill has a name that sounds similar or is a paraphrase, a different skill from the one the user intended may open and extract information from them.
+  - q: "What should developers check first?"
+    a: >-
+      Whether any operations triggered by voice alone involve money, locks or personal information. If so, insert a confirmation question, speaker verification, approval in an app or similar.
+keywords:
+  - "voice assistant attacks"
+  - "speech recognition adversarial examples"
+  - "skill squatting"
+  - "hidden voice commands"
+  - "voice squatting voice masquerading"
+---
+Attacks on voice assistants are attacks that make a voice-controlled device accept commands its owner did not intend, or steer the user to a different function. As more devices are operated by voice, including smart speakers, smartphones, cars and home appliances, the entry points multiply.
+
+This article divides a voice assistant's processing into three stages and, for each stage, sets out the attacks shown in research and what developers should check. How to protect smart speakers as products is left to "[Smart speaker security](/guides/smart-speaker-security/)", and attacks that fool the microphone component with ultrasound or light to "[Sensor spoofing attacks](/guides/sensor-spoofing/)". The attack concepts here are for testing on your own devices or devices you are authorized to test.
+
+## Where can a voice assistant be attacked?
+
+A voice assistant works roughly in the following flow. Dividing attacks along these stages gives a clearer view.
+
+<Compare caption="Attacks at each stage of a voice assistant (compiled from each paper's abstract)">
+
+| Stage | What it does | Examples of attacks shown |
+| --- | --- | --- |
+| 1. Picking up sound | Turns sound into an electrical signal with a microphone | Injecting commands with ultrasound, light, or vibration through a table |
+| 2. Converting speech to text | Turns it into words with speech recognition (ASR) | Hiding commands in sound people hear as noise or music |
+| 3. Interpreting and passing to a function | Reads the meaning of the words and chooses a skill or operation | Steering users to similarly named skills, pretending to have ended |
+
+</Compare>
+
+Stage 1 attacks exploit the properties of components. The ultrasonic DolphinAttack and light-based Light Commands are covered in the [sensor spoofing article](/guides/sensor-spoofing/). Research on the same stage includes [SurfingAttack](https://www.ndss-symposium.org/ndss-paper/surfingattack-interactive-hidden-attack-on-voice-assistants-using-ultrasonic-guided-waves/) (NDSS 2020), which showed that ultrasonic vibrations traveling through solid objects such as tables allow multiple rounds of interaction without line of sight. From here, we look at stages 2 and 3.
+
+## How are commands that people cannot hear created?
+
+Stage 2 attacks exploit the fact that speech recognition AI distinguishes sounds in different ways from people. It is easiest to think of them as the audio version of [physical adversarial examples](/guides/adversarial-examples-physical/), where image AI is fooled by stickers.
+
+<Terms>
+  <Term name="ASR (Automatic Speech Recognition)">
+    The speech recognition mechanism that converts speech into text. It sits at the entrance of a voice assistant.
+  </Term>
+
+  <Term name="Adversarial example">
+    An input altered so slightly that people cannot tell the difference, which makes only the AI give a different answer.
+  </Term>
+</Terms>
+
+- "[Hidden Voice Commands](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/carlini)" by Carlini et al. (USENIX Security 2016) showed that it is possible to create sounds that people cannot make out but that devices accept as commands. It reported that they could be created both without and with knowledge of the speech recognition internals, and tested countermeasures: notifying that a command was accepted, a spoken confirmation question, and a detection AI (99.8% accuracy).
+- "[CommanderSong](https://www.usenix.org/conference/usenixsecurity18/presentation/yuan-xuejing)" by Yuan et al. (USENIX Security 2018) showed a method of embedding commands in songs and triggering speech recognition with sound played from a speaker (sound traveling through the air). The authors note that songs can be spread widely over the internet and radio, so they could reach many users.
+- [Research](https://arxiv.org/abs/1801.01944) by Carlini and Wagner (2018, arXiv) reported that speech recognition (Mozilla's DeepSpeech) could be made to output a chosen phrase while keeping any audio more than 99.9% similar, with a 100% success rate on the examples tested.
+
+## Why can users be deceived even when voice commands arrive correctly?
+
+At stage 3, speech recognition is working correctly. Even so, there is a weakness where a skill (an add-on function built by an outside company) is chosen from the words.
+
+- "[Skill Squatting Attacks on Amazon Alexa](https://www.usenix.org/conference/usenixsecurity18/presentation/kumar)" by Kumar et al. (USENIX Security 2018) found from 11,460 speech samples that Alexa **consistently mishears certain words in the same way**. By preparing a skill named to match that mishearing, users can be steered unnoticed to a malicious skill. The paper also showed a variant targeting only people with a particular way of speaking.
+- [Research](https://arxiv.org/abs/1805.01525) by Zhang et al. (presented at IEEE S&P 2019 as "Dangerous Skills") showed two techniques. One is voice squatting, which hijacks commands meant for another skill using names that sound similar ("capital won") or are paraphrases ("capital one please"). The other is voice masquerading, which pretends to be the voice assistant or a legitimate skill to extract information or eavesdrop on conversations.
+
+"Alexa versus Alexa", in which a device accepted sound played from its own speaker as a command, is covered in the smart speaker article.
+
+## What should developers check?
+
+<Steps>
+  <Step title="List the operations triggered by voice alone">
+    Identify which shopping, lock, money, personal information and appliance operations work by voice alone.
+  </Step>
+
+  <Step title="Insert confirmation before important operations">
+    Add a confirmation separate from voice, such as a confirmation question, speaker verification or approval in an app. Always signal with sound or light that a command has been accepted.
+  </Step>
+
+  <Step title="Check skill names and how skills end">
+    In skill review, find names that sound similar or are paraphrases. When a skill ends, show the user clearly that it has ended.
+  </Step>
+
+  <Step title="Test from both the audio and language sides">
+    Check whether unintended operations occur with commands mixed into noise or music, sound played by the device itself, and similarly named skills.
+  </Step>
+</Steps>
+
+As LLMs come to run behind voice assistants, there is the added risk of functions being manipulated by instructions hidden in speech ([prompt injection in robots](/guides/llm-robot-prompt-injection/)).
+
+<KeyPoints title="Summary" items={["Attacks can be organized into three stages: picking up sound, converting to text, and interpreting and passing to a function","There is research on hiding commands in sound people hear as noise or music","Users can be steered or eavesdropped on through similarly named skills or skills that pretend to have ended","Insert a confirmation separate from voice before important operations triggered by voice alone","Always tell the user when a command has been accepted"]} />

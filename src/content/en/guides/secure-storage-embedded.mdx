@@ -1,0 +1,106 @@
+---
+title: "Storing secrets in embedded devices: where to keep keys and passwords"
+description: >-
+  Where and how to store secrets such as keys, Wi-Fi passwords and tokens in embedded devices. The differences between plaintext flash, encrypted regions, TEEs and dedicated components, the idea of wrapping keys with keys, and how to erase secrets on reset, based on standards and official documentation.
+definition: >-
+  Storing secrets in embedded devices means keeping values whose leakage would cause harm, such as keys, passwords and tokens, in places and forms that are hard to read even if the device is taken apart or its software is taken over. Secret values are protected from both disclosure and modification, and public values from modification.
+keyPoints:
+  - "ETSI EN 303 645 requires secret values kept in persistent storage to be stored securely, and gives examples such as TEEs, hardware-bound encryption and secure elements"
+  - "Secrets kept in plaintext flash can be extracted just by reading the chip on the board"
+  - "Store most values encrypted, and keep only the key that wraps them in a place it cannot be extracted from (eFuse, a dedicated component, a TEE)"
+  - "Public keys and roots of trust are not secret, but they must be protected from modification"
+faq:
+  - q: "Is it secure to put secret values into the firmware in encrypted form?"
+    a: >-
+      Not if they are encrypted with the same key on every unit. Analyzing the firmware will also reveal the key used for decryption. What matters is that the encryption key differs per device and sits in a place that cannot be read from outside the device.
+  - q: "What should be done on devices without a dedicated component (such as a secure element)?"
+    a: >-
+      One approach is to place a per-device key in a key storage area inside the microcontroller or chip that software cannot read (such as eFuse), and use that key to encrypt secret values stored in flash. For example, on the ESP32, the key that encrypts the settings area (NVS) is kept in a region protected by flash encryption.
+  - q: "What happens to secret values when a device is reset to factory settings?"
+    a: >-
+      It depends on the design. Wi-Fi passwords and tokens registered by the user should be erased on reset. Simply deleting files can leave the original values in flash, so storing them encrypted and erasing the wrapping key to make them unreadable is the reliable approach.
+  - q: "How should passwords be stored?"
+    a: >-
+      Passwords the device uses to verify others (such as logins to an admin page) are stored in an irreversible form (a slow, salted hash). Passwords the device presents to others (such as Wi-Fi) need the original value, so they are stored encrypted.
+keywords:
+  - "embedded secure storage"
+  - "where to store keys in embedded devices"
+  - "IoT credential storage"
+  - "secure storage"
+---
+
+An IoT device holds many values that would cause harm if leaked: the private key for connecting to the cloud, the user's Wi-Fi password, tokens for linked services, and so on. Where and how these are kept determines what someone who gets hold of one unit can take. This article explains how to choose where to keep them and how to think about storing them. Explanations of the components themselves are left to "[Secure element](/guides/secure-element/)" and "[TPM](/guides/tpm/)"; this article covers the design approach.
+
+<Terms>
+  <Term name="Critical security parameter">
+    A value whose leakage breaks the protection. Private keys, symmetric keys, passwords, tokens and so on.
+  </Term>
+
+  <Term name="Key wrapping">
+    Encrypting a key with another key before storing it. If only the wrapping key is protected, the wrapped key can be stored anywhere.
+  </Term>
+
+  <Term name="TEE (Trusted Execution Environment)">
+    A secure execution environment within the same chip, isolated from the normal OS. It is often built on Arm TrustZone.
+  </Term>
+</Terms>
+
+## Why do secrets leak?
+
+There are two main ways.
+
+One is that the device is taken apart and its storage components are read. External flash can be read in full with standard commands; see "[SPI flash](/guides/spi-flash/)" for details. The other is that the device is taken over through a software weakness and the secrets are read from inside the running device.
+
+The European standard for consumer IoT, [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), requires that sensitive security parameters in persistent storage be stored securely (5.4-1). Its note says that secret values need protection against both modification and disclosure, and public values against modification, and lists usable mechanisms such as TEEs, encrypted storage bound to hardware, and secure elements.
+
+## Where can secrets be stored?
+
+<Compare caption="Comparing where secrets can be stored">
+
+| Location | If taken apart and read | If taken over | Suitable values |
+| --- | --- | --- | --- |
+| Plaintext flash | Read as is | Read | Do not use for secret values |
+| Encrypted flash (key inside the chip) | Unintelligible even if read | Can be read from the running device | Settings, tokens, user data |
+| Unreadable key storage such as eFuse | Hard to read | Can be configured so even software cannot read it | Wrapping keys, per-device keys |
+| Inside a TEE | Depends on the design | Can be protected even if the normal OS is taken over | Key operations, wrapping keys |
+| Secure element, TPM | Hard to read | The key does not leave, but it can be used | The private key for the device's identity |
+
+</Compare>
+
+The "If taken over" column is the important one. A key placed in a dedicated component cannot be extracted, but software that has been taken over can still ask the component to sign. Protecting a key and preventing it from being used without authorization are separate problems. What a TEE can protect is explained in "[TrustZone](/guides/trustzone/)".
+
+## What is the benefit of wrapping keys with keys?
+
+It is not practical to put every secret value in a place it cannot be extracted from. Instead, values are encrypted and stored in ordinary storage, and only the key used for the encryption (the wrapping key) is protected.
+
+For example, Espressif's official documentation for the [ESP32](/guides/esp32-security/) ([NVS Encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_encryption.html)) encrypts the settings area (NVS) with XTS-AES and stores that key in a dedicated partition (`nvs_keys`). That partition is protected by flash encryption, and the flash encryption key is in the eFuse inside the chip. It also states that when flash encryption is enabled, NVS encryption is enabled by default as well, because Wi-Fi credentials are stored in the default NVS. Key storage inside the chip is covered in "[eFuse and readout protection](/guides/efuse-readout-protection/)".
+
+On devices running Linux, the kernel's [Trusted and Encrypted Keys](https://docs.kernel.org/security/keys/trusted-encrypted.html) can be used. Keys are bound to and wrapped by a TPM, a TEE, the chip's cryptographic hardware or similar, so that user-space programs see only encrypted blobs.
+
+## How should storage be designed?
+
+<Steps>
+  <Step title="List the values and sort them by type">
+    Write down the secret and public values inside the device. Protect secret values from disclosure and modification, and public keys and roots of trust from modification.
+  </Step>
+
+  <Step title="Keep a per-device wrapping key in an unreadable place">
+    If the wrapping key is the same on all units, analyzing one unit unlocks the values on all of them. Make the wrapping key different per device, and keep it in a place that even software cannot read. How to install keys is explained in "[Writing keys at the factory](/guides/factory-key-provisioning/)".
+  </Step>
+
+  <Step title="Decrypt only when in use">
+    Keep decrypted values in memory only while they are in use, and overwrite them when done. Make sure secret values do not appear in logs or crash dumps.
+  </Step>
+
+  <Step title="Erase reliably on reset and disposal">
+    Design the device so that user values are erased when it is reset to factory settings. Flash can retain data even when you think it has been erased, so erasing the wrapping key to make the values unreadable is the reliable approach.
+  </Step>
+</Steps>
+
+The approach of encrypting the whole [firmware](/guides/what-is-firmware/) is covered in "[Firmware encryption](/guides/firmware-encryption/)". For the problem of writing secret values into source code, see "[Hardcoded credentials](/guides/hardcoded-credentials/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Taking a device apart and reading its storage components can violate laws or contracts if done to another company's device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Protect secret values from disclosure and modification, and public values from modification","Do not keep secrets in plaintext flash. They can be read by taking the device apart","Store values encrypted, and keep only the per-device wrapping key in an unreadable place","Even a non-extractable key can be used if the device is taken over. Erase values after use, and erase them reliably on reset"]} />

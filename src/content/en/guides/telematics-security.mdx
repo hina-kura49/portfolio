@@ -1,0 +1,123 @@
+---
+title: "Telematics security: protecting a vehicle's communication unit and cloud"
+description: >-
+  A guide to the security of vehicle telematics (the TCU communication unit and the cloud): the most targeted entry points, public cases (an NHTSA recall, a CISA advisory, CVEs), what manufacturers and users should check, and the applicable regulations.
+definition: >-
+  Telematics security means protecting the communication unit installed in a vehicle (TCU) and the cloud and apps it connects to, so that they cannot be taken over through the cellular network or the internet, and the vehicle's location or controls cannot fall into someone else's hands.
+keyPoints:
+  - "Telematics is the component that connects a vehicle to the outside world, and it is the entry point in the vehicle that can be reached from farthest away"
+  - "The most targeted entry points are the cellular network, the cloud and its API, the smartphone app, the communication unit's maintenance ports, and the junction with the in-vehicle network"
+  - "Public cases include a recall of about 1.41 million vehicles (15V-461), a flaw in a communication unit component (ICSA-17-208-01), and an unauthenticated cloud message broker (CVE-2023-3028)"
+  - "Manufacturers should separate the communication unit from safety-related components in the vehicle, restrict cloud permissions per vehicle, and provide a way to fix it remotely"
+faq:
+  - q: "What is telematics?"
+    a: >-
+      A system using a communication device installed in a vehicle to send location and status, unlock doors or operate the air conditioning remotely, make emergency calls, update software and so on. It consists of the communication unit in the vehicle (TCU), the cloud of the manufacturer or fleet management company, and apps.
+  - q: "Have vehicles really been taken over remotely?"
+    a: >-
+      There are published cases. In 2015, a recall of about 1.41 million vehicles was filed with the US NHTSA because a software flaw in the vehicle's information display unit could allow a third party to access the vehicle's control systems. The remedy was an update via USB and closing a connection that had been open on the cellular network side.
+  - q: "Do aftermarket communication devices installed for fleet management also need attention?"
+    a: >-
+      Yes. In 2023, a flaw was disclosed in the cloud of an aftermarket telematics device in which the message broker accepted connections without authentication, allowing the locations of a fleet to be read and potentially fake messages to be injected into the in-vehicle network (CVE-2023-3028).
+keywords:
+  - "telematics security"
+  - "TCU security"
+  - "connected car vulnerabilities"
+  - "telematics control unit vulnerability"
+---
+
+Most modern vehicles carry a communication unit connected to the cellular network that sends location, unlocks doors remotely, makes emergency calls and updates software. This system is called telematics. It is convenient, but the communication unit is the entry point in the vehicle that can be reached from farthest away. This article covers the most targeted entry points in telematics, public cases, and what manufacturers and users should check. Protection of the in-vehicle network is covered in "[CAN bus security](/guides/can-bus-security/)", and protection of individual components in the vehicle in "[ECU security](/guides/automotive-ecu-security/)".
+
+<Terms>
+  <Term name="TCU (Telematics Control Unit)">
+    The communication unit installed in a vehicle. It has a cellular modem and a connection to the in-vehicle network.
+  </Term>
+
+  <Term name="Connected car">
+    A vehicle that is connected to the internet and communicates with the cloud and apps.
+  </Term>
+
+  <Term name="MQTT (Message Queuing Telemetry Transport)">
+    A lightweight protocol for exchanging messages between devices and the cloud. Messages are sent through an intermediary (broker).
+  </Term>
+</Terms>
+
+## Which parts of telematics are most targeted?
+
+The entry points of telematics divide into the outside of the vehicle (network, cloud, app) and the junction with the inside of the vehicle. Even if an attacker gets in from the outside, if they can be stopped at the junction with the inside, they cannot reach driving, steering or braking.
+
+<Compare caption="Entry points most often targeted in telematics">
+
+| Entry point | What can happen | Main defenses |
+| --- | --- | --- |
+| Cellular network | The communication unit's modem or services can be reached remotely | Restricting open communication, blocking on the network side, modem updates |
+| Cloud and API | Other people's vehicle locations can be read, remote commands can be issued | Verifying the binding between vehicle and owner, checking permissions |
+| Smartphone app | Weaknesses in the cloud become visible through the app's keys or traffic | Removing embedded secrets, protecting communication |
+| Communication unit's maintenance ports | Someone with physical access can read settings or contents | Disabling the ports, authentication |
+| Junction with the in-vehicle network | Someone who got in from the outside can reach safety-related components | Separation at the gateway, restricting the messages allowed through |
+
+</Compare>
+
+How to look at the cloud and apps is explained in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)" and "[Assessing IoT companion apps](/guides/iot-companion-app/)". The cellular network is covered in "[Cellular IoT security](/guides/cellular-iot-security/)".
+
+## What public cases are there?
+
+These are cases confirmed through records from public agencies and [CVEs](/guides/cve/). Countermeasures have been published for all of them.
+
+<Compare caption="Public cases related to telematics">
+
+| Year | Source | What was found | Countermeasure |
+| --- | --- | --- | --- |
+| 2015 | NHTSA recall 15V-461 | A software flaw in the information display unit could allow a third party to access the vehicle's control systems. 1,416,903 vehicles affected | An update via USB, and closing a connection that had been open on the cellular network side |
+| 2017 | CISA ICSA-17-208-01 | In a communication unit component, a flaw in network processing (CVE-2017-9633) could allow remote code execution | Guidance such as disabling the 2G communication unit |
+| 2018 | CVE-2018-9311 and others | The communication unit in a vehicle built from 2012 to 2018 could allow remote attacks over the cellular network | Remediated through remote configuration updates and other measures |
+| 2023 | CVE-2023-3028 | The MQTT broker in the cloud of an aftermarket device accepted connections without authentication | Broker authentication |
+
+</Compare>
+
+Sources: the [NHTSA recall record](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=15V461), [CISA ICSA-17-208-01](https://www.cisa.gov/news-events/ics-advisories/icsa-17-208-01), [CVE-2018-9311 on NVD](https://nvd.nist.gov/vuln/detail/CVE-2018-9311) and [CVE-2023-3028 on NVD](https://nvd.nist.gov/vuln/detail/CVE-2023-3028).
+
+### What the cases show
+
+In the 2015 case, in addition to updating the vehicle side, protection was also achieved by **closing the connection on the cellular network side**. Protection of the communication unit can be applied not only through software in the vehicle but also through network and cloud settings. In the 2018 case too, the issue was quickly addressed through a remote configuration update. Conversely, as in the 2017 case, old-generation network components sometimes cannot be fixed and can only be disabled. You need to consider from the design stage whether you can keep fixing the product for a long time.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="List the open communication">
+    Write down what connections the communication unit accepts from the network side, and close those that are not needed. Also use restrictions that can be applied on the network operator's side.
+  </Step>
+
+  <Step title="Separate it from safety-related components in the vehicle">
+    Route traffic from the communication unit to components such as brakes and steering through a gateway, and restrict the messages and diagnostic operations allowed through.
+  </Step>
+
+  <Step title="Restrict cloud permissions per vehicle">
+    Verify that the credentials of one vehicle or one account cannot reach other vehicles' data or controls. The US NHTSA's 2022 guidance [T.5] also calls for credentials obtained from one vehicle not to allow access to other vehicles ([Federal Register notice](https://www.govinfo.gov/content/pkg/FR-2022-09-09/html/2022-19507.htm)).
+  </Step>
+
+  <Step title="Provide a way to fix it remotely">
+    Make the communication unit's modem and software updatable remotely with signatures. The approach is described in "[OTA update security](/guides/ota-update-security/)".
+  </Step>
+</Steps>
+
+## What should users (owners and fleet management companies) watch for?
+
+- **Follow recall and update notices.** Communication unit updates are carried out at the dealer or remotely
+- **Protect the app account.** For apps that can unlock doors remotely and the like, use a strong password and two-factor authentication
+- **Remove the binding when giving up the vehicle.** When selling a vehicle, remove it from the app and account
+- **Choose aftermarket devices carefully.** For fleet management devices, check with the vendor about cloud authentication and the update process
+
+<Callout kind="warning" title="Only on your own vehicle or systems you are authorized to test">
+  Only examine communication units or clouds on your own products, or on vehicles and systems you have permission to test. Touching other people's vehicles or clouds may be against the law.
+</Callout>
+
+## Which regulations apply to telematics?
+
+- **UN-R155**: makes a cybersecurity management system and per-vehicle measures a condition of type approval. Including when it applies in Japan, see "[ISO/SAE 21434 and UN-R155](/guides/iso-21434/)"
+- **UN-R156**: requires a software update management system. See "[UN-R156](/guides/un-r156/)"
+- **Aftermarket devices**: these fall outside vehicle type approval, so consider them under the rules for connected products (such as the EU "[CRA](/guides/cra-overview/)")
+
+In December 2020, Japan's Ministry of Land, Infrastructure, Transport and Tourism announced that it would extend the cybersecurity and software update standards to vehicles without automated driving systems ([MLIT announcement](https://www.mlit.go.jp/report/press/jidosha10_hh_000242.html)). This article is not legal advice, so check with an expert which rules apply to your product.
+
+<KeyPoints title="Summary" items={["Telematics is the entry point in the vehicle that can be reached from farthest away","The most targeted areas are the cellular network, the cloud and API, the app, maintenance ports and the junction with the vehicle's inside","In public cases, protection was applied on the network and cloud side as well as through vehicle updates","Manufacturers should restrict open communication, separate it from safety-related components, restrict cloud permissions per vehicle and make remote fixes possible"]} />

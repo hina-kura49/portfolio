@@ -1,0 +1,108 @@
+---
+title: "What is the OWASP IoT Top 10: the 10 items and how to use them in assessments"
+description: >-
+  The OWASP IoT Top 10 is a list of 10 weaknesses to avoid in IoT devices and the systems around them. This guide summarizes the 10 items of the 2018 edition from the original, how they map to current standards and schemes, and how builders and testers can use them.
+definition: >-
+  The OWASP IoT Top 10 is a list in which OWASP, the web security organization, sets out 10 weaknesses to avoid in IoT devices and the cloud services and apps connected to them. The current edition is from 2018 and was written as a single list shared by manufacturers, enterprises and consumers.
+keyPoints:
+  - "The current edition is the 2018 edition. Number 1 is \"weak, guessable, or hardcoded passwords\""
+  - "It covers the whole IoT system, not just the device itself: cloud, apps, updates, operations and physical protection"
+  - "Use it as a map for finding gaps, not as a set of requirements. For pass/fail criteria, use ETSI EN 303 645, JC-STAR or the CRA"
+  - "Each item is broad, so in assessments it is broken down into CWE numbers and specific checks"
+faq:
+  - q: "What is the latest edition of the OWASP IoT Top 10?"
+    a: >-
+      As of December 2026, the edition linked from the OWASP IoT project page is the 2018 edition. A newer edition could not be confirmed on that page.
+  - q: "How is it different from the OWASP Top 10 (for the web)?"
+    a: >-
+      The web OWASP Top 10 is a list of weaknesses in web applications. The IoT Top 10 is a list for the whole IoT system, including devices, updates, physical protection and operations. When assessing a web admin interface, both are used as references.
+  - q: "Does following the OWASP IoT Top 10 mean we comply with regulations?"
+    a: >-
+      No. The OWASP IoT Top 10 is a list of things to avoid, not pass/fail criteria. Whether you comply with the EU CRA or Japan's JC-STAR is checked against each one's requirements and assessment methods.
+  - q: "Are OWASP IoT Top 10 numbers used in assessment reports?"
+    a: >-
+      They are sometimes added to show where a weakness fits in the overall picture. However, since the items are broad, it is common to give the type of weakness as a CWE number and its severity with CVSS or similar.
+keywords:
+  - "OWASP IoT Top 10"
+  - "OWASP IoT Top 10 2018"
+  - "IoT vulnerability list"
+  - "IoT security checklist"
+---
+
+When people start thinking about IoT device security, the OWASP IoT Top 10 is often the first name that comes up as a map of "what to look at". This article explains the 10 items, how they relate to current standards and schemes, and how builders and testers can use them.
+
+<Terms>
+  <Term name="OWASP (Open Worldwide Application Security Project)">
+    A non-profit organization, and the many projects under it, working to improve software security. Known for the OWASP Top 10 for the web.
+  </Term>
+</Terms>
+
+## What kind of list is the OWASP IoT Top 10?
+
+The OWASP IoT project started in 2014 and released the current edition, the [OWASP IoT Top 10 2018](https://wiki.owasp.org/images/1/1c/OWASP-IoT-Top-10-2018-final.pdf), in 2018. According to the original, the theme of the 2018 edition is simplicity. Rather than making separate lists for risks, threats and vulnerabilities, or splitting them by developers, enterprises and consumers, it puts the top 10 things to avoid when building, deploying or managing IoT systems into a single list.
+
+It states that the edition was made by reviewing what had changed since the 2014 edition, gathering information on public and private vulnerabilities, and emphasizing the actual impact of real-world harm. It was also cross-checked against other IoT security documents, and public feedback was collected.
+
+As of December 2026, the Top 10 linked from the OWASP [IoT project page](https://owasp.org/www-project-internet-of-things/) is this 2018 edition.
+
+## What do the 10 items refer to?
+
+<Compare caption="The 10 items of the OWASP IoT Top 10 2018 (summarized from the original)">
+
+| No. | Item | What it covers | Detailed article |
+| --- | --- | --- | --- |
+| I1 | Weak, guessable, or hardcoded passwords | Credentials that can be brute-forced, are publicly available, or cannot be changed. Includes backdoors in firmware or apps | [Hardcoded passwords](/guides/hardcoded-credentials/), [Default password regulations](/guides/iot-default-password/) |
+| I2 | Insecure network services | Unneeded or insecure services running on the device, especially those exposed to the internet | [Open ports and telnet](/guides/iot-open-ports/) |
+| I3 | Insecure ecosystem interfaces | Lack of authentication, encryption, or input and output validation in web, API, cloud and app interfaces outside the device | [Admin interface vulnerabilities](/guides/iot-web-admin/) |
+| I4 | Lack of secure update mechanism | No validation on the device, no encrypted delivery, no anti-rollback, no update notifications | [Secure boot](/guides/secure-boot/) |
+| I5 | Use of insecure or outdated components | Outdated libraries, insecure customization of the OS, components from a compromised supply chain | [SBOM](/guides/sbom/) |
+| I6 | Insufficient privacy protection | Personal information on the device or in the ecosystem used insecurely or without permission | ― |
+| I7 | Insecure data transfer and storage | No encryption or access control for sensitive data at rest, in transit or during processing | [SPI flash](/guides/spi-flash/) |
+| I8 | Lack of device management | No asset management, update management, secure decommissioning, monitoring or response capability | [PSIRT](/guides/psirt/) |
+| I9 | Insecure default settings | Shipped with insecure settings. No option to choose more secure settings | [Security configuration for embedded Linux](/guides/embedded-linux-hardening/) |
+| I10 | Lack of physical hardening | Attackers can gain information that helps a remote attack, or take control of the device on site | [Getting a shell over UART](/guides/uart-shell/), [JTAG and SWD](/guides/jtag-swd/) |
+
+</Compare>
+
+The list was built with an emphasis on actual impact, and passwords were placed at number 1. A distinctive feature of this list is that basic gaps, such as passwords and services left open, rank above advanced attack techniques.
+
+## Is the 2018 edition still usable?
+
+The items themselves are not out of date. Standards and schemes made since then require almost the same things. The difference is that the OWASP IoT Top 10 is a "list of things to avoid", while standards and schemes define "what, and how much, you must do to comply".
+
+<Compare caption="Main correspondences between the OWASP IoT Top 10 and ETSI EN 303 645 (V3.1.3)">
+
+| OWASP IoT Top 10 | Main section of ETSI EN 303 645 |
+| --- | --- |
+| I1 Passwords | 5.1 No universal default passwords |
+| I2 Network services | 5.6 Minimize exposed attack surfaces |
+| I4 Updates | 5.3 Keep software updated |
+| I7 Data transfer and storage | 5.4 Securely store sensitive security parameters, 5.5 Communicate securely |
+| I6 Privacy | 5.8 Ensure that personal data is secure |
+| I3 Ecosystem interfaces | 5.13 Validate input data (partly) |
+
+</Compare>
+
+This mapping is a rough one based on comparing section titles. Check the text of the standard in [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf). The 16 items of Japan's JC-STAR ★1 also cover the same areas, such as authentication, updates, storage, communication and attack surface ("[How to obtain JC-STAR ★1](/guides/jc-star-level1/)"). The requirements of the EU [CRA](/guides/cra-overview/) are summarized in "[Checking CRA Annex I against firmware](/guides/cra-annex-i-firmware/)".
+
+## How should builders and testers use it?
+
+<Steps>
+  <Step title="Use it to check for gaps">
+    When reviewing a design or deciding the scope of an assessment, assign "who checks it, and where" to each of the 10 items. This shows whether attention has gone only to the device, leaving out the cloud and apps (I3) or operations (I8).
+  </Step>
+
+  <Step title="Break it down into specific checks">
+    Each item is broad, so it cannot be used as a test as it is. For I3, for example, split it into CWE numbers and checks such as missing authentication, command injection and CSRF. CWE is explained in "[What is CWE](/guides/cwe/)".
+  </Step>
+
+  <Step title="Decide pass/fail with standards and schemes">
+    For shipping decisions and explanations to customers, use the requirements of the standards and schemes in the markets you sell to (ETSI [EN 303 645](/guides/etsi-en-303-645/), JC-STAR, the CRA). Use the OWASP IoT Top 10 as a signpost toward them.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  When checking devices against the 10 items, test only your own products or devices you have permission to test. Testing other people's devices can violate laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["The OWASP IoT Top 10 is a list of 10 weaknesses to avoid across the whole IoT system. The current edition is the 2018 edition","It was built with an emphasis on actual impact, and number 1 is passwords","Use it as a map for finding gaps, not as a set of requirements","In assessments, break it down into CWE numbers and specific checks"]} />

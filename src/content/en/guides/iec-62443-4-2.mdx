@@ -1,0 +1,119 @@
+---
+title: "What is IEC 62443-4-2: how to read the technical requirements for control system components"
+description: >-
+  IEC 62443-4-2 is the standard that defines the security capabilities that control system components (devices and software) should have. This guide covers the seven foundational requirements, the four component types, the SL-C concept, and how it relates to 4-1 and certification, from a device assessment perspective.
+definition: >-
+  IEC 62443-4-2 is an international standard that defines the technical security requirements for components used in industrial control systems (embedded devices, network devices, host devices and software). The requirements are grouped under seven foundational requirements and are used to show what strength (SL-C) a component can achieve.
+keyPoints:
+  - "Edition 1 was published on 27 February 2019, with a corrigendum in August 2022. IEC's stability date is 2027"
+  - "The requirements consist of component requirements (CR) grouped under seven foundational requirements (FR), such as identification and authentication, use control and integrity"
+  - "There are four component types, software, embedded devices, host devices and network devices, with additional requirements for each type"
+  - "4-2 defines the capability of a component (SL-C). The development process is 4-1, and certification usually looks at both"
+faq:
+  - q: "What is the difference between IEC 62443-4-2 and 4-1?"
+    a: >-
+      4-1 sets requirements for the process of building a product (the development lifecycle), while 4-2 sets requirements for the capabilities a finished component should have. ISASecure component certification (CSA) requires both an assessment of capabilities against 4-2 and an assessment of the development process against 4-1.
+  - q: "Does 4-2 set the target security level (SL-T)?"
+    a: >-
+      No. According to IEC's description, 4-2 deals with the capability security level of components (SL-C), and the target (SL-T) and achieved (SL-A) levels are out of scope. The target is set by the asset owner using the system, through risk assessment.
+  - q: "Which requirements tend to cause problems for embedded devices?"
+    a: >-
+      Integrity of firmware boot and update, handling of debug ports, per-device authentication and communication protection are largely determined by the design and are hard to fix later. It is safer to verify them on real hardware before mass production.
+keywords:
+  - "IEC 62443-4-2"
+  - "IEC 62443-4-2 requirements"
+  - "IEC 62443-4-2 embedded devices"
+  - "SL-C"
+---
+
+Manufacturers that supply devices for control systems in factories, power plants and similar sites are increasingly asked by customers, "Do you comply with IEC 62443-4-2?" Within the [IEC 62443 series](/guides/iec-62443/), 4-2 is the part that defines the technical requirements for **the components themselves**. This article sets out how the 4-2 requirements are structured and how device manufacturers should read them. The structure of the whole series and the four security levels (SL) are covered in the [IEC 62443 article](/guides/iec-62443/).
+
+The edition and scope were checked on the [IEC webstore page for 4-2](https://webstore.iec.ch/en/publication/34421), and the component types and certification on the [ISASecure CSA page](https://isasecure.org/certification/iec-62443-csa-certification) (accessed 14 December 2026). Because the text of the standard is paid, this article is written within the scope of the publicly available descriptions. It is not advice on interpreting the requirements or on whether certification is needed.
+
+## What does IEC 62443-4-2 define?
+
+Its official title is "Security for industrial automation and control systems - Part 4-2: Technical security requirements for IACS components." IACS refers to industrial automation and control systems.
+
+<Compare caption="Basic information on IEC 62443-4-2 (compiled from the IEC webstore)">
+
+| Item | Details |
+| --- | --- |
+| Edition | Edition 1 (IEC 62443-4-2:2019) |
+| Publication date | 27 February 2019 |
+| Corrigendum | August 2022 |
+| Stability date | 2027 |
+| In scope | Requirements for the capability security level of components (SL-C) |
+| Out of scope | The target level (SL-T) and the achieved level (SL-A) |
+
+</Compare>
+
+The aim is to let those who build components and those who combine components into systems discuss "how much this component can protect" with the same yardstick.
+
+## How are the requirements structured?
+
+The 4-2 requirements are listed as component requirements (CR: Component Requirements), organized under the seven foundational requirements (FR: Foundational Requirements) defined in IEC TS 62443-1-1. At higher levels, requirement enhancements (RE: Requirement Enhancements) are added to the CRs.
+
+<Compare caption="The seven foundational requirements, with examples for embedded devices (requirement names from IEC's description; examples are the author's own)">
+
+| Foundational requirement | What it protects | Examples in embedded devices |
+| --- | --- | --- |
+| FR 1 Identification and authentication control | Confirms who is connecting | Unique initial passwords per device, device certificates |
+| FR 2 Use control | Limits what authenticated parties can do | Separation of privileges, restricting maintenance functions |
+| FR 3 System integrity | Protects against modification | Signed updates, verification at boot |
+| FR 4 Data confidentiality | Protects information that should not be read | Encrypting stored keys and settings, encrypting communications |
+| FR 5 Restricted data flow | Limits what it connects to | Closing unused ports and functions |
+| FR 6 Timely response to events | Records and reports anomalies | Audit logs, tamper-resistant records |
+| FR 7 Resource availability | Keeps it running | Resilience to load, configuration backup and restore |
+
+</Compare>
+
+FR 3 integrity is largely determined by how the hardware is built, such as [secure boot](/guides/secure-boot/) and update signing. For FR 4 as well, the level a device can achieve changes depending on where keys are stored (whether a [secure element](/guides/secure-element/) or [TPM](/guides/tpm/) is used).
+
+## What are the four component types?
+
+4-2 divides components into four types and, in addition to the common requirements, defines requirements specific to each type.
+
+<Compare caption="IEC 62443-4-2 component types (compiled from the ISASecure CSA page)">
+
+| Type | Description | Examples |
+| --- | --- | --- |
+| Software application | Software that interacts with the control system, and its dependencies | Configuration tools, monitoring screens |
+| Embedded device | A dedicated device running embedded software that directly monitors or controls a process | PLCs, sensors, safety controllers |
+| Host device | A general-purpose device running an operating system that can host various software | Operator PCs, servers |
+| Network device | A device that passes or restricts the flow of data between devices | Switches, routers, firewalls |
+
+</Compare>
+
+Even for the same requirement, how it is met differs by type. For example, embedded devices such as [PLCs](/guides/plc-security/) often cannot rely on operating system functions, so boot verification and key storage need to be provided on the hardware side.
+
+## How does it connect to 4-1 and certification?
+
+4-2 looks at "what a finished component can do," while [IEC 62443-4-1](/guides/secure-development-lifecycle/) looks at "the process by which it was built." Even if the capabilities are there, vulnerabilities get in if the development process is weak.
+
+ISASecure component certification (CSA) looks at both. According to the CSA page, the assessment consists of the following four parts, with levels 1 to 4.
+
+- Assessment of the development process (per 4-1)
+- Review of development artifacts
+- Assessment of the component's security capabilities (per 4-2)
+- Testing for known vulnerabilities
+
+Whether to get certified depends on what customers require, but the assessment items can also serve as an order for self-assessment if you do not get certified.
+
+## Where should device manufacturers start?
+
+<Steps>
+  <Step title="Decide the component type and the target level">
+    Confirm which of the four types your device falls into and which SL your customers require.
+  </Step>
+  <Step title="Map your current design to each requirement">
+    List the CRs and sort them into: already met, to be fixed in the design, and to be covered by documentation.
+  </Step>
+  <Step title="Verify design-determined requirements on real hardware">
+    Check boot and update integrity, debug ports, key storage and open ports on real hardware, not on paper.
+  </Step>
+  <Step title="Put the 4-1 process and vulnerability intake in place">
+    The development process and the [PSIRT](/guides/psirt/) setup are asked about both in certification and in customer reviews.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["IEC 62443-4-2 is the standard for the security capabilities that control system components should have","The requirements consist of component requirements (CR) and requirement enhancements (RE) organized under seven foundational requirements","There are four component types, and embedded devices need boot verification and key storage provided in hardware","4-2 covers component capability (SL-C) and 4-1 the development process. Certification usually looks at both"]} />

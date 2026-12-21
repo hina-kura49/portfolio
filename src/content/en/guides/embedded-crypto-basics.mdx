@@ -1,0 +1,120 @@
+---
+title: "Embedded cryptography basics: algorithms, key lengths and common pitfalls on devices"
+description: >-
+  The basics of cryptography for embedded and IoT devices: choosing algorithms by purpose, key length guidelines, deprecation schedules and pitfalls specific to devices. Organized according to public documents from NIST, BSI and CRYPTREC, with links to detailed articles.
+definition: >-
+  Embedded cryptography is the collective term for the computational mechanisms used inside microcontrollers and devices to hide data from being read, detect tampering, and confirm that the other party is genuine. It only helps when the strength of the algorithm is matched by how keys are generated and stored, random numbers, and implementation leaks.
+keyPoints:
+  - "Cryptography is chosen according to three purposes: hiding, detecting tampering and confirming authenticity"
+  - "The current guideline is 128-bit security strength: AES-128 or above, 3072-bit RSA, or 256-bit elliptic curves"
+  - "To prepare for quantum computers, NIST plans to deprecate RSA and elliptic curves after 2030 and disallow them after 2035"
+  - "On devices, attacks more often succeed through key storage, random numbers and implementation leaks than through the algorithm"
+faq:
+  - q: "Which cryptographic algorithms should be chosen for embedded devices?"
+    a: >-
+      Choose standard algorithms from public lists. AES (GCM or CCM) for symmetric keys, SHA-256 or above for hashing, and elliptic curves such as P-256 or Ed25519 and X25519 for signatures and key agreement are commonly used. Japan's CRYPTREC Ciphers List is also a useful reference.
+  - q: "How long does a key need to be?"
+    a: >-
+      Under the approach of NIST SP 800-57, 128-bit security strength is the guideline if the key will be used in 2031 or later. AES-128, 3072-bit RSA and 256-bit elliptic curves correspond to this. For devices used over a long period, also consider preparing for quantum computers.
+  - q: "Can I design my own cryptographic algorithm?"
+    a: >-
+      Not recommended. Use standard algorithms and widely used implementations. Custom algorithms and XOR-only "encryption" are broken quickly once analyzed.
+  - q: "Does adding cryptography make a device secure?"
+    a: >-
+      Not on its own. There are many cases of attacks succeeding outside the algorithm: the same key on every unit, predictable random numbers, implementations that skip verification, keys stored in plaintext, and so on.
+keywords:
+  - "embedded cryptography basics"
+  - "IoT encryption algorithms"
+  - "recommended cryptographic key length"
+---
+
+Cryptography always comes up when discussing device security. But there are many names, such as AES, RSA, elliptic curves, HMAC and TLS, and it is hard to tell which to use for what. This article is an overall map of device cryptography. It summarizes algorithms by purpose, key length guidelines, deprecation schedules and pitfalls specific to devices, and leaves the details to individual articles.
+
+<Terms>
+  <Term name="Symmetric-key cryptography">
+    An approach that uses the same key for encryption and decryption. It is fast and used to hide the data itself. AES is the typical example.
+  </Term>
+
+  <Term name="Public-key cryptography">
+    An approach that uses a pair of a private key and a public key. It is used for signatures and key exchange. RSA and elliptic curve cryptography (ECC) are typical examples.
+  </Term>
+
+  <Term name="Security strength">
+    The amount of computation needed to break an algorithm, expressed as the number of tries needed to brute-force a key. "128-bit security strength" means about 2 to the power of 128 operations are needed.
+  </Term>
+</Terms>
+
+## What is cryptography on devices used for?
+
+There are three broad purposes. Different purposes call for different algorithms.
+
+<Compare caption="Algorithms by purpose (with links to detailed articles)">
+
+| Purpose | Device examples | Main algorithms | Detailed articles |
+| --- | --- | --- | --- |
+| Hiding (confidentiality) | Communication contents, stored settings, firmware | AES-GCM, AES-CCM, ChaCha20-Poly1305 | [Implementing AES](/guides/aes-embedded/), [Firmware encryption](/guides/firmware-encryption/) |
+| Detecting tampering (integrity) | Messages to the cloud, configuration values | HMAC, CMAC, authenticated encryption | [Hashes and HMAC](/guides/hash-hmac/) |
+| Confirming authenticity | Firmware updates, server and device authentication | ECDSA, EdDSA and RSA signatures, certificates | [RSA vs. ECC](/guides/rsa-vs-ecc/), [Firmware signing](/guides/firmware-signing/) |
+| Exchanging keys securely | Key agreement at the start of communication | ECDH, X25519, TLS | [TLS on microcontrollers](/guides/tls-on-microcontrollers/) |
+
+</Compare>
+
+Real products combine these. For example, for communication with the cloud, the device identifies itself with a [device certificate](/guides/device-certificates/), both sides verify each other with [mutual TLS (mTLS)](/guides/mtls-iot/), and the contents are hidden with AES using the agreed key.
+
+## How long does a key need to be?
+
+NIST (the US standards body) [SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final) (May 2020) compares key lengths across algorithms by aligning them on "security strength."
+
+<Compare caption="Key lengths giving the same strength (organized from the tables in SP 800-57 Part 1 Rev. 5)">
+
+| Security strength | Symmetric key (AES) | RSA key | Elliptic curve key |
+| --- | --- | --- | --- |
+| 112 | (AES starts at 128) | 2048 bits | 224-255 bits |
+| 128 | AES-128 | 3072 bits | 256-383 bits |
+| 192 | AES-192 | 7680 bits | 384-511 bits |
+| 256 | AES-256 | 15360 bits | 512 bits or more |
+
+</Compare>
+
+The same document sets out the approach that 112-bit strength may be used through 2030, and 128 bits or more should be used from 2031 onward. Germany's BSI [TR-02102-1](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.html) (2026-01 edition) specifies RSA keys of at least 3000 bits and elliptic curve keys of at least 250 bits. In Japan, the [CRYPTREC Ciphers List](https://www.cryptrec.go.jp/list.html) (last updated 30 March 2026) of the Digital Agency, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry lists recommended algorithms.
+
+Devices may be used for more than 10 years. The basic rule is that **products released now should be chosen to match the guideline for the last year they will be in use**.
+
+## What are the deprecation schedules?
+
+The big change ahead is preparation for quantum computers. In [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (October 2026), NIST set out plans to make RSA, ECDSA and EdDSA signatures and key establishment such as RSA and ECDH, regardless of key length, **deprecated after 2030 and disallowed after 2035**. The replacements are ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205).
+
+BSI TR-02102-1 (2026-01 edition) also limits the use of classical key agreement alone to the end of 2031 and recommends moving signatures over by 2035 at the latest.
+
+On the symmetric side, NIST's [draft SP 800-131A Rev. 3](https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd) (October 2024, not yet final) proposes retiring SHA-1 and 224-bit hashes, retiring ECB mode for encryption, and moving from 112 bits to 128 bits. For SHA-1, NIST [announced in December 2022](https://www.nist.gov/news-events/news/2022/12/nist-retires-sha-1-cryptographic-algorithm) a policy of phasing it out by 31 December 2030.
+
+How devices should make the transition is covered in "[Post-quantum cryptography and IoT](/guides/post-quantum-iot/)."
+
+## Where do devices stumble?
+
+The algorithm itself is rarely broken. Most breaks happen outside the algorithm.
+
+<Compare caption="Common weaknesses in device cryptography">
+
+| Weakness | What happens | Detailed articles |
+| --- | --- | --- |
+| The same key on every unit | Analyzing one unit gives access to all units | [Device key management](/guides/device-key-management/), [Hardcoded credentials](/guides/hardcoded-credentials/) |
+| Keys stored in plaintext in flash | Read out from the board | [Secure element](/guides/secure-element/), [TPM](/guides/tpm/) |
+| Weak random numbers | Generated keys or nonces can be guessed | [Randomness on embedded devices](/guides/embedded-randomness/) |
+| Leaking processing time or power | Keys are worked out by measurement | [Side-channel attacks](/guides/side-channel-attack/), [Constant-time code](/guides/constant-time-code/) |
+| Skipping verification | Fake servers or fake updates are accepted | [TLS on microcontrollers](/guides/tls-on-microcontrollers/) |
+| Reusing nonces | Contents or keys leak from the ciphertext | [Implementing AES](/guides/aes-embedded/) |
+
+</Compare>
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) also requires that hard-coded critical security parameters in source code are not used (5.4-3), and that the security parameters used for update verification and communication with the cloud are unique per device (5.4-4).
+
+### Do not roll your own
+
+Custom cryptographic algorithms and "encryption" that just mixes data with XOR are broken quickly once analyzed. Use standard algorithms through implementations that are widely used and still maintained. If the chip has a cryptographic circuit (accelerator), it is worth using for speed and power, but the circuit cannot prevent mistakes in how it is used.
+
+## Where should you start reading?
+
+To read in order: [Implementing AES](/guides/aes-embedded/) → [Hashes and HMAC](/guides/hash-hmac/) → [RSA vs. ECC](/guides/rsa-vs-ecc/) → [Device key management](/guides/device-key-management/) → [Device certificates](/guides/device-certificates/) → [mTLS](/guides/mtls-iot/) → [TLS on microcontrollers](/guides/tls-on-microcontrollers/). Components that protect keys are covered in [HSM](/guides/hsm/), [Secure element](/guides/secure-element/) and [TPM](/guides/tpm/); writing keys at the factory in "[Factory key provisioning](/guides/factory-key-provisioning/)"; and replacing keys in "[Key rotation for IoT](/guides/key-rotation-iot/)."
+
+<KeyPoints title="Summary" items={["Choose algorithms by purpose: hiding, detecting tampering or confirming authenticity","The current guideline is 128-bit strength (AES-128, RSA 3072, elliptic curve 256)","RSA and elliptic curves are planned to be deprecated after 2030 and disallowed after 2035 (NIST IR 8547)","Most breaks happen outside the algorithm. Look at keys, random numbers and implementation leaks first"]} />

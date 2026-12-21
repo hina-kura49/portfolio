@@ -1,0 +1,119 @@
+---
+title: "What is Renode: a tool for emulating an entire microcontroller board"
+description: >-
+  What Renode is, based on its official repository and documentation. Explains how it emulates a microcontroller board component by component, the roles of .resc and .repl files, and features useful for security checks such as GDB, peripheral access logging and state saving.
+definition: >-
+  Renode is an open source simulator made by Antmicro. It emulates not only the CPU of a microcontroller or SoC but also the surrounding peripherals and the connections between devices, so the same firmware written to real hardware can run unchanged.
+keyPoints:
+  - "Renode emulates not only the CPU but also peripherals such as UARTs and timers, and communication between devices"
+  - "As of December 2026, the release version is v1.17.1, and the license is MIT"
+  - "The board layout is written in .repl files and the startup procedure in .resc files, so the same environment can be rebuilt any number of times"
+  - "GDB debugging, peripheral access logging, function call logging, and saving and loading state are available"
+  - "Accesses to peripherals that are not emulated show up as warnings, making differences from real hardware easier to notice"
+faq:
+  - q: "What is the difference between Renode and QEMU?"
+    a: >-
+      Both emulate devices, but Renode focuses on emulating microcontroller board peripherals and the connections between multiple devices. It is built around describing the board layout in a file and assembling it. Choose according to the target and purpose.
+  - q: "Can it be used for firmware of Linux devices such as routers?"
+    a: >-
+      Renode also handles CPUs such as Cortex-A, but tools like FirmAE are built for automatically booting commercial router firmware. Renode is suited to emulating in detail a device whose board layout is known.
+  - q: "What if our board is not in the list?"
+    a: >-
+      Assemble it by writing the CPU, peripherals and addresses you use in a .repl file. Peripherals that are not provided can also be written yourself, following the Renode documentation.
+  - q: "Does it run on macOS and Windows?"
+    a: >-
+      Yes. The official README provides packages for Linux, macOS (Apple silicon) and Windows, and a Docker image. Running it requires .NET 10.0 or later (versions bundling it are also available).
+keywords:
+  - "what is Renode"
+  - "how to use Renode"
+  - "Renode GDB"
+---
+
+You want to run and check microcontroller [firmware](/guides/what-is-firmware/) without real hardware. However, unlike Linux devices, microcontroller firmware touches peripherals such as timers and UARTs (components that exchange characters) directly, so emulating only the CPU makes it stall. One tool used in this situation is Renode. This article covers how Renode works and its features that are useful for security checks, based on the [official repository](https://github.com/renode/renode) and the [official documentation](https://renode.readthedocs.io/). The overall approach to emulation and its limits are explained in "[Firmware emulation](/guides/firmware-emulation/)".
+
+<Terms>
+  <Term name="SoC (System on a Chip)">
+    A single chip combining a CPU with components such as memory and communication peripherals.
+  </Term>
+
+  <Term name="Renode Monitor">
+    The interface for typing commands into Renode. Operations such as creating machines, loading firmware and running are done here.
+  </Term>
+
+  <Term name="GDB (GNU Debugger)">
+    A debugger for stopping a program, stepping through it line by line and inspecting memory.
+  </Term>
+</Terms>
+
+## What kind of tool is Renode?
+
+Renode is a simulator made by Antmicro. The README explains that it emulates not only CPUs but entire SoCs (multiple CPUs and various peripherals) and the wired and wireless connections between devices, so the same binaries written to real hardware can run unchanged.
+
+The following can be learned from the official repository (checked in December 2026).
+
+- The license is MIT
+- The latest release is [v1.17.1](https://github.com/renode/renode/releases) (23 November 2026). Nightly builds are also available
+- Supported CPUs are ARMv7 and ARMv8 Cortex-A, Cortex-R and Cortex-M, x86 and x86_64, RISC-V, SPARC, POWER, Xtensa and MSP430X
+- Running it requires .NET 10.0 or later (versions for Linux, macOS and Windows that bundle .NET are also available)
+
+The v1.17.1 release notes list many fixes to the handling of Armv8-M [TrustZone](/guides/trustzone/). Emulation of the mechanism that separates the secure and non-secure sides is also being changed from version to version, so check the release notes for the version you use.
+
+## How do you assemble and run a device?
+
+In Renode, the environment is built from two kinds of files.
+
+<Compare caption="The two Renode files (compiled from the official documentation)">
+
+| File | What it contains | Example |
+| --- | --- | --- |
+| `.repl` (platform description) | The CPU, memory and peripherals, with their addresses and connections | `platforms/boards/stm32f4_discovery-kit.repl` |
+| `.resc` (script) | A sequence of Monitor commands such as creating a machine, loading the platform and loading firmware | `scripts/single-node/stm32f4_discovery.resc` |
+
+</Compare>
+
+The STM32F4 Discovery script in the official repository follows roughly this flow.
+
+<CodeBlock title="Main lines of the official script stm32f4_discovery.resc (excerpt)">
+
+```none
+mach create $name
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
+showAnalyzer sysbus.uart4
+sysbus LoadELF $bin
+```
+
+</CodeBlock>
+
+Typing `start` in the Monitor starts it running. The `renode` command has options such as `--console`, which runs the Monitor in the terminal without opening a window, and `-e`, which runs commands after startup. The advantage is that with the script and platform description at hand, anyone running it at any time gets the same environment.
+
+## Which features are useful for security checks?
+
+From the official documentation, here are features that are easy to use for assessments and development checks.
+
+<Compare caption="Renode features useful for security checks (compiled from the official documentation)">
+
+| Feature | Example command | When to use it |
+| --- | --- | --- |
+| GDB debugging | `machine StartGdbServer 3333` | Stop and look inside. Virtual time does not advance while stopped |
+| Peripheral access logging | `sysbus LogPeripheralAccess sysbus.uart` | See which peripherals the firmware reads and writes, and how |
+| Function call logging | `cpu LogFunctionNames true` | Trace which functions were executed when input was given |
+| Saving and loading state | `Save @statefile.save`, `Load @statefile.save` | Start over from the same point any number of times |
+| Automated testing | Robot Framework and `renode-test` | Keep running the same checks after fixes |
+
+</Compare>
+
+How to use GDB is in the [GDB chapter of the documentation](https://renode.readthedocs.io/en/latest/debugging/gdb.html). You connect with `target remote :3333`, the same way you would connect to real hardware via [OpenOCD](/guides/openocd/) from [JTAG](/guides/jtag-swd/) or SWD (the board's debug ports).
+
+Reads and writes to locations that are not emulated show up as a "non existing peripheral" warning. This tells you the platform description is incomplete, and gives a clue for noticing behavior that differs from real hardware.
+
+## What should you watch out for when using Renode?
+
+What runs in Renode is only the board you described. If the emulated peripherals differ from real hardware in detail, things happen that would not happen on real hardware, and things that happen on real hardware do not. In particular, physical attacks such as [fault injection](/guides/fault-injection/), which use voltage glitches or clock disturbances, cannot be reproduced as is. Confirm problems found in Renode on real hardware.
+
+Protections in the microcontroller's OS itself are covered in "[RTOS security](/guides/rtos-security/)". Renode is easier to use if you think of it as a foundation for checking, any number of times under the same conditions, whether those protections work as expected.
+
+<Callout kind="warning" title="Only with your own products or firmware you are authorized to use">
+  Extracting and running other companies' firmware may violate licenses or laws. Only do this with your own products or with firmware you have permission to use.
+</Callout>
+
+<KeyPoints title="Summary" items={["Renode emulates a microcontroller board component by component and runs the same firmware as real hardware","The board is written in .repl and the procedure in .resc, so the same environment can be rebuilt","GDB, peripheral access logging, function logging and state saving help with checks","Physical attacks and fine differences in peripherals cannot be reproduced, so confirm on real hardware"]} />

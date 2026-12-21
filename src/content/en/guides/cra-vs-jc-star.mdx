@@ -1,0 +1,96 @@
+---
+title: "CRA vs JC-STAR: mandatory or voluntary, comparing assessment, periods and reporting"
+description: >-
+  A table of the differences between the EU CRA and Japan's JC-STAR across six points: legal status, scope, categories, assessment method, periods and vulnerability reporting. Also shows how manufacturers selling into both markets can prepare for both with a single effort.
+definition: >-
+  The difference between the CRA and JC-STAR is one of character: the CRA is a legal obligation for selling products in the EU, while JC-STAR is a voluntary label showing the security of IoT products in Japan. The technical content they require overlaps in places, but a JC-STAR label cannot demonstrate CRA conformity.
+keyPoints:
+  - "The CRA is an EU regulation, and products that do not comply cannot be sold in the EU. JC-STAR is a voluntary labelling scheme run by IPA"
+  - "The CRA covers \"products with digital elements\", including software. JC-STAR covers IoT products that communicate over IP"
+  - "In both, higher categories require third-party assessment (Class II and others under the CRA, ★3 and ★4 under JC-STAR)"
+  - "The CRA has 24-hour and 72-hour reporting obligations and fines. JC-STAR has label validity periods and an obligation to provide updates"
+faq:
+  - q: "If we obtain JC-STAR, does that mean we comply with the CRA?"
+    a: >-
+      No. CRA conformity is demonstrated through CRA conformity assessment and CE marking. However, the JC-STAR requirements were developed taking the CRA and others into account, so the design work and evidence prepared for JC-STAR can be partly reused in preparing for the CRA.
+  - q: "Are CRA \"important products\" the same as JC-STAR ★3?"
+    a: >-
+      No. CRA categories are determined by a product's core functionality, and the law sets the assessment method for each category. JC-STAR stars are a level the manufacturer chooses to aim for, and ★3 is intended for products for government agencies and critical infrastructure.
+  - q: "If we sell into both, which should we prepare for first?"
+    a: >-
+      The basic approach is to work back from the dates of the mandatory CRA (reporting obligations in September 2026, full application in December 2027). Then, consolidating the technical checks of the product into one effort and keeping the results in a form usable for both the JC-STAR application and the CRA technical documentation reduces the work.
+keywords:
+  - "CRA vs JC-STAR"
+  - "CRA JC-STAR comparison"
+  - "JC-STAR CRA compliance"
+---
+
+Manufacturers that sell IoT devices in both the EU and Japan often ask "How do the CRA and [JC-STAR](/guides/jc-star-level1/) differ?" and "Does preparing for one also cover the other?" This article lays out the differences between the two schemes in a table and sorts out where they overlap and where they do not. The details of each are covered in "[What is the CRA (Cyber Resilience Act)](/guides/cra-overview/)" and "[What is JC-STAR](/guides/jc-star-overview/)".
+
+The sources used were the [text of Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng) for the CRA, and IPA's [scheme details page](https://www.ipa.go.jp/security/jc-star/detail.html) for JC-STAR.
+
+<Callout kind="info" title="This article is not legal advice">
+
+It summarizes the differences between the two schemes from a device development perspective. How your products are treated should be confirmed against the original text and with professional advice.
+
+</Callout>
+
+## What is the biggest difference?
+
+**The CRA is mandatory; JC-STAR is voluntary.** The CRA is an EU regulation, and products in scope cannot be sold in the EU unless they meet the essential requirements and bear [CE marking](/guides/ce-marking/) (full application on 11 December 2027). JC-STAR is a labelling scheme run by IPA based on a policy of the Ministry of Economy, Trade and Industry, and whether to obtain it is up to the manufacturer.
+
+However, being voluntary does not necessarily mean the impact is small. Because JC-STAR has been written into the selection criteria for government agencies' IoT devices, it is becoming a de facto requirement for products supplied to government bodies ([IoT security requirements in government procurement](/guides/economic-security-procurement/)).
+
+## How do they differ across six points?
+
+<Compare caption="Differences between the CRA and JC-STAR (compiled from the CRA provisions and IPA's scheme details, as of December 2026)">
+
+| Point | CRA (EU) | JC-STAR (Japan) |
+| --- | --- | --- |
+| Status | Obligation under an EU regulation | Voluntary label run by IPA |
+| Scope | Products with digital elements (including software-only products) | IoT products that communicate over IP, and their essential associated services |
+| Categories | Default products, important products Class I and Class II, critical products | ★1 to ★4 |
+| Assessment method | Self-assessment for default products. Self-assessment under conditions for Class I; third-party for Class II and others | Self-declaration of conformity for ★1 and ★2; evaluation by an evaluation body and IPA certification for ★3 and ★4 |
+| How it is shown | CE marking and EU declaration of conformity | Label with registration number and 2D code |
+| Period | Support period in principle at least 5 years | Label validity period (up to 2 years for ★1, extendable by up to 2 years) |
+| Vulnerability reporting | Actively exploited vulnerabilities and others reported to ENISA's platform within 24 and 72 hours (from 11 September 2026) | No obligation to report to authorities. Provision of updates during the validity period is required |
+| Non-compliance | Fines (up to EUR 15 million or 2.5% of worldwide turnover, whichever is higher) and recalls | Revocation of the label and the like |
+
+</Compare>
+
+How the category is determined also differs. Under the CRA, the law determines the category according to whether a product's "core functionality" falls under Annex III or IV ([CRA important product classes](/guides/cra-product-classes/)). Under JC-STAR, the manufacturer chooses the level it wants to obtain, and for ★2 and above, it conforms to requirements for each product type.
+
+## Where does the technical content overlap?
+
+IPA explains that it has organized the full set of JC-STAR requirements as a "long list" taking into account ETSI [EN 303 645](/guides/etsi-en-303-645/), NISTIR 8425, the CRA and others, and that the requirements for each level are a subset of it. As a result, there are many ideas common to both.
+
+- Do not reuse [default passwords](/guides/iot-default-password/), and limit login attempts
+- Have an update mechanism, and distribute updates securely
+- Protect stored information and communications
+- Reduce the attack surface, such as open ports
+- Have a contact point for receiving vulnerability reports
+
+On the other hand, the CRA has obligations that JC-STAR ★1 does not: [risk assessment and technical documentation](/guides/cra-technical-documentation/), drawing up an [SBOM](/guides/sbom/) (a list of components), handling vulnerabilities during the defined support period, and reporting actively exploited vulnerabilities. It is safest to assume that **even a product with ★1 has not completed even half of its CRA preparation**.
+
+Conversely, JC-STAR ★3 has requirements that go into the internals of the device, such as disabling debug ports and the [tamper resistance](/guides/tamper-resistance/) of the enclosure (resistance to being pried open) ([★3 network camera requirements](/guides/jc-star-level3-camera/)). The CRA essential requirements are mostly written as goals, and the specific ways to build products are left to [harmonised standards](/guides/harmonised-standards/). Neither can simply be called stricter; to compare them, you need to line up the requirements one by one.
+
+## How should manufacturers selling into both prepare?
+
+The answer is to consolidate the technical checks into one and write them up separately for each destination.
+
+<Steps>
+  <Step title="Plan by working back from the CRA dates">
+    Line up the work for each product to match the mandatory CRA reporting obligations (11 September 2026) and full application (11 December 2027).
+  </Step>
+  <Step title="Do the checks on the real device in one go">
+    Check default settings, updates, communications, storage and open ports on the real device, and keep the results and procedures as evidence. They become material for both the JC-STAR checklist and the CRA technical documentation.
+  </Step>
+  <Step title="Add the parts only the CRA requires">
+    Put in place the risk assessment, SBOM, support period and the [vulnerability reporting](/guides/cra-vulnerability-reporting/) setup.
+  </Step>
+  <Step title="Write them up separately for each destination">
+    For JC-STAR, a checklist and application form; for the CRA, technical documentation and an EU declaration of conformity.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["The CRA is an obligation for selling in the EU; JC-STAR is a voluntary label in Japan","In both, higher categories require third-party assessment","A JC-STAR label cannot demonstrate CRA conformity","The technical content overlaps, so consolidate the checks on the real device into one and write them up separately for each destination"]} />

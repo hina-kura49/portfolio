@@ -1,0 +1,144 @@
+---
+title: "What is firmware encryption: protecting firmware at rest and in update files, and its limits"
+description: >-
+  Firmware encryption explained in two settings: stored inside the device, and distributed as update files. Covers where keys are kept and how they are distributed, MCUboot and STM32 examples, and what encryption alone cannot prevent, based on vendors' official documentation.
+definition: >-
+  Firmware encryption is a protection that turns a device's program into a form that cannot be read without a key, so its contents cannot be seen where it is stored or while it is being distributed. It prevents the contents from being read; stopping modification requires combining it with signature verification.
+keyPoints:
+  - "Encryption is used in two settings, encryption while stored in the device's memory and encryption of distributed update files, and each protects against a different adversary"
+  - "The strength of the protection is decided less by the cipher than by where the key is kept and whether it is the same on every unit"
+  - "Generating keys inside the device, using a different key per device, and distributing keys wrapped in another key keep a leak from one unit from spreading"
+  - "Encryption does not stop modification. Vendor documentation also recommends combining it with signature verification (secure boot)"
+  - "Encryption slows analysis down; if the key is extracted, the contents can be read. Pair it with a design that does not put too many secrets in firmware"
+faq:
+  - q: "If firmware is encrypted, is tampering prevented too?"
+    a: >-
+      No. Encryption makes the contents unreadable but does not check whether they come from the legitimate author. Espressif's documentation on pre-encrypted updates also states that it protects confidentiality but does not guarantee authenticity, and should be combined with secure boot.
+  - q: "What is the problem with using the same key on every unit?"
+    a: >-
+      If the key is extracted from one unit, every device and update file using the same key can be read. When Espressif disclosed a flaw that allowed eFuse read protection to be broken by fault injection (CVE-2019-17391), it recommended using a different key for each device.
+  - q: "Which do we need, encryption inside the device or encryption of update files?"
+    a: >-
+      It depends on who you want to protect against. If you do not want people who get hold of the device to read the contents, use encryption inside the device; if you do not want update files read in transit or on your website, use update file encryption. One alone does not protect the contents in the other setting.
+  - q: "If firmware is encrypted, can it not be analyzed?"
+    a: >-
+      No. As long as the key is inside the device, attackers will target extracting the key or reading memory after decryption. Treat encryption as a protection that increases the effort analysis takes, and pair it with a design that does not put passwords or shared secrets in firmware.
+keywords:
+  - "firmware encryption"
+  - "firmware encryption key"
+  - "update file encryption"
+  - "MCUboot encryption"
+  - "external flash encryption"
+---
+
+You download an update file from a manufacturer's website and find that its contents can be read as is. This is not unusual. If [firmware](/guides/what-is-firmware/) is encrypted, it becomes harder to learn its design and secrets from its contents. However, if you get wrong where and with which key it is encrypted, the protection is only for show. This article covers the two settings for encryption, where keys are kept and how they are distributed, examples of specific schemes, and the limits of encryption.
+
+<Terms>
+  <Term name="Decryption">
+    Turning encrypted data back into its original form using a key.
+  </Term>
+
+  <Term name="Key wrapping">
+    Encrypting the key used to encrypt data with another key, and distributing it together with the data. The receiving device unwraps it with its own key and decrypts the payload with the key inside.
+  </Term>
+
+  <Term name="AES (Advanced Encryption Standard)">
+    A widely used symmetric-key cipher. The same key is used for encryption and decryption.
+  </Term>
+</Terms>
+
+## What does firmware encryption protect?
+
+It protects the contents from being read. Firmware contains the design of its processing, the parties it communicates with, certificates and sometimes keys and passwords. With encryption, anyone who obtains the contents needs a key to read them.
+
+It is also worth being clear about what it does not protect. Encryption does not check whether the contents come from the legitimate author. Keeping modified contents from running is the job of [firmware signing](/guides/firmware-signing/) and of [secure boot](/guides/secure-boot/), which checks the signature at startup.
+
+## In what settings is encryption used?
+
+There are two main settings. Which one you are in changes who you protect against and how keys are handled.
+
+<Compare caption="Two settings for encrypting firmware">
+
+| | Encryption while stored in the device | Update file encryption |
+| --- | --- | --- |
+| Where it protects | Inside the device's flash memory | In transit, on distribution servers, files placed on websites |
+| Who it protects against | People who get hold of the device and read the memory chip | People who obtain the update file |
+| Where decryption happens | When the device runs (on each read, or at startup) | When the device receives and writes an update |
+| Where the key is kept | Inside the main chip | Inside the device (the unwrapping key), and on the producer side |
+| Examples | ESP32 flash encryption, STM32 OTFDEC | MCUboot encrypted images, Espressif pre-encrypted updates |
+
+</Compare>
+
+One alone does not protect the other setting. For example, [ESP32](/guides/esp32-security/) flash encryption encrypts data when it is written into the device. According to Espressif's [documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html), in the release-mode configuration, new firmware is received as plaintext through updates, and the device encrypts it before writing it. In other words, the distributed update file itself is plaintext unless it is encrypted separately. How encryption inside the device works is explained in "[What is SPI flash](/guides/spi-flash/)".
+
+## Where is the key kept, and how is it distributed?
+
+The strength of the protection is decided less by the cipher than by how the key is handled. Look at the following three points.
+
+<Steps>
+  <Step title="Keep the key inside the device">
+    Keep the decryption key inside the main chip, in a place software cannot read. On the ESP32, a program running during boot generates an AES-256 key from the chip's internal random number generator and writes it to an eFuse that software cannot read. The components used to hold keys are covered in "[What are eFuses and read protection](/guides/efuse-readout-protection/)", "[What is a secure element](/guides/secure-element/)" and "[What is a TPM](/guides/tpm/)".
+  </Step>
+
+  <Step title="Do not use the same key on every unit">
+    If every unit has the same key, a key extracted from one unit can read every device and every update file. An unchangeable key embedded in firmware also falls under the weakness type CWE-321 ([Use of Hard-coded Cryptographic Key](https://cwe.mitre.org/data/definitions/321.html)).
+  </Step>
+
+  <Step title="Distribute keys wrapped">
+    For update files, encrypt the payload with a one-time key generated each time, and attach that key wrapped with a key the device holds. If the device-side key is the private key of a public-key scheme, the distributor can encrypt using only the public key.
+  </Step>
+</Steps>
+
+With update file encryption, the unwrapping key tends to be the same on every unit. If one file is distributed to every unit, every unit must be able to open it with the same key. Wrapping differently for each device requires a mechanism on the distribution side that produces a file per device. How far to go is decided by weighing the damage if files are read against the effort of distribution.
+
+## What specific schemes are there?
+
+### MCUboot encrypted images
+
+MCUboot (an open source [bootloader](/guides/bootloader/) for microcontrollers) can encrypt update files. The key points of its [official documentation](https://docs.mcuboot.com/encrypted_images.html) are as follows.
+
+- The payload is encrypted with AES-CTR (128-bit or 256-bit). A random key is generated for each update file
+- That key is wrapped with one of RSA-OAEP, AES-KW, ECIES-P256 or ECIES-X25519 and attached to the file
+- Only the payload is encrypted. The header is plaintext, and the hash and signature are computed over the contents before encryption
+- The image is stored encrypted in the secondary slot (such as external SPI flash), and during an update it is decrypted and written as plaintext to the primary slot (the chip's internal flash)
+
+The same documentation states that what it protects is the contents while outside the device or in external memory, and that it does not protect against the chip's internal flash being read through [JTAG](/guides/jtag-swd/) (a debug port for development) or similar. It also states that the decryption key is inside the device and that keeping it from being extracted is the manufacturer's responsibility.
+
+### Espressif pre-encrypted updates
+
+In the ESP32 family, a component called `esp_encrypted_img` allows encrypted update files to be received. According to the [component description](https://components.espressif.com/components/espressif/esp_encrypted_img), there is a scheme that wraps an AES-GCM key with an RSA-3072 public key, and an ECIES-P256 scheme. The [example description](https://components.espressif.com/components/espressif/esp_encrypted_img/versions/2.7.1/examples/pre_encrypted_ota?language=en) states that this is a completely separate mechanism from flash encryption, that it protects confidentiality but does not guarantee authenticity (whether it comes from the legitimate author), and that it should be combined with secure boot. It recommends protecting the RSA private key inside the device with flash encryption or similar.
+
+### STM32 OTFDEC
+
+Some [STM32](/guides/stm32-security/) parts have OTFDEC, a component that decrypts on the fly each time data is read from external Octo-SPI flash. According to the description in ST's [HAL driver](https://github.com/STMicroelectronics/stm32h7xx_hal_driver/blob/master/Src/stm32h7xx_hal_otfdec.c), a key, a nonce (a value never reused), a firmware version number and a range are set for each of four regions, and decryption uses a scheme based on AES-CTR. The contents of the external flash stay encrypted and are plaintext only while running inside the chip.
+
+## What is missing with encryption alone?
+
+<Compare caption="Limits of encryption, and the protections to layer on top">
+
+| Limit | What happens | Protection to layer on top |
+| --- | --- | --- |
+| It does not stop modification | The contents are corrupted or replaced | Signing and secure boot |
+| Extracting the key ends it | All contents under that key are read | Per-device keys, defenses against fault injection |
+| It is plaintext while running | Memory after decryption is read | Close debug ports, read protection |
+| Plaintext stages remain | It is read at the update file or factory programming stage | Decide for each stage whether encryption is needed |
+
+</Compare>
+
+Key extraction has actually happened. In November 2019, Espressif [disclosed](https://www.espressif.com/en/news/Security_Advisory_Concerning_Fault_Injection_and_eFuse_Protections) that on some ESP32 parts, fault injection right after power-on could break eFuse read protection and extract the flash encryption key (CVE-2019-17391). It recommends using newer chip revisions with countermeasures, not putting unnecessary secrets in flash, and using a different key for each device. How the attack works is explained in "[What is fault injection](/guides/fault-injection/)".
+
+**Encryption is a protection that increases the time and effort analysis takes.** Pair it with a design that does not put shared passwords or keys in firmware, so that being read does no harm.
+
+## Where should you start checking your own firmware?
+
+1. Obtain your distributed update files the same way an outsider would, and check whether plaintext strings or certificates are visible
+2. On actual production units, check whether encryption inside the device is in the "release" configuration rather than "development"
+3. List whether decryption keys are shared by all units or per device, where they are, and whether they cannot be read from software or debug ports
+4. Check whether signature verification also applies to the encrypted contents
+5. Decide in advance whether you can change keys and redistribute if a key leaks. The overall update distribution process is covered in "[OTA update security](/guides/ota-update-security/)"
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Breaking the encryption of other companies' devices or update files, or extracting their keys, may violate laws or contracts. Only test on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Think about encryption in two settings: stored inside the device, and distributed update files","The strength of the protection is decided by the key. Keep it inside the device and do not use the same key on every unit","Encryption does not stop modification, so layer signing and secure boot on top","If the key is extracted, the contents are read. Combine encryption with a design that does not put too many secrets in firmware"]} />

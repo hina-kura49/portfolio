@@ -1,0 +1,94 @@
+---
+title: "What is SweynTooth: a case of weaknesses hidden in BLE chip SDKs"
+description: >-
+  SweynTooth is a family of vulnerabilities found in the SDKs for BLE chips from seven vendors. What happened in 2020, what was weak, the impact that reached medical devices, and what makers using chip SDKs should check today.
+definition: >-
+  SweynTooth is a family of vulnerabilities published in 2020 by researchers at the Singapore University of Technology and Design, found in the communication handling of SDKs distributed by BLE (Bluetooth Low Energy) chip vendors. They could be used to crash devices or bypass pairing protection.
+keyPoints:
+  - "In the initial disclosure, 12 CVEs were assigned to SDKs for chips from seven vendors, including Texas Instruments, NXP and Cypress"
+  - "Most were weaknesses where a device crashed or froze on receiving malformed traffic, and some did not recover until the power was cycled by hand"
+  - "\"Zero LTK Installation\" in the Telink SDK installed an all-zero key and allowed pairing protection to be bypassed"
+  - "Because many products share a chip's SDK, a single weakness spread to smart home devices, wearables and medical devices"
+faq:
+  - q: "Is SweynTooth a flaw in the BLE specification?"
+    a: >-
+      No. It is a set of implementation weaknesses in the SDKs (development kits) distributed by chip vendors. The fix is therefore an SDK update from the chip vendor, which device manufacturers then need to include in their own products and ship.
+  - q: "What devices were affected?"
+    a: >-
+      The CISA alert says that smart home devices, wearables, environmental sensors, medical devices (such as pacemakers and blood glucose monitors) and logistics products may be included. Whether a given product is affected depends on the chip and SDK version it uses.
+  - q: "If a device only freezes, isn't that a minor problem?"
+    a: >-
+      For devices where stopping causes trouble, such as medical devices and locks, stopping is itself a serious impact. The CISA alert also recommends checking FDA safety communications for medical devices.
+keywords:
+  - "SweynTooth"
+  - "SweynTooth vulnerability"
+  - "BLE SDK vulnerability"
+---
+SweynTooth is a family of vulnerabilities, published in 2020, in the SDKs (development kits) distributed by BLE (Bluetooth Low Energy) chip vendors. Many BLE devices build their communication part using the chip vendor's SDK as is. This case clearly showed that if that SDK has a weakness, every product using the same chip has the same weakness.
+
+This article summarizes what can be confirmed from the CISA (U.S. Cybersecurity and Infrastructure Security Agency) alert [ICS-ALERT-20-063-01](https://www.cisa.gov/news-events/ics-alerts/ics-alert-20-063-01), the researchers' [official repository](https://github.com/Matheus-Garbelini/sweyntooth_bluetooth_low_energy_attacks), and the [CVE](/guides/cve/) records. Protecting BLE pairing and GATT is covered in "[BLE security vulnerabilities](/guides/ble-security/)".
+
+## What happened
+
+The weaknesses were found by Matheus E. Garbelini, Sudipta Chattopadhyay and Chundong Wang of the Singapore University of Technology and Design (SUTD). The researchers published them in February 2020, and CISA issued an alert in March 2020 (last revised March 4). The research paper was presented at USENIX ATC 2020.
+
+According to the CISA alert, at least seven chip vendors were affected: Texas Instruments, NXP, Cypress, Dialog Semiconductor, Microchip, STMicroelectronics and Telink.
+
+<Compare caption="Main weaknesses among the first 12 SweynTooth vulnerabilities (compiled from the CISA alert and the researchers' repository)">
+
+| Weakness | CVE | Chip vendor | What happens |
+| --- | --- | --- | --- |
+| Link Layer length overflow | CVE-2019-16336, CVE-2019-17519 | Cypress, NXP | Device crashes |
+| Link Layer LLID deadlock | CVE-2019-17061, CVE-2019-17060 | Cypress, NXP | Freezes; power cycle required |
+| Truncated L2CAP, silent length overflow | CVE-2019-17517, CVE-2019-17518 | Dialog | Device crashes |
+| Public key unexpected handling, invalid connection request | CVE-2019-17520, CVE-2019-19193 | Texas Instruments | Stops or freezes |
+| Invalid L2CAP fragment | CVE-2019-19195 | Microchip | Device crashes |
+| Sequential ATT deadlock | CVE-2019-19192 | STMicroelectronics | Freezes; restart required |
+| Key size overflow | CVE-2019-19196 | Telink | Overflows and crashes |
+| Zero LTK installation | CVE-2019-19194 | Telink | Pairing protection can be bypassed |
+
+</Compare>
+
+The researchers' repository has since added vulnerabilities found later (including in Espressif and the [Zephyr](/guides/zephyr-security/) Project), and treats the whole as a family of 18 vulnerabilities.
+
+## What was weak
+
+Most were weaknesses caused by **the SDK not sufficiently checking the length and order of BLE traffic received from the other side**. On receiving packets with mismatched lengths or messages in an order that violated the protocol, the chips crashed or froze.
+
+The one considered most serious was "Zero LTK Installation" (CVE-2019-19194) in the Telink SDK. According to the [CVE record](https://www.cve.org/CVERecord?id=CVE-2019-19194), receiving an out-of-order encryption request during Secure Connections pairing caused an all-zero LTK (long-term key) to be installed. An attacker within radio range could reportedly read and write protected GATT data.
+
+The researchers found these through testing that automatically sends malformed traffic over BLE radio (fuzzing). Specific exploitation steps are not covered here.
+
+## How far did the impact spread?
+
+The CISA alert says that smart home devices, wearables, environmental sensors, medical devices (such as pacemakers and blood glucose monitors) and logistics products may be affected. Even when a chip vendor releases a fixed version, **devices are not fixed until the device manufacturer incorporates that SDK and ships it as a product update.** CISA also recommends contacting device manufacturers about impact and mitigations.
+
+## What can makers learn?
+
+- **Treat the chip SDK as your own product's code.** Record the SDK version and decide who follows the chip vendor's advisories ([managing third-party components](/guides/third-party-components/)).
+- **Design so the device can recover when it freezes.** A watchdog (a mechanism that automatically restarts the device when it stops) can reduce the damage from freezes that would otherwise require a power cycle.
+- **Test wireless entry points with malformed traffic.** Tests that send traffic with lengths and orders that violate the protocol are well suited to finding these weaknesses ([fuzzing embedded devices](/guides/fuzzing-embedded/)).
+- **Have a way to replace and ship the SDK.** If the [firmware](/guides/what-is-firmware/) for the communication part cannot be updated after shipping, fixes will not reach devices even when they exist ([IoT patch management](/guides/iot-patch-management/)).
+
+## What to check on current devices
+
+<Steps>
+  <Step title="Identify the chip and SDK versions">
+    Check the BLE chip's part number and the versions of the SDK and BLE stack you built in, using the bill of materials and build records.
+  </Step>
+  <Step title="Compare with the chip vendor's advisories">
+    Check whether the version you use is newer than the versions fixed in SweynTooth and later BLE advisories.
+  </Step>
+  <Step title="Check how the device recovers after a crash">
+    In your own test environment, see whether the device recovers through the watchdog when traffic causes it to freeze, or whether the power must be cycled by hand.
+  </Step>
+  <Step title="Check the update path">
+    Check whether the firmware for the BLE part can be replaced after shipping.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Run tests that send malformed traffic to BLE devices only on your own products or on devices you have permission to test, in an environment where the radio does not reach surrounding devices. Do not run them near devices where stopping causes trouble, such as medical devices.
+</Callout>
+
+<KeyPoints title="Summary" items={["SweynTooth is a family of vulnerabilities found in the SDKs for BLE chips from seven vendors","Most came from missing checks on length and order, and devices crashed or froze","Telink's Zero LTK Installation allowed pairing protection to be bypassed","Track SDK versions, use a watchdog, and have a way to update after shipping"]} />

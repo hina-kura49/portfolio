@@ -1,0 +1,125 @@
+---
+title: "IoT cloud API vulnerabilities: where devices, apps and the cloud break down"
+description: >-
+  IoT cloud API vulnerabilities explained through two entry points: the device side and the app side. Using the OWASP list and published CVEs, this guide covers authorization gaps that let someone control other people's devices, device impersonation, keys shared by every unit, and MQTT subscription scope.
+definition: >-
+  An IoT cloud API is the manufacturer's cloud endpoint that devices and smartphone apps connect to in order to send data and receive commands. Because a single endpoint is connected to every device, a single gap in authorization checks puts not just one unit but every unit at risk.
+keyPoints:
+  - "An IoT cloud has two entry points, one from devices and one from apps, and both need to be checked"
+  - "The most common problem is an authorization gap that lets someone view or control other people's devices just by changing an ID"
+  - "On the device side, a key shared by every unit or a guessable ID alone may allow device impersonation"
+  - "Protect with per-device certificates and permissions scoped to each device and user"
+  - "A gap in the cloud affects every unit, so the damage tends to be greater than a weakness in a single device"
+faq:
+  - q: "Should a cloud assessment be requested separately from a device assessment?"
+    a: >-
+      It can be requested separately, but for IoT it is recommended to look at them together. Weaknesses at the seams, such as whether keys or IDs extracted from a device can be used to get into the cloud, or whether device commands can be built from the app's traffic, are hard to find by looking at only one side.
+  - q: "Is it safe if we use a service such as AWS rather than our own cloud?"
+    a: >-
+      Even if the underlying service is robust, the configuration of which operations are allowed for which device and the APIs you write yourself are your own responsibility. If permissions are set too broadly or the same certificate is used on every unit, it breaks down even on a robust foundation.
+  - q: "Is it OK to touch the production environment in a cloud assessment?"
+    a: >-
+      It could affect other users' data and devices, so the basic approach is to use a test environment. If you test in production, decide the scope, time window and accounts to be used in advance, and also check the cloud provider's rules.
+  - q: "How do you find weaknesses that let someone control other people's devices?"
+    a: >-
+      Using two accounts and two devices you have prepared yourself, specify the ID of one device from the other account and check whether it can be viewed or controlled. Do not test on other people's real devices.
+keywords:
+  - "IoT cloud API vulnerabilities"
+  - "IoT cloud security"
+  - "IoT API security testing"
+  - "device impersonation cloud"
+---
+
+IoT products are not complete with the device alone. Devices send data to the cloud, and users control devices through the cloud from an app. If this cloud endpoint (API) has a gap, not just one unit but every unit of the same product can be viewed or operated by others. This article explains where vulnerabilities tend to appear in IoT cloud APIs and how to check for them.
+
+<Terms>
+  <Term name="API (Application Programming Interface)">
+    An interface through which programs communicate with each other. Here, it refers to the endpoint where devices and apps connect to the cloud.
+  </Term>
+
+  <Term name="MQTT (Message Queuing Telemetry Transport)">
+    A lightweight messaging protocol commonly used in IoT. Messages are published and subscribed to per destination, called a "topic."
+  </Term>
+
+  <Term name="Client certificate">
+    A digital certificate the connecting party uses to prove its identity. Only the holder of the corresponding private key can use it.
+  </Term>
+</Terms>
+
+## What entry points does an IoT cloud have?
+
+There are two main ones: the entry point devices connect to, and the entry point apps (or web interfaces) connect to. In addition, there is an entry point that links a device to an account during initial setup.
+
+<Compare caption="IoT cloud entry points and what to check">
+
+| Entry point | What connects | Main things to check |
+| --- | --- | --- |
+| Device entry point | Device firmware (MQTT, HTTPS, etc.) | Whether each device has a different key. Whether one unit's key can read other devices' topics |
+| App entry point | Smartphone apps, web interfaces | Whether other people's devices or data can be accessed by rewriting an ID. Whether authentication is robust |
+| Linking entry point | Initial setup procedure | Whether someone else's device can be registered to your own account |
+
+</Compare>
+
+How to check the app entry point is covered in "[Assessing IoT companion apps](/guides/iot-companion-app/)," and the initial setup procedure in "[Wi-Fi provisioning security](/guides/wifi-provisioning/)."
+
+## What gaps tend to appear at the app entry point?
+
+The list of web API weaknesses, the [OWASP API Security Top 10 (2023 edition)](https://api-security.owasp.org/editions/2023/en/0x11-t10), puts "Broken Object Level Authorization" in first place. It is a weakness where simply rewriting an ID in a request reaches other users' data. In IoT, the "object" is the device itself, so it appears in forms like these.
+
+- Rewriting a device ID shows someone else's camera feed or the state of their door lock
+- Commands (unlock, power off) can be sent to someone else's device
+- Someone else's device can be added to your own account as a shared device
+
+Number five on the same list, "Broken Function Level Authorization," is also common in IoT. It is a weakness where an ordinary user can call administrator or maintenance functions (such as distributing [firmware](/guides/what-is-firmware/) or changing settings on every unit).
+
+## What gaps tend to appear at the device entry point?
+
+### Keys shared by every unit and guessable IDs
+
+If the way a device proves itself to the cloud is only a password or key shared by every unit, or just the device ID, someone who has examined one unit can impersonate other devices. The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) requires that passwords, if used for machine-to-machine authentication too, be unique per device (5.1-1), and recommends not using passwords for machine-to-machine authentication (5.1-2A).
+
+Published [CVE](/guides/cve/) records also include examples of device impersonation. [CVE-2021-28372](https://www.cve.org/CVERecord?id=CVE-2021-28372) is a weakness in ThroughTek's Kalay Platform 2.0 where an attacker who knows the 20-byte identifier (UID) assigned to a device could impersonate that device. The record states that the attacker could hijack the user's connection and obtain the information needed to access the device.
+
+### One unit's key reaches other devices' data
+
+Even if each device has its own key, it means nothing if the permissions on the cloud side are too broad. With [MQTT](/guides/mqtt-security/), this corresponds to a configuration in which one device's key can subscribe to every device's topics. Scope device keys so that they can only read and write their own topics.
+
+### No protection on communication
+
+[CVE-2021-32934](https://www.cve.org/CVERecord?id=CVE-2021-32934) is a weakness in some versions and configurations of ThroughTek's P2P products where data between the device and the server was not sufficiently protected, potentially giving access to things like camera feeds. Even if an encryption feature exists, a configuration that does not enable it provides no protection.
+
+## What gaps tend to appear at the linking entry point?
+
+At the end of initial setup, there is a procedure that registers the device to the user's account. If this is built so that "knowing the device ID is enough to register it," someone can register another person's device to their own account and take it over, or register it before the owner to make it unusable. Device IDs can become known from the box, a sticker or network traffic, so they cannot be treated as secrets.
+
+Registration should require proof of physical possession of the device (a value signed with a key inside the device, or a per-device secret). Also check the procedure for moving an already registered device to another account. A device that has been given away can remain on the previous owner's account, with access to the video feed and controls continuing.
+
+## How should manufacturers protect against this?
+
+The basics are to give each device a different certificate and never let the private key leave the device. For example, the AWS IoT [official documentation](https://docs.aws.amazon.com/iot/latest/developerguide/x509-client-certs.html) recommends giving each device a unique certificate and keeping it possible to revoke and rotate them.
+
+<Steps>
+  <Step title="Give each device its own certificate">
+    At the factory, generate a key and certificate for each device and keep the private key in a protected area inside the device. Do not use a key shared by every unit.
+  </Step>
+
+  <Step title="Scope device permissions to its own data only">
+    Limit the topics and APIs that one unit's key can read and write to that device's own.
+  </Step>
+
+  <Step title="Check every app request for “is this the user’s device”">
+    In every API that receives a device ID, check on the cloud side that the device is one the user is allowed to access.
+  </Step>
+
+  <Step title="Test with two accounts">
+    Using two accounts and two devices you have prepared yourself, confirm that neither can reach the other's device.
+  </Step>
+</Steps>
+
+A gap in the cloud affects every unit, so the severity tends to be high. For what to include in the scope of an assessment and how costs change, refer to "[Penetration testing vs. vulnerability assessment](/guides/pentest-vs-vulnerability-assessment/)" and "[Cost and duration of IoT device vulnerability assessments](/guides/iot-assessment-cost/)."
+
+<Callout kind="warning" title="Only on your own company's cloud or within an authorized scope">
+  Sending crafted requests to another company's cloud or testing with the IDs of other people's devices may violate the law. Carry out checks only on your own company's cloud, or within an authorized scope using accounts and devices you have prepared yourself.
+</Callout>
+
+<KeyPoints title="Summary" items={["An IoT cloud has a device entry point, an app entry point and a linking entry point","The most common problem is an authorization gap that reaches other people's devices by rewriting an ID","A key shared by every unit or a guessable ID alone allows device impersonation","Protect with per-device certificates and permissions scoped to each device and user"]} />

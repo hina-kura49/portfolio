@@ -1,0 +1,136 @@
+---
+title: "What is a TPM: the basics of key protection and measured boot in embedded devices"
+description: >-
+  Explains what a TPM is from the perspective of embedded devices. Covers the differences between the three forms (discrete, integrated and firmware), boot records in PCRs, remote attestation of device state, key sealing, usage on embedded Linux, and published weaknesses.
+definition: >-
+  A TPM is a component built to a defined specification that uses keys without letting them leave, and records and attests to the state of the software when a device boots. The specification is developed by the TCG (an industry group), and TPM 2.0 is also an international standard as ISO/IEC 11889.
+keyPoints:
+  - "A TPM handles key storage, boot records (PCRs) and attestation of those records. It only answers the commands it receives and does not stop anything on its own"
+  - "There are three forms: a discrete chip, integration into another chip, and firmware. They differ in protection strength and cost"
+  - "Keys can be sealed so they are usable \"only in a specific boot state\". If the firmware changes, the key will no longer be released"
+  - "The board wiring of a discrete TPM can be eavesdropped on. Linux has a setting that encrypts the communication"
+  - "Flaws have been found in TPMs themselves too. Design so that the TPM firmware can also be updated"
+faq:
+  - q: "Do embedded devices need a TPM?"
+    a: >-
+      Not necessarily. It is a candidate if you need to protect keys per device or check a device's boot state remotely. For small microcontroller devices, a secure element or a protected area inside the chip is often enough, so choose based on requirements.
+  - q: "If there is a TPM, is secure boot unnecessary?"
+    a: >-
+      No, it is still needed. A TPM only records and attests to the boot; it does not stop fake software from booting. Stopping it is the job of secure boot, and the two are used together.
+  - q: "Which is more secure, a firmware TPM (fTPM) or a discrete TPM?"
+    a: >-
+      It depends on what you are protecting. A discrete TPM is a separate chip, so that component alone can be evaluated and certified, but the wiring on the board can be eavesdropped on. An fTPM runs in a protected area inside the CPU, so no wiring is exposed, but it is affected by flaws on the CPU side.
+  - q: "Can the keys inside a TPM never be extracted?"
+    a: >-
+      You cannot say never. TPM-Fail in 2019 showed that slight differences in the time taken to sign could be used to extract ECDSA private keys from some TPMs. The vendors fixed this through TPM firmware updates.
+keywords:
+  - "what is a TPM embedded"
+  - "TPM 2.0"
+  - "PCR measured boot"
+  - "TPM seal key"
+  - "TPM bus sniffing"
+---
+
+The TPM, known as a PC component, is also used in the embedded world, in factory equipment, network equipment, automotive devices and more. This article explains what a TPM is responsible for, what you need to decide when using one in an embedded device, and what weaknesses have been published.
+
+<Terms>
+  <Term name="TPM (Trusted Platform Module)">
+    A component responsible for storing keys, recording the boot, and attesting to it. The specification is developed by the TCG (Trusted Computing Group).
+  </Term>
+
+  <Term name="PCR (Platform Configuration Register)">
+    A container inside the TPM that accumulates records (hashes) of the software that was booted. Values cannot be written directly; they can only be added to.
+  </Term>
+
+  <Term name="Hash">
+    A short value computed from data. If the content differs even slightly, the value is completely different.
+  </Term>
+</Terms>
+
+## What does a TPM do?
+
+As one of a device's [roots of trust](/guides/root-of-trust/), a TPM handles the following three things.
+
+- **Protecting keys**: keys are created inside the TPM and used for signing and decryption without ever leaving it
+- **Recording the boot**: each boot stage accumulates the hash of the next software to run into a PCR
+- **Attesting to the record**: the PCR values are signed with a TPM key to show an external server that "the device booted in this state"
+
+The specification is the TCG's [TPM 2.0 Library Specification](https://trustedcomputinggroup.org/resource/tpm-library-specification/), which became an international standard as ISO/IEC 11889 in 2015. As Microsoft's [explanation](https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/how-windows-uses-the-tpm) puts it, a TPM is a passive component that only answers the commands it receives. **It is not the TPM that stops the boot, but the software that uses the TPM**, so its effectiveness depends on how the device maker integrates it.
+
+## How do discrete, integrated and firmware TPMs differ?
+
+TPM 2.0 comes in three forms. They are compared here using the categories in Microsoft's [TPM recommendations](https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-recommendations).
+
+<Compare caption="The three forms of TPM">
+
+| Form | Where it is | Strengths | Caveats |
+| --- | --- | --- | --- |
+| Discrete (dTPM) | An independent chip mounted on the board and connected via SPI or I2C | That component alone can be evaluated and certified | The wiring on the board can be eavesdropped on. Requires component cost and board area |
+| Integrated | A dedicated circuit inside another chip, logically separated | No wiring is exposed | How resistant it is to physical attacks varies by product |
+| Firmware (fTPM) | Software running in a protected execution area (TEE) inside the CPU | No additional components | Affected by flaws in the CPU or TEE |
+
+</Compare>
+
+The TEE mechanism that fTPMs run on is explained in "[What is TrustZone](/guides/trustzone/)". If the only goal is to protect keys, you may choose a [secure element](/guides/secure-element/), which is smaller and cheaper than a TPM.
+
+## How do PCRs and measured boot work?
+
+A PCR can only be changed by "concatenating the current value with a new hash and hashing again" (called extend). The same value is reached only when the same software boots, in the same order.
+
+<Steps>
+  <Step title="The first stage measures the next stage">
+    The part that runs first at boot, which simply has to be trusted, takes the hash of the next software to run, sends it to the TPM, and then runs it.
+  </Step>
+
+  <Step title="Each stage repeats the same thing">
+    The [bootloader](/guides/bootloader/), the kernel and each subsequent stage measure the next stage before running it. Because the record is made before it runs, it cannot erase its own record afterwards.
+  </Step>
+
+  <Step title="The record is cleared on reset">
+    PCRs return to their initial values when the device is restarted.
+  </Step>
+</Steps>
+
+This mechanism is called measured boot. Its role differs from [secure boot](/guides/secure-boot/), which stops booting if a signature is invalid; measured boot does not stop anything and only keeps a record. A comparison of the two is in the table in "What is secure boot".
+
+### What is remote attestation?
+
+It means signing the PCR values with an attestation key inside the TPM and sending them out. The signed values are called a quote. The server compares them with the expected values to judge whether the device booted in an unmodified state, and can, for example, keep suspicious devices off the business network. The certificate issued by the TPM manufacturer (EK certificate) can also confirm that it is not a fake TPM.
+
+### What is key sealing (seal)?
+
+It means storing a key with the TPM so that it "can be retrieved only when the PCRs have specific values". The Linux kernel's [Trusted Keys documentation](https://docs.kernel.org/security/keys/trusted-encrypted.html) explains that keys can be sealed to PCR values, and the TPM unseals them only when the PCRs and integrity checks match. If the [firmware](/guides/what-is-firmware/) is rewritten, the PCRs change and the disk encryption key is no longer released. Legitimate updates require a procedure to reseal with the new PCR values.
+
+## How is it used on embedded Linux?
+
+The basic approach is to connect a discrete TPM via SPI or I2C and use it through the kernel drivers (`tpm_tis_spi`, `tpm_tis_i2c`). There is also a driver (`TCG_FTPM_TEE`) for using an fTPM on top of OP-TEE on Arm SoCs ([kernel Kconfig](https://github.com/torvalds/linux/blob/master/drivers/char/tpm/Kconfig)). Applications use it through [tpm2-tss and tpm2-tools](https://github.com/tpm2-software), which follow the TCG specifications, and similar software.
+
+There are three things to decide in the design.
+
+- **From which stage to measure**: if the first boot stage does not measure, the PCR values cannot be trusted
+- **What to seal**: the disk key, or the key for the certificate used to connect to the cloud
+- **The update procedure**: when a firmware update changes the PCRs, the flow for resealing and how to recover if it fails. Update delivery as a whole is covered in "[OTA update security](/guides/ota-update-security/)"
+
+## What weaknesses have been published for TPMs?
+
+<Compare caption="Examples of published TPM weaknesses">
+
+| Weakness | What happens | Defense |
+| --- | --- | --- |
+| Eavesdropping on board wiring | Data such as unsealed keys flowing between a discrete TPM and the CPU can be read | Protect the communication with encryption and HMAC (tamper detection) |
+| Timing differences (TPM-Fail) | ECDSA private keys can be derived from differences in signing time | Update the TPM firmware |
+| Flaws inside the TPM | Memory inside the TPM is corrupted by crafted commands | Update the TPM firmware |
+
+</Compare>
+
+**Eavesdropping on wiring**: the Linux kernel's [TPM security documentation](https://docs.kernel.org/security/tpm/tpm-security.html) states that someone with physical access to a device can insert simple tools on the wiring to observe TPM communication, and that attacks targeting disk encryption have been demonstrated. As a countermeasure, there is a setting that protects communication with the kernel using [HMAC](/guides/hash-hmac/) and encryption (`CONFIG_TCG_TPM2_HMAC`, disabled by default). However, it also states that this setting alone cannot fully prevent attacks that reset the TPM and redo the records.
+
+**TPM-Fail**: research published in 2019 ([tpm.fail](https://tpm.fail/)) showed that the signing operations in Intel's fTPM (CVE-2019-11090) and STMicroelectronics' TPM chip (CVE-2019-16863) had timing differences that allowed ECDSA private keys to be extracted. The general topic of attacks that read secrets from timing differences is summarized in "[What is a side-channel attack](/guides/side-channel-attack/)".
+
+**Flaws inside the TPM**: in 2023, out-of-bounds reads and writes were found in the TCG reference implementation, in the code that handles encrypted command parameters (CVE-2023-1017 and CVE-2023-1018, [CERT/CC VU#782720](https://kb.cert.org/vuls/id/782720)). The TCG issued an errata to the specification, and vendors have distributed updates. A TPM is also a component with firmware inside, so check whether it can be updated when choosing components.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Attaching tools to TPM wiring or attempting to extract keys should only be done on your own products or on devices you have permission to test. Doing so on someone else's device may violate laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["A TPM is a passive component responsible for key storage, boot records and attestation of those records","The discrete, integrated and firmware forms differ in protection strength and cost","Boots are recorded in PCRs, and keys can be sealed so they are released only in a specific state","Because of wiring eavesdropping and flaws in the TPM itself, design with encrypted communication and updates as a premise"]} />

@@ -1,0 +1,103 @@
+---
+title: "What is KEV: how to read and use CISA's catalog of exploited vulnerabilities"
+description: >-
+  KEV is the catalog of vulnerabilities exploited in the wild, published by the US CISA. This guide covers its origins, the 2026 directive change, the catalog fields, how device manufacturers can check their components, and what it means when something is not listed, based on official data.
+definition: >-
+  KEV (Known Exploited Vulnerabilities) is a catalog published by the US CISA (Cybersecurity and Infrastructure Security Agency) of vulnerabilities confirmed to have been exploited in real attacks. It is used as one of the strongest signals when deciding the order in which to fix vulnerabilities.
+keyPoints:
+  - "KEV started on 3 November 2021, together with BOD 22-01, a directive requiring US federal agencies to remediate listed vulnerabilities"
+  - "BOD 26-04 of 10 June 2026 replaced BOD 22-01, and remediation deadlines are now set according to risk"
+  - "The 11 December 2026 version lists 1,826 entries. 364 of them are known to have been used in ransomware"
+  - "KEV lists entries by product name, so components inside devices need to be checked against an SBOM"
+faq:
+  - q: "If a vulnerability is not in KEV, can it wait?"
+    a: >-
+      No. To be listed in KEV, three things are needed: a CVE ID, reliable evidence of exploitation, and clear remediation guidance. Vulnerabilities whose exploitation has not been confirmed, or that have no remediation yet, are not listed. Not being listed is no evidence of safety.
+  - q: "Do KEV deadlines apply to companies outside the US?"
+    a: >-
+      Only US federal executive agencies are obliged to meet KEV deadlines. Other organizations have no obligation, but CISA strongly recommends that all organizations include remediation of KEV-listed vulnerabilities in their vulnerability management plans.
+  - q: "Where can I get KEV data?"
+    a: >-
+      Besides the CISA website, JSON and CSV files are published on GitHub at cisagov/kev-data. The meaning of each field is described in the JSON schema in the same place.
+keywords:
+  - "what is KEV"
+  - "KEV catalog how to use"
+  - "CISA known exploited vulnerabilities list"
+---
+KEV (Known Exploited Vulnerabilities) is a catalog published by the US CISA (Cybersecurity and Infrastructure Security Agency) of vulnerabilities confirmed to have been exploited in real attacks. Its official name is the "[Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities)".
+
+The three criteria for KEV listing and how "exploitation" is counted were explained in the [article on zero-days](/guides/zero-day/). This article covers how KEV came about, the 2026 changes, how to read the catalog fields, and how device manufacturers can use it. The figures were counted from the data CISA publishes on GitHub at [cisagov/kev-data](https://github.com/cisagov/kev-data) (the 11 December 2026 version).
+
+## What was KEV created for?
+
+KEV started on 3 November 2021, together with "[BOD 22-01](https://www.cisa.gov/news-events/directives/bod-22-01-reducing-significant-risk-known-exploited-vulnerabilities)", a directive CISA issued to US federal executive agencies. Its purpose was to require each agency to remediate listed vulnerabilities by set deadlines. Under BOD 22-01, the deadline was within 6 months for CVEs assigned before 2021, and within 2 weeks for all others.
+
+Behind it is the idea that not every vulnerability can be treated with the same urgency. Some vulnerabilities with high [CVSS](/guides/cvss/) scores are never used, while others with less impressive scores are actually used in attacks. KEV provides a signal for the order of fixes based on the fact that a vulnerability "has actually been used".
+
+## What changed in 2026?
+
+On 10 June 2026, CISA issued a new directive, "[BOD 26-04](https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk)", which replaced BOD 22-01. The criteria for KEV listing carry over from BOD 22-01.
+
+What changed is how deadlines are set. BOD 26-04 decides urgency using the following four questions.
+
+<Compare caption="The four questions BOD 26-04 uses to order remediation (compiled from the CISA directive)">
+
+| Question | What it looks at |
+| --- | --- |
+| Is the vulnerable device or system exposed to the outside? | Exposure |
+| Is the CVE listed in KEV? | Evidence of exploitation |
+| Can every step of the attack be automated? | Ease of spread |
+| Can the attacker take over part or all of the system? | Size of the impact |
+
+</Compare>
+
+The most urgent cases require remediation or mitigation within 3 days, plus an investigation for signs of intrusion ([forensics](/guides/embedded-forensics/)). The number of days for the other levels is given in a table in the directive that is an image, and could not be fully read for this article.
+
+## What is in the catalog?
+
+Each KEV entry has the following fields. The meanings were translated from the JSON schema CISA publishes.
+
+<Compare caption="Main KEV fields (compiled from the JSON schema in cisagov/kev-data)">
+
+| Field | Contents |
+| --- | --- |
+| cveID | The [CVE](/guides/cve/) ID |
+| vendorProject, product | The name of the vendor (or project) and of the product |
+| dateAdded | The date it was added to the catalog |
+| requiredAction | The action to take |
+| dueDate | The deadline by which federal agencies must complete the action |
+| knownRansomwareCampaignUse | Known if it is known to have been used in ransomware, Unknown if not confirmed |
+| forensicTriage | Whether an investigation for signs of intrusion is required under BOD 26-04 |
+| cwes | The type of weakness ([CWE](/guides/cwe/)) |
+
+</Compare>
+
+The 11 December 2026 version lists 1,826 entries. Of these, 364 are known to have been used in ransomware (Known), and 136 require an investigation for signs of intrusion. On the first day (3 November 2021), 311 entries were added at once, and since then roughly 180 to 560 entries have been added each year.
+
+Vendors related to devices also appear. Counting in the same version, there are 26 entries for D-Link, 13 for Zyxel, 11 for QNAP, 8 for NETGEAR, 6 for TP-Link and 5 for DrayTek. This shows that internet-facing devices such as routers and NAS (network-attached storage) are being targeted.
+
+## How should device manufacturers use KEV?
+
+KEV lists entries by **product name**. Looking at the catalog alone does not tell you whether components inside your devices (the Linux kernel, networking libraries, chip vendors' SDKs and so on) are affected.
+
+<Steps>
+  <Step title="Prepare SBOMs for the firmware you ship">
+    Prepare an [SBOM](/guides/sbom/) (a list of components) for each product and version. Without an SBOM there is nothing to check against.
+  </Step>
+
+  <Step title="Check KEV CVEs against your SBOMs every day">
+    Fetch the KEV JSON and match it against the CVEs of the components identified from your SBOMs. KEV is updated at irregular intervals, so run this as an automated process.
+  </Step>
+
+  <Step title="When there is a match, check the impact before the score">
+    A vulnerability listed in KEV has actually been used. First check whether you use the affected function and whether it is reachable from outside, then communicate the result through [VEX](/guides/vex/) or similar.
+  </Step>
+
+  <Step title="Combine KEV and EPSS to order fixes">
+    For vulnerabilities not in KEV, set the order using [EPSS](/guides/epss/), which indicates the likelihood of exploitation.
+  </Step>
+</Steps>
+
+Note that being listed in KEV and the EU [CRA](/guides/cra-overview/) obligation to report "actively exploited vulnerabilities" are separate things. When a CRA report is needed is covered in the [article on CRA vulnerability reporting](/guides/cra-vulnerability-reporting/).
+
+<KeyPoints title="Summary" items={["KEV is CISA's catalog of vulnerabilities confirmed to have been exploited in the wild","It started in 2021 with BOD 22-01 and was replaced by BOD 26-04 in June 2026","The 11 December 2026 version lists 1,826 entries. The fields are available as JSON and CSV","Whether device components are affected is checked against an SBOM","Not being listed is no evidence of safety"]} />

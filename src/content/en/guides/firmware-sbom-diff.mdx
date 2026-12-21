@@ -1,0 +1,119 @@
+---
+title: "Firmware diff analysis: how to check what changed between versions"
+description: >-
+  Explains firmware diff analysis across four layers: SBOM, files, configuration and functions. Covers checking whether a fix really went in, finding unintended changes, and preparing for the fact that attackers look at diffs too.
+definition: >-
+  Firmware diff analysis is the work of placing two versions of firmware side by side and checking what changed in component versions, files, configuration and program functions. It is used to see whether a fix went in as intended and whether any unintended changes slipped in.
+keyPoints:
+  - "Looking at diffs in four layers, SBOM, file list, configuration and functions, lets you narrow down from coarse to fine"
+  - "The NTIA SBOM minimum elements require a new SBOM to be created for each new version. This gives a basis for comparing SBOMs between versions"
+  - "Besides confirming fixes, it helps find unintended changes such as debug functions coming back or new listening services"
+  - "Attackers also look for weaknesses in the diffs of fixes. Once you release a fix, shorten the time until it is installed"
+faq:
+  - q: "Is comparing SBOMs not enough?"
+    a: >-
+      Sometimes it is not. An SBOM is a list of component names and versions, so fixes applied in-house without changing the component version, configuration changes, and changes inside your own programs do not show up. Use the SBOM to grasp the big changes, and check the contents with file and function diffs.
+  - q: "We built it ourselves, but there are too many differences to read."
+    a: >-
+      Differences in build timestamps or tool versions can change files even when the contents are the same. If you align the build so that the same source produces the same result (reproducible builds), only real changes remain.
+  - q: "Can we do diff analysis on other companies' product updates?"
+    a: >-
+      Analysis may be prohibited by terms of use or by law. Do it on your own products or on products you have permission to analyse. When you want to check updates to components you purchase, first ask the supplier for details of the changes.
+keywords:
+  - "firmware diff analysis"
+  - "patch diffing"
+  - "SBOM diff"
+---
+
+When you release a fixed version of [firmware](/guides/what-is-firmware/), is the fix really in it? Conversely, has anything changed that you did not intend to fix? "Diff analysis", placing two versions side by side to check the differences, is the way to answer these questions. This article explains firmware diff analysis, starting from which layers to compare and what to compare in each.
+
+What an SBOM contains and how to create one are covered in "[What is an SBOM?](/guides/sbom/)" and "[Choosing SBOM tools](/guides/sbom-tools/)". Here the focus is on using them to compare versions.
+
+<Terms>
+  <Term name="Diff">
+    The difference between two things. Here, the difference between an old and a new version of firmware.
+  </Term>
+
+  <Term name="Disassembly">
+    Turning the sequence of instructions read by the machine back into a human-readable form of instructions. It is the basis for comparing function by function.
+  </Term>
+</Terms>
+
+## What is diff analysis for?
+
+There are three main uses.
+
+- **Checking that a fix went in**: in a version that fixes a vulnerability, check whether the version of the relevant component went up or the relevant function changed
+- **Finding unintended changes**: find changes that are not in the change list, such as development features coming back, new listening services, or changed default settings
+- **Checking updates to purchased components**: check what changed in a new version of a chip maker's SDK or a communication module ([managing third-party components](/guides/third-party-components/))
+
+## Which layers do you compare, and what?
+
+The efficient approach is to narrow down in order from coarse layers to fine ones.
+
+<Compare caption="Four layers for looking at firmware diffs">
+
+| Layer | What is compared | What it tells you | What it misses |
+| --- | --- | --- | --- |
+| SBOM | Component names and versions | Components added or removed, version upgrades and downgrades | Fixes without a version change, changes in your own code |
+| Files | File list and hashes | Which files were added, removed or changed | Why they changed |
+| Configuration | Boot procedure, listening service settings, handling of default passwords | Features opened up, changes in privileges | Changes inside executables |
+| Functions | Disassembled functions against each other | Which function changed and where | Time-consuming. You cannot look at everything |
+
+</Compare>
+
+### Comparing SBOMs
+
+The [minimum elements for an SBOM](https://www.ntia.gov/report/2021/minimum-elements-software-bill-materials-sbom) (July 2021) compiled by the US NTIA require that when a component changes to a new build or version, a new SBOM be created. If there is an SBOM for each version, simply placing two side by side shows components added, removed and changed in version. Whether a fixed vulnerability was actually fixed in the component that shipped is recorded together with [VEX](/guides/vex/) (a format for communicating whether a vulnerability has an impact).
+
+### Comparing files and configuration
+
+Changes that do not appear in the SBOM are found in the file and configuration layers. Placing the file lists and hashes of the two unpacked versions side by side shows which files were added, removed or changed. Pay particular attention to the procedures that run at boot (boot scripts and configuration files), the settings of listening services, and the handling of user accounts and passwords. If these changed even though they are not in the change list, ask the development team why.
+
+### Comparing functions
+
+Once you know which files changed, compare the functions inside them. For example, [BinDiff](https://github.com/google/bindiff), published by Google, is a tool that finds similarities and differences between two disassembled programs, released under the Apache 2.0 licence. It is used together with IDA Pro, Binary Ninja and [Ghidra](/guides/ghidra-firmware/), and supports CPUs commonly used in devices, such as ARM and MIPS.
+
+## What steps do you follow?
+
+<Steps>
+  <Step title="Unpack both in the same way">
+    Unpack the two versions with the same tool and the same settings (such as [binwalk](/guides/binwalk/)). If the unpacking method differs, that alone creates differences.
+  </Step>
+
+  <Step title="Compare the file lists and hashes">
+    Identify the files that were added, removed or changed. At this point, look for changes that are not in the change list.
+  </Step>
+
+  <Step title="Compare the SBOM and configuration">
+    Check the component versions and changes in the boot procedure, listening service settings and user accounts.
+  </Step>
+
+  <Step title="Compare functions only where it matters">
+    Compare functions only in the components that should have been fixed and in programs reachable from outside.
+  </Step>
+
+  <Step title="Record the results">
+    Record each change together with its reason (which item in the change list it corresponds to). Ask the development team about changes that cannot be explained.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own products or products you have permission to analyse">
+  Analysing the firmware of other companies' products may be prohibited by terms of use or by law. Do diff analysis on your own products or on products you have permission to analyse.
+</Callout>
+
+## Attackers look at diffs too
+
+When a fixed version comes out, attackers may also take the diff in the same way and look for the original weakness from what was fixed. From the moment a fix is released, devices that have not yet been updated become easier targets.
+
+That is why, once you release a fix, it is important to shorten the time until users install it. How to distribute fixes and notify users is summarised in "[Getting IoT vulnerability fixes deployed](/guides/iot-patch-management/)". Treat anything listed in the catalogue of vulnerabilities confirmed to be exploited ([KEV](/guides/kev/)) as especially urgent.
+
+## What should you put in place to make diffs easier to read?
+
+Much of the effort in diff analysis goes into removing meaningless differences.
+
+- Align the build procedure so that the contents do not change with build timestamps or tool versions
+- For each version, store the SBOM, the list of file hashes and the change list together with the firmware
+- When you apply a fix in-house without changing the component version, note this in the SBOM or the change list
+
+<KeyPoints title="Summary" items={["Diff analysis checks the differences between two versions in the SBOM, file, configuration and function layers","It is used to confirm fixes, discover unintended changes and check updates to purchased components","Keeping an SBOM and a list of hashes for each version makes comparison easier","Attackers look at diffs too, so get fixes installed quickly"]} />

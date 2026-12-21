@@ -1,0 +1,114 @@
+---
+title: "What is embedded fuzzing: why it is hard on devices, and how to approach it"
+description: >-
+  Embedded fuzzing is testing that sends large numbers of malformed inputs to check that a device's processing does not break. This guide covers why it is harder than for PC software, when to use real hardware or emulation, how to choose entry points, and how to notice that something has broken.
+definition: >-
+  Embedded fuzzing is testing that automatically sends large numbers of malformed or unexpected inputs to a device's firmware, to check that processing does not halt and memory is not corrupted.
+keyPoints:
+  - "On devices, memory corruption often does not cause a visible fault, so it is easier to miss than in PC software"
+  - "Choose between three approaches by goal: real hardware, emulation, and running only the component on a PC"
+  - "Choose entry points from communications arriving from outside and from the parsing of files such as update and configuration files"
+  - "Set up mechanisms for noticing breakage (monitoring, restart logs, detection features) first"
+faq:
+  - q: "Are fuzzing and fuzz testing the same thing?"
+    a: >-
+      They usually refer to the same thing: testing that automatically creates and sends malformed inputs to check whether faults occur. The tool that creates the inputs is called a fuzzer.
+  - q: "Can you fuzz without source code?"
+    a: >-
+      Yes. You can send inputs to real hardware over its communication interfaces, or run the firmware under emulation. However, with source code you can run just the component on a PC with features that detect memory errors and run it fast, which makes a big difference to how easily problems are found.
+  - q: "If fuzzing finds nothing, is the device secure?"
+    a: >-
+      No. It means nothing was found within the range of inputs that reached the code and the range of breakage you were able to notice. Because faults rarely surface on devices, read the results together with which entry points you used and how you monitored.
+keywords:
+  - "embedded fuzzing"
+  - "firmware fuzzing"
+  - "IoT fuzzing"
+---
+
+Embedded fuzzing is testing that automatically sends large numbers of malformed or unexpected inputs to a device's [firmware](/guides/what-is-firmware/), to check that processing does not halt and memory is not corrupted. Because a machine tries combinations of inputs that people would not think of, it is well suited to finding weaknesses in the code that parses inputs.
+
+This article covers why fuzzing devices is harder than fuzzing PC software, where to run it, what to use as entry points, and how to notice that something has broken. Fuzzing is one of the techniques of [dynamic analysis](/guides/firmware-static-dynamic/), which checks by running.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+
+Fuzzing can break or stop devices. Do it only on your company's own devices or devices whose owner has given permission, and never aim it at devices running in the field.
+
+</Callout>
+
+## Why is fuzzing devices hard?
+
+Fuzzing PC software usually finds weaknesses using "the program crashed" as the signal. The big difference on devices is that this signal is hard to get.
+
+The 2018 paper "[What You Corrupt Is Not What You Crash](https://www.eurecom.fr/en/node/4902619)" (Muench et al., NDSS 2018) showed that on devices, the effects of memory corruption are less visible than on PCs. The paper examined this difference across several classes of devices, and proposed simple detection techniques that can be used with execution traces and on emulators.
+
+The reasons include the following.
+
+- **There is often no memory protection.** Small microcontrollers often lack a mechanism, like a PC operating system's, that stops execution when code touches memory outside its allowed range, so they keep running in a corrupted state.
+- **There are interactions with peripheral components.** Because they run on the assumption that sensors and radio components are present, they are hard to run the same way outside the device.
+- **It is slow.** On real hardware each input takes time and restarts are slow, so the number of tests is limited.
+- **There is state.** Much of the code is reached only after progressing partway through a protocol, so simply sending malformed inputs does not reach deep into it.
+
+How memory gets corrupted, and how to build code that prevents it, is covered in the [memory safety article](/guides/memory-safety-embedded/).
+
+## Where do you run fuzzing?
+
+<Compare caption="Three places to run embedded fuzzing">
+
+| Place | Details | Good for | Points to watch |
+| --- | --- | --- | --- |
+| Real hardware | Send inputs to the actual device, over its communication interfaces and so on | Tests real behaviour. No source code needed | Slow. Breakage is hard to notice |
+| Emulation | Run the firmware on software that imitates the device | Fast, easy to restore state, easy to collect logs | Peripheral components do not behave exactly the same |
+| Component only, on a PC | Extract and run only the input-parsing component from source code | Very fast. Memory error detection can be added | May differ from how it is used inside the device |
+
+</Compare>
+
+How to think about emulation and its limits is covered in the [firmware emulation article](/guides/firmware-emulation/). The widely used fuzzer AFL++ also [documents](https://github.com/AFLplusplus/AFLplusplus/blob/stable/docs/fuzzing_binary-only_targets.md) how to run programs without source code on QEMU (software that imitates devices), and how to use Unicorn, where you prepare the execution environment yourself, for targets other than Linux. Detailed tool usage is covered in the [AFL++ article](/guides/afl-embedded/).
+
+One approach alone is rarely enough. The basic combination is to search widely with a fast method and then re-check what you find on real hardware.
+
+## What do you use as entry points?
+
+Aim fuzzing at places that parse inputs coming from outside. Candidate entry points are as follows.
+
+- **Network communications.** Management interfaces, proprietary protocols, and device-oriented protocols such as [MQTT](/guides/mqtt-security/)
+- **Wireless.** [BLE](/guides/ble-security/) and so on. An entry point reachable by getting close to the device
+- **Ports such as USB.** Places that read information coming from connected devices (see the [USB article](/guides/usb-attack-surface/))
+- **File parsing.** Update files, configuration files, images, audio and so on
+- **AI model files.** The place where the model deployed on the device is loaded is also an entry point for malformed files
+
+When choosing, prioritise by "who can send that input, and from where". Entry points anyone can reach over the network come first; entry points that can only be reached by taking the device apart come later. How to organise threats is covered in the [threat modelling article](/guides/threat-modeling-iot/).
+
+## How do you notice that something has broken?
+
+Because faults rarely surface on devices, set up mechanisms for noticing them first.
+
+<Steps>
+  <Step title="Check that the device is alive">
+    Each time you send an input, check over a separate connection whether the device still responds. If it stops responding, keep the input sent just before.
+  </Step>
+
+  <Step title="Capture restarts and logs">
+    Capture restarts caused by the watchdog (a mechanism that restarts the device automatically when it hangs) and logs output on the serial port, and link them to inputs.
+  </Step>
+
+  <Step title="Run with detection features">
+    If you have source code, run on a PC or emulator with detection features that stop execution when code touches memory outside its range. This catches corruption that is invisible on real hardware.
+  </Step>
+
+  <Step title="Re-check on real hardware">
+    Send the inputs you found to real hardware, and check whether the problem also occurs on the actual device and how severe it is.
+  </Step>
+</Steps>
+
+## How do you keep it going during development?
+
+Fuzzing is more effective when continued throughout development than when run once during an assessment, because the code that parses inputs changes each time features are added.
+
+- **Build a test harness for each component.** If the input-parsing components (protocol parsing, file loading and so on) can be separated from the device and run on a PC, you can run them on every change.
+- **Keep the inputs you found.** Keep inputs that once caused problems in your tests even after fixing them, and keep checking that the same problems do not come back. This is the idea of [retesting](/guides/retest/) turned into automated tests.
+- **Collect sample initial inputs.** Giving the fuzzer well-formed samples of communications and files at the start makes it easier to reach deeper code.
+- **Include third-party components.** Even components you did not write become your entry points once they are in your product. Use the [SBOM](/guides/sbom/) (the list of components in a product) to identify the components that parse inputs.
+
+How to build testing into set stages of development is covered in the [secure development article](/guides/secure-development-lifecycle/).
+
+<KeyPoints title="Summary" items={["Embedded fuzzing sends large numbers of malformed inputs to check that processing does not break","On devices, memory corruption is hard to see and easier to miss than in PC software","Combine three approaches: real hardware, emulation, and the component alone on a PC","Prioritise entry points by who can send inputs and from where","Set up ways to notice breakage first, and re-check findings on real hardware"]} />

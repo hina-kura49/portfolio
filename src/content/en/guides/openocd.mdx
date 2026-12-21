@@ -1,0 +1,136 @@
+---
+title: "How to use OpenOCD: the basics of connecting over JTAG/SWD and reading a chip's contents"
+description: >-
+  How to use OpenOCD, checked against the official user's guide (0.12.0). Covers combining configuration files, connecting over telnet and GDB, commands for halting, reading memory and reading out flash, and cautions, following the flow of an assessment.
+definition: >-
+  OpenOCD is an open-source debugging tool for halting a chip and reading and writing its memory and internal flash through JTAG or SWD debug ports. Differences between adapters (devices that connect USB to the debug port) and target chips are absorbed by configuration files.
+keyPoints:
+  - "OpenOCD is started by combining an adapter configuration and a chip (target) configuration with -f"
+  - "Once started, it listens by default on port 3333 for GDB, 4444 for telnet and 6666 for Tcl. By default it listens only on this PC (loopback)"
+  - "Halt with halt, read with mdw, and save to a file with dump_image or flash read_bank"
+  - "Write and erase commands cannot be undone. Read out a backup first and verify by comparison"
+faq:
+  - q: "What is the latest version of OpenOCD?"
+    a: >-
+      As of December 2026, the official release is 0.12.0 (January 2023). The GitHub mirror also offers "latest" builds generated automatically from the development tree. Support for newer chips and adapters is sometimes only in the development version, so choose after checking that a configuration file exists for your chip.
+  - q: "Which adapter should I use?"
+    a: >-
+      OpenOCD supports many adapters, including FTDI-based ones, CMSIS-DAP, ST-LINK and J-Link. You can list the adapters your OpenOCD build supports with the adapter list command. Also check that it matches the voltage of the target chip.
+  - q: "Can I read a chip with readout protection enabled?"
+    a: >-
+      If the protection is working correctly, in most cases you cannot. Halt and read commands either fail or return only fixed values. Protection mechanisms and their limits differ from chip to chip.
+  - q: "Can I use OpenOCD from another PC?"
+    a: >-
+      You can change the address it listens on with the bindto setting. The user's guide says that by default it listens only on loopback, and that on a secure network it can be set to 0.0.0.0. There is no authentication, so widen it with care.
+keywords:
+  - "how to use OpenOCD"
+  - "what is OpenOCD"
+  - "OpenOCD flash read_bank"
+  - "OpenOCD telnet GDB"
+  - "JTAG readout procedure"
+---
+
+If a board has an open [JTAG or SWD](/guides/jtag-swd/) debug port, you may be able to halt the chip and read its memory and internal flash. The tool used on the PC side for this is OpenOCD (Open On-Chip Debugger). This article explains how to start OpenOCD, how to connect, and the commonly used commands, following the flow of an assessment.
+
+Command syntax and default values were checked against the [official OpenOCD user's guide](https://openocd.org/doc/html/index.html) and the source of the 0.12.0 user's guide.
+
+<Terms>
+  <Term name="Debug adapter">
+    A device that connects the PC's USB to the JTAG/SWD port on the board.
+  </Term>
+
+  <Term name="Target">
+    The chip being debugged. In OpenOCD, it is represented by a configuration file for each chip.
+  </Term>
+
+  <Term name="GDB (GNU Debugger)">
+    A widely used debugger. It connects to OpenOCD to halt, single-step, inspect variables and so on.
+  </Term>
+</Terms>
+
+## What does OpenOCD do?
+
+OpenOCD is a PC-side tool that drives a chip's debug features through an adapter. It can halt and resume the chip, read registers (values inside the CPU), read and write memory, and read and write internal flash.
+
+As of December 2026, the official release is [0.12.0](https://github.com/openocd-org/openocd/releases/tag/v0.12.0) (14 January 2023). The official site explains that it can be installed with `apt-get install openocd` on Debian, and with Homebrew or MacPorts on macOS.
+
+## How do you start OpenOCD?
+
+Combine an adapter configuration and a chip configuration with `-f`. The user's guide gives the example form `openocd -f interface/ADAPTER.cfg -f board/MYBOARD.cfg`. If you omit `-f`, it reads `openocd.cfg` in the current folder. You can also add commands at startup with `-c`.
+
+<CodeBlock title="Example of connecting to an STM32F1 with an ST-LINK adapter">
+
+```sh
+openocd -f interface/stlink.cfg -f target/stm32f1x.cfg
+```
+
+</CodeBlock>
+
+Configuration files are in OpenOCD's `scripts` folder under `interface/` (adapters), `target/` (chips) and `board/` (specific evaluation boards). According to the user's guide, once started it listens on the following three ports.
+
+<Compare caption="Ports OpenOCD listens on (default values from the user's guide)">
+
+| Port | Default number | Use |
+| --- | --- | --- |
+| GDB | 3333 | Connect from GDB and debug at the source level |
+| telnet | 4444 | A person types commands |
+| Tcl | 6666 | Send commands from scripts |
+
+</Compare>
+
+The 0.12.0 user's guide says that by default it listens only on loopback (inside that PC), and that this can be widened with `bindto 0.0.0.0`. **None of these ports has authentication.** The user's guide also says that, for security, ports you do not use can be set to `disabled`.
+
+## How do you halt the chip and read its contents?
+
+Connect to port 4444 with telnet and type commands. Here are the commonly used commands, in the user's guide's syntax.
+
+<Compare caption="Commonly used commands (from General Commands and Flash Commands)">
+
+| Command | What it does |
+| --- | --- |
+| `halt` | Halts the chip |
+| `reset halt` / `reset init` | Resets and halts immediately / resets, runs the init procedure, then halts |
+| `reg` | Lists the registers |
+| `mdw 0x08000000 16` | Displays 16 32-bit words from that address (`mdb` displays bytes) |
+| `dump_image out.bin 0x08000000 0x10000` | Saves the given size from that address to a file |
+| `flash banks` | Lists the configured flash banks |
+| `flash read_bank 0 bank0.bin` | Reads all of flash bank 0 to a file |
+| `flash verify_bank 0 bank0.bin` | Checks whether the file and the flash contents match |
+
+</Compare>
+
+<Steps>
+  <Step title="Halt">
+    Use `reset halt` to halt right after reset. If it does not halt or returns an error, suspect the chip's readout protection, in addition to wiring, voltage and configuration.
+  </Step>
+
+  <Step title="Read out">
+    Save internal flash with `flash read_bank`, and RAM or peripheral regions with `dump_image`. The saved files are created on the PC where OpenOCD is running.
+  </Step>
+
+  <Step title="Verify">
+    Compare the dumped file with the contents using `flash verify_bank`. Read it out again and check that the hash matches.
+  </Step>
+</Steps>
+
+Load the dumped file into [Ghidra](/guides/ghidra-firmware/) as a Raw Binary and read the code.
+
+<Callout kind="warning" title="Writes and erases cannot be undone">
+
+Commands such as `flash write_image` with `erase`, `flash erase_sector` and `flash protect` change contents or settings. The user's guide also warns that a write with `erase` may erase areas not included in the image. Some commands that remove a chip's protection erase the entire internal flash (for example, `stm32f1x unlock` erases a protected chip completely). Always read out a backup first.
+
+</Callout>
+
+## What happens when protection is enabled?
+
+If [eFuses or readout protection](/guides/efuse-readout-protection/) are correctly enabled, the chip either cannot be halted from the debug port or its internal flash cannot be read. For a manufacturer, OpenOCD failing to halt or read is a sign that the protection is working. Conversely, if a device that should be in its shipping configuration can be read, that in itself is a [finding](/guides/findings-management/). Techniques for bypassing protection (such as [fault injection](/guides/fault-injection/)) are assessed together with the chip's revision and published information.
+
+## How do you use it from scripts?
+
+The Tcl port (6666) lets you send commands from a program. [hwntools](/guides/hwntools/), which I develop, has a component (an experimental feature) that uses this port from Python, so halting, reading registers and dumping memory can be written in scripts.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting to the debug port of another company's device and reading its contents may breach contracts or laws. Write and erase commands can also leave the device unable to work. Only do this on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["OpenOCD is started by combining adapter and chip configurations with -f","It listens on 3333 for GDB, 4444 for telnet and 6666 for Tcl, by default only on loopback","Halt with halt, read out with flash read_bank or dump_image, and check with verify","Always take a backup before writing, erasing or changing protection"]} />

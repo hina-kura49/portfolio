@@ -1,0 +1,140 @@
+---
+title: "What are eFuse and readout protection: how microcontrollers protect their contents and keys, and the limits"
+description: >-
+  eFuse, memory that can only be written once, and readout protection, which stops programs being read through the debug port. An introduction to how they work, the differences between levels, published breaks and what to check in mass production, based on official ESP32 and STM32 documents.
+definition: >-
+  An eFuse is a small one-time-writable memory inside a chip, used to record keys and flags such as "protection enabled" in a form that cannot be reversed later. Readout protection is a setting that prevents the program and data inside a chip from being read through external entry points such as the debug port.
+keyPoints:
+  - "An eFuse can only be written from 0 to 1 and cannot be reverted. It holds keys, device settings, flags that close the debug port and so on"
+  - "Readout protection is a setting that stops the contents of a shipped device from being read through the debug port or programming mode. On STM32 you choose a level (the RDP level)"
+  - "If you go into mass production without applying the settings, it is as if there were no protection. Check on actual production units"
+  - "There are published cases of readout protection being broken by fault injection or design weaknesses. Use per-device keys and combine it with encryption"
+faq:
+  - q: "Can a value written to an eFuse be erased later?"
+    a: >-
+      No. Espressif's documentation explains that once an eFuse bit is set to 1 it cannot be returned to 0. A wrong write can even make the device unusable, so during development test with the setting that emulates writes, and only write to real hardware once the mass-production procedure is fixed.
+  - q: "Should STM32 readout protection be set to Level 1 or Level 2?"
+    a: >-
+      ST's documentation says consumer products should use at least Level 1, and that Level 2 is mandatory for higher protection (such as immutable code). However, Level 2 is in principle irreversible and can make it impossible to analyse returned devices. Decide based on what the product must protect together with how you handle failure analysis.
+  - q: "If readout protection is enabled, is the firmware secure?"
+    a: >-
+      That alone is not enough. There are cases of readout protection being broken by fault injection or design weaknesses. Also, if update files are not encrypted, the contents can be read from the update files rather than from the device.
+  - q: "Does enabling readout protection prevent firmware updates?"
+    a: >-
+      On STM32, external writes are no longer possible, but ST's documentation explains that the program running inside the chip can still rewrite it. Provide a secure update mechanism (with signature verification) inside the device.
+keywords:
+  - "what is eFuse"
+  - "what is readout protection"
+  - "STM32 RDP"
+  - "ESP32 eFuse"
+  - "readout protection"
+---
+
+When protecting the program and keys inside a device, the last line of defence is the settings inside the chip. This article explains **eFuse**, which underpins those settings, and **readout protection**, which stops the contents from being read from outside, using the official documents for [ESP32](/guides/esp32-security/) and STM32 as examples.
+
+<Terms>
+  <Term name="eFuse (electronic fuse)">
+    Memory inside a chip that can only be written once. A type of OTP (One-Time Programmable) memory.
+  </Term>
+
+  <Term name="Readout protection">
+    A setting that prevents the program and data inside a chip from being read through the debug port or programming mode. On [STM32](/guides/stm32-security/) it is called RDP.
+  </Term>
+
+  <Term name="Debug port">
+    An entry point used during development to write programs, or to halt execution and look inside. JTAG, SWD and others.
+  </Term>
+</Terms>
+
+## What is an eFuse?
+
+An eFuse is memory in which each bit can only be written from 0 to 1 and cannot be reverted. According to Espressif's [ESP32 eFuse documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/efuse.html), the ESP32 has four 256-bit blocks, 1,024 bits in total, used as follows.
+
+<Compare caption="How the ESP32 eFuses are used (compiled from Espressif's documentation)">
+
+| Block | What it holds |
+| --- | --- |
+| BLK0 | Device settings. The factory-written MAC address, the flag that closes JTAG, the flag that closes the UART programming mode, and so on |
+| BLK1 | The flash encryption key (free for other use if not used) |
+| BLK2 | The secure boot key (free for other use if not used) |
+| BLK3 | A custom MAC address or user values |
+
+</Compare>
+
+eFuses also include flags that protect other eFuses. Writing the write-disable flag (WR_DIS) means that field can no longer be changed. Writing the read-disable flag (RD_DIS) means the contents of BLK1 to BLK3 can no longer be read by software.
+
+### Why does "cannot be reverted" matter?
+
+Because a setting you can revert, an attacker can revert too. For example, if a "close the debug port" setting were stored in flash, it could be reopened by rewriting the flash. **Putting it somewhere that cannot be reverted once written makes it a protection nobody can remove after shipping.** On the other hand, mistakes cannot be fixed either. Espressif's documentation provides a setting (`CONFIG_EFUSE_VIRTUAL`) that emulates writes in RAM during development.
+
+## What is readout protection?
+
+Readout protection is a setting that stops the contents from being read through the debug port or programming mode. The name and mechanism differ by chip vendor; on STM32 it is called RDP (Readout Protection), and you choose a level.
+
+According to ST's [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) (Rev 15), the levels are as follows.
+
+<Compare caption="STM32 readout protection (RDP) levels (compiled from ST's AN5156)">
+
+| Level | Readable via debug port or external boot? | Reversible? | Suitable for |
+| --- | --- | --- | --- |
+| Level 0 | Readable and writable (no protection) | — | Development and debugging only |
+| Level 1 | Flash reads and writes are blocked (programs booted from flash can still use it) | Reversible, but the whole flash is erased | The minimum for consumer products |
+| Level 2 | In addition to Level 1, JTAG and other debug features are disabled and the settings are locked | In principle irreversible (some parts can be reverted with a predefined key) | Products that need higher protection |
+
+</Compare>
+
+AN5156 says consumer products should use at least Level 1. It also notes a drawback: Level 2 can make it impossible to analyse returned devices. In addition, even at Level 1 or 2 the program running inside the chip can still rewrite flash, so the update mechanism is provided inside the device.
+
+For ESP32, [Espressif's security documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) explains that enabling the security features keeps JTAG closed, and recommends closing unneeded entry points such as the UART programming mode in mass production. The debug port itself is covered in "[What are JTAG and SWD](/guides/jtag-swd/)", and getting in through UART in "[Getting a shell over UART](/guides/uart-shell/)".
+
+## Why does it matter for security?
+
+Because [firmware](/guides/what-is-firmware/) contains the manufacturer's intellectual property and the device's keys. If the whole contents can be read through the debug port, someone can analyse them to look for vulnerabilities, extract keys to make fake devices, or make clones. ST's AN5156 lists the purposes of readout protection as preventing copying, reverse engineering, dumping and injecting code into memory.
+
+## What are the risks?
+
+### Forgetting to apply the settings
+
+The most common problem is that the settings are simply not applied. Neither eFuses nor readout protection **take effect unless someone writes them during the factory process.** It can happen that they were enabled on development units but left out of the mass-production procedure. Check on actual production units, not on design documents.
+
+### Being broken by physical attacks
+
+There are published cases of readout protection being broken.
+
+<Compare caption="Published cases of readout protection or eFuses being broken (all assume the attacker has the device in hand)">
+
+| Target | What was broken | Technique | Source |
+| --- | --- | --- | --- |
+| STM32F0 | Readout protection | A design weakness that lowers the level, a debug port flaw, and a method of reading a little at a time by repeated reboots | Obermaier and Tatschner, "[Shedding too much Light on a Microcontroller's Firmware Protection](https://www.usenix.org/conference/woot17/workshop-program/presentation/obermaier)" (WOOT '17) |
+| nRF52840 | Readout protection (APPROTECT) | Fault injection | [CVE-2020-27211](https://nvd.nist.gov/vuln/detail/CVE-2020-27211) |
+| ESP32 | eFuse keys with reads disabled | Fault injection | [Espressif's advisory](https://www.espressif.com/en/news/Security_Advisory_Concerning_Fault_Injection_and_eFuse_Protections) (CVE-2019-17391) |
+
+</Compare>
+
+The WOOT '17 paper states that all of the attacks can be carried out with cheap tools. Fault injection techniques and countermeasures are covered in detail in "[What is fault injection](/guides/fault-injection/)".
+
+## How do manufacturers protect against this?
+
+<Steps>
+  <Step title="Put the writes into the mass-production procedure">
+    Write into the production process instructions which eFuses get which values and which readout protection level is used. Also include a step that reads them back to confirm after writing.
+  </Step>
+
+  <Step title="Use a different key for each device">
+    Espressif recommends using a different flash encryption key for each device. Even if the protection on one unit is broken, it does not spread to other devices.
+  </Step>
+
+  <Step title="Do not rely on readout protection alone">
+    Combine it with flash encryption and secure boot. The concept of secure boot is summarised in "[What is secure boot](/guides/secure-boot/)". Update files must also be encrypted, or the contents can be read from them.
+  </Step>
+
+  <Step title="Consider analysis of returns when choosing the level">
+    Decide on irreversible settings such as STM32 Level 2 together with how you handle failure analysis. Some parts also have a mechanism that allows reverting with a predefined key.
+  </Step>
+
+  <Step title="Check chip revisions and advisories">
+    Even with the same part number, protection may be strengthened in a later revision. Collect the vendor's advisories and specify the revision when purchasing.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["An eFuse is memory that can only be written once. Keys and protection-enabled flags are stored there in a form that cannot be reverted","Readout protection stops the contents from being read through the debug port and other entry points. On STM32 you choose a level","If it is not written at the factory, there is no protection. Check on actual production units","There are published cases of it being broken. Use per-device keys and layer encryption and secure boot on top"]} />

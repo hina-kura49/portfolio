@@ -1,0 +1,163 @@
+---
+title: "OTA update security: where remote updates are attacked, and how to protect them"
+description: >-
+  This guide walks through OTA update security along the update flow. It covers update server compromise, rollback and freeze attacks, the risk of bricking from failures midway, and protection with TUF, Uptane, IETF SUIT and A/B updates.
+definition: >-
+  An OTA update is a mechanism for remotely rewriting the firmware of shipped devices over a network. It is a way to fix vulnerabilities, but if compromised it also becomes an entry point for distributing fakes to every unit, so it must be protected on both the distributing side and the receiving side.
+keyPoints:
+  - "OTA is a flow of building, distributing, receiving, verifying, swapping and reporting. If any stage is broken, a fake or an old version can get in"
+  - "Encrypting communication (TLS) alone cannot protect against a compromised update server or being sent an old but valid version"
+  - "Sign the update file and its description (metadata), and verify them on the device. TUF, Uptane and IETF SUIT put this idea into concrete form"
+  - "A/B swapping and recovery from failures keep the device from becoming unusable even if power is lost midway through an update"
+  - "ETSI EN 303 645 and the CRA require a secure update mechanism and timely release of updates"
+faq:
+  - q: "Is OTA secure if the communication is encrypted with TLS?"
+    a: >-
+      That alone is not enough. TLS protects the communication in transit, but it cannot protect against a compromised update server or being sent an old version with a valid signature. IETF RFC 9019 also requires that updates not rely on transport-layer security but protect the update file and its description end to end.
+  - q: "What is a freeze attack?"
+    a: >-
+      An attack that keeps the device believing there are "no new updates", so that it never installs the version that fixes vulnerabilities. TUF gives the metadata announcing available updates a short expiry, so that the device can notice if stale metadata keeps arriving.
+  - q: "If power is lost during an update, will the device stop working?"
+    a: >-
+      It depends on the design. With the A/B approach, which writes to an area separate from the one currently running and switches only after confirming the new version boots, the device can boot the original version even if the update fails. ETSI EN 303 645 also lists methods such as dual partitions or a recovery partition for returning to a version that works correctly.
+  - q: "Do small microcontroller devices also need OTA protection?"
+    a: >-
+      Yes. IETF SUIT was originally created to protect updates for small IoT devices. ETSI EN 303 645 requires a secure update mechanism except where resource constraints arising from the intended use make one impossible.
+keywords:
+  - "OTA update security"
+  - "OTA update vulnerability"
+  - "how firmware updates work"
+  - "The Update Framework"
+  - "IETF SUIT"
+---
+
+The primary way to fix vulnerabilities in shipped devices is to update their [firmware](/guides/what-is-firmware/). Many devices today are updated remotely over the network without the user doing anything. This is called OTA (Over-The-Air: updating via wireless or other communication). This article explains which parts of OTA are attacked, why encrypting communication alone is not enough, and how to protect it.
+
+<Terms>
+  <Term name="OTA (Over-The-Air)">
+    Updating a device's software remotely over a network, using Wi-Fi, cellular, Bluetooth and so on.
+  </Term>
+
+  <Term name="Metadata">
+    A description of an update file, including the version number, the target model, the file's hash (a fingerprint of its contents) and an expiry date. IETF documents call it a "manifest".
+  </Term>
+
+  <Term name="Rollback / Downgrade">
+    Getting an old version with a valid signature installed, bringing back flaws that should have been fixed.
+  </Term>
+</Terms>
+
+## How does an OTA update work?
+
+An update passes through several stages, from the vendor's build to the device's reboot. [RFC 9019](https://www.rfc-editor.org/rfc/rfc9019.html) (A Firmware Update Architecture for IoT, April 2021) from the IETF (the body that sets internet technology standards) describes it in terms of roles such as the author, the update server, status tracking, the update agent on the device and the [bootloader](/guides/bootloader/). Here it is recast as a flow.
+
+<Steps>
+  <Step title="Build">
+    The vendor creates the update file and attaches a signature and metadata. How to sign and protect the keys is covered in "[Firmware signing](/guides/firmware-signing/)".
+  </Step>
+
+  <Step title="Distribute">
+    The file is placed on an update server or mirrors (servers holding copies), and devices are notified that a new version exists. Some products go through a smartphone app or USB.
+  </Step>
+
+  <Step title="Receive">
+    The device fetches the update file and metadata and writes them to an unused area.
+  </Step>
+
+  <Step title="Verify">
+    The device checks the signature, model, version number and hash. If any of them does not match, it discards the update.
+  </Step>
+
+  <Step title="Swap">
+    The device reboots into the new version. At boot, [secure boot](/guides/secure-boot/) verifies it once more.
+  </Step>
+
+  <Step title="Report">
+    The device reports back to the distributing side whether the update was installed or failed. This is used to know which devices remain on old versions.
+  </Step>
+</Steps>
+
+## Where are OTA updates attacked?
+
+Every stage of the flow can be attacked. [RFC 9124](https://www.rfc-editor.org/rfc/rfc9124.html) (January 2022), the follow-up to RFC 9019, lists 18 threats, and the [documentation](https://theupdateframework.io/docs/security/) for TUF (explained later) lists 10 types of attack. The table shows the ones that matter most from the device maker's point of view.
+
+<Compare caption="Main ways OTA updates are attacked">
+
+| Target | What happens | Main protection |
+| --- | --- | --- |
+| Update server | It is compromised and fake updates are distributed to every unit | Verify signatures on the device. Do not keep the signing key on the update server |
+| Communication | Content is altered in transit, or the device is pointed to a fake server | Signatures on the update file itself, in addition to TLS |
+| Metadata | A valid file for another model, or a combination of versions never tested together, gets installed | Sign the metadata as well, and check the model and version combination |
+| Rollback | An old version with a valid signature gets installed | Compare version numbers and reject older versions |
+| Freeze | The device is led to believe there is no new version, and the fixed version never arrives | Give metadata an expiry date |
+| Failure midway | A power loss or dropped connection leaves the write incomplete, and the device no longer boots | A/B swapping, and returning to the original version on failure |
+| Replacement after verification | The contents are swapped between verification and use | Use the verified copy as is. Verify again at boot |
+
+</Compare>
+
+Downloading code from outside and running it without verifying its signature is a weakness type called [CWE-494](https://cwe.mitre.org/data/definitions/494.html) (Download of Code Without Integrity Check). CWE is explained in "[What is CWE?](/guides/cwe/)".
+
+## Why is TLS alone not enough?
+
+Because TLS only protects "communication in transit". If the update server is compromised, the fake file arrives over a perfectly valid TLS connection. TLS also does not notice when an old but valid version is sent.
+
+RFC 9019 requires that updates not rely on transport-layer security but protect the update file and metadata end to end, so that protection also works with broadcast distribution. The description of CWE-494 also states that DNS verification and encryption before distribution are partial measures and cannot prevent tampering at the source.
+
+**The key to protection is that the device itself verifies "who built it" and "which version it is".** Encrypting communication is layered on top of that. Encryption to hide the contents of update files is covered in "[Firmware encryption](/guides/firmware-encryption/)".
+
+## How should OTA updates be protected?
+
+### What do TUF, Uptane and IETF SUIT do?
+
+Each puts into concrete form the idea that "the device verifies signed metadata".
+
+<Compare caption="Comparison of the main mechanisms for protecting updates">
+
+| Mechanism | Who created it | Suited to | Characteristics |
+| --- | --- | --- | --- |
+| [TUF](https://theupdateframework.io/docs/metadata/) (The Update Framework) | A CNCF graduated project ([December 2019](https://www.cncf.io/projects/the-update-framework/)) | Software distribution in general | Separates keys by role so that a single leaked key does limited damage. Metadata announcing available updates has a short expiry so that freezes are noticed |
+| [Uptane](https://uptane.org/docs/latest/standard/uptane-standard) | A project of the Linux Foundation's Joint Development Foundation | Automobiles | Based on TUF, it separates a human-managed repository (Image repository) from an automated repository that decides which versions each vehicle installs (Director repository), and cross-checks both |
+| IETF SUIT (RFC 9019, RFC 9124 and others) | IETF | Small microcontroller IoT devices | Defines the contents of the update description (manifest) and the requirements it must meet. Requires, among other things, version numbers that never decrease |
+
+</Compare>
+
+As requirements, RFC 9124 lists preventing rollback with monotonic version numbers, not installing updates for the wrong model, and keeping signing keys in an [HSM](/guides/hsm/) (a dedicated device that signs without exposing keys), among others. Checking an in-house mechanism against this list helps reveal gaps.
+
+### Keep the device working even if an update fails midway
+
+Write to an area separate from the one currently running, and switch only after confirming that the new version boots. Android's [A/B updates](https://source.android.com/docs/core/ota/ab) are described as writing the update to the inactive side; if booting the new side does not get marked successful after several attempts, the device returns to the original side and keeps using it.
+
+Even on small microcontrollers, the same can be done by splitting flash into two or providing a recovery area. However, design it together with version number checks so that the mechanism for returning to the original side cannot be used to roll back to an old, vulnerable version. The anti-rollback mechanism itself is explained in "[What is secure boot?](/guides/secure-boot/)".
+
+## What do regulations require of OTA updates?
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3, September 2024) sets out the following in 5.3, "Keep software updated".
+
+- A secure update mechanism shall be provided, except where resource constraints arising from the intended use prevent it (5.3-2)
+- Updates delivered over a network shall be verified, through a trust relationship, as coming from the legitimate source and as not having been altered (5.3-10)
+- Security updates shall be timely (5.3-8). The support period shall be published (5.3-13)
+
+Note that the note to 5.3-10 includes an authenticated communication channel as an example of a "trust relationship". In terms of the standard, TLS alone may be enough to comply, but as seen above, it does not protect against a compromised update server. The same standard also gives as examples preventing rollback through version checks and returning to a working version with dual partitions or a recovery partition.
+
+[Annex I](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng) of the EU CRA ([Cyber Resilience Act](/guides/cra-overview/)) also requires that vulnerabilities can be addressed through security updates, that there is a mechanism to distribute updates securely, and that they are distributed without delay. How to look at each requirement is summarized in "[13 points for checking CRA Annex I in firmware](/guides/cra-annex-i-firmware/)".
+
+## Where should you start checking your own OTA updates?
+
+<Compare caption="Points to check in your own OTA">
+
+| Point to check | What to look at |
+| --- | --- |
+| Are signatures verified? | Whether an update file with a broken signature is rejected, and whether verification covers the contents and not just the metadata |
+| Where are the keys? | Whether the signing private key has been left on the update server or build machines |
+| Are old versions rejected? | Whether an attempt to install an old version with a valid signature is rejected |
+| Is the model checked? | Whether a valid update file for another model is rejected |
+| Can it recover from failure? | Whether the device still boots if power is cut midway through writing |
+| Is there only one update path? | Whether checks are missing on other paths such as an app, USB or a maintenance screen |
+
+</Compare>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Only run tests such as sending fake updates or installing old versions on your own products or devices for which you have permission. Doing so against other companies' devices or update servers may violate laws or contracts. Devices may also fail to boot during testing.
+</Callout>
+
+<KeyPoints title="Summary" items={["OTA is a flow of building, distributing, receiving, verifying, swapping and reporting, and every stage can be attacked","TLS only protects communication in transit. The device verifies the signature and version itself","TUF, Uptane and IETF SUIT are approaches that use signed metadata to prevent compromise, rollback and freezes","Use A/B swapping to recover from failures, and do not let the recovery mechanism be used for rollback"]} />

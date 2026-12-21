@@ -1,0 +1,129 @@
+---
+title: "USB attacks and embedded devices: why the USB port is an entry point and how to close it"
+description: >-
+  Why the USB port on an embedded device becomes an entry point for attacks. Risks that change depending on whether the device acts as USB host or device, update and flashing modes, leftover development features, published CVE examples, and how manufacturers can close it.
+definition: >-
+  The USB attack surface of an embedded device is everything on the device that can be influenced from outside through its USB port. Even a port meant only for power can become a way to read or modify the device's contents if flashing modes, development features, or code that reads plugged-in devices are left in place.
+keyPoints:
+  - "A USB port can be used for power, data, flashing and debugging. Decide which roles are enabled and close the rest"
+  - "When the device acts as a USB device, flashing modes and development features are targeted"
+  - "When the device acts as a USB host, flaws in the code that reads plugged-in devices and USB drives are targeted"
+  - "USB flaws in a chip's boot ROM sometimes cannot be fixed afterwards"
+  - "The standard ETSI EN 303 645 gives as an example making sure a power-only port cannot be used for commands or debugging"
+faq:
+  - q: "Is there any risk with a USB port used only for power?"
+    a: >-
+      There can be, if the data lines are connected to the chip. If a flashing mode or development feature is left enabled through component settings or firmware, simply connecting it to a PC may let you talk to the device. If it is power only, the reliable approach is a design that does not connect the data lines.
+  - q: "Should USB flashing modes (such as DFU) be removed from production units?"
+    a: >-
+      You can keep them if they are used for updates in the field, but make them accept only firmware whose signature has been verified. If they are not used, disable them in the chip configuration (eFuse, etc.).
+  - q: "Can USB vulnerabilities in the boot ROM be fixed with an update?"
+    a: >-
+      Mostly no, because they are in ROM burned in when the chip is manufactured. For example, CVE-2018-6242 is a flaw in the USB recovery mode of the NVIDIA Tegra boot ROM, and it cannot be rewritten on chips already shipped. It has to be fixed in later chip revisions.
+  - q: "What are the risks of a feature that reads a plugged-in USB drive?"
+    a: >-
+      If someone plugs in a crafted USB drive or a USB tool pretending to be a device, flaws in the reading code may be exploited. Limit the formats that are read, and verify what is read (such as update files) with a signature.
+keywords:
+  - "USB attack embedded device"
+  - "USB port security"
+  - "USB DFU security"
+  - "USB host vulnerability"
+---
+
+USB ports on embedded devices are mostly there for power, or for configuration and updates. In assessments, however, it is sometimes possible to read or modify the device's contents through this port. This article explains why the USB port becomes an entry point, what risks it brings, and how manufacturers should close it.
+
+<Terms>
+  <Term name="USB host">
+    The parent side of two devices connected by USB. PCs and devices that read USB drives fall into this category.
+  </Term>
+
+  <Term name="USB device">
+    The child side of USB. Keyboards, USB drives, and equipment connected to a PC fall into this category.
+  </Term>
+
+  <Term name="DFU (Device Firmware Upgrade)">
+    A specification, and the corresponding mode, for writing [firmware](/guides/what-is-firmware/) over USB. Many chips also have their own proprietary flashing modes.
+  </Term>
+
+  <Term name="Boot ROM">
+    A program burned into a chip that runs first at power-on. It cannot be rewritten.
+  </Term>
+</Terms>
+
+## Why does the USB port become an entry point for attacks?
+
+USB is a mechanism in which the two sides identify themselves to each other and then exchange data in defined formats. The program that handles this identification and exchange runs inside the device. If that handling has a flaw, whatever is plugged in from outside directly touches the device's program.
+
+The other reason is that the USB port doubles as a development tool. Features that are convenient during development, such as flashing the chip, outputting logs, or a development connection posing as a network, are sometimes left as is in production units.
+
+The European standard for consumer IoT, [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), recommends that physical interfaces not be unnecessarily exposed to attack (5.6-3), and gives as an example "a micro-USB port intended to be used only for power is physically configured to not allow command or debug operations".
+
+## What is the difference between the device acting as child and as parent?
+
+<Compare caption="The device's USB role and the main risks">
+
+| Device role | Common examples | Main risks | Example protections |
+| --- | --- | --- | --- |
+| Child (device) | Equipment configured and updated by connecting to a PC | Contents read or modified through a flashing mode. Development features left in place | Require signatures for writes. Disable unused modes |
+| Parent (host) | Equipment that reads updates from a USB drive, or connects USB cameras | Flaws in identification or reading code exploited with a crafted USB tool | Limit the types accepted. Verify what is read |
+| Both (OTG) | Equipment that switches between roles | Both of the above | Limit the conditions for switching |
+
+</Compare>
+
+### Risks when the device acts as a child
+
+When connected to a PC, a device may enter a flashing mode. If this mode accepts writes without verifying signatures or allows the contents to be read out, simply plugging a cable into the port lets someone read and modify the firmware. On embedded Linux, also check whether features that pose as a network or development shell over USB (USB gadget) are left in place.
+
+### Risks when the device acts as a parent
+
+A USB tool sends information to identify what it is (descriptors). The host side reads this and decides how to handle it. If a tool that sends crafted information is plugged in, flaws in the reading code can be exploited. For example, [CVE-2016-2384](https://www.cve.org/CVERecord?id=CVE-2016-2384) was a flaw in USB MIDI handling in Linux kernels before 4.5 in which invalid descriptors could, among other things, crash the system.
+
+Also, a USB tool posing as a keyboard can type characters just by being plugged in. On devices that accept keyboards, check what can be done with that input.
+
+### What to check on embedded Linux devices
+
+On embedded Linux, much of USB's behavior is determined by the kernel configuration and the boot sequence. Check the following.
+
+- Whether USB gadget features (posing as serial, network or storage) are enabled on production units
+- Whether a login prompt or shell appears on USB serial
+- Whether plugging in a USB drive automatically reads its contents or runs scripts
+- Whether the kernel includes drivers for USB device types that are not used
+
+Removing unused drivers reduces the room for exploiting flaws in reading code.
+
+## Why are flaws in a chip's boot ROM so serious?
+
+Some chips have a recovery mode in the boot ROM that receives programs over USB. If this has a flaw, unverified programs can be run at a stage earlier than [secure boot](/guides/secure-boot/). Here are two published examples.
+
+- **[CVE-2018-6242](https://www.cve.org/CVERecord?id=CVE-2018-6242)**: A buffer overflow in the boot ROM recovery mode (RCM) of some NVIDIA Tegra chips released before 2016. An attacker with access to USB who could reboot the device into recovery mode could run unverified code
+- **[CVE-2019-8900](https://www.cve.org/CVERecord?id=CVE-2019-8900)**: A vulnerability in the SecureROM of some Apple devices. By connecting to a computer at boot and entering DFU mode, arbitrary code could be run. The record states that it is undone by a reboot and that, without knowing the PIN or similar, information protected by the Secure Enclave cannot be reached
+
+Both are flaws in burned-in ROM, so chips already shipped cannot be fixed by an update. When choosing components, check whether the chip's recovery mode can be disabled and whether there are published flaws. Settings that disable recovery mode often use [eFuse](/guides/efuse-readout-protection/).
+
+## How should manufacturers close the USB port?
+
+<Steps>
+  <Step title="Decide the role of each port">
+    Power only, data too, or updates? If it is power only, design it so that the data lines are not connected to the chip.
+  </Step>
+
+  <Step title="Close flashing modes or protect them with signatures">
+    If the chip's flashing mode or DFU is not used, disable it with eFuse or similar. If it is used, accept only firmware whose signature has been verified.
+  </Step>
+
+  <Step title="Remove development features from production units">
+    Remove features such as a shell over USB, logs, and network emulation from production firmware.
+  </Step>
+
+  <Step title="Limit what is accepted as a host">
+    Limit the types of USB tools accepted, and verify update files read from USB drives with a signature.
+  </Step>
+</Steps>
+
+An entry point very similar to USB is the debug ports on the board. Also check "[JTAG and SWD](/guides/jtag-swd/)" and "[Getting a shell over UART](/guides/uart-shell/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Plugging crafted USB tools into someone else's device or reading its contents through a flashing mode can violate laws or contracts. It can also damage the device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A USB port doubles as power, data, flashing and debugging. Decide its roles and close the rest","As a device, flashing modes and development features are targeted; as a host, reading code is targeted","USB flaws in the boot ROM cannot be fixed by updates. Check at the component selection stage","Require signatures for writes, and disable unused modes with eFuse or similar"]} />

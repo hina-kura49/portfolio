@@ -1,0 +1,143 @@
+---
+title: "What is tamper resistance: protecting devices and chips from being pried open, and how to measure it"
+description: >-
+  Explains what tamper resistance is by dividing it into four layers: resistance, evidence, detection and response. Covers the types of attacks to defend against, how strength is measured (FIPS 140-3, PSA Certified, CRA), and how product makers put it together, based on official documents.
+definition: >-
+  Tamper resistance is the strength that makes it difficult and expensive for someone holding a device or chip to pry it open, examine its insides or rewrite it. The goal is not to be "unbreakable", but to make the time, tools and skill needed to break it greater than the value of what it protects.
+keyPoints:
+  - "Tamper resistance aims not for \"unbreakable\" but for a state where breaking it \"is not worth it\""
+  - "Protection is built in four layers: make it hard to pry open, leave evidence of opening, notice the opening, and erase secrets once it is noticed"
+  - "The attackers to defend against range widely, from measurement-only attacks to disturbance attacks and attacks that grind down the chip, and each layer works against different ones"
+  - "Strength is shown through FIPS 140-3 levels, PSA Certified levels and the like, and under the CRA, tamper-resistant microcontrollers fall into a stricter category"
+  - "The last line of defense is a design where one compromised unit does not spread to other devices"
+faq:
+  - q: "With tamper resistance, can the contents never be read?"
+    a: >-
+      You cannot say they will never be read. The 1996 paper by Anderson and Kuhn gives examples of smart card and microcontroller protections actually being broken, and concludes that the contents of a chip cannot be kept hidden from a capable and motivated attacker. Tamper resistance raises the effort and cost needed to break it.
+  - q: "What is tamper detection?"
+    a: >-
+      A mechanism by which the device itself notices anomalies such as the enclosure being opened or voltage or temperature being abnormal. It is used together with responses after detection, such as erasing keys (zeroization), stopping operation or keeping a record.
+  - q: "Do ordinary IoT devices need tamper resistance?"
+    a: >-
+      It depends on what they protect. For devices with keys shared by all units or users' personal data, at least consider closing the debug port, enabling readout protection and using a different key for each device. Some schemes, such as the JC-STAR ★3 network camera, make enclosure tamper resistance a requirement.
+  - q: "How is the strength of tamper resistance verified?"
+    a: >-
+      It is commonly verified through third-party evaluation. For example, at PSA Certified Level 3, an evaluation lab spends about 35 days in a white-box evaluation testing resistance to side-channel, fault injection and physical attacks. When verifying in-house, first decide what to protect, then test for each type of attack.
+keywords:
+  - "what is tamper resistance"
+  - "tamper resistance countermeasures"
+  - "tamper detection"
+  - "tamper resistant microcontroller"
+  - "hardware tamper protection"
+---
+
+Once sold, a device is in someone else's hands. They can remove screws, attach wires to the board, and even grind down the chip. Tamper resistance is the term for the strength of protection in this "held in hand" state. This article organizes what tamper resistance is, the layers it is built from, and how its strength is measured, from the perspective of product makers.
+
+<Terms>
+  <Term name="Tamper">
+    To interfere with a device or chip against the intent of its owner or maker. Broadly refers to prying it open, reading out its contents, swapping components, rewriting and so on.
+  </Term>
+
+  <Term name="Zeroization">
+    Erasing secrets such as keys in a way that cannot be undone. Used as a response when tampering is detected.
+  </Term>
+
+  <Term name="Secure Element">
+    A dedicated chip designed to protect keys. It is designed with tamper resistance as a premise and has often undergone evaluation.
+  </Term>
+</Terms>
+
+## What does tamper resistance aim for?
+
+Tamper resistance is the strength that makes prying open, examining or rewriting a device or chip difficult and expensive. What matters is that **the goal is not "unbreakable" but "not worth it"**.
+
+A paper often cited as the starting point of this idea is "[Tamper Resistance - a Cautionary Note](https://www.cl.cam.ac.uk/~mgk25/tamper.html)" by Ross Anderson and Markus Kuhn (USENIX Workshop on Electronic Commerce, 1996). The paper gave examples of smart card and microcontroller protections being broken by voltage and clock disturbances, by processing that dissolves the resin to expose the chip, and by placing probes on the chip's wiring to read signals. It then concluded that the contents of a chip cannot be kept hidden from a capable and motivated attacker.
+
+What the paper recommends is building systems that do not collapse even if a certain number of devices are broken, and testing from the attacker's point of view. Both points still apply directly to product development today.
+
+## What layers is tamper resistance built from?
+
+Rather than trying to protect everything with a single mechanism, stack four layers with different roles.
+
+<Compare caption="The four layers of tamper resistance (a conceptual overview)">
+
+| Layer | What it does | Examples | Weaknesses |
+| --- | --- | --- | --- |
+| Resistance (hard to pry open) | Makes it difficult to get inside | Special screws, welded cases, boards potted in resin, wiring that leaves no exposed pads | Can be opened given enough time |
+| Evidence (leave traces of opening) | Lets people tell afterwards that it was opened | Tamper-evident seals, parts that cannot be restored once broken | Meaningless unless someone looks and checks |
+| Detection (notice the opening) | The device itself notices anomalies | Case switches, wire meshes covering the board, monitoring of voltage, temperature and clock | May not work while power is off |
+| Response (protect once noticed) | Erase secrets, stop, record | Key zeroization, halting boot, notifying the server | If triggered by mistake, legitimate users are affected too |
+
+</Compare>
+
+The first two are mainly the job of the enclosure and board, and the last two are the job of circuits and chips. The Anderson and Kuhn paper also gives examples of designers disabling environmental monitoring components because they trigger by mistake. It is important to **add detection only after deciding how false triggers will be handled**.
+
+## Who does tamper resistance defend against?
+
+Physical attacks are easier to organize when classified by how much they destroy the chip. Each layer works against different attackers, so decide first which ones to defend against.
+
+<Compare caption="Classification of physical attacks and the defenses that tend to work">
+
+| Type | What it involves | Detailed explanation in this guide series | Defenses that tend to work |
+| --- | --- | --- | --- |
+| From the board | Attaching wires to debug ports or memory chips | [Board analysis](/guides/pcb-reverse-engineering/), [JTAG and SWD](/guides/jtag-swd/), [SPI flash](/guides/spi-flash/) | Resistance and evidence, closing ports, encrypting contents |
+| Measurement only (non-destructive) | Measuring power consumption or electromagnetic emissions to derive keys | [Side-channel attacks](/guides/side-channel-attack/), [Power analysis](/guides/power-analysis/) | Choice of chip, careful cryptographic implementation |
+| Disturbance (non-destructive) | Causing momentary malfunctions with voltage, clock or electromagnetic pulses | [Fault injection](/guides/fault-injection/), [Clock glitching](/guides/clock-glitch/), [EMFI](/guides/emfi/) | Detection and response, redundancy in software |
+| Grinding down the chip (destructive) | Removing the resin, placing probes on or modifying the chip's wiring | The paper above in this article | Dedicated chips such as secure elements |
+
+</Compare>
+
+Flaws in the boot program built into the chip from the start can bypass all the layers of tamper resistance at once. This is covered in "[Boot ROM vulnerabilities](/guides/bootrom-vulnerability/)".
+
+## How is the strength of tamper resistance measured and shown?
+
+"Strong" and "weak" are shown by fitting the product into an evaluation framework. Here are the ones product makers often encounter.
+
+<Compare caption="Evaluations and schemes related to tamper resistance">
+
+| Framework | What it shows | Treatment of physical attacks |
+| --- | --- | --- |
+| [FIPS 140-3](https://csrc.nist.gov/pubs/fips/140-3/final) (US standard for cryptographic modules) | The security level of a cryptographic module | There are four levels, and physical protection is within the scope of evaluation |
+| [PSA Certified](https://www.psacertified.org/getting-certified/silicon-vendor/overview/level-3/) Level 3 (for chips) | The strength of the root of trust inside the chip | An evaluation lab spends about 35 days in a white-box evaluation testing side-channel, disturbance and physical attacks (Level 2 focuses on software attacks and takes about 25 days) |
+| [CRA (EU Cyber Resilience Act)](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng) | Product categories and the conformity assessment procedure | Tamper-resistant microcontrollers are Class II important products. Third-party assessment is required |
+| [JC-STAR ★3 network camera](/guides/jc-star-level3-camera/) | Conformity level of IoT products in Japan | Either a combination of enclosure impact resistance and security screws, or a mechanism that detects and reports opening |
+
+</Compare>
+
+The overall CRA categories are summarized in "[What is the CRA](/guides/cra-overview/)".
+
+## How should product makers build in tamper resistance?
+
+Before choosing a highly rated chip, decide what to protect. Once that is decided, the necessary layers and strength follow.
+
+<Steps>
+  <Step title="Decide what to protect">
+    List what you want to protect even when the device is in someone else's hands, such as keys, certificates, [firmware](/guides/what-is-firmware/), user data and AI models, and rank them by the impact of a leak.
+  </Step>
+
+  <Step title="Decide who the attacker is">
+    From the table above, decide how far up the range of attacks you will defend against. If there are secrets shared by all units, assume one unit will be analyzed at length.
+  </Step>
+
+  <Step title="Close the entry points on the board">
+    Close the debug port, enable the chip's [readout protection](/guides/efuse-readout-protection/), and encrypt the contents of external memory. If this is missing, a stronger enclosure is pointless.
+  </Step>
+
+  <Step title="Add enclosure protection and detection">
+    In line with the value of what is protected, add special screws, seals, and detection of opening with key erasure. Also decide how false triggers will be handled.
+  </Step>
+
+  <Step title="Put important keys in a dedicated chip">
+    Keys that a general-purpose microcontroller cannot fully protect should be placed in an evaluated dedicated chip such as a [secure element](/guides/secure-element/).
+  </Step>
+
+  <Step title="Make sure one compromised unit does not spread">
+    Use a different key for each device so that secrets taken from one unit cannot be used to access other devices or servers. This design is the last line of defense in tamper resistance.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Prying open another company's device or reading out its contents may violate laws or contracts. Opening a device can also damage it. Only verify on your own products or on devices for which you have the owner's permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["Tamper resistance aims for a state where breaking it is not worth it","It is built by stacking four layers: resistance, evidence, detection and response","Attackers range widely, from the board, measurement and disturbance to grinding down the chip, and each layer works against different ones","Strength is shown through frameworks such as FIPS 140-3, PSA Certified, the CRA and JC-STAR","Use a different key for each device, and make a design where one compromised unit does not spread the last line of defense"]} />

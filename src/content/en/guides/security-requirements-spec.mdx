@@ -1,0 +1,129 @@
+---
+title: "Product security requirements: what to write, and how to make it verifiable"
+description: >-
+  Product security requirements explained for embedded and IoT device manufacturers. This guide covers the standards requirements are based on, how to group them using the six capabilities of NIST IR 8259A, how to write them so they can be verified, and how to pass them on to component suppliers.
+definition: >-
+  Defining product security requirements is the work of writing down, at the start of development, the security properties a device must have as statements that can be verified through design, testing and assessment. It translates standards, regulations and the results of threat analysis into the language of your own product.
+keyPoints:
+  - "Write requirements as \"verifiable statements\". Instead of \"make it secure\", state what, under which conditions and how it will be verified"
+  - "They are based on the laws and standards of the countries where you sell (CRA, ETSI EN 303 645, JC-STAR and so on) and on the results of threat analysis"
+  - "Grouping them by the six capabilities of NIST IR 8259A (identification, configuration, data protection, interface access, updates and state awareness) reduces gaps"
+  - "NIST's SSDF requires requirements to be documented, maintained and communicated to component suppliers"
+faq:
+  - q: "Can't we just use the requirements in the standards as our requirements list?"
+    a: >-
+      They are a starting point, but not enough on their own. Standards are written abstractly so that they apply to many products, so translate them into which part of your product meets them and how. For requirements that do not apply, record the reason.
+  - q: "When should requirements be decided?"
+    a: >-
+      Before choosing parts and chips. Some requirements, such as secure boot and key storage, cannot be met without chip features. Adding them later can mean redesigning the board.
+  - q: "How do we check that requirements have been met?"
+    a: >-
+      Decide a verification method for each requirement (design review, testing or assessment). When commissioning an external assessment, handing over the requirements list makes the scope clear and lets you receive results mapped to the requirements.
+keywords:
+  - "product security requirements definition"
+  - "product security requirements"
+  - "IoT security requirements"
+---
+
+A specification that just says "security shall be taken into account" causes trouble for designers, testers and assessors alike. Nobody knows what needs to be met, or how to check that it has been. This article explains how to write security requirements for embedded and IoT products in a verifiable form.
+
+Where this fits in the overall development process is covered in "[Secure development lifecycle](/guides/secure-development-lifecycle/)", and how to identify threats in "[Threat modeling](/guides/threat-modeling-iot/)".
+
+<Terms>
+  <Term name="Security requirement">
+    A statement, written in verifiable form, of a security property that a product must have.
+  </Term>
+
+  <Term name="SSDF (Secure Software Development Framework)">
+    A framework of secure software development practices compiled by NIST in the US (SP 800-218).
+  </Term>
+</Terms>
+
+## Why write them as requirements?
+
+Once they are requirements, design, testing and assessment can all look at the same thing. NIST's [SSDF (SP 800-218, February 2022)](https://csrc.nist.gov/pubs/sp/800/218/final), in its first practice (PO.1), requires security requirements to be defined so that they can be referred to at any time throughout development. Within it, it lists documenting and maintaining the requirements for software you develop yourself (PO.1.2) and communicating requirements to third parties that provide components (PO.1.3).
+
+Without requirements, things like these happen.
+
+- After the chip has been chosen, you find there is nowhere to protect keys
+- The person in charge of testing cannot decide what to test
+- Assessment results turn into arguments about "whether this needs fixing" (with no requirements, nobody can decide whether it is a defect)
+
+## What are requirements based on?
+
+Requirements are built both from what is demanded externally and from analysis of your own product.
+
+<Compare caption="Main documents that requirements are based on">
+
+| Source | Content | How to use it |
+| --- | --- | --- |
+| [CRA](/guides/cra-annex-i-firmware/) Annex I | Essential requirements for products sold in Europe | Must be mapped if you sell in Europe |
+| [ETSI EN 303 645](/guides/etsi-en-303-645/) | Baseline requirements for consumer IoT | Distinguish mandatory from recommended provisions when adopting them |
+| [JC-STAR](/guides/jc-star-overview/) | Criteria for Japan's IoT product labelling scheme | Adopt the criteria for the level you want to obtain |
+| [IEC 62443](/guides/iec-62443/)-4-2 | Requirements for industrial device components | Use for devices aimed at factories and facilities |
+| [IPA's 17 guidelines](https://www.ipa.go.jp/security/iot/iotguide.html) (2016) | Guidelines for developing IoT products securely | Use to check your overall approach |
+| Results of threat analysis | Threats specific to your own product | Add requirements not found in the standards ([TARA](/guides/tara/)) |
+
+</Compare>
+
+## How should device requirements be grouped?
+
+If you are unsure how to group them, you can use the six baseline capabilities for IoT devices in NIST [IR 8259A](https://csrc.nist.gov/pubs/ir/8259/a/final) (May 2020). Mapping the requirements of the standards onto each group makes gaps easier to spot.
+
+<Compare caption="The six capabilities of NIST IR 8259A and example requirements">
+
+| Capability | Content (paraphrased) | Example requirement |
+| --- | --- | --- |
+| Device identification | Each device can be uniquely identified both logically and physically | Each device has a unique identifier and certificate |
+| Device configuration | Configuration can be changed, and only by authorised entities | Changing configuration requires administrator authentication |
+| Data protection | Stored and transmitted data is protected from unauthorised access and modification | Stored keys and user data are encrypted |
+| Logical access to interfaces | Only the interfaces in use are open, and only to authorised entities | Debug ports are disabled in the production build |
+| Software update | Only authorised entities can update, using a secure mechanism | Update file signatures are verified, and rollback to older versions is prevented |
+| Cybersecurity state awareness | The device can report its own security state | Boot verification results and the version are reported to the cloud |
+
+</Compare>
+
+Set up requirements outside the device (cloud, app, manufacturing process, support period, vulnerability intake) as separate groups. The support period is covered in "[CRA support period](/guides/cra-support-period/)", and vulnerability intake in "[PSIRT](/guides/psirt/)".
+
+## How do you write verifiable requirements?
+
+Each requirement should include "what", "under which conditions" and "how it will be verified".
+
+<Compare caption="Vague requirements and verifiable requirements">
+
+| Vague wording | Verifiable wording | How to verify |
+| --- | --- | --- |
+| Make passwords secure | The factory password is unique per device. No password is shared by all units | Compare the configuration of several units |
+| Encrypt communication | Communication with the cloud uses TLS 1.2 or later and verifies the server certificate | Connect with a fake certificate and confirm that the connection fails |
+| Prevent unauthorised updates | Update files that are unsigned or have an invalid signature are not written | Install a modified update file and see whether it is rejected |
+| Make debugging impossible | The UART shell and JTAG are disabled in the production build | Connect to the ports on a production board |
+
+</Compare>
+
+If you note the standard clause or threat ID that each requirement came from, you can immediately see which requirements to review when a standard is revised later.
+
+## In what order should requirements be built?
+
+<Steps>
+  <Step title="Decide the target countries and product type">
+    Identify the applicable laws, labelling schemes and the corresponding standards.
+  </Step>
+
+  <Step title="Identify threats">
+    Diagram the product's architecture and list threats from the assets to protect and the attack entry points.
+  </Step>
+
+  <Step title="Write requirements for each group">
+    Divide them into the six capabilities and the groups outside the device, and write requirements from the standards and threats. For standard requirements that do not apply, record the reason.
+  </Step>
+
+  <Step title="Decide how to verify them">
+    For each requirement, decide whether it will be verified by design review, testing or assessment.
+  </Step>
+
+  <Step title="Pass them on to suppliers">
+    Include the requirements for externally sourced components, such as chip SDKs and communication modules, in procurement documents ([Third-party component management](/guides/third-party-components/)).
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Write requirements down to what, under which conditions and how they will be verified","They are based on the laws and standards of the countries where you sell, and on threat analysis of your own product","Grouping by the six capabilities of NIST IR 8259A makes gaps easier to spot","Decide requirements before choosing the chip, and pass them on to component suppliers"]} />

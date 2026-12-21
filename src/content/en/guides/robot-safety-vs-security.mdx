@@ -1,0 +1,111 @@
+---
+title: "Robot safety vs. security: how they relate to ISO 10218"
+description: >-
+  Robot "safety" means the machine does not injure people, while "security" means protecting the machine from people with malicious intent. This guide sets out the differences and overlap between the two through the relationships among ISO 10218, IEC 61508, IEC TS 63074 and the EU Machinery Regulation.
+definition: >-
+  Robot safety means a machine does not injure people even when faults or misuse occur, while security means its protections hold even when a malicious person deliberately manipulates the machine. Because attacks can disable safety functions, current standards and legislation require the two to be linked.
+keyPoints:
+  - "Safety deals with random failures and misuse; security deals with deliberate attacks"
+  - "IEC 61508, the basic functional safety standard, covers electrical and electronic systems that perform safety functions in general"
+  - "IEC TS 63074 shows which parts of IEC 62443 to apply to safety-related control systems of machinery"
+  - "ISO 10218, the standard for industrial robots, was revised in 2025 and reportedly added cybersecurity requirements"
+  - "The EU Machinery Regulation placed protection against corruption within the essential safety requirements"
+faq:
+  - q: "If we have functional safety certification, is security covered too?"
+    a: >-
+      No. Functional safety assessment mainly deals with random failures and reasonably foreseeable misuse. Attacks that deliberately try to disable safety functions need separate analysis. IEC TS 63074 is a document that shows which parts of IEC 62443 to use for that purpose.
+  - q: "Can safety and security measures conflict?"
+    a: >-
+      Yes. For example, requiring a password for an operation that anyone must be able to trigger immediately in an emergency undermines safety. Conversely, leaving a maintenance entry point open creates an entry point for attacks. Decide which takes priority through risk assessment.
+  - q: "Does this affect manufacturers outside the EU?"
+    a: >-
+      If you supply machinery to the EU, the requirements on protection against corruption in the Machinery Regulation (applicable from January 2027) apply. This article is not legal advice, so check with experts whether your products are in scope.
+keywords:
+  - "robot safety vs security"
+  - "functional safety vs cybersecurity"
+  - "ISO 10218 cybersecurity"
+  - "IEC 61508 security"
+---
+
+Safety and security are easily lumped together, but they are two different things. In robots, the two are converging, because a robot that has been taken over can have its safety functions disabled along with everything else (see "[Robot security](/guides/robot-security/)").
+
+This article sets out the differences and overlap between the two through the relationships among standards and EU legislation. Since the full text of many standards is paid, it is written within the range that could be confirmed from publicly available summaries. This article is not legal advice.
+
+## How do safety and security differ?
+
+<Compare caption="Differences between robot safety and security (based on the summaries of each standard)">
+
+| Aspect | Safety | Security |
+| --- | --- | --- |
+| Adversary | Random failures, reasonably foreseeable misuse | People who deliberately do harm |
+| How the adversary behaves | Can be estimated by probability | Studies the defenses and targets weak points |
+| Main protections | Emergency stop, speed and force limits, redundant circuits | Authentication, signatures, encrypted communication, updates |
+| Change over time | Tends to be fixed at shipment | New attacks appear, so updates are needed after shipment too |
+| Typical standards | IEC 61508, ISO 13849, IEC 62061, ISO 10218 | IEC 62443 |
+
+</Compare>
+
+**The biggest difference is whether the adversary "thinks."** Failures can be estimated by probability, but attackers study the defenses and target the weakest point. Even a defense that assumes a failure once in 10,000 hours can be deliberately triggered by an attacker.
+
+## How do functional safety standards treat security?
+
+<Terms>
+  <Term name="Functional safety">
+    Maintaining safety through operation, such as sensors and control systems detecting a dangerous state and stopping the machine. Distinguished from passive protections such as fences.
+  </Term>
+
+  <Term name="Safety-related control system">
+    The part of the control that performs safety functions, such as emergency stop and speed monitoring.
+  </Term>
+</Terms>
+
+[IEC 61508-1](https://webstore.iec.ch/en/publication/5515) (Edition 2, April 2010) is the basic functional safety standard for electrical, electronic and programmable electronic systems that perform safety functions. It serves as the foundation for sector-specific standards and is used directly when no sector standard exists. For machinery, ISO 13849 and IEC 62061 are used as standards that apply this approach to safety-related control of machinery.
+
+What connects safety-related control of machinery with security is [IEC TS 63074:2023](https://webstore.iec.ch/en/publication/69228), "Safety of machinery - Security aspects related to functional safety of safety-related control systems." According to the IEC summary, this document shows which parts of [IEC 62443](/guides/iec-62443/), the security standard for control systems, to apply to threats and vulnerabilities that could prevent the machine from operating safely.
+
+What is out of scope also matters. According to the summary, **security aspects not related to safety are not covered**. Physical interference with hardware, such as deliberate rewiring or replacing components, is also out of scope. Attacks such as rewriting through the contacts on a circuit board need to be considered separately.
+
+## What has changed in ISO 10218?
+
+ISO 10218 is the safety standard for industrial robots. Part 1 covers the robot itself (partly completed machinery), and Part 2 covers the workplaces that integrate robots (applications and cells). Both were revised in 2025.
+
+In terms of direction, ISO 10218 can be considered to treat security "to the extent that it affects robot safety." Security that is not related to safety, such as information leakage, is handled by IEC 62443 and product legislation (such as the EU [CRA](/guides/cra-overview/)).
+
+## How did the EU Machinery Regulation connect the two?
+
+The EU Machinery Regulation (Regulation (EU) 2023/1230) placed **protection against corruption (1.1.9)** and the safety and reliability of control systems, including against malicious attempts from outside (1.2.1), within the essential health and safety requirements (Annex III). Security is thus required as part of the safety requirements. The content of the provisions is covered in detail in "[Cybersecurity requirements of the Machinery Regulation](/guides/eu-machinery-regulation/)."
+
+<Compare caption="Division of roles among standards and legislation (based on the summaries of each document)">
+
+| Document | Type | What it covers |
+| --- | --- | --- |
+| IEC 61508 | International standard | Basics of functional safety |
+| ISO 13849, IEC 62061 | International standards | Safety-related control systems of machinery |
+| ISO 10218-1, -2 | International standards | Safety of industrial robots and their workplaces |
+| IEC TS 63074 | Technical specification | The path for applying IEC 62443 to safety-related control systems |
+| IEC 62443 | International standard | Security of control systems |
+| Machinery Regulation | EU legislation | Essential safety requirements (including protection against corruption) |
+
+</Compare>
+
+## How should robot manufacturers proceed?
+
+<Steps>
+  <Step title="List the safety functions">
+    List the safety functions, such as emergency stop, speed and force limits and stopping when a person is detected, along with the components and software that perform them.
+  </Step>
+
+  <Step title="Look for paths that can disable safety functions">
+    Investigate whether the settings or software of the safety functions can be rewritten through the network, wireless, maintenance ports or the update path. The approach is the same as in "[Threat modeling for IoT](/guides/threat-modeling-iot/)."
+  </Step>
+
+  <Step title="Separate safety functions from parts that could be taken over">
+    Use designs such as making the emergency stop work through a circuit that does not go through software, or keeping safety control components separate, so that safety remains even if the system is taken over.
+  </Step>
+
+  <Step title="Decide in advance where they conflict">
+    Through risk assessment, decide and record where safety takes priority, such as not requiring authentication for emergency operations, and where security takes priority, such as closing maintenance entry points.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Safety deals with chance; security deals with deliberate attacks","IEC TS 63074 shows the path for applying IEC 62443 to safety-related control systems","ISO 10218 was revised in 2025 and reportedly added cybersecurity","The EU Machinery Regulation placed protection against corruption within the essential safety requirements","The basic approach is to separate safety functions from parts that could be taken over"]} />

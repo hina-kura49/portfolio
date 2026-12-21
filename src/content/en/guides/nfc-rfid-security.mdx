@@ -1,0 +1,109 @@
+---
+title: "NFC and RFID security: preparing for cloning, relaying and rewriting of tap-to-read communication"
+description: >-
+  The essentials of NFC and RFID security, explained through how cards and tags are protected, common design gaps, and published research such as the break of MIFARE Classic's cipher and relay attacks. Covers what makers using them for access control or device authentication should check.
+definition: >-
+  NFC and RFID security means preventing impersonation, cloning, relaying and rewriting in short-range wireless communication read by tapping a card or tag (RFID, and NFC as one type of it). The key is not to trust the other side based on a card number alone, but to protect with mutual authentication using keys and with signatures on data.
+keyPoints:
+  - "RFID is a general term for reading tags by radio, and NFC is the 13.56 MHz short-range part of it, standardized so it can also be used by smartphones"
+  - "A card's number (UID) is not a secret, so designs that open doors based on the number alone are vulnerable to cloning"
+  - "MIFARE Classic's proprietary cipher, Crypto-1, was shown to be broken at academic conferences in 2008"
+  - "Even if the tap distance is short, attacks that relay the communication far away have been demonstrated since 2005. Verify any protection that relies on distance by other means"
+faq:
+  - q: "NFC can only be read within a few centimeters, so isn't it secure?"
+    a: >-
+      You cannot rely on short distance alone. A 2005 report from the University of Cambridge demonstrated, against ISO/IEC 14443 cards, an attack that relays the communication between a card and a reader to a distant location as is. Combine authentication tied to the content of the transaction, or a separate mechanism that verifies distance, so that relaying does no harm.
+  - q: "If I add a signature to an NFC tag, can its contents not be read?"
+    a: >-
+      They can still be read. The NFC Forum Signature RTD defines a format for adding signatures to NDEF records, and it is for detecting tampering. It does not keep the contents secret.
+  - q: "Is it wrong to identify users by a card's UID?"
+    a: >-
+      It can be used for identification, but not for authentication. The UID is a value that can be read before authentication, and some cards allow it to be rewritten. For authentication, use mutual authentication with the key inside the card.
+  - q: "What should we do if we are still using an old card system?"
+    a: >-
+      For cards whose cipher has been broken, plan a move to cards that authenticate mutually with AES or similar. If you cannot move right away, do not decide on the card alone; combine it with a PIN or other factors, and monitor usage records.
+keywords:
+  - "NFC RFID security"
+  - "NFC tag rewriting protection"
+  - "RFID relay attack"
+  - "MIFARE Classic vulnerability"
+---
+
+Opening a door with an employee ID card, tapping a smartphone to set up a device, reading a tag to check whether a part is genuine. Many of these "tap" mechanisms are RFID and NFC. Because the reading distance is short, they are often thought to be secure, but **short distance is not a protection mechanism**. This article covers the protection mechanisms, common design gaps, published research, and what makers should check.
+
+<Terms>
+  <Term name="RFID (Radio Frequency Identification)">
+    A general term for reading information from tags or cards by radio. There are methods with different frequencies and ranges, such as the 125 kHz, 13.56 MHz and UHF bands.
+  </Term>
+
+  <Term name="NFC (Near Field Communication)">
+    Short-range communication in the 13.56 MHz band, standardized so it can also be used by smartphones and similar devices. The specifications are set by the industry body NFC Forum.
+  </Term>
+
+  <Term name="NDEF (NFC Data Exchange Format)">
+    The data format used when putting URLs, text and so on into NFC tags.
+  </Term>
+
+  <Term name="UID (Unique Identifier)">
+    A number attached to a card or tag. It can be read before authentication, so it is not a secret.
+  </Term>
+</Terms>
+
+## How are NFC and RFID protected?
+
+Protection for tap-based systems differs greatly depending on the type of card or tag used.
+
+<Compare caption="Types of cards and tags and how their protection differs">
+
+| Type | Protection mechanism | Main weaknesses |
+| --- | --- | --- |
+| Tags that only return a number | None (the number is just read) | The number can be read and copied to another tag |
+| NFC Forum tags (NDEF) | Write protection (locking), signatures (Signature RTD) | Contents can be read. If not locked, they can be rewritten |
+| Cards with old proprietary ciphers | Authentication with a proprietary cipher | Some have publicly known breaks of their cipher |
+| Cards that authenticate mutually with AES or similar | Card and reader verify each other's keys | Depends on key management and the reader's implementation |
+
+</Compare>
+
+The NFC Forum "[Signature RTD 2.0](https://nfc-forum.org/uploads/specifications/60-NFCForum-TS-RTD_SIG-2.0.pdf)" defines a format for adding signatures to NDEF records. A signature tells you whether the data has been tampered with; the contents are not encrypted. Also, how to verify certificates and handle revocation is stated to be outside the scope of the specification, so the reading app or device has to decide that.
+
+## Where are the common design gaps?
+
+- **Opening doors with the UID alone.** The UID is a value that can be read before authentication. Copy the number you read to another card, and the same door opens.
+- **Not locking tags.** NDEF tags can be rewritten by anyone unless they are locked. Things like rewriting the URL on a tag in a posted poster to point to a fake site can happen.
+- **Using the same key on every card.** If the key is extracted from one card, every card can be copied.
+- **Trusting what is read as is.** Designs that open a tag's URL without checking it, or process data without checking its length and format, become vulnerabilities in the reading process itself.
+
+## What published research is there?
+
+- **The break of MIFARE Classic's cipher (2008)**: Crypto-1, the proprietary cipher of MIFARE Classic, which was widely used in access control and transit cards, was worked out by several studies in 2008. "[Reverse-Engineering a Cryptographic RFID Tag](https://www.usenix.org/conference/17th-usenix-security-symposium/reverse-engineering-cryptographic-rfid-tag)" at USENIX Security 2008 recovered the cipher from the chip's circuitry, and "[Dismantling MIFARE Classic](https://doi.org/10.1007/978-3-540-85893-5_20)" by Garcia et al. (ESORICS 2008) demonstrated attacks exploiting weaknesses in the authentication protocol and the cipher. It is an example showing that **a proprietary cipher will eventually be worked out, even if its details are kept hidden**.
+- **Relay attacks (2005)**: Hancke's "[A Practical Relay Attack on ISO 14443 Proximity Cards](https://www.rfidblog.org.uk/hancke-rfidrelay.pdf)" showed that by relaying the communication between a card and a reader, the card can be made to appear right next to the reader even when it is far away. A later [University of Cambridge technical report](https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-752.html) (2009) also proposes a mechanism that verifies an upper bound on distance from the time communication takes (distance bounding).
+
+As an example of verifying distance over radio, "[UWB security](/guides/uwb-security/)" covers distance-measuring radio and attacks on it.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Decide what you are protecting">
+    For each use, such as opening doors, payment, checking whether a part is genuine or passing settings, write down which of cloning, relaying and rewriting would cause trouble.
+  </Step>
+
+  <Step title="Authenticate with keys, not the UID">
+    Choose cards that authenticate mutually with [AES](/guides/aes-embedded/) or similar, and give each card a different key (deriving them from a master key using the card number is common). Keep the reader-side keys in a protected place such as a [secure element](/guides/secure-element/).
+  </Step>
+
+  <Step title="Protect tag contents">
+    Lock the tags you deploy, sign contents such as URLs, and verify them on the reading side.
+  </Step>
+
+  <Step title="Test the reading process">
+    Run tests that feed overly long or malformed NDEF, and check that the reading process does not crash or behave in unintended ways.
+  </Step>
+</Steps>
+
+Use as a door key is covered in "[Smart lock security](/guides/smart-lock-security/)", and payment terminals in "[POS terminal security](/guides/pos-terminal-security/)".
+
+<Callout kind="warning" title="Only on your own devices or authorized cards">
+  Reading or copying other people's cards, or relaying their communication, can break the law. Do your checks only on your own products, or with cards and readers you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["RFID is a general term for tap-to-read systems, and NFC standardizes the 13.56 MHz communication within it","The UID is not a secret, so designs that open doors based on the number alone are vulnerable to cloning","Proprietary ciphers can be worked out. MIFARE Classic's Crypto-1 was broken in 2008","Short distance is not a protection. Protect with authentication that relaying cannot exploit, and with tag signatures and locking"]} />

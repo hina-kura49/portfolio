@@ -1,0 +1,109 @@
+---
+title: "TR-069 security: protections and weaknesses of CWMP, the carrier remote management protocol"
+description: >-
+  Explains the key points of TR-069 security through how CWMP, used by carriers to manage routers remotely, works, common configuration gaps and published weaknesses. Covers authentication between the management server and devices, port 7547, and what device makers should check, based on primary sources.
+definition: >-
+  TR-069 security means protecting the mechanism that carriers use to configure and update routers and other equipment in homes and offices remotely (TR-069, formally CWMP) so that it does not become an entry point for impersonation or takeover. The key points are that the management server and the device verify each other, and that the ports the device opens to the outside are kept small.
+keyPoints:
+  - "TR-069 is a Broadband Forum technical report in which a management server (ACS) configures, updates and diagnoses devices (CPE) remotely"
+  - "On the device side there is a port where the management server calls in to say \"connect\", and IANA has assigned port 7547 to CWMP"
+  - "Not verifying the management server's certificate, weak authentication on the call-in port, and exposing the management interface to the outside are common configuration gaps"
+  - "A vulnerability in devices' embedded web server (Misfortune Cookie) is known as an example of old versions being shipped for years after a fix"
+faq:
+  - q: "Are TR-069 and CWMP the same thing?"
+    a: >-
+      They refer to almost the same thing. TR-069 is the number of the Broadband Forum technical report, and the name of the communication protocol defined in it is CWMP (CPE WAN Management Protocol).
+  - q: "Is it OK to close port 7547?"
+    a: >-
+      That is for the device maker and carrier to decide. Port 7547 is used by the management server to call in to the device, and closing it means immediate call-ins from the carrier will no longer arrive. If you keep it open, use strong per-device credentials for call-in authentication and restrict it so that only the carrier's management server can reach it.
+  - q: "TR-069 is old, so should we move to TR-369 (USP)?"
+    a: >-
+      The Broadband Forum explains that it is not retiring TR-069, and that USP was designed to be used alongside TR-069 so that a migration can happen over time. Whichever you use, the authentication and encryption settings and checks on the ports opened on the device are equally necessary.
+  - q: "What happens if the management server is taken over?"
+    a: >-
+      The management server can change the settings of every connected device and replace their firmware. A takeover in one place spreads to devices in many homes at once. Design devices to also verify firmware signatures themselves, so that they do not place blind trust in the management server.
+keywords:
+  - "TR-069 security"
+  - "CWMP vulnerability"
+  - "port 7547"
+  - "TR-369 USP"
+  - "ACS CPE security"
+---
+
+Many routers and home gateways supplied by carriers are configured and updated remotely from the carrier's management server. That mechanism is TR-069. It is convenient, but **the management port is also a powerful port that can control the whole device**. This article covers TR-069's protection mechanisms, common configuration gaps, published weaknesses, and what device makers should check.
+
+<Terms>
+  <Term name="ACS (Auto-Configuration Server)">
+    The carrier's management server. It instructs devices on configuration, [firmware](/guides/what-is-firmware/) updates and diagnostics.
+  </Term>
+
+  <Term name="CPE (Customer Premises Equipment)">
+    Equipment placed in the user's home or office, such as routers, home gateways and set-top boxes.
+  </Term>
+
+  <Term name="Connection Request">
+    A call from the management server asking the device to "connect to the management server right now". The device side listens for it.
+  </Term>
+</Terms>
+
+## How does TR-069 work, and what does it protect?
+
+TR-069 is a technical report from the telecom industry body Broadband Forum ([Broadband Forum technical library](https://www.broadband-forum.org/technical-library/?number=TR-069)). The basic flow is that the device connects to the management server over HTTP (usually HTTPS), and the management server instructs it to read and write settings, replace firmware, reboot and so on.
+
+Protection is mainly considered in the following two directions.
+
+- **Device to management server**: the device verifies with the TLS certificate that it is connecting to the genuine management server. The management server verifies the device with HTTP authentication or a device certificate.
+- **Management server to device**: for a Connection Request, in which the management server calls the device, the device uses authentication to verify that the call is from the genuine management server.
+
+IANA has assigned port 7547 to CWMP as this call-in port ([IANA port number registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=7547)).
+
+As a successor mechanism, the Broadband Forum has published TR-369 (USP). The [USP FAQ](https://broadbandforum.github.io/usp/faq/index.html) explains that USP was designed not to replace TR-069 but to allow migration while being used alongside it.
+
+## Where are the common configuration gaps?
+
+<Compare caption="Configuration gaps that tend to occur with TR-069">
+
+| Gap | What happens |
+| --- | --- |
+| Not verifying the management server's certificate, or connecting over HTTP | A fake management server can replace settings or firmware |
+| Connection Request credentials that are the same on all units or weak | An attacker can forge a call-in from the outside and make the device connect to a fake management server |
+| Port 7547 reachable from anywhere | Vulnerabilities in the call-in port, or in a web server running on the same port, can be exploited |
+| Anyone can change the management server address from the LAN-side admin interface | A compromise inside the network leads to the device being taken over along with its management |
+| A LAN-oriented configuration mechanism (TR-064) is open to the outside | Operations intended for inside the network can be reached from the outside |
+| The device does not verify firmware signatures | A takeover or spoofing of the management server directly becomes a takeover of the device |
+
+</Compare>
+
+The problem of using the same credentials on all units is covered in detail in "[Hardcoded credentials](/guides/hardcoded-credentials/)", and update protection in "[OTA update security](/guides/ota-update-security/)".
+
+## What weaknesses have been published?
+
+A well-known example is "Misfortune Cookie", published on 19 December 2014. According to CERT/CC [VU#561444](https://kb.cert.org/vuls/id/561444), versions before 4.34 of "RomPager", a web server embedded in many broadband routers, had an error in cookie handling (CVE-2014-9222 and others). It could potentially allow arbitrary code execution without authentication, and its [CVSS](/guides/cvss/) v2 base score is 10.
+
+What stands out in this case is that the vendor, Allegro, responded that "4.34 was released in 2005 and the issue is fixed there". In other words, **the component fix had been out for nine years, yet devices carrying the old version kept being shipped**. It was a problem of device makers not tracking components included in chip vendors' SDKs; how to track SDK components is summarized in "[SBOM](/guides/sbom/)".
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Verify TLS with the management server">
+    Using a fake management server for testing, verify that the management server address is HTTPS, that certificate validation is enabled, and that the device does not connect with a fake certificate.
+  </Step>
+
+  <Step title="Keep the call-in port small">
+    Use different Connection Request credentials for each device, and restrict it to accept calls only from the carrier's management server address. Do not run other web functions on the same port.
+  </Step>
+
+  <Step title="Check what listens on the outside">
+    In the shipping state, check that there is no response from the outside (WAN) side on port 7547 or on LAN-oriented ports such as TR-064.
+  </Step>
+
+  <Step title="Do not place blind trust in the management server">
+    Even firmware delivered by the management server should be installed only after the device verifies its signature. Design the device so that operations that change the management server address or credentials cannot easily be done from the user interface.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Sending requests to a carrier's management server or to port 7547 on someone else's router may violate laws or contracts. Only perform tests that use a fake management server inside your own test network.
+</Callout>
+
+<KeyPoints title="Summary" items={["TR-069 (CWMP) is the mechanism by which a carrier's management server configures and updates devices remotely","The key protections are the device verifying the management server and authentication on the call-in port","Credentials shared by all units, ports open to the outside and designs that do not verify certificates are common configuration gaps","Misfortune Cookie is an example of an old version of an already fixed component being shipped for years"]} />

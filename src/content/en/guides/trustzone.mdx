@@ -1,0 +1,147 @@
+---
+title: "What is TrustZone: how it separates the secure world from the normal world, and its limits"
+description: >-
+  Explains what Arm TrustZone is, starting from how it separates the secure world and the normal world. Covers the differences between Cortex-A and Cortex-M, its relationship to OP-TEE and TF-M, and what it can and cannot protect, based on official documentation and CVE records.
+definition: >-
+  TrustZone is a mechanism built into Arm processors that divides a single chip into a "secure world" and a "normal world". Even if the OS or apps in the normal world are taken over, the keys and processing placed in the secure world remain out of reach.
+keyPoints:
+  - "TrustZone is a hardware mechanism that switches between the secure world and the normal world within the same CPU, and protects memory and peripherals by separating them"
+  - "On Cortex-A, an EL3 monitor switches worlds on SMC calls; on Cortex-M, the switch happens on a branch to a defined entry point (the SG instruction)"
+  - "The combination of OS and apps running in the secure world is called a TEE, and OP-TEE (Cortex-A) and TF-M (Cortex-M) are representative implementations"
+  - "What it protects against is mainly attacks from software. It cannot prevent physical attacks or flaws in the secure world's own programs"
+faq:
+  - q: "Are TrustZone and a TEE the same thing?"
+    a: >-
+      No. TrustZone is the hardware mechanism in Arm CPUs and chips that separates the worlds. A TEE (trusted execution environment) is the term for the software environment running on the secure side, and TrustZone is one of its foundations. The OP-TEE documentation also explains that while TrustZone is its main foundation, it is designed to adapt to other forms of separation.
+  - q: "If I use TrustZone, can keys not be stolen?"
+    a: >-
+      They become harder to steal from software in the normal world, but it is not absolute. If a program in the secure world has a flaw, keys can be extracted from the normal world. In OP-TEE's CVE-2026-45614, passing crafted public keys allowed the private key to be reconstructed. Physical attacks that cause malfunctions with voltage or electromagnetic pulses also cannot be prevented by TrustZone alone.
+  - q: "Can TrustZone be used on microcontrollers (Cortex-M)?"
+    a: >-
+      Armv8-M cores such as the Cortex-M33 can include the TrustZone extension. If the chip includes this extension, it starts running from the secure side at power-on and divides memory into three kinds: secure, normal, and secure entry points. Check the chip's datasheet to see whether it is included.
+  - q: "How do TrustZone, a TPM and a secure element differ in use?"
+    a: >-
+      TrustZone is a mechanism that divides the inside of the main chip, so no additional component is needed, but it shares the main chip's weaknesses. A TPM or secure element is a separate component for protecting keys, and some products emphasize resistance to physical attacks. Choose based on the value of what you protect and whether someone with the device in hand could attack it.
+keywords:
+  - "what is TrustZone"
+  - "TrustZone Cortex-M"
+  - "what is a TEE"
+  - "OP-TEE"
+  - "TF-M"
+---
+
+When you want to handle keys or fingerprint data in a "place even the OS cannot see" on smartphones and embedded devices, Arm TrustZone is often used. This article explains what TrustZone is, how it differs between microcontrollers and application processors, and what it can and cannot protect.
+
+<Terms>
+  <Term name="TEE (Trusted Execution Environment)">
+    A trusted execution environment. An environment that runs programs handling secrets such as keys in a place isolated from the regular OS.
+  </Term>
+
+  <Term name="REE (Rich Execution Environment)">
+    The side where regular OSes and apps such as Linux and Android run. This is the name used in TEE documentation.
+  </Term>
+
+  <Term name="TA (Trusted Application)">
+    A small app that runs inside the TEE. It handles only processing involving secrets, such as key generation and signing.
+  </Term>
+</Terms>
+
+## What does TrustZone do?
+
+TrustZone is an Arm hardware mechanism in which a single CPU has a "secure state (Secure)" and a "normal state (Non-secure)", and memory and peripherals are also handled separately according to which side they belong to. The secure side can read the normal side's memory, but the normal side cannot read the secure side's memory.
+
+This protects the keys and processing placed on the secure side even if the OS is taken over. The advantage is that no separate chip needs to be added, and it is also used as one of the components that form a device's [root of trust](/guides/root-of-trust/).
+
+## How do Cortex-A and Cortex-M differ?
+
+Despite sharing the name TrustZone, Cortex-A (Armv8-A), aimed at PCs and smartphones, and Cortex-M (Armv8-M), aimed at microcontrollers, use different mechanisms for switching worlds.
+
+<Compare caption="Differences in TrustZone between Cortex-A and Cortex-M">
+
+| Aspect | Cortex-A (Armv8-A) | Cortex-M (Armv8-M) |
+| --- | --- | --- |
+| How it switches | The SMC instruction calls the "monitor" at the highest privilege level (EL3) | Branching to a defined entry point on the secure side (SG instruction) triggers the switch |
+| What handles the switch | EL3 monitor firmware (usually BL31 in TF-A) | There is no monitor; the CPU switches automatically |
+| How memory is divided | The chip's memory and peripheral control components define the secure ranges | The SAU (a setting inside the CPU) and IDAU (a component defined by the chip vendor) decide per address |
+| What runs on the secure side | A TEE OS such as OP-TEE, and TAs | Secure-side firmware such as TF-M |
+| Main uses | Key storage, DRM, biometric authentication, fTPM | Key storage, cryptography, update verification, device identity attestation |
+
+</Compare>
+
+### How does the switch happen on Cortex-A?
+
+The normal world calls the EL3 monitor with an instruction called SMC (Secure Monitor Call). The Trusted Firmware-A [design document](https://tf-a.docs.trustedfirmware.org/en/latest/design/firmware-design.html) explains that BL31, running at EL3, checks SMC calls according to defined conventions, and the monitor switches worlds in response to SMCs. The secure world OS is loaded as BL32 (Secure-EL1 Payload).
+
+### How does the switch happen on Cortex-M?
+
+According to Arm's [Armv8-M Security Extensions document](https://arm-software.github.io/acle/cmse/cmse.html), a Cortex-M with TrustZone boots in the secure state. The normal side can enter the secure side only by branching to an SG instruction placed in NSC (Non-Secure Callable, a secure region callable from the normal side). In other words, entry points to the secure side can be limited to functions placed in NSC.
+
+The secure/normal distinction for each address is decided by the combination of the SAU inside the CPU and the IDAU outside it on the chip. Silicon Labs' [explanation](https://docs.silabs.com/btmesh/9.0.2/series2-trustzone/02-r-basic) shows the flow in which, at boot, the SAU and IDAU divide the entire memory into secure, NSC and normal regions, and peripherals and interrupts are also assigned to one side or the other.
+
+## How do TEE, OP-TEE and TF-M relate?
+
+TrustZone is the hardware mechanism, and the software environment running on top of it is the TEE. The conventions for the TEE API (how programs make calls) are developed by the industry body [GlobalPlatform](https://globalplatform.org/technical-committees/trusted-execution-environment-tee-committee/).
+
+- **OP-TEE**: an open-source TEE for Cortex-A. According to the [OP-TEE documentation](https://optee.readthedocs.io/en/latest/general/about.html), it is designed to run alongside Linux on Cortex-A with TrustZone, and provides GlobalPlatform's TEE Internal Core API for TAs and the TEE Client API on the Linux side
+- **TF-A**: the reference [firmware](/guides/what-is-firmware/) responsible for Cortex-A boot and the EL3 monitor. The boot chain of trust is covered in "[What is secure boot](/guides/secure-boot/)"
+- **TF-M**: the reference secure-side firmware for Cortex-M. According to the [TF-M documentation](https://trustedfirmware-m.readthedocs.io/en/latest/introduction/readme.html), on Armv8-M it separates itself from the normal side with TrustZone and provides services on the secure side such as cryptography, secure storage, firmware update and device identity attestation
+
+## What can and cannot TrustZone protect?
+
+<Compare caption="What TrustZone can and cannot protect">
+
+| Attack | Can TrustZone prevent it? | Complementary protection |
+| --- | --- | --- |
+| A compromised OS or app reads the secure side's memory | Yes (because it is separated in hardware) | Limit what is placed on the secure side |
+| Passing crafted values from the normal side to a secure-side entry point | Depends on how the secure-side program is written | Always validate values at the entry point |
+| Causing malfunctions with voltage or electromagnetic pulses | No | [Fault injection](/guides/fault-injection/) countermeasures |
+| Inferring keys from power consumption or processing time | No | [Side-channel attack](/guides/side-channel-attack/) countermeasures |
+| Reading or rewriting memory outside the chip on the board | No | Encryption and signature verification |
+
+</Compare>
+
+### What happens if a program in the secure world itself has a flaw?
+
+Secrets on the secure side can be extracted from the normal world. TrustZone is a mechanism that "allows no entry except through the entry points", and it does not check whether the processing beyond the entry points is correct. Here are some published examples.
+
+- [CVE-2026-45614](https://www.cve.org/CVERecord?id=CVE-2026-45614) (OP-TEE, fixed in 4.11.0): in ECDH (a computation for sharing keys), it did not check whether the provided public key was a point on the correct curve. An attacker in the normal world could reconstruct the private key by passing about 30 to 40 crafted public keys
+- [CVE-2019-1010298](https://www.cve.org/CVERecord?id=CVE-2019-1010298) (OP-TEE 3.3.0 and earlier, fixed in 3.4.0): a buffer overflow could allow code to be run with the privileges of the TEE core
+- [CVE-2015-6639](https://www.cve.org/CVERecord?id=CVE-2015-6639) (the Widevine TA on Android): a crafted app could escalate privileges through QSEECOM (the interface for calling Qualcomm's TEE from the normal world)
+
+### How vulnerable is it to physical attacks and software-induced malfunctions?
+
+TrustZone's separation assumes that instructions are executed correctly. The TF-M [physical attack mitigation document](https://trustedfirmware-m.readthedocs.io/en/latest/design_docs/tfm_physical_attack_mitigation.html) states that fault injection countermeasures are disabled by default (enabled through a build setting), and that even when enabled they do not prevent all physical attacks.
+
+There is also research that caused malfunctions with software alone. [CLKSCREW](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/tang), presented at USENIX Security 2017, showed that by abusing the voltage and frequency scaling used for power saving, a malicious kernel driver could extract keys from inside TrustZone or get self-signed code loaded.
+
+## What should you watch for when building devices that use TrustZone?
+
+<Steps>
+  <Step title="Minimize what is placed on the secure side">
+    The more code on the secure side, the more flaws there are. Place only the processing you truly need to hide, such as key operations.
+  </Step>
+
+  <Step title="Always validate values at the entry points">
+    Treat every value coming from the normal side as untrusted. Check lengths and ranges, whether addresses point to the secure side, and the validity of keys and points.
+  </Step>
+
+  <Step title="Verify memory and peripheral assignments on actual production units">
+    Check that errors in the SAU, IDAU or chip configuration do not leave secure-side ranges visible from the normal side. Also check that the secure side cannot be entered via the debug port.
+  </Step>
+
+  <Step title="Keep updating the TEE software">
+    OP-TEE, TF-M and chip vendors' TEEs also get [CVEs](/guides/cve/). Keep track of versions and be ready to distribute fixed versions.
+  </Step>
+
+  <Step title="If physical attacks are a concern, combine it with a separate component">
+    If someone with the device in hand could attack it, also consider storing keys in a component with countermeasures against physical attacks, such as a [secure element](/guides/secure-element/) or a [TPM](/guides/tpm/).
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Analyzing the TEE of another company's device or attempting fault injection may violate laws or contracts. Only do this on your own products or on devices you have permission to test.
+</Callout>
+
+Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["TrustZone is an Arm hardware mechanism that divides a single CPU into a secure world and a normal world","On Cortex-A an EL3 monitor switches on SMC, and on Cortex-M the switch happens on a branch to an SG instruction entry point","TrustZone cannot prevent flaws in the TEE running on the secure side (OP-TEE, TF-M and others)","It is weak against physical attacks, so combine it with fault injection countermeasures or a separate component that protects keys"]} />

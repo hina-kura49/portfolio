@@ -1,0 +1,106 @@
+---
+title: "What is Thunderspy: weaknesses in the protection of Thunderbolt ports"
+description: >-
+  Thunderspy is a set of seven Thunderbolt weaknesses disclosed in 2020 that could allow direct memory reads and writes after a few minutes of physical access. What happened, what was weak, and lessons for manufacturers.
+definition: >-
+  Thunderspy is the collective name for seven weaknesses in Thunderbolt (a standard for high-speed external ports) disclosed by a researcher in May 2020. Someone with a few minutes of access to a device could disable the port's protection and allow direct memory reads and writes (DMA).
+keyPoints:
+  - "It came out of research at Eindhoven University of Technology and was disclosed in May 2020"
+  - "What was weak was that the port's security settings and the way devices were verified did not withstand modification or forgery"
+  - "According to the researcher, no CVE numbers were assigned, and OS-side protection (Kernel DMA Protection) was presented as the main mitigation"
+  - "The lesson is not to over-trust devices that come in through external ports, and to restrict their memory access with an IOMMU"
+faq:
+  - q: "Does Thunderspy have CVE numbers?"
+    a: >-
+      According to the researcher's official description, Intel said it would not assign CVEs or issue a public advisory. Instead, MITRE added CAPEC-665 to its catalog of attack patterns (CAPEC).
+  - q: "Are current PCs still at risk?"
+    a: >-
+      The researcher says that systems with Kernel DMA Protection, shipped from around 2019, are only partially affected. On Windows, you can check whether this protection is enabled in the "Windows Security" app or in msinfo32.
+  - q: "Does this matter for devices other than PCs?"
+    a: >-
+      Not only Thunderbolt: any device with a port that exposes PCIe (a high-speed internal interconnect) to the outside has the same type of risk. On industrial PCs and devices with expansion ports for computing, check how much memory devices coming in through the port can access.
+keywords:
+  - "Thunderspy"
+  - "Thunderbolt vulnerability"
+  - "DMA attack"
+  - "Kernel DMA Protection"
+---
+Thunderspy is the collective name for seven weaknesses in Thunderbolt (a standard for high-speed external ports on PCs and other devices) disclosed by a researcher in May 2020. Someone with a few minutes of access to a device could disable the port's protection and allow an external device to read and write memory directly (DMA). What drew attention was that this was possible even with the screen locked and the disk encrypted.
+
+This article is for learning from a public case as a "pattern". The manufacturers have been addressing it, and there is no intention to blame any particular company. The facts were confirmed against the researcher's [official description](https://thunderspy.io/) and [Microsoft's Kernel DMA Protection documentation](https://learn.microsoft.com/en-us/windows/security/hardware-security/kernel-dma-protection-for-thunderbolt).
+
+## What happened
+
+Thunderspy came out of research by Björn Ruytenberg at Eindhoven University of Technology. According to the researcher's description, the report is dated April 17, 2020, and it was disclosed in May 2020. Intel is said to have confirmed six of the seven in March 2020.
+
+According to the researcher, the affected systems are those with Thunderbolt shipped between 2011 and 2020, across Windows, Linux and macOS (partially).
+
+<Terms>
+  <Term name="DMA (Direct Memory Access)">
+    A mechanism that lets peripheral devices read and write memory directly without going through the CPU. It exists for speed, but if a malicious device is connected, secrets in memory can be read or modified.
+  </Term>
+
+  <Term name="IOMMU (Input/Output Memory Management Unit)">
+    A component the OS uses to decide and restrict the range of memory that peripheral devices may access through DMA.
+  </Term>
+</Terms>
+
+## What was weak
+
+The researcher divides the weaknesses into seven. Attack steps are not described here; only which protections were weak is listed.
+
+<Compare caption="The seven Thunderspy weaknesses (compiled from the researcher's description)">
+
+| No. | What was weak |
+| --- | --- |
+| 1 | The firmware of the port controller is not sufficiently verified |
+| 2 | Device verification is weak, so a device can pretend to be an authorized one |
+| 3 | Information such as device names is not verified |
+| 4 | For backward compatibility, it can be downgraded to a mode with weaker protection |
+| 5 | The port's security setting (Security Level) can be rewritten without verification |
+| 6 | Failures of write protection on the flash holding the settings are not reported |
+| 7 | Running Windows or Linux on a Mac disables the port's protection |
+
+</Compare>
+
+Seen as a pattern, the big point is that **the security settings were stored in an unprotected place**. The port controller's settings were in the SPI flash on the board (a small storage component that holds settings and [firmware](/guides/what-is-firmware/)). Rewriting it directly disables the protection without the OS knowing ([SPI flash article](/guides/spi-flash/)). According to the researcher, it can be done in about five minutes with a screwdriver and portable tools.
+
+## Impact and the response that followed
+
+According to the researcher's description, Intel said it would not assign CVE numbers or issue a public advisory. Instead, MITRE added CAPEC-665 to its catalog of attack patterns (CAPEC). It is also an example showing that the absence of a [CVE](/guides/cve/) does not mean there is no danger.
+
+The main mitigation was the OS's Kernel DMA Protection. According to Microsoft's documentation, the OS uses the IOMMU to keep external devices that do not support a design that can restrict their DMA range (DMA remapping) from running until the user logs in. The researcher says systems with this protection, shipped from around 2019, are only partially affected. However, Microsoft's documentation also states that this protection takes effect after the OS has started, and that the boot process is the firmware's responsibility.
+
+## What manufacturers can learn
+
+<Compare caption="Lessons from this case and actions for manufacturers">
+
+| Lesson | Action for manufacturers |
+| --- | --- |
+| Do not over-trust external devices | Enable the IOMMU and restrict the memory devices may access |
+| Store security settings in a protected place | Verify settings and firmware with signatures and detect modification ([secure boot article](/guides/secure-boot/)) |
+| Legacy modes kept for compatibility become holes | Disable legacy modes you do not use |
+| OS protection does not work during boot | Stop DMA during boot on the firmware side as well |
+| Assume physical access | Depending on how important the protected information is, make the case hard to open or make opening it evident ([tamper resistance article](/guides/tamper-resistance/)) |
+
+</Compare>
+
+## What to check on current devices
+
+Check on your own products or on devices you have permission to test.
+
+<Steps>
+  <Step title="See whether the protection is enabled">
+    On Windows, check Device security > Core isolation details > Memory access protection in "Windows Security", or check whether the Kernel DMA Protection value in msinfo32 is On (the procedure in Microsoft's documentation).
+  </Step>
+  <Step title="Disable ports you do not use">
+    If you do not use Thunderbolt, consider disabling the port controller in the [UEFI](/guides/uefi-secure-boot/) settings, as the researcher recommends.
+  </Step>
+  <Step title="Review situations where devices are left unattended">
+    The researcher recommends hibernating or shutting down rather than sleeping. Build this into how portable devices are used.
+  </Step>
+</Steps>
+
+The overall approach to external ports is covered in the [USB attack surface article](/guides/usb-attack-surface/).
+
+<KeyPoints title="Summary" items={["Thunderspy is seven weaknesses in the protection of Thunderbolt ports","Security settings were stored in a place not protected from modification","No CVEs were assigned, but the OS's Kernel DMA Protection became the main mitigation","Restrict access with an IOMMU, and have the firmware handle protection during boot"]} />

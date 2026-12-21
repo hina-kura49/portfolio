@@ -1,0 +1,125 @@
+---
+title: "What is IoT incident response: the preparations and first steps for device manufacturers"
+description: >-
+  What IoT incident response is, explained through what a manufacturer does when its shipped devices are attacked. Covers how it differs from internal systems, how NIST SP 800-61 Revision 3 organizes it, what to prepare in advance, and how to act first.
+definition: >-
+  IoT incident response is the series of actions taken when shipped devices or the cloud they connect to are attacked: finding the damage, stopping it from spreading, fixing and restoring, and applying the lessons next time. Because devices are scattered across customer sites, it needs different preparations from internal systems.
+keyPoints:
+  - "Device incidents happen simultaneously on many units at customer sites, and the manufacturer often cannot stop them directly"
+  - "NIST SP 800-61 Revision 3 (April 2025) reorganized response around the six Functions of CSF 2.0"
+  - "Prepare a per-version inventory, device logs, a way to distribute updates and a contact chain before anything happens"
+  - "First, determine whether it is a \"vulnerability report\" or an \"actual compromise\", and estimate the affected versions and number of units"
+faq:
+  - q: "What is the difference between a vulnerability report and an incident?"
+    a: >-
+      A vulnerability report is notice that "there is an exploitable flaw", while an incident is a state in which "an attack or damage has actually occurred". For a vulnerability confirmed to be exploited, both procedures run at the same time. Consolidating intake in the PSIRT reduces the chance of something slipping through.
+  - q: "Do device manufacturers also need an incident response capability?"
+    a: >-
+      Yes. If shipped devices are taken over, users suffer harm, and the devices can also become stepping stones for attacks on others. Under the EU CRA, manufacturers are also required to report when they become aware of a severe incident having an impact on the security of their product.
+  - q: "Can we use our internal CSIRT procedures as they are?"
+    a: >-
+      They are a foundation, but not enough. Internal procedures assume you can stop and investigate your own machines, but shipped devices are at customer sites, and stopping them requires updates or operations on the cloud side. Add a way to look up the number of units per version and a way to notify users.
+  - q: "If an incident occurs in Japan, where can we ask for help?"
+    a: >-
+      JPCERT/CC accepts incident response requests aimed at reducing damage in Japan through a web form and by email. It provides initial response support and contacts the administrators of sites used in attacks, among other things. Identifying the perpetrators and criminal investigation are outside its scope.
+keywords:
+  - "IoT incident response"
+  - "IoT device incident"
+  - "product incident first response"
+---
+
+One day, users keep contacting you saying "the device keeps rebooting on its own", and on investigation you find that devices running the same version of the [firmware](/guides/what-is-firmware/) have been taken over from outside. For an IoT device manufacturer, an incident happens like this: at customer sites, on many units at the same time. This article explains how manufacturers prepare for and act on incidents involving shipped devices.
+
+The process of receiving and fixing vulnerability reports is covered in "[What is a PSIRT](/guides/psirt/)", and the [CRA](/guides/cra-overview/) reporting deadlines in "[CRA vulnerability reporting](/guides/cra-vulnerability-reporting/)". This article focuses on what to do when an attack or damage has actually occurred.
+
+<Terms>
+  <Term name="Incident">
+    In security, an event in which an attack or damage has actually occurred, or is suspected to be occurring.
+  </Term>
+
+  <Term name="Containment">
+    Stopping or isolating things so that damage does not spread to other devices or users.
+  </Term>
+
+  <Term name="CSF (Cybersecurity Framework)">
+    A framework for organizations' cybersecurity efforts compiled by the US NIST. Version 2.0 was released in 2024.
+  </Term>
+</Terms>
+
+## How is IoT incident response different from ordinary response?
+
+The biggest difference is that what you are protecting is not inside your company but at customer sites. An internal server can be taken off the network and investigated right away. Shipped devices cannot be touched by the manufacturer, and stopping them requires updates or operations on the cloud side.
+
+<Compare caption="Differences between incidents in internal systems and in shipped devices">
+
+| Aspect | Internal systems | Shipped IoT devices |
+| --- | --- | --- |
+| Location | Inside the company | Users' homes, factories, shops, etc. |
+| Number of units | A fixed number | Sometimes thousands to millions of units on the same version |
+| How to stop it | Isolate it or turn off the power | Distribute an update, stop it on the cloud side, ask users |
+| Evidence | Disks and logs can be collected right away | Device logs are sparse, and devices may never come back to you |
+| How to fix it | Reinstall in-house | Build and distribute a fix and have users install it |
+| Who to notify | Internal staff and business partners | Users, retailers and authorities |
+
+</Compare>
+
+## How does NIST SP 800-61 organize response?
+
+A frequently referenced incident response guide is the US NIST's [SP 800-61](https://csrc.nist.gov/pubs/sp/800/61/r3/final). Revision 3, published in April 2025, changed the structure significantly from Revision 2 of 2012.
+
+Revision 2 was a four-phase flow: "preparation", "detection and analysis", "containment, eradication and recovery" and "post-incident activity". Revision 3 replaces this with the six Functions of CSF 2.0 (Govern, Identify, Protect, Detect, Respond, Recover). Response itself is the three Functions Detect, Respond and Recover, while Govern, Identify and Protect are positioned as everyday activities that support response. Lessons learned at any stage are gathered in "Improvement" (a category under Identify) and fed back into all Functions.
+
+The key point for device manufacturers is that **incident response does not start when something happens; it is a continuation of everyday preparation in design and operations**.
+
+## What should device manufacturers prepare in advance?
+
+Some things cannot be collected in time if you start after the fact.
+
+- **Per-version inventory**: which components are in which version of which product ([SBOM](/guides/sbom/)), and how many units of each version are running
+- **Device logs**: a design in which authentication failures and configuration changes are recorded on the device or in the cloud ([device logging](/guides/device-logging/))
+- **A way to notice**: [monitoring](/guides/iot-security-monitoring/) that watches for changes in traffic volume or connection destinations
+- **A way to stop it**: means such as disabling features on the cloud side, revoking device certificates, or refusing connections from specific versions
+- **A way to distribute**: an update mechanism that can deliver fixes quickly ([distributing fixes](/guides/iot-patch-management/))
+- **A contact chain**: the people responsible in development, quality assurance, support, public relations and legal, and the order of contact at night and on holidays
+- **How to preserve evidence**: procedures for collecting records from returned devices without changing their contents ([embedded forensics](/guides/embedded-forensics/))
+
+## What do you do first when it happens?
+
+<Steps>
+  <Step title="Receive and triage">
+    Record the source of the notice (users, researchers, the press, your own monitoring) and separate "a report that a vulnerability exists" from "an actual attack". If exploitation has been confirmed, run both procedures at the same time.
+  </Step>
+
+  <Step title="Estimate the scope of impact">
+    Identify the affected products and versions, the number of units running, and the connected cloud services. Without an inventory, this is where time is lost.
+  </Step>
+
+  <Step title="Preserve evidence">
+    Save the cloud logs and, if possible, take custody of affected devices and preserve their contents. It is important to preserve before fixing.
+  </Step>
+
+  <Step title="Stop the spread">
+    Contain it by means that reach shipped devices, such as stopping the relevant features or connections from affected versions on the cloud side, or informing users of temporary workarounds.
+  </Step>
+
+  <Step title="Notify">
+    Tell users and retailers what happened and what you need them to do. If reporting is required by law, meet the deadline. In Japan, the [JPCERT/CC contact form](https://www.jpcert.or.jp/form/) accepts incident response requests.
+  </Step>
+
+  <Step title="Fix, restore and review">
+    Distribute the fix and track the number of units that have installed it. Once things settle down, write down the cause, where you were slow, and what could have been prevented by design, and feed this back into the requirements for the next product.
+  </Step>
+</Steps>
+
+Under the EU CRA, manufacturers are also required to report within set deadlines when they become aware of a severe incident having an impact on the security of their product. The deadlines and where to report are summarised in "[CRA vulnerability reporting](/guides/cra-vulnerability-reporting/)". The content here is a general explanation and not legal advice.
+
+## What should be fixed after the review?
+
+It is important not to end the review by just revising the procedures. Many device incidents have causes that could have been addressed at the design stage.
+
+- Logs were insufficient and it was unclear what happened → add the items to record to the [product security requirements](/guides/security-requirements-spec/)
+- The affected versions could not be identified quickly → link the per-version inventory with shipping records
+- There was no way to stop it → build a mechanism to disable features on the cloud side into the design
+- It was a vulnerability in an included component → review [third-party component management](/guides/third-party-components/)
+
+<KeyPoints title="Summary" items={["Incidents in shipped devices happen simultaneously on many units at customer sites, and the manufacturer cannot stop them directly","NIST SP 800-61 Revision 3 organizes response around the CSF 2.0 Functions and connects it to everyday preparation","Prepare an inventory, logs, a way to stop it, a way to distribute fixes and a contact chain before anything happens","Start with triage and scope estimation. Preserve evidence before fixing, and feed the review back into design"]} />

@@ -1,0 +1,99 @@
+---
+title: "Delivering fixes for IoT vulnerabilities: from triage to notifying users"
+description: >-
+  An IoT vulnerability is not closed until the fix reaches users' devices. This guide covers the process of building, distributing and announcing a fix, what the CRA and ETSI EN 303 645 require, the pitfalls specific to devices, and how to handle devices that cannot be updated.
+definition: >-
+  Distributing fixes for IoT vulnerabilities is the end-to-end process of building firmware that fixes a discovered vulnerability, delivering it securely to users' devices and announcing what was fixed. It covers not just creating the fix but everything up to the point where it has reached and been applied to devices.
+keyPoints:
+  - "Run fixes in this order: build, verify, sign and distribute, notify, and check whether they were applied"
+  - "The CRA requires fixes to be distributed without delay, separately from functionality updates where possible, free of charge in principle, and with advisory messages"
+  - "ETSI EN 303 645 makes it mandatory to release updates in a timely manner and to verify the authenticity of updates delivered over a network"
+  - "Devices may be without power or network access, and a failed update can leave them unusable, so roll out in stages and design for rollback"
+  - "For devices that cannot be updated, publish the reason and the period and method for hardware replacement"
+faq:
+  - q: "How quickly should a fix be distributed?"
+    a: >-
+      There is no fixed number of days. ETSI EN 303 645 says that for software fixes, 90 days including notification is typical, while noting that fixes distributed to devices can take longer. It calls for more severe vulnerabilities to be prioritized and fixed sooner.
+  - q: "Do we need to release a version containing only security fixes?"
+    a: >-
+      Annex I, Part II of the CRA requires security updates to be provided separately from functionality updates where technically feasible. Keeping build and version management separate makes it easier to fix issues without waiting for feature changes.
+  - q: "What happens to vulnerabilities in devices whose support period has ended?"
+    a: >-
+      The manufacturer's commitment to release fixes runs until the end of the period. However, the CRA requires security updates that have been released to remain available for at least 10 years after release or for the remainder of the support period, whichever is longer. See the support period article for details.
+keywords:
+  - "IoT vulnerability patch distribution"
+  - "IoT security update process"
+  - "firmware vulnerability fix workflow"
+  - "IoT patch management"
+  - "CRA security updates"
+---
+Distributing fixes for IoT vulnerabilities is the end-to-end process of building [firmware](/guides/what-is-firmware/) that fixes a discovered vulnerability, delivering it securely to users' devices and announcing what was fixed. With server software, the developer can replace it themselves, but devices sit in users' homes and factories, and **the vulnerability remains until the fix reaches the device and is applied**.
+
+This article covers the "operational flow" from receiving a report to the fix being applied on devices. How to protect the update mechanism is covered in the [OTA update article](/guides/ota-update-security/), and the team that receives reports in the [PSIRT article](/guides/psirt/). The wording of the standard was checked against [ETSI EN 303 645 V3.1.3](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf).
+
+## What needs to happen before a fix is distributed?
+
+This is the flow from learning of a vulnerability until it is fixed on users' devices.
+
+<Steps>
+  <Step title="Narrow down the affected products and versions">
+    Compare against the [SBOM](/guides/sbom/) (the list of components) and determine which models and versions are affected. For unaffected products, that result can be communicated with [VEX](/guides/vex/).
+  </Step>
+
+  <Step title="Decide how urgent it is">
+    Set the order based on whether it is being exploited ([KEV](/guides/kev/) and so on), whether it is reachable from outside, and how severe it is. If it is being exploited, the reporting deadlines under the EU CRA also start running (see the [CRA vulnerability reporting article](/guides/cra-vulnerability-reporting/)).
+  </Step>
+
+  <Step title="Build the fix and verify it from the same angles">
+    Besides confirming the fix, check that nothing else is broken and that settings are preserved across the update. Also test the path of upgrading directly from an old version to the new one.
+  </Step>
+
+  <Step title="Sign and roll out in stages">
+    Distribute the [signed](/guides/firmware-signing/) update file to a subset of devices first, and widen the rollout once you see no failures.
+  </Step>
+
+  <Step title="Notify users and business partners">
+    Publish what was fixed, which version fixes it, and what users need to do.
+  </Step>
+
+  <Step title="Check whether it was applied">
+    Track the share of devices that have updated, and notify the remaining devices again.
+  </Step>
+</Steps>
+
+## What do regulations require for distributing fixes?
+
+Both the EU [CRA](/guides/cra-overview/) and the consumer IoT standard [ETSI EN 303 645](/guides/etsi-en-303-645/) go as far as specifying how fixes are distributed.
+
+<Compare caption="Main requirements for distributing fixes (compiled from CRA Annex I Part II and ETSI EN 303 645)">
+
+| Requirement | CRA Annex I Part II | ETSI EN 303 645 |
+| --- | --- | --- |
+| Fix without delay | (2) Address and remediate without delay, providing security updates | 5.3-8 Security updates shall be timely (mandatory) |
+| Separate from functionality updates | (2) Provide separately where technically feasible | — |
+| Distribute securely | (7) Have mechanisms to securely distribute updates | 5.3-7 Use best-practice cryptography (mandatory), 5.3-10 Verify authenticity and integrity for updates over a network (mandatory) |
+| Free of charge, with advisories | (8) Disseminate without delay, free of charge in principle, accompanied by advisory messages | 5.3-11 Inform users that an update is required, together with the risks it mitigates (recommended) |
+| Publish information on fixes | (4) Publicly disclose information about fixed vulnerabilities | — |
+| State the support period | (Support period set out in Article 13) | 5.3-13 Publish the support period (mandatory) |
+
+</Compare>
+
+The explanation of ETSI EN 303 645 provision 5.3-8 says that fixes for severe vulnerabilities that could lead to major harm should be prioritized. The explanation of 5.2-2 says that for software fixes it is typical to finish within 90 days including notification, while noting that fixes distributed to devices can take longer. Which rules apply depends on the product and the countries where it is sold, and this article is not legal advice.
+
+## What pitfalls are specific to devices?
+
+Unlike servers, the following happens with devices.
+
+- **They are without power or network access.** Updates do not reach devices sitting in a warehouse or on a closed network. Designing devices to check for updates at boot makes them easier to reach (ETSI 5.3-5 is a recommendation).
+- **A failure can make them unusable.** If power is lost in the middle of writing, the device may no longer boot. The explanation of ETSI 5.3-4B gives examples of being able to return to a working version using a watchdog, a design with two partitions, or a recovery partition.
+- **Versions remain scattered.** If users have turned off updates, old versions linger for a long time. Check in advance that devices can be upgraded directly from old versions.
+- **Companion apps and the cloud also need fixing.** If the vulnerability is in a [companion app](/guides/iot-companion-app/) or the [cloud API](/guides/iot-cloud-api/), align versions together with the device.
+- **Waiting on component vendors.** Decide in advance how to mitigate while waiting for the chip vendor's SDK fix.
+
+## How should devices that cannot be updated be handled?
+
+Not every device can be updated. ETSI EN 303 645 provision 5.3-14 (recommended) calls for devices that cannot be updated to publish, in an understandable way, the reason there are no updates and the period and method of hardware replacement support. The following provisions 5.3-15A and 5.3-15B (both recommended) state that such devices should be able to be isolated from the network and that their hardware should be replaceable.
+
+A design that cannot be updated has no way to be fixed after shipment. It is important to decide at the design stage whether to include an update mechanism (see the [security by design article](/guides/security-by-design/)).
+
+<KeyPoints title="Summary" items={["The job is not done until the fix reaches the device and is applied","Run the process in order: build, verify, sign and roll out in stages, notify, and check whether it was applied","The CRA requires distribution without delay, separately, free of charge in principle, and with advisories","Devices miss updates, fail and keep old versions, so prepare with rollback-capable designs and staged rollouts","For devices that cannot be updated, publish the reason and the period and method for replacement"]} />

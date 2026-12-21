@@ -1,0 +1,130 @@
+---
+title: "How to use an oscilloscope: identifying pins from their waveforms during analysis"
+description: >-
+  This guide explains how to use an oscilloscope, focusing on device analysis. It covers how it differs from a logic analyzer, how to choose bandwidth, sampling, probes and triggers, and how to measure the UART baud rate from pins on a board, from a defender's point of view.
+definition: >-
+  An oscilloscope is a measuring instrument that draws on screen how a voltage changes over time, as a waveform. In device analysis, it is used to look at a pin's voltage, the speed of its signal and any distortion in the waveform, in order to work out what the pin is for.
+keyPoints:
+  - "An oscilloscope shows the \"shape\" of a voltage. A logic analyzer is better at reading the content of the 0s and 1s"
+  - "The four things to decide first are bandwidth, sample rate, probe attenuation and trigger"
+  - "Measuring a pin's voltage (3.3 V or 1.8 V) first prevents accidents where the tool you connect damages the device"
+  - "A UART pin's waveform moves at the moment of boot, and the width of one bit tells you the communication speed"
+faq:
+  - q: "Should I buy an oscilloscope or a logic analyzer first?"
+    a: >-
+      There is no fixed answer. If your goal is to read the content of UART, SPI or I2C, a logic analyzer is easier. If you want to see voltage levels, waveform distortion or changes in power consumption, you need an oscilloscope. Decide on your use first, then choose.
+  - q: "How much bandwidth do I need?"
+    a: >-
+      It depends on the speed of the signal you want to measure. If the bandwidth is insufficient, the corners of a square waveform look rounded and you cannot see its true shape. Check the rule-of-thumb multiplier in the manufacturer's documentation before deciding.
+  - q: "When should I use a 10x probe and when a 1x probe?"
+    a: >-
+      In most situations, use 10x. It has less effect on the circuit being measured and makes fast signals easier to see. Consider 1x only when you want to look at very small voltages. Do not forget to match the attenuation setting on the instrument to the probe.
+keywords:
+  - "how to use an oscilloscope for hardware analysis"
+  - "oscilloscope vs logic analyzer"
+  - "how to choose oscilloscope bandwidth"
+---
+
+When you open up a device's board, you find a row of unlabelled pins. An oscilloscope helps you tell whether a pin is power, debug communication or just a test point. This article explains only the basics you need to know for analysis. The overall path for learning hardware security is covered in "[How to study hardware security](/guides/learn-hardware-security/)".
+
+<Terms>
+  <Term name="Bandwidth">
+    A rough upper limit on the signal speed an oscilloscope can draw correctly. If it is insufficient, fast changes look rounded off.
+  </Term>
+
+  <Term name="Sample rate">
+    How many times per second the voltage is measured. If it is too low, short changes are missed.
+  </Term>
+
+  <Term name="Trigger">
+    A condition such as "start drawing when the voltage crosses this level". It is used to freeze and view the waveform at a specific moment.
+  </Term>
+</Terms>
+
+## What is an oscilloscope used for in analysis?
+
+An oscilloscope is a tool for seeing changes in voltage as a "shape". In analysis, it is used mainly for the following three things.
+
+- **Checking a pin's voltage**: measure whether the pin runs at 3.3 V or 1.8 V. Connecting a tool with the wrong voltage can damage the device or the tool
+- **Identifying a pin's role**: separate pins whose waveform moves the moment power is applied, pins that stay constant, and pins that go up and down regularly (clocks)
+- **Watching changes in power consumption**: look at the voltage across a small resistor inserted in the power line to find out what the chip is doing. This is the basis for timing in [power analysis](/guides/power-analysis/) and [fault injection](/guides/fault-injection/)
+
+Measuring only the average voltage with a multimeter does not show signals in motion. Identifying pins with a multimeter is covered in "[Identifying pins with a multimeter](/guides/multimeter-pin-identification/)".
+
+## How does it differ from a logic analyzer?
+
+Both are tools for looking at signals, but they are good at different things.
+
+<Compare caption="Differences between an oscilloscope and a logic analyzer (general tendencies)">
+
+| Aspect | Oscilloscope | Logic analyzer |
+| --- | --- | --- |
+| What you see | The shape of the voltage (level, rounding, distortion) | A sequence of 0s and 1s |
+| Lines viewable at once | Few (many models have 2-4) | Many (many models have 8 or more) |
+| Long recordings | Often weak | Often strong |
+| Decoding communication into text | Depends on the model and add-on features | Possible with many tools |
+| Suited to | Checking voltage, waveform distortion, power consumption | Reading the content of UART, SPI and I2C |
+
+</Compare>
+
+In practice, the two are often combined in this order: first use the oscilloscope to confirm "which pin carries what voltage signal", then use a [logic analyzer](/guides/logic-analyzer/) to record the content over a long period.
+
+## What are the four settings to decide first?
+
+### Bandwidth and sample rate
+
+Bandwidth is a rough upper limit on the signal speed that can be drawn correctly. A square waveform contains fast components at its corners, so if the bandwidth is insufficient the corners become rounded and you cannot see the true rise. The sample rate should also be high enough not to miss short changes.
+
+Rohde & Schwarz's introductory explanation ([Understanding basic oscilloscope operation](https://www.rohde-schwarz.com/us/products/test-and-measurement/essentials-test-equipment/rs-essentials-digital-oscilloscopes/understanding-basic-oscilloscope-operation_254512.html)) notes that sampling too slowly can draw a waveform different from the original (an alias), and gives as a general recommendation a sample rate of at least 2.5 times the instrument's bandwidth.
+
+For example, the W25Q128JV SPI flash supports clocks of up to 133 MHz according to its datasheet (see the [SPI flash article](/guides/spi-flash/)). To see the shape of such a fast line correctly, you need a model with matching bandwidth. On the other hand, if you only want to find UART pins, you do not need very high bandwidth.
+
+### Probe attenuation and ground
+
+Many probes (the leads you touch to the point being measured) can switch between 1x and 10x, and in analysis you usually use 10x. Rohde & Schwarz's explanation of probes ([Understanding passive oscilloscope probes](https://www.rohde-schwarz.com/us/products/test-and-measurement/essentials-test-equipment/rs-essentials-digital-oscilloscopes/understanding-passive-oscilloscope-probes_254518.html)) explains that a 10x probe has less effect on the circuit being measured than a 1x probe and has much wider bandwidth, and recommends compensating the probe (an adjustment that reduces errors in the waveform's shape) before use. Be careful: if the instrument's attenuation setting does not match the probe, voltages are displayed at one tenth of their value.
+
+Connect the ground clip (alligator clip) to the board's GND. On some models, the ground is connected to the earth of the mains outlet. Check the model's instruction manual for where the clip may be connected.
+
+### Trigger
+
+The trigger is the setting that says "start drawing when this condition is met". The introductory explanation above also warns that incorrect trigger settings are a very common mistake. Use "auto", which keeps drawing even when the condition is not met, and "normal", which draws only when the condition is met, as appropriate. When searching for pins, triggering on the moment the voltage drops (the falling edge) and then power-cycling the device makes it easier to catch signals that move only at boot.
+
+## How do you find UART from pins on a board?
+
+This section shows the flow for finding a debug [UART](/guides/uart-shell/) (pins that exchange text) on your own company's device.
+
+<Steps>
+  <Step title="Find GND with the power off">
+    Use the multimeter's continuity check to find pins connected to the board's GND, and connect the probe's ground to it.
+  </Step>
+
+  <Step title="Power on and measure the idle voltage">
+    Touch the probe to a candidate pin and look at its voltage when nothing is happening. A UART transmit line waits at a high voltage when nothing is being sent. That level (such as 3.3 V) is the voltage to match on the tool you connect.
+  </Step>
+
+  <Step title="Capture the waveform at the moment of boot">
+    Trigger on the falling edge and power-cycle the device. If the pin sends a boot log, a finely toggling waveform appears at this point.
+  </Step>
+
+  <Step title="Calculate the speed from the narrowest width">
+    The width of the narrowest peak or trough in the waveform corresponds to the length of one bit. For example, at 115,200 baud, one bit is about 8.68 microseconds.
+  </Step>
+</Steps>
+
+Rohde & Schwarz's explanation of UART ([Understanding UART](https://www.rohde-schwarz.com/us/products/test-and-measurement/essentials-test-equipment/rs-essentials-digital-oscilloscopes/understanding-uart_254524.html)) lists 4,800, 9,600, 19,200, 57,600 and 115,200 as commonly used speeds, and explains that the line is held at a high voltage when nothing is being sent, and that the change from high to low is the signal to start (the start bit). Comparing the width you measured with these candidates gives you a good idea of the speed.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Opening and examining another company's device without permission may violate laws or contracts. Bridging adjacent pins with the probe tip can also damage the device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+## What should defenders check?
+
+From a manufacturer's standpoint, checking the following points with an oscilloscope tells you how "easy to find" things are on the boards you ship.
+
+- Whether logs stream out of any pin every time the device boots
+- Whether test points are connected directly to debug pins
+- Whether power consumption on the power line changes enough to reveal the boundaries of cryptographic operations
+
+How to close off the pins you find at shipping time is explained in "[JTAG and SWD](/guides/jtag-swd/)" and "[Why UART gives you a shell](/guides/uart-shell/)".
+
+<KeyPoints title="Summary" items={["An oscilloscope is a tool for seeing the shape of a voltage, used to identify a pin's voltage and role","To read the content of communication over a long period, combine it with a logic analyzer","Decide on four things first: bandwidth, sample rate, probe attenuation and trigger","For UART, the idle voltage and the width of one bit tell you the voltage to connect and the speed"]} />

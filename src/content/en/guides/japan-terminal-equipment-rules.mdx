@@ -1,0 +1,109 @@
+---
+title: "Security standards in Japan's Terminal Equipment Rules: Article 34-10 and its amendment"
+description: >-
+  Article 34-10 of Japan's Terminal Equipment Rules is a technical standard requiring connected devices to have access control, initial password measures and an update function. This guide sets out the devices in scope, the current four conditions and the amendment taking effect on 1 April 2027, based on the text on e-Gov.
+definition: >-
+  The security standard in the Terminal Equipment Rules is Article 34-10, one of the technical standards under the Telecommunications Business Act. It requires devices that connect to the internet and whose settings can be changed over the network to have access control, initial password measures, software updates and similar measures.
+keyPoints:
+  - "Article 34-10 took effect on 1 April 2020 and imposes four conditions on devices such as routers and web cameras"
+  - "Devices whose functions users can replace with any software they like (such as PCs) are out of scope"
+  - "It was amended by MIC Ordinance No. 111 of 2026, and from 1 April 2027 there will be five conditions"
+  - "Devices that received technical conformity certification or similar before the amendment may follow the pre-amendment standard"
+  - "Detailed conditions for updates and interfaces are set by public notices of the Minister for Internal Affairs and Communications, so the contents of those notices need to be checked"
+faq:
+  - q: "Which devices are covered by the security standards in the Terminal Equipment Rules?"
+    a: >-
+      Terminal equipment that connects over IP to a telecommunications carrier's line and whose transmission and reception settings can be changed through the line. Routers and web cameras are typical. Devices whose functions related to the conditions users can change at any time and easily with any software are excluded by a proviso.
+  - q: "Does the amendment on 1 April 2027 mean devices already on sale must be redesigned?"
+    a: >-
+      The supplementary provisions of the amendment state that devices that received technical conformity certification, design certification or similar, or for which a self-confirmation notification was filed, before the effective date may follow the pre-amendment standard. However, models newly obtaining certification must meet the new standard. Confirm individual cases with a certification body or an expert.
+  - q: "Is it enough to write \"Please change the password\" in the user manual?"
+    a: >-
+      Even under the current standard, the guidelines of the Ministry of Internal Affairs and Communications take the view that such a statement alone is not enough. After the amendment, "a function that makes the user change it to something not easily guessed" is required, so a design in which the device itself forces the change becomes even more important.
+  - q: "If we obtain JC-STAR ★1, do we also meet the Terminal Equipment Rules?"
+    a: >-
+      They are separate schemes. The Terminal Equipment Rules are a statutory technical standard, and JC-STAR is a voluntary label. The Ministry of Internal Affairs and Communications has indicated that it will not let the detailed standards diverge greatly from JC-STAR, but each set of requirements needs to be checked separately.
+keywords:
+  - "Japan Terminal Equipment Rules security"
+  - "Terminal Equipment Rules Article 34-10"
+  - "Terminal Equipment Rules amendment 2027"
+  - "Japan IoT technical standards MIC"
+---
+The Terminal Equipment Rules are an ordinance of the Ministry of Internal Affairs and Communications (MIC) setting the technical standards that devices connected to a telecommunications carrier's line (terminal equipment) must meet (Ministry of Posts and Telecommunications Ordinance No. 31 of 1985). Article 1 states that its purpose is to set technical standards based on Article 52(1) of the Telecommunications Business Act and other provisions. Within it, the part that concerns the security of IoT devices is **Article 34-10**.
+
+In this article, the provisions have been checked against the [Terminal Equipment Rules on e-Gov Laws and Regulations Search](https://laws.e-gov.go.jp/law/360M50001000031) and the e-Gov laws API (retrieved on 13 December 2026), and the current conditions and what changes from 1 April 2027 are set out. To compare initial password rules across countries, see "[Regulations on default passwords for IoT devices](/guides/iot-default-password/)".
+
+<Callout kind="info" title="This article is not legal advice">
+
+It summarises how to read the provisions. Check with a registered certification body or an expert whether your own devices fall within scope.
+
+</Callout>
+
+## Which devices does Article 34-10 cover?
+
+Article 34-10 was added by MIC Ordinance No. 12 of 2019 and took effect on **1 April 2020**. It covers devices that meet all of the following conditions.
+
+- They connect to digital data transmission facilities (such as an internet line)
+- They use IP (the internet communication protocol) for that connection
+- Their transmission and reception settings can be changed through the line
+
+Home routers and web cameras are typical. On the other hand, a proviso excludes **devices whose functions related to the conditions users can change at any time and easily with any software**. From the wording of the provision, this can be read as intending devices such as PCs, on which users can freely install software.
+
+Conformity with this standard is shown through technical conformity certification, design certification or a self-confirmation notification (Articles 53, 56 and 63 of the Telecommunications Business Act). This is the system behind the so-called technical conformity mark.
+
+## What does the current standard require?
+
+The current provision requires the following four conditions.
+
+1. An **access control function** for changing settings (a function that limits who can operate it, for example with an ID and password)
+2. For the ID and password at first use, a **function prompting a change**, or **a value unique to each device** (or something equivalent to these)
+3. **The software can be updated**
+4. Access control settings and updated software are retained even when the power is cut
+
+The scope of "something equivalent" in item 2, and MIC's view that a statement in the manual alone is not enough, are covered in the [article on default passwords](/guides/iot-default-password/).
+
+## What changes from 1 April 2027?
+
+Article 34-10 was amended by **MIC Ordinance No. 111 of 2026** (promulgated on 24 September 2026), taking effect on **1 April 2027**. On e-Gov, it can be read as the "not yet in force" version.
+
+<Compare caption="Article 34-10 before and after the amendment (compiled from the text on e-Gov)">
+
+| Item | Current (from April 2020) | After the amendment (from April 2027) |
+| --- | --- | --- |
+| Access control | Must have it (item 1) | Unchanged (item 1) |
+| Initial ID and password | A function that "prompts" a change, or a value unique to each device | A function that "makes" the user change it to "something not easily guessed", or a value that is unique to each device and not easily guessed (item 2) |
+| Software updates | Must be updatable | Must have the functions set by public notice (item 3) |
+| Interfaces | No provision | Measures set by public notice, or equivalent measures, for connection points that communicate with the line (item 4) |
+| When power is cut | Settings and updates are retained (item 4) | Unchanged (item 5) |
+
+</Compare>
+
+There are three major changes. The password requirement is strengthened from "prompt" to "make", and the strength of the value is also in question. Updates must not only be possible but meet the conditions of the public notice. And measures for communication connection points (such as unused ports) are newly introduced. The background to the amendment is the analysis in MIC's materials that "even certified devices are found to be weak in [NOTICE](/guides/notice-project/) surveys" (introduced in the [article on default passwords](/guides/iot-default-password/)).
+
+## What happens to devices that are already certified?
+
+The supplementary provisions of the amendment state that devices that, before the effective date, received technical conformity certification, design certification or a connection inspection as devices conforming to the pre-amendment Article 34-10, or for which a self-confirmation notification was filed, **may follow the pre-amendment standard**. In other words, no obligation is written to redesign already-certified models immediately. On the other hand, models newly obtaining certification on or after 1 April 2027 need to be designed on the assumption that they meet the new standard.
+
+## Where should manufacturers start?
+
+<Steps>
+  <Step title="Identify the devices in scope">
+    List the models that connect to the line over IP and whose settings can be changed over the network. Look first at models planned for certification after April 2027.
+  </Step>
+
+  <Step title="Review the initial setup design">
+    Decide whether to force a change to a strong password at first boot or to assign each device a value that is hard to guess. The [article on hardcoded credentials](/guides/hardcoded-credentials/) is also useful for how to generate values.
+  </Step>
+
+  <Step title="Check the open connection points">
+    Check whether unused telnet or development ports remain. The approach is summarised in "[Open ports on IoT devices](/guides/iot-open-ports/)".
+  </Step>
+
+  <Step title="Compare the update mechanism with the public notice">
+    Once the public notice is issued, check whether the design of your [OTA updates](/guides/ota-update-security/) (such as signature verification) meets the conditions.
+  </Step>
+</Steps>
+
+At the stage of considering the amendment, MIC indicated a policy of not letting the detailed standards diverge greatly from the [JC-STAR](/guides/jc-star-overview/) conformity criteria ([overview of the amendment](https://www.soumu.go.jp/main_content/001070355.pdf)). For models already being prepared for [JC-STAR](/guides/jc-star-level1/), much of the work should overlap.
+
+<KeyPoints title="Summary" items={["Article 34-10 is a technical standard for devices that connect over IP and whose settings can be changed","Currently there are four conditions: access control, initial passwords, updates and retention when power is cut","From 1 April 2027, password strength, update conditions and measures for connection points are added","Devices certified before the effective date may follow the pre-amendment standard","When the contents of the public notices are released, compare your update and connection point designs against them"]} />

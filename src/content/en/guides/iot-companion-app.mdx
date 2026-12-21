@@ -1,0 +1,127 @@
+---
+title: "Assessing IoT companion apps: why the app reveals weaknesses in the device and cloud"
+description: >-
+  What to check when assessing an IoT companion app. Keys embedded in the app, communication protection, on-device storage and direct communication with the device, organised by OWASP MASVS categories, the official Android documentation and published CVEs.
+definition: >-
+  An IoT companion app is a smartphone app distributed by a manufacturer for setting up and operating a device. Because anyone can obtain it and examine its contents, the keys embedded in it and the way it builds commands for the device and the cloud become clues for attackers.
+keyPoints:
+  - "Anyone can obtain a companion app and examine its contents. Assume that any secret in the app is not a secret"
+  - "The app reveals the cloud API, the commands sent to the device and the initial setup procedure. It becomes a map for assessing the device and the cloud"
+  - "Common findings are shared keys embedded in the app that work for every unit, weak communication protection and plaintext storage on the phone"
+  - "Features that talk to the device directly over the LAN or BLE do not go through the cloud, so authentication is easily missing"
+  - "The points to check are based on the 8 OWASP MASVS categories, with communication with the device added"
+faq:
+  - q: "If the app is obfuscated, is it acceptable to embed keys in it?"
+    a: >-
+      No, it cannot be considered safe. Obfuscation only increases the effort needed to examine the app, and with enough time the keys can be extracted. Do not put keys that work for every unit or every user in the app; instead, design it to receive per-user and per-device keys from the cloud.
+  - q: "How is assessing a companion app different from assessing an ordinary mobile app?"
+    a: >-
+      In addition to the usual points, you check communication with the device (BLE, LAN and initial setup) and whether the commands learned from the app can be used to operate the device or the cloud. This is because a single key in the app can work for every unit.
+  - q: "Do both iOS and Android need to be assessed?"
+    a: >-
+      Look at both if you can. The same feature can be built or configured differently, so a key may remain in only one of them, or only one may have weak communication protection. If you need to narrow the scope, start with the one with more users and the one with more features.
+  - q: "Is certificate pinning mandatory?"
+    a: >-
+      It is not mandatory, but it can add protection for important communication. Pinning is a setting that trusts only certificates with specified keys. The official Android documentation advises including a backup key as well, to avoid losing connectivity when keys are changed.
+keywords:
+  - "IoT companion app assessment"
+  - "companion app security"
+  - "IoT app vulnerabilities"
+  - "smartphone app device pairing security"
+  - "OWASP MASVS"
+---
+
+Smart appliances, cameras and locks all require you to install the manufacturer's app to use them. This app is the bridge between the device and the cloud. And anyone can download it from the store and examine its contents. This article explains what to check when assessing an IoT companion app, and why the app reveals weaknesses in the device and the cloud.
+
+<Terms>
+  <Term name="Companion app">
+    A smartphone app distributed by a manufacturer for setting up and operating a device.
+  </Term>
+
+  <Term name="OWASP MASVS (Mobile Application Security Verification Standard)">
+    A standard for verifying the security of mobile apps, published by OWASP, an organisation focused on web and application security.
+  </Term>
+
+  <Term name="Certificate pinning">
+    A setting that specifies in advance the certificate (or its key) of the server to connect to and trusts nothing else. It prevents connections to fake servers.
+  </Term>
+</Terms>
+
+## Why does a companion app reveal weaknesses in the device and the cloud?
+
+The app holds all of the "recipes" for commands that operate the device and the cloud: the location and format of the cloud API, the BLE commands sent to the device, and the procedure for passing Wi-Fi details during initial setup. Examining the app reveals these.
+
+Even when a product line has many models, there is often only one app, so a lot is learned for the effort spent. The 2019 study "[Beware of the App!](https://arxiv.org/abs/1901.10062)" reported that examining 32 companion apps was enough to cover 96 popular IoT devices. The same study found that, by a conservative estimate, 50% of the apps, corresponding to 38% of the devices, did not use proper encryption for communication between the device and the app.
+
+## What should be checked in a companion app?
+
+The basis is the 8 categories of [OWASP MASVS](https://mas.owasp.org/MASVS/). On top of these, add points specific to IoT.
+
+<Compare caption="Points to check when assessing a companion app (OWASP MASVS categories with IoT points added)">
+
+| Category | What to look at in particular for a companion app |
+| --- | --- |
+| STORAGE (on-device storage) | Are login details, device keys or Wi-Fi passwords left in plaintext? |
+| CRYPTO (cryptography) | Are keys shared by every unit or fixed encryption keys embedded in the app? |
+| AUTH (authentication and authorization) | Are permissions to operate the device decided only inside the app? |
+| NETWORK (communication) | Is there unencrypted communication, or code that does not verify certificates? |
+| PLATFORM (interaction with the OS) | Are there components other apps can call, or weak WebView settings? |
+| CODE (code quality) | Are outdated components or development features left in? |
+| RESILIENCE (resistance to analysis) | Can restrictions be removed with a modified app? |
+| PRIVACY (personal information) | Does it handle location, video, the state of the home and so on only as much as needed? |
+| (Added for IoT) Direct communication with the device | Can the device be operated over BLE or the LAN without authentication? |
+
+</Compare>
+
+### Keys embedded in the app
+
+The most serious finding is a key in the app that is shared by every unit. Anyone can obtain the app, so a key in it is the same as one handed out to everyone. Published [CVE](/guides/cve/) records include examples. [CVE-2026-33362](https://www.cve.org/CVERecord?id=CVE-2026-33362) is a weakness in Meari's IoT SDK (a component built into apps), included in apps for several cameras and smart devices, in which material for API signatures, keys for sending passwords, service keys and more were embedded and shared. [CVE-2024-34897](https://www.cve.org/CVERecord?id=CVE-2024-34897) is an API key exposure in version 1.4.0 of the Nedis SmartLife Android app.
+
+What can be done with a key from the app depends on how the cloud is built. Permission checks on the cloud side are covered in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)".
+
+### Communication protection
+
+According to the [official Android documentation](https://developer.android.com/privacy-and-security/security-config), apps targeting Android 9 (API level 28) or later do not allow unencrypted communication (HTTP) by default. However, it can be allowed through configuration, so check whether it has been. The same documentation also explains how to configure certificate pinning and advises including a backup key in case keys are changed.
+
+### Direct communication with the device
+
+Features that talk to the device directly within the LAN or over BLE do not go through the cloud, which makes them a place where authentication is easily missing. If the design assumes that "anyone on the same home Wi-Fi is trusted" or "anyone nearby is the owner", the device can be operated by strangers on the same network or by people passing by. BLE protection is explained in "[BLE security vulnerabilities](/guides/ble-security/)", and protecting initial setup in "[Wi-Fi provisioning security](/guides/wifi-provisioning/)".
+
+## How does an assessment proceed?
+
+<Steps>
+  <Step title="Read the app's contents (static analysis)">
+    Unpack the app's files and examine the endpoints it connects to, keys, command formats, and the components and versions it uses.
+  </Step>
+
+  <Step title="Watch communication while it runs (dynamic analysis)">
+    On a test phone, using accounts and devices you have prepared yourself, observe the communication between the app and the cloud and the device.
+  </Step>
+
+  <Step title="Use the commands you found to check for missing permission checks">
+    Using commands learned from the app, check whether two accounts can reach each other's devices.
+  </Step>
+
+  <Step title="Check what remains on the phone">
+    Check whether keys or personal information remain after logging out or deleting the app.
+  </Step>
+</Steps>
+
+## How should manufacturers build companion apps?
+
+Build the app on the assumption that it will be examined. Put the core of the protection on the cloud and device side, and treat the app as an untrusted party.
+
+- Do not put keys that work for every unit or every user in the app. Receive per-user and per-device keys from the cloud after login
+- Check permissions to operate the device on the cloud and device side, not in the app
+- Encrypt communication, and do not leave settings that skip certificate verification or development settings in apps you ship
+- Store login details and device keys in the OS key storage mechanism (Keystore on Android, Keychain on iOS)
+- Add authentication to features that talk to the device directly, and close interfaces that are only open during initial setup once setup is complete
+- Record the versions of SDKs built into the app and track published vulnerabilities
+
+Whether the app, device and cloud are assessed together or separately changes the scope and cost. For how to think about this, see "[The difference between penetration testing and vulnerability assessment](/guides/pentest-vs-vulnerability-assessment/)".
+
+<Callout kind="warning" title="Only on your own apps or within an authorised scope">
+  Accessing a cloud service or device with keys obtained by analysing another company's app may breach laws or terms of use. Carry out checks only on your own company's products, or within an authorised scope using accounts and devices you have prepared yourself.
+</Callout>
+
+<KeyPoints title="Summary" items={["Anyone can obtain and examine a companion app. Secrets in the app are not secret","The app reveals the cloud API, the commands sent to the device and the initial setup procedure","Keys shared by every unit, weak communication protection and plaintext storage on the phone are common findings","Add checks of direct communication with the device to the OWASP MASVS points"]} />

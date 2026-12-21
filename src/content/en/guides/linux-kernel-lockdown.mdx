@@ -1,0 +1,115 @@
+---
+title: "What is Linux kernel lockdown: protecting the kernel from root"
+description: >-
+  What Linux kernel lockdown is, explained through its two levels, the features it blocks and the settings that enable it. Based on the official kernel documentation, this guide shows how embedded devices use it to carry secure boot protection beyond boot.
+definition: >-
+  Linux kernel lockdown is a kernel feature that prevents even programs with administrator (root) privileges from modifying the running kernel or reading secrets held inside the kernel. It was introduced in Linux 5.4.
+keyPoints:
+  - "lockdown breaks the assumption that \"root can do anything to the kernel\" and draws a boundary between root and the kernel"
+  - "integrity blocks features that could lead to modifying the kernel; confidentiality also blocks reading information out of the kernel"
+  - "Once raised, the level cannot be lowered while the system is running (the kernel implementation enforces this)"
+  - "It is meaningful in combination with secure boot: the kernel verified at boot cannot be modified after boot"
+faq:
+  - q: "If I enable lockdown, am I safe even if root is compromised?"
+    a: >-
+      No. What lockdown protects is the kernel itself. An attacker with root can still read user data, change settings and run programs. lockdown is one layer of defence that makes it harder to get from there into the kernel and stay there.
+  - q: "Should I choose integrity or confidentiality?"
+    a: >-
+      The safe approach is to run with integrity first, check that no feature you need breaks, and then consider confidentiality. confidentiality also blocks features that read kernel information, so tools used for debugging or performance measurement may stop working.
+  - q: "Can lockdown be turned off after it has been enabled?"
+    a: >-
+      Not while the system is running. The kernel implementation (security/lockdown/lockdown.c) refuses changes to a level lower than or equal to the current one. To turn it off, you have to change the configuration and reboot.
+  - q: "Can lockdown alone stop unsigned modules?"
+    a: >-
+      Under lockdown, only correctly signed modules can be loaded. However, the keys and mechanism for verifying signatures (module signing) must be built into the kernel.
+keywords:
+  - "Linux kernel lockdown"
+  - "lockdown integrity confidentiality"
+  - "kernel module signature enforcement"
+---
+
+For a long time, Linux has assumed that a program with root (administrator privileges) can reach into the kernel (the core of the OS). It can read and write memory directly through `/dev/mem` and load any module it likes. This means that even if [secure boot](/guides/secure-boot/) verifies the kernel's signature at boot time, an attacker who gains root after boot can modify the kernel. lockdown closes this gap.
+
+<Terms>
+  <Term name="Kernel">
+    The core of the OS. It handles memory, devices and switching between programs.
+  </Term>
+
+  <Term name="LSM (Linux Security Module)">
+    A mechanism for adding security rules to the kernel. SELinux and lockdown are built in this way.
+  </Term>
+
+  <Term name="kexec">
+    A feature that switches from the running kernel to another kernel without rebooting.
+  </Term>
+</Terms>
+
+## What is Linux kernel lockdown, and what does it block?
+
+The [kernel_lockdown(7) man page](https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html) describes lockdown as preventing both direct and indirect access to the running kernel, and states that it was introduced in Linux 5.4. What it blocks falls into three broad groups.
+
+<Compare caption="What lockdown blocks or restricts (compiled from kernel_lockdown(7))">
+
+| Type | Main examples | Purpose |
+| --- | --- | --- |
+| Direct paths into kernel memory | `/dev/mem`, `/dev/kmem`, `/dev/kcore`, `/dev/ioports`, BPF, kprobes | Prevent the kernel's contents from being read or written directly |
+| Operations that drive hardware directly | Direct reads and writes to PCI BARs, x86 `ioperm` and `iopl`, writing MSRs, replacing ACPI tables | Prevent detours through hardware to reach the kernel |
+| Things allowed only under conditions | Modules and kexec only with a valid signature, no unencrypted hibernation, no debugfs | Prevent unverified code or unprotected storage from getting through |
+
+</Compare>
+
+A blocked operation leaves a message in the kernel log in the form `Lockdown: X: Y is restricted, see man kernel_lockdown.7`. This is a useful clue when tracking down a feature that has stopped working.
+
+## What is the difference between integrity and confidentiality?
+
+lockdown has two levels. The documentation for kernel boot parameters (the `lockdown=` entry in [kernel-parameters](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html)) describes them as follows.
+
+- **integrity**: blocks features that would allow userland programs to modify the running kernel
+- **confidentiality**: additionally blocks features that would allow secret information to be extracted from the kernel
+
+Choose confidentiality when you also want to protect keys held in kernel memory (such as disk encryption keys) from root. In exchange, debugging tools that look inside the kernel can no longer be used.
+
+### Once raised, the level cannot be lowered
+
+In the kernel implementation ([security/lockdown/lockdown.c](https://github.com/torvalds/linux/blob/master/security/lockdown/lockdown.c)), the code that changes the level refuses any change to a level at or below the current one with `-EPERM` (operation not permitted). You can raise the level by writing to `/sys/kernel/security/lockdown`, but there is no way to lower it. Even if an attacker gains root, they cannot remove lockdown.
+
+## How do you enable it?
+
+<Steps>
+  <Step title="Build it into the kernel configuration">
+    Enable `CONFIG_SECURITY_LOCKDOWN_LSM`. If you also want to restrict early boot parameters, use `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY` as well. There is also an option to choose the default level from none, integrity and confidentiality ([Kconfig](https://github.com/torvalds/linux/blob/master/security/lockdown/Kconfig)).
+  </Step>
+  <Step title="Add it to the LSM list">
+    If you use the `lsm=` boot parameter, include `lockdown` in that list. If you leave it out, it will not be enabled.
+  </Step>
+  <Step title="Choose the level">
+    Set it with the boot parameter `lockdown=integrity` (or `confidentiality`), or with the default level in Kconfig. If you only want to raise it at runtime, write to `/sys/kernel/security/lockdown`.
+  </Step>
+  <Step title="Check the current level">
+    Reading `/sys/kernel/security/lockdown` shows the current level enclosed in `[ ]`.
+  </Step>
+</Steps>
+
+## How is it used on embedded devices?
+
+On embedded Linux, if the boot parameters (the kernel command line) can be modified, lockdown can be removed. The boot parameters are passed by the [bootloader](/guides/bootloader/), so they must be protected together with the kernel, for example by [U-Boot signature verification](/guides/uboot-secure-boot/). If you set the level through the Kconfig default, you do not have to rely on the command line.
+
+lockdown becomes meaningful when combined with the following protections.
+
+- Verify the signatures of the kernel and its parameters at boot ([secure boot](/guides/secure-boot/))
+- Prevent the kernel from being modified after boot (lockdown)
+- Require signatures on modules that are loaded (enforced by lockdown; the signing key is built into the kernel)
+- Prevent the filesystem from being modified ([dm-verity](/guides/dm-verity/))
+- Limit what each program can do ([SELinux](/guides/selinux-embedded/))
+
+A full pre-shipment review of settings is covered in "[Embedded Linux security hardening](/guides/embedded-linux-hardening/)".
+
+### Problems during development
+
+Older applications that access device registers directly through `/dev/mem`, and debugging that relies on debugfs, do not work under lockdown. The proper fix is to adapt the product design to lockdown (going through kernel drivers). Keep separate kernel configurations for development and production, and make sure lockdown is not accidentally left out of the production build.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Modifying the boot parameters of another company's device or testing its kernel protections may violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["lockdown is a feature that keeps even root away from the running kernel (Linux 5.4 and later)","integrity blocks modification, and confidentiality also blocks reading","Once raised, the level cannot be lowered while the system is running","Use it together with boot-time signature verification, module signing and dm-verity"]} />

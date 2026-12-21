@@ -1,0 +1,136 @@
+---
+title: "Wi-Fi provisioning security: where initial setup leaks and how to protect it"
+description: >-
+  Security of Wi-Fi provisioning (the initial setup that gives a device the Wi-Fi password). The differences between SoftAP and BLE, where passwords leak, proof of possession, and erasure when the device is given away, based on official documents and standards.
+definition: >-
+  Wi-Fi provisioning is the initial setup procedure that passes the name and password of the Wi-Fi network to connect to, from a smartphone app or similar, to a device that has no screen. Because it hands over an important secret, the home Wi-Fi password, the channel must be encrypted and the device must confirm that it is dealing with the rightful owner.
+keyPoints:
+  - "During provisioning, the home or office Wi-Fi password is handed to the device. If it leaks, the damage spreads beyond the device"
+  - "The handover channel is usually SoftAP (the device broadcasts a temporary Wi-Fi network) or BLE. In both cases, encrypt the contents separately from the channel itself"
+  - "To keep strangers nearby from hijacking the setup, verify the other side with a per-device secret (proof of possession)"
+  - "Limit the time setup is accepted and close the entry point when it is done. Make it possible to erase Wi-Fi information when the device is given away"
+faq:
+  - q: "Is it enough to put a password on the SoftAP Wi-Fi network?"
+    a: >-
+      Not really. If all units share the same password, anyone who examines one unit can get into the initial setup of every device. Protect the handover of the Wi-Fi password with encryption that uses a per-device secret, and treat the SoftAP Wi-Fi encryption as an additional layer on top.
+  - q: "What is proof of possession (PoP)?"
+    a: >-
+      A secret known only to the person who physically has the device. It is provided through a QR code on the box or a sticker on the device, and the app uses it to derive the encryption key shared with the device. A stranger who is merely nearby does not know this secret and so cannot interfere with the setup.
+  - q: "Can the Wi-Fi password be eavesdropped during initial setup?"
+    a: >-
+      If the design sends the contents unencrypted, anyone within radio range may read it. For example, Espressif's ESP-IDF mechanism has "Security 0", which does not encrypt, so check that the prototype configuration has not gone into mass production.
+  - q: "Can a device sold second-hand leak the Wi-Fi password?"
+    a: >-
+      Yes. If it is handed over without erasing the settings, the password left in the device's storage may be read. Provide a function that lets users easily erase all data, and encrypt the password when storing it.
+keywords:
+  - "Wi-Fi provisioning security"
+  - "what is Wi-Fi provisioning"
+  - "SoftAP provisioning security"
+  - "Wi-Fi Easy Connect"
+  - "IoT onboarding vulnerability"
+---
+
+The first thing you do after buying a smart plug or camera is set up your home Wi-Fi from an app. In these few minutes, the device receives your home Wi-Fi password. If the design is wrong, a stranger nearby can take over the device, or the Wi-Fi password can leak. This article explains what is targeted in Wi-Fi provisioning and how to protect it.
+
+<Terms>
+  <Term name="SoftAP (Software Access Point)">
+    A method in which the device broadcasts its own temporary Wi-Fi network and has the smartphone connect to it.
+  </Term>
+
+  <Term name="PoP (Proof of Possession)">
+    A secret known only to the person who physically has the device. It is provided through a QR code sticker or similar and used to verify who is performing the setup.
+  </Term>
+
+  <Term name="SRP (Secure Remote Password)">
+    A method that confirms the other side knows the password without sending the password itself, and derives a shared key.
+  </Term>
+</Terms>
+
+## What is handed over during Wi-Fi provisioning?
+
+What is handed over is mainly the Wi-Fi network name (SSID) and password. Depending on the product, a number for registering with the cloud and information linking the user's account to the device may be sent as well.
+
+Of these, the Wi-Fi password is the key not just to the device but to the whole home or office network. If it leaks, someone can get onto the network that the person's PCs and other devices connect to. The European standard for consumer IoT, [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), requires that the confidentiality of critical security parameters passing through network interfaces be protected (5.5-7), and gives values passed over channels other than Bluetooth or Wi-Fi, such as QR codes, as examples of authentication values.
+
+## What is the difference between SoftAP and BLE?
+
+Two handover channels are commonly used: SoftAP and BLE. Espressif's ESP-IDF [official provisioning documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/provisioning/provisioning.html) explains the characteristics of both.
+
+<Compare caption="Comparison of handover channels (organized from Espressif's official documentation and general properties)">
+
+| Aspect | SoftAP | BLE |
+| --- | --- | --- |
+| How it works | The device broadcasts a temporary Wi-Fi network, and the app sends the settings over HTTP | The app sends the settings over BLE GATT |
+| Ease of use | Works easily on any smartphone, but the user has to switch Wi-Fi networks | Can return the result while keeping the connection |
+| Protection of the channel itself | The temporary Wi-Fi password. Of little value if shared by all units | Depends on the pairing method. Just Works is vulnerable to interception |
+| What to watch | Whether the temporary Wi-Fi network or HTTP endpoint remains after setup | Whether the provisioning service remains |
+
+</Compare>
+
+With either channel, the basic approach is not to rely only on the channel's encryption but to encrypt the contents being sent between the app and the device. Protection of the BLE channel is explained in detail in "[BLE security vulnerabilities](/guides/ble-security/)".
+
+## Encrypting the contents and verifying the other side
+
+The official ESP-IDF documentation provides three schemes for protecting the contents.
+
+- **Security 0**: No encryption
+- **Security 1**: Curve25519 key exchange and AES-256-CTR encryption. There are modes that use a proof of possession (PoP) string in key derivation and modes that do not
+- **Security 2**: Derives the key with SRP6a and encrypts with AES-256-GCM. Values precomputed from a username and password are placed on the device, and the password is given to the app through a QR code sticker or similar
+
+What matters here is verifying the other side. Key exchange alone prevents eavesdropping, but it does not prevent a stranger nearby from connecting to the device first and writing the settings. With a proof of possession that differs per device, only the person who has the device in hand can set it up.
+
+<Callout kind="tip" title="Do not go into mass production with the prototype configuration">
+
+During development, to save effort, devices are sometimes run without encryption or without proof of possession. Before mass production, check which scheme is enabled.
+
+</Callout>
+
+### A newer mechanism: Wi-Fi Easy Connect
+
+[Wi-Fi Easy Connect](https://www.wi-fi.org/discover-wi-fi/wi-fi-easy-connect) from the Wi-Fi industry body Wi-Fi Alliance is a mechanism that connects screenless devices by authenticating with public-key cryptography, using information read from a QR code or via [NFC](/guides/nfc-rfid-security/). It avoids typing passwords by hand and can verify the other side with a per-device key.
+
+## What weaknesses tend to appear?
+
+<Compare caption="Weaknesses often seen in Wi-Fi provisioning and how to protect against them">
+
+| Weakness | What happens | Example protections |
+| --- | --- | --- |
+| Contents not encrypted | People nearby can read the Wi-Fi password | Always use key exchange and encryption |
+| No proof of possession, or shared by all units | Someone else sets it up first and takes the device | Provide a per-device secret via a sticker or similar |
+| Setup entry point left open | After setup, someone reconnects or rewrites settings | Limit the time setup is accepted and close it when done |
+| Password stored in plain text | Read from second-hand devices or removed components | Store it encrypted and provide an erase function |
+| Setup contents written to logs | Leaks through debug ports or uploaded logs | Do not log secret values |
+
+</Compare>
+
+### Erasing on disposal is also part of provisioning
+
+ETSI [EN 303 645](/guides/etsi-en-303-645/) requires a function that lets users easily erase all their data (5.11-1), and notes that user data here includes user configuration and cryptographic material such as passwords and keys. If a stored password remains in plain text in [SPI flash](/guides/spi-flash/), reading the component leaks it.
+
+## Where should manufacturers start checking?
+
+<Steps>
+  <Step title="List the values handed over">
+    Write out what flows during initial setup: Wi-Fi information, the cloud registration number, information linking to the account, and so on.
+  </Step>
+
+  <Step title="Check encryption and verification of the other side">
+    Check on actual traffic that the contents are encrypted and that the proof of possession differs per device.
+  </Step>
+
+  <Step title="Check when the setup entry point closes">
+    Whether the temporary Wi-Fi network, HTTP endpoint and BLE service close after setup is complete, and whether reconfiguration requires an action by the owner, such as pressing a button.
+  </Step>
+
+  <Step title="Check storage and erasure">
+    Where and how the password is stored, and whether a reset really erases it.
+  </Step>
+</Steps>
+
+After initial setup, linking the device to the account is handled by the cloud and the app. How to check those is covered in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)" and "[Assessing IoT companion apps](/guides/iot-companion-app/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Interfering with the initial setup of someone else's device or intercepting its communication can be against the law. Do your checks only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["During provisioning, the Wi-Fi password, the key to the whole network, is handed over","Do not rely on channel encryption; encrypt the contents between the app and the device","Verify who is performing the setup with a per-device proof of possession","Close the setup entry point, and design storage and erasure as part of it"]} />
