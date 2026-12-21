@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro'
 import SiteHeader from '../../components/SiteHeader.astro'
-import { formatDate, guideHref, isScheduled, pillarKeys, pillars, publishedGuides } from '../../guides'
+import { formatDate, guideHref, inNavOrder, isScheduled, pillarKeys, pillars, publishedGuides } from '../../guides'
+import GuidesNav from '../../components/GuidesNav.astro'
 
 const guides = await publishedGuides()
 // Only offer topics that have at least one guide.
@@ -18,56 +19,36 @@ const list = {
 }
 ---
 <Base title="Guides — ハードウェアセキュリティの記事 — Hinata Kurashina" description={description} path="/guides/" lang="ja" jsonLd={[list]}>
-  <div class="home articles-page guides-page">
+  <div class="home article-page guides-page docs">
     <SiteHeader current="guides" />
-    <main>
-      <h1 class="section-heading page-title">Guides</h1>
-      <p class="g-intro">{description}ファームウェア・デバッグ端子・故障注入から、診断の進め方、EU のサイバーレジリエンス法などの規制まで、{guides.length} 本あります。</p>
-      <div class="kind-filter" role="group" aria-label="分野">
-        <button type="button" data-pillar="all" aria-pressed="true">すべて <span>{guides.length}</span></button>
-        {used.map(key => <button type="button" data-pillar={key} aria-pressed="false">{pillars[key].label} <span>{guides.filter(guide => guide.data.pillar === key).length}</span></button>)}
-      </div>
-      <p class="g-pillar-text" hidden></p>
-      <ul class="article-list">
-        {guides.map(guide => (
-          <li data-pillar={guide.data.pillar}>
-            <a class="article-row" href={guideHref(guide)}>
-              <time datetime={(guide.data.updated ?? guide.data.published).toISOString()}>{formatDate(guide.data.updated ?? guide.data.published)}</time>
-              <div>
-                <h2>{guide.data.title}</h2>
-                <p>{guide.data.description}</p>
-                <div class="article-tags">
-                  <span class="kind">{pillars[guide.data.pillar].label}</span>
-                  {guide.data.draft && <span>{guide.data.queue === undefined ? 'Draft' : `公開待ち ${guide.data.queue}`}</span>}
-                  {isScheduled(guide) && <span>予約 {formatDate(guide.data.published)}</span>}
-                </div>
-              </div>
-            </a>
-          </li>
+    <main class="docs-grid">
+      <GuidesNav guides={inNavOrder(guides)} />
+      <div class="docs-body docs-index">
+        <h1 class="docs-title">Guides</h1>
+        <p class="g-intro">{description}ファームウェア・デバッグ端子・故障注入から、診断の進め方、EU のサイバーレジリエンス法などの規制まで、{guides.length} 本あります。</p>
+        <ul class="pillar-cards">
+          {used.map(key => (
+            <li><a href={`#${key}`} class={`pc pc-${key}`}><span class="pc-n">{guides.filter(guide => guide.data.pillar === key).length}<small> 本</small></span><b>{pillars[key].label}</b><span class="pc-t">{pillars[key].text}</span></a></li>
+          ))}
+        </ul>
+        <h2 class="docs-h2">新しいガイド</h2>
+        <ul class="docs-list">
+          {guides.slice(0, 6).map(guide => (
+            <li><a href={guideHref(guide)}><span class="t">{guide.data.title}</span><span class="d">{guide.data.description}</span><span class="m">{pillars[guide.data.pillar].label} · {formatDate(guide.data.updated ?? guide.data.published).replaceAll('-', '/')}{guide.data.draft && ' · Draft'}{isScheduled(guide) && ` · 予約 ${formatDate(guide.data.published)}`}</span></a></li>
+          ))}
+        </ul>
+        {used.map(key => (
+          <section class="docs-section" id={key}>
+            <h2 class="docs-h2">{pillars[key].label}</h2>
+            <p class="g-pillar-text">{pillars[key].text}</p>
+            <ul class="docs-list compact">
+              {inNavOrder(guides).filter(guide => guide.data.pillar === key).map(guide => (
+                <li><a href={guideHref(guide)}><span class="t">{guide.data.title}</span><span class="d">{guide.data.description}</span></a></li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </main>
   </div>
-  <script is:inline define:vars={{ texts: Object.fromEntries(pillarKeys.map(key => [key, pillars[key].text])) }}>
-    // Show only the chosen topic, and remember it in the address (#hardware-basics) so it can be linked.
-    // Without JavaScript every guide stays visible.
-    const buttons = document.querySelectorAll('.kind-filter button')
-    const rows = document.querySelectorAll('.article-list li')
-    const text = document.querySelector('.g-pillar-text')
-    const show = pillar => {
-      if (!(pillar in texts)) pillar = 'all'
-      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.pillar === pillar))
-      for (const row of rows) row.hidden = pillar !== 'all' && row.dataset.pillar !== pillar
-      text.hidden = pillar === 'all'
-      text.textContent = texts[pillar] ?? ''
-    }
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        const pillar = button.dataset.pillar
-        history.replaceState(null, '', pillar === 'all' ? location.pathname : `#${pillar}`)
-        show(pillar)
-      })
-    }
-    show(location.hash.slice(1))
-  </script>
 </Base>

@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro'
 import SiteHeader from '../../components/SiteHeader.astro'
 import { fields, formatDate, kinds, publishedArticles } from '../../articles'
+import { readingOf } from '../../covers'
 
 const articles = await publishedArticles()
 // Only offer filters for kinds that have at least one article.
@@ -18,23 +19,26 @@ const used = kinds.filter(kind => articles.some(article => article.data.kind ===
           {used.map(kind => <button type="button" data-kind={kind.id} aria-pressed="false">{kind.label}</button>)}
         </div>
       )}
+      <p class="g-intro">セキュリティの調査、CTF の writeup、作ったものの話を書いています。</p>
       {articles.length === 0
         ? <p class="article-empty">まだ記事はありません。</p>
         : (
-          <ul class="article-list">
-            {articles.map(article => (
+          <ul class="article-list cards">
+            {articles.map((article, index) => (
               <li data-kind={article.data.kind}>
-                <a class="article-row" href={`/articles/${article.id}/`}>
-                  <time datetime={article.data.date.toISOString()}>{formatDate(article.data.date)}</time>
-                  <div>
-                    <h2>{article.data.title}</h2>
-                    <p>{article.data.summary}</p>
-                    <div class="article-tags">
-                      <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
-                      <span>{fields[article.data.field]}</span>
-                      {article.data.draft && <span>Draft</span>}
-                    </div>
-                  </div>
+                <a class="card-link" href={`/articles/${article.id}/`}>
+                  <span class="cover-frame">
+                    <img src={`/og/${article.id}.png`} alt="" width="1200" height="630" loading={index < 6 ? 'eager' : 'lazy'} decoding="async" />
+                    <time class="cover-date" datetime={article.data.date.toISOString()}>{formatDate(article.data.date).replaceAll('-', '/')}</time>
+                  </span>
+                  <span class="card-title">{article.data.title}</span>
+                  <span class="card-text">{article.data.summary}</span>
+                  <span class="article-tags">
+                    <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
+                    <span>{fields[article.data.field]}</span>
+                    <span>約 {readingOf(article.body).minutes} 分</span>
+                    {article.data.draft && <span>Draft</span>}
+                  </span>
                 </a>
               </li>
             ))}

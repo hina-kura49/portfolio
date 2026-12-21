@@ -73,22 +73,33 @@ test('articles: the list page renders', async ({ page }) => {
   await expect(page.locator('.home-logo')).toBeVisible()
 })
 
-test('guides: the list filters by topic and a guide renders its parts', async ({ page }) => {
+test('guides: the list is grouped by topic and a guide renders its parts', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/guides/')
   await expect(page.getByRole('heading', { level: 1, name: 'Guides' })).toBeVisible()
-  const rows = page.locator('.article-list li:not([hidden])')
-  const all = await rows.count()
-  expect(all).toBeGreaterThan(0)
-  await page.locator('.kind-filter button[data-pillar="regulation"]').click()
-  expect(await rows.count()).toBeLessThan(all)
+  expect(await page.locator('.docs-section .docs-list li').count()).toBeGreaterThan(0)
+  await expect(page.locator('#regulation')).toBeAttached()
+  await expect(page.locator('.docs-nav')).toBeVisible()
   await page.goto('/guides/what-is-firmware/')
   await expect(page.locator('.g-definition')).toBeVisible()
-  await expect(page.locator('.g-toc')).toBeVisible()
+  await expect(page.locator('.docs-nav a[aria-current="page"]')).toBeVisible()
+  await expect(page.locator('.page-toc')).toBeVisible()
   await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Guides')
+  await page.setViewportSize({ width: 900, height: 1000 })
+  await expect(page.locator('.g-toc')).toBeVisible()
+})
+
+test('articles: cards carry a cover, and an article shows its cover', async ({ page }) => {
+  await page.goto('/articles/')
+  expect(await page.locator('.article-list.cards .cover-frame img').count()).toBeGreaterThan(0)
+  const href = await page.locator('.card-link').first().getAttribute('href')
+  await page.goto(href!)
+  await expect(page.locator('.read-cover')).toBeVisible()
+  await expect(page.locator('.read-meta')).toContainText('分')
 })
 
 test('mobile layout does not overflow', async ({ page }) => {
-  for (const path of ['/?lang=en', '/products/?lang=en', '/articles/']) {
+  for (const path of ['/?lang=en', '/products/?lang=en', '/articles/', '/guides/', '/guides/what-is-firmware/']) {
     await page.goto(path)
     for (const width of [390, 375, 320]) {
       await page.setViewportSize({ width, height: 800 })

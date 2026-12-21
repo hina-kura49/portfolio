@@ -1,0 +1,32 @@
+---
+// "On this page": the ## and ### headings on the right of a long read, with the one being read marked.
+// Shown only on wide screens (the guides keep their own table of contents in the text for narrow ones).
+import type { MarkdownHeading } from 'astro'
+interface Props { headings: MarkdownHeading[] }
+const items = Astro.props.headings.filter(heading => heading.depth === 2 || heading.depth === 3)
+---
+{items.length >= 2 && (
+  <aside class="page-toc" aria-label="このページの内容">
+    <p class="page-toc-title">このページの内容</p>
+    <ol>
+      {items.map(heading => <li class={`d${heading.depth}`}><a href={`#${heading.slug}`} data-slug={heading.slug}>{heading.text}</a></li>)}
+    </ol>
+  </aside>
+)}
+<script>
+  // Mark the heading being read: the last one that has scrolled past the top quarter of the screen.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.page-toc a')]
+  const targets = links.map(link => document.getElementById(link.dataset.slug!)).filter((el): el is HTMLElement => Boolean(el))
+  if (targets.length) {
+    let ticking = false
+    const mark = () => {
+      ticking = false
+      const line = innerHeight * 0.25
+      let current = targets[0]
+      for (const target of targets) if (target.getBoundingClientRect().top <= line) current = target
+      for (const link of links) link.classList.toggle('on', link.dataset.slug === current.id)
+    }
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(mark) } }, { passive: true })
+    mark()
+  }
+</script>

@@ -15,14 +15,18 @@ import CodeBlock from '../../components/guide/CodeBlock.astro'
 import GuideLink from '../../components/guide/GuideLink.astro'
 import Toc from '../../components/guide/Toc.astro'
 import Faq from '../../components/guide/Faq.astro'
-import { audiences, formatDate, guideHref, isScheduled, pillars, publishedGuides, relatedOf } from '../../guides'
+import { audiences, formatDate, guideHref, inNavOrder, isScheduled, pillars, publishedGuides, relatedOf } from '../../guides'
+import GuidesNav from '../../components/GuidesNav.astro'
+import PageToc from '../../components/PageToc.astro'
+import { readingOf } from '../../covers'
 
 export async function getStaticPaths() {
   const guides = await publishedGuides()
-  return guides.map(guide => ({ params: { slug: guide.id }, props: { guide, related: relatedOf(guide, guides) } }))
+  const ordered = inNavOrder(guides)
+  return ordered.map((guide, index) => ({ params: { slug: guide.id }, props: { guide, related: relatedOf(guide, guides), all: ordered, prev: ordered[index - 1], next: ordered[index + 1] } }))
 }
 
-const { guide, related } = Astro.props
+const { guide, related, all, prev, next } = Astro.props
 const { data } = guide
 const { Content, headings } = await render(guide)
 // The parts the guides use, passed in so the MDX files need no imports.
@@ -30,9 +34,8 @@ const parts = { Definition, KeyPoints, Callout, Steps, Step, Compare, Terms, Ter
 const url = new URL(guideHref(guide), Astro.site).href
 const pillar = pillars[data.pillar]
 const date = data.updated ?? data.published
-// Reading time: about 600 Japanese characters a minute, not counting code, link targets or markup.
-const plain = (guide.body ?? '').replace(/```[\s\S]*?```/g, '').replace(/\]\([^)]*\)/g, ']').replace(/<[^>]+>|[#*`>|\-\[\]]/g, '').replace(/\s+/g, '')
-const minutes = Math.max(1, Math.round(plain.length / 600))
+const { minutes } = readingOf(guide.body)
+const image = `/og/guides/${guide.id}.png`
 
 const person = { '@id': new URL('/#person', Astro.site).href }
 const jsonLd: object[] = [
@@ -46,6 +49,7 @@ const jsonLd: object[] = [
     inLanguage: 'ja',
     articleSection: pillar.label,
     keywords: [...data.keywords, ...data.tags].join(', ') || undefined,
+    image: new URL(image, Astro.site).href,
     mainEntityOfPage: url,
     url,
     author: person,
@@ -69,29 +73,30 @@ if (data.faq.length) {
   })
 }
 ---
-<Base title={`${data.title} — Hinata Kurashina`} description={data.description} path={guideHref(guide)} lang="ja" type="article" jsonLd={jsonLd}>
-  <div class="home article-page guide-page">
+<Base title={`${data.title} — Hinata Kurashina`} description={data.description} path={guideHref(guide)} lang="ja" type="article" image={image} jsonLd={jsonLd}>
+  <div class="home article-page guide-page docs">
     <SiteHeader current="guides" />
-    <main>
-      <article class="article-body guide-body">
+    <main class="docs-grid">
+      <GuidesNav guides={all} current={guide.id} />
+      <article class="article-body guide-body docs-body">
         <nav class="g-crumbs" aria-label="パンくず">
-          <a href="/guides/">Guides</a><span aria-hidden="true">/</span><a href={`/guides/#${data.pillar}`}>{pillar.label}</a>
+          <a href="/guides/">Guides</a><span aria-hidden="true">›</span><a href={`/guides/#${data.pillar}`}>{pillar.label}</a>
         </nav>
         <h1>{data.title}</h1>
-        <p class="article-lead">{data.description}</p>
-        <div class="article-meta g-meta">
-          <time datetime={date.toISOString()}>{formatDate(date)}{data.updated && ' 更新'}</time>
+        <div class="read-meta">
+          <time datetime={date.toISOString()}>{formatDate(date).replaceAll('-', '/')}{data.updated && ' 更新'}</time>
           <span>約 {minutes} 分</span>
-          <div class="article-tags" style="margin-top: 0">
+          <span class="article-tags" style="margin-top: 0">
             <span class="kind">{pillar.label}</span>
             {data.audience.map(key => <span>{audiences[key]}向け</span>)}
             {data.draft && <span>{data.queue === undefined ? 'Draft' : `公開待ち ${data.queue}`}</span>}
             {isScheduled(guide) && <span>予約 {formatDate(data.published)}</span>}
-          </div>
+          </span>
         </div>
+        <p class="article-lead">{data.description}</p>
         {data.definition && <Definition>{data.definition}</Definition>}
         {data.keyPoints.length > 0 && <KeyPoints items={data.keyPoints} />}
-        <Toc headings={headings} />
+        <div class="inline-toc"><Toc headings={headings} /></div>
         <div class="prose g-prose">
           <Content components={parts} />
           <Faq items={data.faq} />
@@ -111,8 +116,14 @@ if (data.faq.length) {
             </ul>
           </nav>
         )}
-        <a class="article-back" href="/guides/">← Guides</a>
+        {(prev || next) && (
+          <nav class="pager" aria-label="前後のページ">
+            {prev ? <a class="prev" href={guideHref(prev)}><span class="small">← 前</span><span class="t">{prev.data.title}</span></a> : <span></span>}
+            {next ? <a class="next" href={guideHref(next)}><span class="small">次 →</span><span class="t">{next.data.title}</span></a> : <span></span>}
+          </nav>
+        )}
       </article>
+      <PageToc headings={headings} />
     </main>
   </div>
 </Base>

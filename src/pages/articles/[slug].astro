@@ -3,6 +3,8 @@ import { render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import SiteHeader from '../../components/SiteHeader.astro'
 import { fields, formatDate, kinds, publishedArticles } from '../../articles'
+import { readingOf } from '../../covers'
+import PageToc from '../../components/PageToc.astro'
 
 export async function getStaticPaths() {
   const articles = await publishedArticles()
@@ -10,7 +12,8 @@ export async function getStaticPaths() {
 }
 
 const { article } = Astro.props
-const { Content } = await render(article)
+const { Content, headings } = await render(article)
+const reading = readingOf(article.body)
 const url = new URL(`/articles/${article.id}/`, Astro.site).href
 const image = `/og/${article.id}.png`
 
@@ -38,38 +41,46 @@ const posting = {
 }
 ---
 <Base title={`${article.data.title} — Hinata Kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article" image={image} jsonLd={[posting]}>
-  <div class="home article-page">
+  <div class="home article-page read-page">
     <SiteHeader current="articles" />
     <main>
-      <article class="article-body">
-        <div class="article-meta">
-          <time datetime={article.data.date.toISOString()}>{formatDate(article.data.date)}</time>
-          <div class="article-tags" style="margin-top: 0">
-            <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
-            <span>{fields[article.data.field]}</span>
-            {article.data.draft && <span>Draft</span>}
+      <div class="read-hero">
+        <img class="read-cover" src={image} alt="" width="1200" height="630" />
+      </div>
+      <div class="read-grid">
+        <article class="article-body read-body">
+          <h1>{article.data.title}</h1>
+          <div class="read-meta">
+            <time datetime={article.data.date.toISOString()}>{formatDate(article.data.date).replaceAll('-', '/')}</time>
+            <span>約 {reading.minutes} 分</span>
+            <span>{reading.chars.toLocaleString('ja-JP')} 文字</span>
+            <span class="article-tags" style="margin-top: 0">
+              <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
+              <span>{fields[article.data.field]}</span>
+              {article.data.draft && <span>Draft</span>}
+            </span>
           </div>
-        </div>
-        <h1>{article.data.title}</h1>
-        <p class="article-lead">{article.data.summary}</p>
-        <div class="prose"><Content /></div>
-        {related.length > 0 && (
-          <nav class="article-related" aria-label="ほかの記事">
-            <h2>ほかの記事</h2>
-            <ul>
-              {related.map(other => (
-                <li>
-                  <a href={`/articles/${other.id}/`}>
-                    <span class="title">{other.data.title}</span>
-                    <span class="meta">{kinds.find(kind => kind.id === other.data.kind)?.label} · {formatDate(other.data.date)}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-        <a class="article-back" href="/articles/">← Articles</a>
-      </article>
+          <p class="article-lead">{article.data.summary}</p>
+          <div class="prose"><Content /></div>
+          <a class="article-back" href="/articles/">← Articles</a>
+        </article>
+        <PageToc headings={headings} />
+      </div>
+      {related.length > 0 && (
+        <nav class="read-more" aria-label="ほかの記事">
+          <h2>ほかの記事</h2>
+          <ul class="article-list cards">
+            {related.map(other => (
+              <li>
+                <a class="card-link" href={`/articles/${other.id}/`}>
+                  <span class="cover-frame"><img src={`/og/${other.id}.png`} alt="" width="1200" height="630" loading="lazy" decoding="async" /><time class="cover-date" datetime={other.data.date.toISOString()}>{formatDate(other.data.date).replaceAll('-', '/')}</time></span>
+                  <span class="card-title">{other.data.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </main>
   </div>
 </Base>
