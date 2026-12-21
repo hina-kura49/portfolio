@@ -1,0 +1,13 @@
+---
+// English articles: only the ones that are published in Japanese and translated.
+import ArticleView from '../../../components/read/ArticleView.astro'
+import { publishedArticles } from '../../../articles'
+import { englishArticles } from '../../../i18n'
+
+export async function getStaticPaths() {
+  const english = await englishArticles()
+  return (await publishedArticles()).filter(article => english.has(article.id)).map(article => ({ params: { slug: article.id }, props: { article, english: english.get(article.id) } }))
+}
+const { article, english } = Astro.props
+---
+<ArticleView article={article} english={english} lang="en" />

@@ -1,86 +1,12 @@
 ---
-import { render } from 'astro:content'
-import Base from '../../layouts/Base.astro'
-import SiteHeader from '../../components/SiteHeader.astro'
-import { fields, formatDate, kinds, publishedArticles } from '../../articles'
-import { readingOf } from '../../covers'
-import PageToc from '../../components/PageToc.astro'
+import ArticleView from '../../components/read/ArticleView.astro'
+import { publishedArticles } from '../../articles'
+import { englishArticles } from '../../i18n'
 
 export async function getStaticPaths() {
-  const articles = await publishedArticles()
-  return articles.map(article => ({ params: { slug: article.id }, props: { article } }))
+  const english = await englishArticles()
+  return (await publishedArticles()).map(article => ({ params: { slug: article.id }, props: { article, english: english.get(article.id) } }))
 }
-
-const { article } = Astro.props
-const { Content, headings } = await render(article)
-const reading = readingOf(article.body)
-const url = new URL(`/articles/${article.id}/`, Astro.site).href
-const image = `/og/${article.id}.png`
-
-// Up to three other pieces to read next: same kind first, then same field, newest first.
-const others = (await publishedArticles()).filter(other => other.id !== article.id)
-const score = (other: typeof article) =>
-  (other.data.kind === article.data.kind ? 2 : 0) + (other.data.field === article.data.field ? 1 : 0)
-const related = others
-  .map((other, index) => ({ other, index }))
-  .sort((a, b) => score(b.other) - score(a.other) || a.index - b.index)
-  .slice(0, 3)
-  .map(({ other }) => other)
-const posting = {
-  '@context': 'https://schema.org',
-  '@type': article.data.kind === 'news' ? 'NewsArticle' : article.data.kind === 'blog' ? 'BlogPosting' : 'TechArticle',
-  headline: article.data.title,
-  description: article.data.summary,
-  datePublished: article.data.date.toISOString(),
-  inLanguage: 'ja',
-  image: new URL(image, Astro.site).href,
-  mainEntityOfPage: url,
-  url,
-  author: { '@id': new URL('/#person', Astro.site).href },
-  publisher: { '@id': new URL('/#person', Astro.site).href },
-}
+const { article, english } = Astro.props
 ---
-<Base title={`${article.data.title} — Hinata Kurashina`} description={article.data.summary} path={`/articles/${article.id}/`} lang="ja" type="article" image={image} jsonLd={[posting]}>
-  <div class="home article-page read-page">
-    <SiteHeader current="articles" />
-    <main>
-      <div class="read-hero">
-        <img class="read-cover" src={image} alt="" width="1200" height="630" />
-      </div>
-      <div class="read-grid">
-        <article class="article-body read-body">
-          <h1>{article.data.title}</h1>
-          <div class="read-meta">
-            <time datetime={article.data.date.toISOString()}>{formatDate(article.data.date).replaceAll('-', '/')}</time>
-            <span>約 {reading.minutes} 分</span>
-            <span>{reading.chars.toLocaleString('ja-JP')} 文字</span>
-            <span class="article-tags" style="margin-top: 0">
-              <span class="kind">{kinds.find(kind => kind.id === article.data.kind)?.label}</span>
-              <span>{fields[article.data.field]}</span>
-              {article.data.draft && <span>Draft</span>}
-            </span>
-          </div>
-          <p class="article-lead">{article.data.summary}</p>
-          <div class="prose"><Content /></div>
-          <a class="article-back" href="/articles/">← Articles</a>
-        </article>
-        <PageToc headings={headings} />
-      </div>
-      {related.length > 0 && (
-        <nav class="read-more" aria-label="ほかの記事">
-          <h2>ほかの記事</h2>
-          <ul class="article-list cards">
-            {related.map(other => (
-              <li>
-                <a class="card-link" href={`/articles/${other.id}/`}>
-                  <span class="cover-frame"><img src={`/og/${other.id}.png`} alt="" width="1200" height="630" loading="lazy" decoding="async" /><time class="cover-date" datetime={other.data.date.toISOString()}>{formatDate(other.data.date).replaceAll('-', '/')}</time></span>
-                  <span class="card-title">{other.data.title}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-    </main>
-  </div>
-</Base>
+<ArticleView article={article} english={english} lang="ja" />

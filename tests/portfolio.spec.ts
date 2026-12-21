@@ -43,7 +43,7 @@ test('home: sections, language switch and tabs', async ({ page }) => {
   await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Home')
   // The only internal pages are the tabs and the privacy page in the footer.
   const internal = await page.locator('a[href^="/"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href')))].sort())
-  expect(internal.filter(href => !['/', '/products/', '/articles/', '/guides/', '/privacy/'].includes(href!))).toEqual([])
+  expect(internal.filter(href => !['/', '/products/', '/articles/', '/privacy/'].includes(href!))).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('portfolio-home.png'), fullPage: true })
   await page.getByRole('button', { name: 'JA', exact: true }).click()
@@ -73,33 +73,40 @@ test('articles: the list page renders', async ({ page }) => {
   await expect(page.locator('.home-logo')).toBeVisible()
 })
 
-test('guides: the list is grouped by topic and a guide renders its parts', async ({ page }) => {
+test('guides: a kind of article, and a guide renders its parts', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/guides/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Guides' })).toBeVisible()
-  expect(await page.locator('.docs-section .docs-list li').count()).toBeGreaterThan(0)
-  await expect(page.locator('#regulation')).toBeAttached()
-  await expect(page.locator('.docs-nav')).toBeVisible()
+  await expect(page.locator('.news-tabs button[data-kind="guides"]')).toHaveAttribute('aria-selected', 'true')
+  expect(await page.locator('.news-grid > li:not([hidden])').count()).toBeGreaterThan(0)
   await page.goto('/guides/what-is-firmware/')
   await expect(page.locator('.g-definition')).toBeVisible()
-  await expect(page.locator('.docs-nav a[aria-current="page"]')).toBeVisible()
+  await expect(page.locator('.read-cover')).toBeVisible()
   await expect(page.locator('.page-toc')).toBeVisible()
-  await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Guides')
+  await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Articles')
   await page.setViewportSize({ width: 900, height: 1000 })
   await expect(page.locator('.g-toc')).toBeVisible()
 })
 
+test('english: a translated guide has its own page, linked both ways for search engines', async ({ page }) => {
+  await page.goto('/en/guides/what-is-firmware/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('.g-definition-label')).toHaveText('In short')
+  await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveAttribute('href', /\/guides\/what-is-firmware\/$/)
+  await page.goto('/guides/what-is-firmware/')
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', /\/en\/guides\/what-is-firmware\/$/)
+})
+
 test('articles: cards carry a cover, and an article shows its cover', async ({ page }) => {
   await page.goto('/articles/')
-  expect(await page.locator('.article-list.cards .cover-frame img').count()).toBeGreaterThan(0)
-  const href = await page.locator('.card-link').first().getAttribute('href')
+  expect(await page.locator('.news-grid .cover-frame img').count()).toBeGreaterThan(0)
+  const href = await page.locator('.news-grid a[href^="/articles/"]').first().getAttribute('href')
   await page.goto(href!)
   await expect(page.locator('.read-cover')).toBeVisible()
   await expect(page.locator('.read-meta')).toContainText('分')
 })
 
 test('mobile layout does not overflow', async ({ page }) => {
-  for (const path of ['/?lang=en', '/products/?lang=en', '/articles/', '/guides/', '/guides/what-is-firmware/']) {
+  for (const path of ['/?lang=en', '/products/?lang=en', '/articles/', '/guides/', '/guides/what-is-firmware/', '/en/articles/']) {
     await page.goto(path)
     for (const width of [390, 375, 320]) {
       await page.setViewportSize({ width, height: 800 })

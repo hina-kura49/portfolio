@@ -2,10 +2,13 @@
 // Every link inside a guide. A link to a guide that is still a draft becomes plain text on the public site,
 // so readers never land on a missing page; it turns back into a link once that guide is published.
 import { publishedGuides } from '../../guides'
+import { englishGuides, isEn } from '../../i18n'
 interface Props { href?: string; [key: string]: unknown }
 const { href = '', ...rest } = Astro.props
 const target = /^\/guides\/([^/#?]+)\/?(?:[#?].*)?$/.exec(href)?.[1]
 const live = !target || (await publishedGuides()).some(guide => guide.id === target)
 const external = /^https?:\/\//.test(href)
+// On an English page, a guide that has an English version is linked there; otherwise to the Japanese one.
+const to = target && live && isEn(Astro.url.pathname) && (await englishGuides()).has(target) ? `/en${href}` : href
 ---
-{live ? <a href={href} {...rest} {...(external ? { rel: 'noopener' } : {})}><slot /></a> : <span><slot /></span>}
+{live ? <a href={to} {...rest} {...(external ? { rel: 'noopener' } : {})}><slot /></a> : <span><slot /></span>}

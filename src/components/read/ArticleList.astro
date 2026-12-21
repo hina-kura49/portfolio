@@ -1,0 +1,86 @@
+---
+// The articles home, like a news site: every piece (guides, writeups, blog posts, news) in one stream, newest first.
+// One large story on top, cards below, a tab per kind, and "more" to load the rest a page at a time.
+// Japanese at /articles/ (and /guides/, which opens on the Guides tab); English at /en/articles/ with the translated pieces.
+import Base from '../../layouts/Base.astro'
+import SiteHeader from '../SiteHeader.astro'
+import { formatDate, kinds, publishedArticles } from '../../articles'
+import { publishedGuides, pillars } from '../../guides'
+import { englishArticles, englishGuides, pillarsEn, readingIn, ui, type Lang } from '../../i18n'
+
+interface Props { lang: Lang; start?: string; path?: string }
+const { lang, start = 'all', path } = Astro.props
+const t = ui[lang]
+const en = lang === 'en'
+const prefix = en ? '/en' : ''
+const articlesEn = await englishArticles()
+const guidesEn = await englishGuides()
+type Item = { kind: string; kindLabel: string; eyebrow: string; href: string; cover: string; title: string; summary: string; date: Date; minutes: number; draft: boolean }
+const items: Item[] = [
+  ...(await publishedArticles()).filter(article => !en || articlesEn.has(article.id)).map(article => {
+    const words = en ? articlesEn.get(article.id)! : article
+    const label = kinds.find(kind => kind.id === article.data.kind)?.label ?? ''
+    return { kind: article.data.kind, kindLabel: label, eyebrow: label, href: `${prefix}/articles/${article.id}/`, cover: `/og/${en ? 'en/' : ''}${article.id}.png`, title: words.data.title, summary: words.data.summary, date: article.data.date, minutes: readingIn(lang, words.body).minutes, draft: article.data.draft }
+  }),
+  ...(await publishedGuides()).filter(guide => !en || guidesEn.has(guide.id)).map(guide => {
+    const words = en ? guidesEn.get(guide.id)! : guide
+    return { kind: 'guides', kindLabel: 'Guides', eyebrow: `Guides · ${(en ? pillarsEn : pillars)[guide.data.pillar].label}`, href: `${prefix}/guides/${guide.id}/`, cover: `/og/guides/${en ? 'en/' : ''}${guide.id}.png`, title: words.data.title, summary: words.data.description, date: guide.data.updated ?? guide.data.published, minutes: readingIn(lang, words.body).minutes, draft: guide.data.draft }
+  }),
+].sort((a, b) => b.date.getTime() - a.date.getTime())
+// What is shown before any script runs: the same as the script would show, so nothing moves when the page opens.
+const firstShown = items.filter(item => start === 'all' || item.kind === start).slice(0, 13)
+const tabs = [{ id: 'guides', label: 'Guides' }, ...kinds.map(kind => ({ id: kind.id as string, label: kind.label as string }))].filter(tab => items.some(item => item.kind === tab.id))
+const shown = (date: Date) => (en ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(date).replaceAll('-', '/'))
+const description = en ? 'Hardware security guides, CTF writeups and notes by Hinata Kurashina, in English.' : 'ハードウェアセキュリティの解説、CTF の writeup、作ったものの話。蔵品日向の記事です。'
+const hasEnglish = articlesEn.size + guidesEn.size > 0
+---
+<Base title="Articles — Hinata Kurashina" description={description} path={path ?? `${prefix}/articles/`} lang={lang} alternates={{ ja: '/articles/', en: hasEnglish ? '/en/articles/' : undefined }}>
+  <div class="home articles-page news">
+    <SiteHeader current="articles" lang={lang} other={en ? '/articles/' : hasEnglish ? '/en/articles/' : undefined} />
+    <main>
+      <h1 class="news-title">Articles</h1>
+      <p class="news-lead">{t.articlesIntro}</p>
+      <div class="news-tabs" role="tablist" aria-label="Kind">
+        <button type="button" role="tab" data-kind="all" aria-selected={String(start === 'all')}>{en ? 'All' : 'すべて'}</button>
+        {tabs.map(tab => <button type="button" role="tab" data-kind={tab.id} aria-selected={String(start === tab.id)}>{tab.label}</button>)}
+      </div>
+      {items.length === 0 ? <p class="article-empty">{t.noArticles}</p> : (
+        <ul class="news-grid" data-start={start}>
+          {items.map((item, index) => (
+            <li data-kind={item.kind} class={firstShown[0] === item ? 'lead' : undefined} hidden={!firstShown.includes(item)}>
+              <a class="news-card" href={item.href}>
+                <span class="cover-frame"><img src={item.cover} alt="" width="1200" height="630" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
+                <span class="news-text">
+                  <span class="news-eyebrow">{item.eyebrow}{item.draft && ' · Draft'}</span>
+                  <span class="news-card-title">{item.title}</span>
+                  <span class="news-summary">{item.summary}</span>
+                  <span class="news-meta"><time datetime={item.date.toISOString()}>{shown(item.date)}</time><span>{t.minutes(item.minutes)}</span></span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="news-more-wrap"><button type="button" class="news-more" hidden={items.filter(item => start === 'all' || item.kind === start).length <= 13}>{en ? 'Load more' : 'もっと見る'}</button></div>
+    </main>
+  </div>
+  <script>
+    // Tabs filter by kind; the newest piece of the chosen kind is shown large. 13 at first (1 large + 12), then 12 more per click.
+    // The first view is already in the HTML (built the same way), so the script only acts on clicks.
+    const grid = document.querySelector<HTMLElement>('.news-grid')
+    const rows = [...document.querySelectorAll<HTMLLIElement>('.news-grid > li')]
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.news-tabs button')]
+    const more = document.querySelector<HTMLButtonElement>('.news-more')!
+    let kind = grid?.dataset.start ?? 'all'
+    let limit = 13
+    const draw = () => {
+      const chosen = rows.filter(row => kind === 'all' || row.dataset.kind === kind)
+      for (const row of rows) { row.hidden = true; row.classList.remove('lead') }
+      chosen.slice(0, limit).forEach((row, index) => { row.hidden = false; row.classList.toggle('lead', index === 0) })
+      more.hidden = chosen.length <= limit
+      for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.kind === kind))
+    }
+    for (const tab of tabs) tab.addEventListener('click', () => { kind = tab.dataset.kind!; limit = 13; draw() })
+    more.addEventListener('click', () => { limit += 12; draw() })
+  </script>
+</Base>
