@@ -413,7 +413,11 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .home .icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .home main, .home-header, .home-footer { width: min(1420px, 100% - 96px); margin-inline: auto; }
 
-.home-header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: 92px; }
+.home-header { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 92px; }
+/* Logo, menu, actions in three columns: the menu stays in the middle on every page, whatever sits on the right (the language switch is only on some pages). */
+.home-logo { grid-column: 1; justify-self: start; }
+.home-nav { grid-column: 2; }
+.home-actions { grid-column: 3; justify-self: end; }
 .home-logo { display: flex; align-items: center; gap: 14px; font-size: 16px; font-weight: 500; }
 .home-nav { display: flex; gap: 40px; font-size: 14px; color: var(--sub); }
 .home-nav a { position: relative; padding: 8px 2px; }
@@ -1297,3 +1301,4 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .g-faq summary { font-weight: 600; cursor: pointer; }
 .g-faq details p { margin-top: 8px; color: var(--sub); }
 
+@media (max-width: 640px) { .home-header { display: flex; justify-content: space-between; } }
