@@ -38,7 +38,7 @@ const list = {
                 <p>{guide.data.description}</p>
                 <div class="article-tags">
                   <span class="kind">{pillars[guide.data.pillar].label}</span>
-                  {guide.data.draft && <span>Draft</span>}
+                  {guide.data.draft && <span>{guide.data.queue === undefined ? 'Draft' : `公開待ち ${guide.data.queue}`}</span>}
                   {isScheduled(guide) && <span>予約 {formatDate(guide.data.published)}</span>}
                 </div>
               </div>

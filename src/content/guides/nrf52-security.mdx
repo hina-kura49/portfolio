@@ -41,6 +41,8 @@ related:
   - efuse-readout-protection
   - fault-injection
   - secure-boot
+draft: true
+queue: 250
 ---
 
 Nordic Semiconductor の nRF52 系列は、Bluetooth Low Energy の機器で広く使われているチップです。基板に [SWD](/guides/jtag-swd/)（デバッグ用の 2 本の線）が残っていれば、閉じ方しだいで中のプログラムや鍵を読まれます。この記事では、nRF52 の守りの機能を一覧にし、改版で変わった APPROTECT の閉じ方と、量産で抜けやすい所をまとめます。品種は主に nRF52832・nRF52833・nRF52840 を扱います。

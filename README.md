@@ -10,6 +10,22 @@ Astro・React・TypeScript で作る個人サイトです。https://hkurashina.d
 
 `src/content/articles/_template.md` を、種類のフォルダ（`writeup/`・`blog/`・`news/`・`interview/`）に複製して、ファイル名をアドレスにしたい英数字（例: `ccbar-menubar.md`）に変えます。先頭の欄で題・日付・種類（`kind`）・分野（`field`）・要約を書きます。`draft: true` のあいだは `npm run dev` でだけ見え、公開されません。公開された記事が 1 本以上あると、上のタブに Articles が出ます。
 
+## Guides（ハードウェアセキュリティの記事）を 1 日 1 本出す
+
+記事は `src/content/guides/` に 1 本 1 ファイル（MDX）。毎日 0 時（日本時間）に、公開待ちの列の先頭が 1 本公開される（`.github/workflows/publish-guide.yml`）。
+
+- 公開待ち: `draft: true` に `queue:` の番号が付いた記事。番号が小さいものから出る
+- 下書き: `queue:` の無い `draft: true`。列に入れるまで出ない
+
+```sh
+npm run guides -- list                  # 列の順番と、それぞれが出る日
+npm run guides -- add <ファイル名>       # 準備ができた記事を列の最後に足す
+npm run guides -- add <ファイル名> --next  # 列の先頭に入れる（次の日に出る）
+npm run guides -- remove <ファイル名>    # 列から外す（下書きに戻る）
+```
+
+日付を決めて出したいときは、`draft` を外して `published` にその日を書く。その日は列から出さない。
+
 ## ローカルで起動
 
 Node.js 22.12以上とnpmを使用します。
