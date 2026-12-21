@@ -46,3 +46,8 @@ export function relatedOf(guide: Guide, all: Guide[]) {
 }
 
 export const formatDate = (date: Date) => date.toISOString().slice(0, 10)
+
+/** The guides in reading order, as the left column lists them: by topic, then oldest first within a topic. */
+export function inNavOrder(all: Guide[]) {
+  return pillarKeys.flatMap(key => all.filter(guide => guide.data.pillar === key).sort((a, b) => a.data.published.getTime() - b.data.published.getTime() || a.data.title.localeCompare(b.data.title, 'ja')))
+}
