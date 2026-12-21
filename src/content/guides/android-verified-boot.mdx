@@ -1,0 +1,121 @@
+---
+title: Android Verified Boot：AVB の仕組みと出荷前の確認
+description: >-
+  Android Verified Boot（AVB）の仕組みを、AOSP の公式文書から整理します。vbmeta と信頼の連鎖、巻き戻しの防ぎ方、ロックの状態と起動の色、試験用の鍵などのよくある抜けをまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - Android
+  - セキュアブート
+  - AVB
+keywords:
+  - Android Verified Boot
+  - AVB vbmeta
+  - Android ロールバック 防止
+definition: >-
+  Android Verified Boot とは、Android の機器で、ハードウェアの信頼の起点から順に、ブートローダ・カーネル・システムの領域が正しい作り手のものかを確かめてから動かす仕組みです。AVB はその参照の実装で、Android 8.0 から使われています。
+keyPoints:
+  - 中心は vbmeta という署名付きのデータで、各領域のハッシュや、別の鍵に任せる領域を記録する
+  - 巻き戻しの番号（rollback index）を改ざんの分かる記憶に残し、古い版の起動を拒む
+  - ビルドの既定は試験用の鍵で、巻き戻しの番号は 0。製品では必ず自社の鍵と番号にする
+  - ロックを外すと起動の色がオレンジになり、利用者のデータを消すことが求められる
+faq:
+  - q: Android Verified Boot と dm-verity は何が違いますか？
+    a: >-
+      Verified Boot は起動の流れ全体の確認で、dm-verity はその中で、大きなシステムの領域を読み出すたびに確かめるカーネルの機能です。AVB は vbmeta に dm-verity の設定と根のハッシュを入れ、署名で守ります。
+  - q: ブートローダのロックを外すと、何が起きますか？
+    a: >-
+      libavb の説明によると、ロックを外した状態では確認の失敗が起動を止める理由にならなくなります。ロックの状態を変えるときは、利用者がその場にいることを確かめ、利用者のデータと巻き戻しの番号を消すことが求められます。
+  - q: 自社の Android の機器で、何から確かめればよいですか？
+    a: >-
+      署名の鍵が試験用の鍵のままでないか、巻き戻しの番号を版ごとに上げているか、出荷の状態でロックされているか、の 3 つから見ます。
+related:
+  - secure-boot
+  - dm-verity
+  - uboot-secure-boot
+  - root-of-trust
+draft: true
+---
+Android Verified Boot は、Android の機器が起動するときに、動かすものがすべて信頼できる作り手のものかを確かめる仕組みです。[セキュアブート](/guides/secure-boot/)の考え方を、Android の領域の分け方と更新の流れに合わせて作り込んだものといえます。
+
+この記事では、AOSP（Android の公開のソース）の[Verified Boot の文書](https://source.android.com/docs/security/features/verifiedboot)と、参照の実装 libavb の [README](https://android.googlesource.com/platform/external/avb/+/refs/heads/main/README.md) をもとに、仕組み、出荷する作りの考え方、脆弱性の追い方、よくある抜けをまとめます。
+
+## Android Verified Boot は、どう変わってきたのか
+
+<Compare caption="Android の Verified Boot の移り変わり（AOSP の文書から作成）">
+
+| 版 | 変わったこと |
+| --- | --- |
+| Android 4.4 | Verified Boot と dm-verity を入れた（Verified Boot 1） |
+| Android 7.0 | 確認を厳しく効かせ、改ざんされた機器を起動させないようにした。誤りを直す仕組み（FEC）も足した |
+| Android 8.0 | AVB（参照の実装）を入れた。領域の末尾の書き方をそろえ、巻き戻しの防止を足した |
+
+</Compare>
+
+AVB は、Android の部品を分けて更新できるようにする仕組み（Project Treble）と組み合わせて動くように作られています。
+
+## AVB は、どういう仕組みか
+
+信頼の連鎖は、ハードウェアの[信頼の起点](/guides/root-of-trust/)から、ブートローダ、boot の領域、system・vendor などの領域へとつながります。AVB の中心は **vbmeta** という署名付きのデータです。
+
+<Terms>
+  <Term name="vbmeta" en="VBMeta struct">
+    各領域を確かめるための情報をまとめ、全体に署名したデータ。ブートローダは、埋め込んだ公開鍵でこの署名を確かめ、中のハッシュを信頼する。
+  </Term>
+
+  <Term name="ハッシュの記述" en="hash descriptor">
+    boot のような小さな領域の、丸ごとのハッシュ。起動のときに全体を読んで比べる。
+  </Term>
+
+  <Term name="ハッシュの木の記述" en="hashtree descriptor">
+    system や vendor のような大きな領域の、ハッシュの木の根と塩（salt）など。読み出すたびに [dm-verity](/guides/dm-verity/) が確かめる。
+  </Term>
+
+  <Term name="連鎖の記述" en="chained partition descriptor">
+    ある領域の確認を、別の公開鍵に任せる記述。その領域だけを別に更新できる。
+  </Term>
+</Terms>
+
+**巻き戻しの防止** は、vbmeta ごとに入れた巻き戻しの番号（rollback index）で行います。機器は、最後に見た番号を改ざんの分かる記憶に残し、それより小さい番号の版を拒みます。古い版の脆弱性を使うために、わざと古い版を書き込む攻撃を防ぐためです。
+
+## 出荷する作りでは、何を決めるのか
+
+libavb の README は、ビルドの設定について次のことを書いています。
+
+- **既定は試験用の鍵。** 何も指定しないと、`external/avb/test/data` にある試験用の鍵で署名されます。`BOARD_AVB_KEY_PATH` で自社の鍵を指定し、その公開鍵をブートローダに入れます
+- **巻き戻しの番号は既定で 0。** `BOARD_AVB_ROLLBACK_INDEX` を定期的に上げないと、巻き戻しの防止が効きません
+- **番号の記録はブートローダの仕事。** 起動の前に、記憶の中の番号を新しい値に上げる処理を作り込みます
+- **ロックの状態を変えるときは、本人を確かめる。** 画面とボタンで確かめ、利用者のデータと巻き戻しの番号を消します
+
+起動の状態は色で示されます。AOSP の[起動の流れの文書](https://source.android.com/docs/security/features/verifiedboot/boot-flow)から、主なものを並べます。
+
+<Compare caption="Verified Boot の起動の状態（AOSP の文書から作成）">
+
+| 色 | 条件 | 画面 |
+| --- | --- | --- |
+| GREEN | ロック済みで、利用者が設定した信頼の起点を使っていない | 何も出さずに起動 |
+| YELLOW | ロック済みで、利用者が設定した信頼の起点の鍵で署名されている | 毎回、別の OS を読み込んでいる旨の警告 |
+| ORANGE | ロックが外れている | 毎回、完全性を保証できない旨の警告 |
+| RED | dm-verity が壊れを見つけた、または正しい OS が無い | 壊れている旨の警告、または起動しない |
+
+</Compare>
+
+## 脆弱性の情報は、どう追うのか
+
+Android の修正は、[Android のセキュリティの告知（Security Bulletins）](https://source.android.com/docs/security/bulletin)で公開されます。プラットフォームのほか、Pixel などの機器ごとの告知もあります。ブートローダはチップのメーカーの部品であることが多いので、**チップのメーカーの告知も合わせて追います**。libavb は AOSP の `platform/external/avb` にあり、自社のブートローダに組み込んだ版を記録しておきます。
+
+## よくある抜けは何か
+
+- **試験用の鍵のまま出荷する。** 公開されている鍵なので、誰でも正しい署名を作れます。[セキュアブートの記事](/guides/secure-boot/)でも同じ抜けを説明しています
+- **巻き戻しの番号を上げない。** 0 のままだと、古い版に戻されても気づけません
+- **出荷の状態でロックしていない。** 工場の工程の最後にロックをかけ、確かめる手順を入れます
+- **ハッシュの木の確認を外す印を残す。** vbmeta に `HASHTREE_DISABLED` の印があると、dm-verity の状態が「disabled」になります
+- **独自のブートローダの更新を追っていない。** [U-Boot](/guides/uboot-secure-boot/) などに組み込んだ libavb の版が古いままになりがちです
+
+<Callout kind="warning" title="自分の機器か、許可された機器だけで">
+  ロックの状態を変えたり、領域を書き換えたりするのは、自社の機器か、持ち主の許可を得た機器だけにします。
+</Callout>
+
+<KeyPoints title="まとめ" items={["AVB は vbmeta に署名し、各領域のハッシュや任せる鍵を記録する","巻き戻しの番号を改ざんの分かる記憶に残し、古い版を拒む","既定は試験用の鍵と番号 0。製品では必ず変える","ロックを外すとオレンジ。出荷の状態でロックする"]} />

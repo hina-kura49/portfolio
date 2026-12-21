@@ -1,0 +1,139 @@
+---
+title: Thread セキュリティ：ネットワーク鍵と参加の手続きの守り方
+description: >-
+  Thread セキュリティの仕組みを、網で共有するネットワーク鍵、無線の暗号化、新しい機器の参加の手続き（DTLS）の順に説明します。鍵の置き場所の抜けや Border Router の CVE もまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - Thread
+  - スマートホーム
+  - 通信の規格
+keywords:
+  - Thread セキュリティ
+  - Thread ネットワーク鍵
+  - OpenThread 脆弱性
+definition: >-
+  Thread セキュリティとは、省電力の無線のメッシュ網の規格 Thread が備える、網に入る機器を絞り、やり取りを守る仕組みです。網全体で共有するネットワーク鍵で無線のフレームを暗号化し、新しい機器は合言葉を使った DTLS の手続きを通して鍵を受け取ります。
+keyPoints:
+  - Thread の網の守りは、全員で共有する 1 つのネットワーク鍵が土台。1 台から漏れると網全体に効く
+  - 無線のフレームは IEEE 802.15.4 のセキュリティの段階 5（暗号化と改ざん検知）で守る
+  - 新しい機器（Joiner）は、機器ごとの合言葉（PSKd）を使う DTLS の手続きでネットワーク鍵を受け取る
+  - よくある抜けは、鍵の平文での保存、弱い合言葉、Border Router の家の網の側の口
+  - Border Router は Thread と家の網の境目。公開された CVE もここに多い
+faq:
+  - q: Thread の通信は暗号化されていますか？
+    a: >-
+      されています。網に入った機器は共通のネットワーク鍵から作った鍵で、無線のフレームを暗号化し、改ざんを検知します。ただし、鍵は網の全員が持つので、網の中の 1 台が乗っ取られると、その網の通信は守れません。
+  - q: Thread と Matter は、どう違いますか？
+    a: >-
+      Thread は機器どうしを結ぶ無線の網（IPv6 で話す道）の規格で、Matter はその上で家電どうしが話す言葉と、機器を加える手続きの規格です。Matter の機器を Thread の網に加えるときは、Matter の手続きの中で Thread の網の情報が渡されます。
+  - q: ネットワーク鍵は、定期的に変わりますか？
+    a: >-
+      鍵の番号を進めて使う鍵を切り替える仕組みがあります。OpenThread の既定では 672 時間（28 日）ごとに切り替えます。ただし、元になるネットワーク鍵が漏れていれば、切り替えた先の鍵も作れてしまいます。
+  - q: Border Router の弱点は、なぜ大事なのですか？
+    a: >-
+      Border Router は、Thread の網と家の網やインターネットをつなぐ境目だからです。ここで確かめが抜けると、外から Thread の機器へ、または Thread の網から家の網へ、本来届かない通信が届きます。
+related:
+  - matter-security
+  - zigbee-security
+  - smart-home-hub-security
+  - device-key-management
+draft: true
+---
+
+Thread（スレッド）は、電池で動くセンサーや照明のような小さな機器のための、省電力の無線のメッシュ網（機器どうしが中継し合う網）の規格です。Thread Group が作り、IEEE 802.15.4 の電波の上で IPv6 を使います。スマートホームの規格 [Matter](/guides/matter-security/) の通り道としても広く使われています。この記事では、Thread が網をどう守るのか、どこで抜けやすいのか、公開された弱点には何があるのかを説明します。
+
+<Terms>
+  <Term name="ネットワーク鍵" en="Network Key">
+    Thread の網の全員で共有する 128 ビットの鍵。無線のフレームと、網の管理のやり取りを守る鍵の元になる。
+  </Term>
+
+  <Term name="Commissioner" en="Commissioner">
+    新しい機器の参加を認め、網の情報を渡す役。スマートフォンのアプリや Border Router の中の機能が担う。
+  </Term>
+
+  <Term name="Joiner" en="Joiner">
+    これから網に入ろうとする新しい機器。
+  </Term>
+
+  <Term name="Border Router" en="Border Router">
+    Thread の網と、Wi-Fi や Ethernet の家の網をつなぐ機器。スマートスピーカーやハブが兼ねることが多い。
+  </Term>
+</Terms>
+
+## Thread は、網をどう守るのか
+
+Thread の守りの土台は、網の全員が持つ 1 つのネットワーク鍵です。Silicon Labs の Thread の解説（[Thread Fundamentals: Security](https://docs.silabs.com/openthread/2.7.3/thread-fundamentals/09-security)）によると、Thread は網全体の鍵を MAC 層（無線のフレームをやり取りする層）の暗号化に使い、IEEE 802.15.4-2006 のセキュリティの段階 5 で、送る中身の暗号化と改ざんの検知をします。また、隣の機器と MLE（網の管理のやり取り）でフレームの番号を交換し、古いフレームを送り直す攻撃（リプレイ）を防ぎます。
+
+公開の実装 [OpenThread](https://github.com/openthread/openthread) では、ネットワーク鍵と「鍵の番号」から、HMAC-SHA256 で実際に使う鍵を作ります（`src/core/thread/key_manager.hpp`）。鍵の番号を進めると使う鍵が切り替わり、その間隔の既定は 672 時間（28 日）です。
+
+<Compare caption="Thread の網で使う秘密（OpenThread の文書と実装から整理）">
+
+| 秘密 | 誰が持つか | 何に使うか | 漏れたときの広がり |
+| --- | --- | --- | --- |
+| ネットワーク鍵 | 網の全員 | 無線のフレームと網の管理のやり取りの守り | 網の通信を読める・偽の機器を混ぜられる |
+| PSKc（Commissioner の鍵） | 網を作った人と Border Router | Commissioner を網の管理役として認める | 網の管理役になりすませる |
+| PSKd（参加の合言葉） | 新しい機器 1 台ごと | その機器の参加の手続き | 参加の手続きを横取りされうる |
+
+</Compare>
+
+### 新しい機器は、どうやって鍵を受け取るのか
+
+新しい機器は、網に入る前はネットワーク鍵を持っていません。参加の手続き（MeshCoP、Mesh Commissioning Protocol）で、次の 2 段階を通して鍵を受け取ります。
+
+<Steps>
+  <Step title="Commissioner が網の管理役として認められる">
+    Commissioner は、網を作るときに決めた合言葉から作った PSKc を使い、Border Router と DTLS（UDP の上の TLS）の暗号の通り道を作る。OpenThread では、PSKc は合言葉に、文字列 "Thread"・拡張 PAN ID・網の名前を塩として加え、PBKDF2 を 16,384 回繰り返して作る（`src/core/meshcop/meshcop.cpp`）。
+  </Step>
+  <Step title="Joiner が合言葉で確かめられ、鍵を受け取る">
+    新しい機器は、機器ごとの合言葉（PSKd）を使い、Commissioner と DTLS の通り道を作る。OpenThread では、この DTLS に EC-JPAKE（合言葉から鍵を作る方式）と AES-128-CCM-8 の組み合わせを使う（`src/core/meshcop/secure_transport.cpp`）。確かめが済むと、網の情報とネットワーク鍵が渡される。
+  </Step>
+</Steps>
+
+OpenThread の文書（[Prepare the Thread Network and Joiner Device](https://openthread.io/guides/border-router/external-commissioning/prepare)）では、PSKd は 6〜32 文字の英大文字と数字（読み違えやすい I・O・Q・Z を除く）と定めています。Matter の機器では、Thread の網の情報は Matter のコミッショニングの中で渡されることが多く、この MeshCoP の参加の手続きを使わない作りもあります。
+
+## Thread の機器で、よくある設定の抜けは何か
+
+<Compare caption="よくある抜けと、確かめる所">
+
+| 抜け | 何が起きるか | 確かめる所 |
+| --- | --- | --- |
+| ネットワーク鍵を平文で保存 | 機器を手にした人が、部品から鍵を読み出し網に入る | 鍵の置き場所が守られた場所か |
+| 全台で同じ PSKd | 1 台のラベルから、ほかの機器の参加を横取りしうる | 合言葉が機器ごとに違うか |
+| 試験用の網の情報のまま出荷 | 開発の例と同じ鍵の網ができる | 網を作るときの鍵が乱数で作られるか |
+| Border Router の家の網の側の口 | 外や家の網から、Thread の機器へ届く | 境目の確かめと、管理の口の守り |
+| 参加の受付を開けたまま | 知らない機器を網に入れる隙ができる | 受付を開く条件と時間 |
+
+</Compare>
+
+一番大きいのは、ネットワーク鍵が網の全員で共有されることです。安い電池のセンサー 1 台から鍵を読み出されると、その網の全員の通信に効きます。外付けの[フラッシュ](/guides/spi-flash/)に平文で置かず、チップの中の守られた場所や暗号化した場所に置きます。鍵の扱い全体は「[IoT の鍵管理](/guides/device-key-management/)」で扱います。
+
+網を作るときの鍵や PSKc は、乱数で作る必要があります。乱数の質が低いと鍵を推測されます（「[組込み機器の乱数](/guides/embedded-randomness/)」）。
+
+## 公開された弱点には、どんなものがあるのか
+
+公開された [CVE](/guides/cve/) の記録から 3 つ挙げます。Border Router と、鍵の保存に関わるものが目立ちます。
+
+- [CVE-2023-2626](https://www.cve.org/CVERecord?id=CVE-2023-2626)（2023 年 7 月公開、Google が登録）: OpenThread の Border Router で、認証の無い機器が、固定の鍵を使う特別なモード（Key ID Mode 2）のフレームを作ると確かめを素通りでき、任意の IP のパケットを Thread の網に流せた弱点です。家のルーターの NAT が本来守っていた家の網の機器へ届く道になりうる、と記録されています。対象の Nest の機器は自動の更新で直されました。
+- [CVE-2023-41095](https://www.cve.org/CVERecord?id=CVE-2023-41095)（2023 年 10 月公開、Silicon Labs が登録）: Silicon Labs の OpenThread SDK（2.3.1 以前）で、フラッシュに保存した網の資格情報が暗号化されておらず、取り出しや書き換えのおそれがあった弱点です。鍵の置き場所の抜けの例です。
+- [CVE-2026-8369](https://www.cve.org/CVERecord?id=CVE-2026-8369)（2026 年 5 月公開、Google が登録）: OpenThread の NAT64（IPv4 と IPv6 の変換）の部分で入力の確かめが足りず、隣の IPv4 の網から細工したパケットで、壊れた IPv6 のパケットを Thread の網に入れたり、確かめを素通りしたりできた弱点です。
+
+どれも、暗号の方式そのものではなく、境目の処理と鍵の保存の誤りです。
+
+Thread の参加の手続き（MeshCoP）を、形式的な手法（ProVerif）で確かめた研究もあります（[Upadhyay ほか、arXiv:2312.12958](https://arxiv.org/abs/2312.12958)、2023 年）。似た 802.15.4 の網の規格の守りは「[Zigbee セキュリティ](/guides/zigbee-security/)」、Thread の上でよく使う軽い通信の決まりは「[CoAP セキュリティ](/guides/coap-security/)」で扱います。
+
+## 機器の作り手は、何を確かめればよいのか
+
+1. **鍵の置き場所**: ネットワーク鍵・PSKc を平文でフラッシュに置いていないか。部品の読み出しで出てこないか。
+2. **合言葉の作り方**: PSKd と網の鍵が機器ごと・網ごとに乱数で作られているか。試験用の値が残っていないか。
+3. **受付の開き方**: 参加の受付は利用者の操作のときだけ、短い時間だけ開くか。
+4. **Border Router の境目**: 家の網の側からの通信、NAT64 や管理の口、確かめを素通りする特別なフレームの扱い。Border Router を作るなら、診断の範囲の中心に置く。
+5. **スタックの更新**: OpenThread やチップのメーカーの SDK の版を記録し、CVE が出たら更新を配れるか。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他人の網に無断で参加しようとしたり、電波で細工したフレームを送ったりすると、法律に触れることがあります。確かめるのは、自社の製品か、許可を得た機器と網だけにしてください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["Thread の守りは、網の全員で共有するネットワーク鍵が土台","新しい機器は、機器ごとの合言葉（PSKd）と DTLS の手続きで鍵を受け取る","1 台から鍵が漏れると網全体に効くので、鍵の置き場所が一番大事","Border Router は境目。公開された CVE もここに多い","スタックの更新を取り込み続ける体制を作る"]} />

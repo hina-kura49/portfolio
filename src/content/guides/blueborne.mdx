@@ -1,0 +1,106 @@
+---
+title: BlueBorne とは：ペアリング前の Bluetooth が狙われた事例
+description: >-
+  BlueBorne は、Android・Linux・Windows・iOS の Bluetooth の実装に見つかった 8 件の脆弱性です。2017 年の経緯、どこが弱かったか、機器の作り手が今確かめることをまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: assessment
+audience: [maker]
+tags:
+  - Bluetooth
+  - 事例
+  - 脆弱性
+keywords:
+  - BlueBorne
+  - BlueBorne 脆弱性
+  - Bluetooth 脆弱性 事例
+definition: >-
+  BlueBorne とは、2017 年 9 月に Armis が公表した、Android・Linux・Windows・iOS の Bluetooth の実装にあった 8 件の脆弱性の総称です。認証の無い攻撃者が、電波の届く所から情報を盗んだり、機器の中でプログラムを動かしたりできるおそれがありました。
+keyPoints:
+  - Bluetooth の下の層（L2CAP・SDP・BNEP・PAN）の実装に、メモリの範囲を越える読み書きなど 8 件の弱点があった
+  - CERT/CC は、認証の無い攻撃者が情報を得たり、任意のコードを動かしたりできるおそれがあると書いた
+  - Linux カーネルと BlueZ も影響を受け、Bluetooth を使う組込み Linux の機器も対象になった
+  - 対策は更新で、更新できない機器では使わない Bluetooth を切ることが勧められた
+faq:
+  - q: BlueBorne は BLE の脆弱性ですか？
+    a: >-
+      主に、従来の Bluetooth（Classic）で使う L2CAP・SDP・BNEP・PAN の実装の弱点です。iOS の CVE-2017-14315 は、Apple の LE Audio Protocol（LEAP）の処理の弱点です。BLE の機器に多い弱点は「BLE セキュリティの脆弱性」の記事で扱っています。
+  - q: 機器に触れなくても狙えたのですか？
+    a: >-
+      CERT/CC の注意は、認証の無い遠くの攻撃者が情報を得たり、コードを動かしたりできるおそれがあると書いています。ここでの「遠く」は Bluetooth の電波が届く範囲で、インターネット越しではありません。
+  - q: 今も BlueBorne を気にする必要はありますか？
+    a: >-
+      2017 年の時点で、各 OS は更新を出しています。ただし、古い Linux カーネルや BlueZ を載せたまま更新されていない組込み機器は、今も影響を受けるおそれがあります。製品の中の版を確かめることが大事です。
+related:
+  - ble-security
+  - sweyntooth
+  - memory-safety-embedded
+  - embedded-linux-hardening
+draft: true
+---
+BlueBorne とは、2017 年 9 月に米国の Armis が公表した、Bluetooth の実装の 8 件の脆弱性の総称です。Android・Linux・Windows・iOS という主な OS の Bluetooth の部品に、同時に弱点が見つかりました。Bluetooth の電波が届けば、つないでいない機器にも届くことが、この事例の怖さでした。
+
+この記事では、CERT/CC（米国の脆弱性の調整機関）の注意 [VU#240311](https://www.kb.cert.org/vuls/id/240311) で確かめた範囲をまとめます。BLE（省電力の Bluetooth）のペアリングや GATT の守り方は「[BLE セキュリティの脆弱性](/guides/ble-security/)」で扱っています。
+
+## 何が起きたのか
+
+CERT/CC は 2017 年 9 月 12 日に、題「Multiple Bluetooth implementation vulnerabilities affect many devices」で注意を公開しました。影響を受けるのは、Windows・iOS と、Android や Tizen を含む Linux カーネルの上の機器です。
+
+<Compare caption="BlueBorne の 8 件（CERT/CC VU#240311 から作成）">
+
+| CVE | 対象 | 弱点の種類 | 場所 |
+| --- | --- | --- | --- |
+| CVE-2017-1000251 | Linux カーネル 3.3-rc1 以降 | スタックのあふれ | L2CAP の設定の応答 |
+| CVE-2017-1000250 | Linux の BlueZ（全版） | 範囲外の読み出し | SDP（機能の問い合わせ） |
+| CVE-2017-0785 | Android（2017 年 9 月 9 日の更新より前） | 範囲外の読み出し | SDP |
+| CVE-2017-0781 | Android（同上） | ヒープのあふれ | BNEP（Bluetooth でのネットワーク） |
+| CVE-2017-0782 | Android（同上） | 整数の下回り | BNEP の制御 |
+| CVE-2017-0783 | Android（同上） | 中間者攻撃 | PAN の安全の水準の設定 |
+| CVE-2017-8628 | Windows Vista〜10 | 中間者攻撃 | PAN の安全の水準の設定 |
+| CVE-2017-14315 | iOS 9.3.5 以前・tvOS 7.2.2 以前 | ヒープのあふれ | LEAP（Apple の LE Audio Protocol） |
+
+</Compare>
+
+## どこが弱かったのか
+
+Bluetooth の通信は、いくつもの層を重ねてできています。L2CAP は上の層のデータを運ぶ土台、SDP は相手がどの機能を持つかの問い合わせ、BNEP と PAN は Bluetooth でネットワークにつなぐための仕組みです。
+
+BlueBorne の多くは、これらの層の実装が、**届いたデータの長さや中身を確かめずに、メモリに写したり読んだりしていた**ことによる弱点でした。[CWE](/guides/cwe/)（弱点の種類の分類）で言えば、バッファのあふれ（CWE-120・122）、範囲外の読み出し（CWE-125）、整数の下回り（CWE-191）です。残りの 2 件は、PAN で求める安全の水準が正しく設定されておらず、間に入って通信を見られるものでした。
+
+重いのは、これらの層が**ペアリング（機器どうしの登録）や利用者の操作より前の段階で、外から届いたデータを処理する**ことです。CERT/CC は、認証の無い攻撃者が情報を得たり、任意のコードを動かしたりできるおそれがあると書いています。悪用の具体的な手順はここでは扱いません。
+
+## 影響はどこまで広がったのか
+
+各 OS は更新を出し、CERT/CC は更新を当てること、更新が無く Bluetooth が要らないなら切ることを勧めました。CERT/CC は同時に、米国の Android の機器では更新が遅れたり、届かなかったりするおそれがあると注意しています。
+
+組込み機器の作り手にとって大事なのは、Linux カーネルと BlueZ が影響を受けたことです。Bluetooth を使う組込み Linux の機器は、カーネルや BlueZ を更新しない限り、同じ弱点を持ち続けます。
+
+## 作り手が学べることは何か
+
+- **認証の前に動くコードは、いちばん狙われる。** 誰からでもデータを受け取る層は、長さや範囲の確かめを特に厳しくします（[組込み機器のメモリの安全](/guides/memory-safety-embedded/)）。
+- **使わない機能は、載せない・動かさない。** BNEP や PAN のように、製品で使わない Bluetooth の機能を外しておけば、狙われる所が減ります（[組込み Linux の守りを固める](/guides/embedded-linux-hardening/)）。
+- **OS の部品の更新を、自社の製品に届ける道を持つ。** カーネルや BlueZ の修正が出ても、製品に入らなければ意味がありません（[IoT のパッチの管理](/guides/iot-patch-management/)）。
+- **無線の入口は、ファジングで確かめる。** 壊れたデータを大量に送る試験は、長さの確かめ忘れを見つけるのに向いています（[組込み機器のファジング](/guides/fuzzing-embedded/)）。
+
+## 今の機器では、何を確かめればよいのか
+
+<Steps>
+  <Step title="Bluetooth の部品の版を調べる">
+    Linux カーネル・BlueZ・Bluetooth のチップの[ファームウェア](/guides/what-is-firmware/)の版を、SBOM や実機で確かめます。
+  </Step>
+  <Step title="8 件の修正が入っているかを照らす">
+    使っている版が、CERT/CC の注意に挙がった [CVE](/guides/cve/) を直した版より新しいかを、OS やメーカーの注意書きで確かめます。
+  </Step>
+  <Step title="有効な機能を洗い出す">
+    SDP で何を公開しているか、BNEP・PAN など使わない機能が有効になっていないか、常に見つけられる状態になっていないかを見ます。
+  </Step>
+  <Step title="要らないときに切れるかを見る">
+    Bluetooth を使わない場面で、電波を止められる作りになっているかを確かめます。
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  Bluetooth の入口に細工したデータを送る試験は、自社の製品か、許可を得た機器だけで、周りの機器に電波が届かない環境で行ってください。他人の機器に送ると、法律に触れることがあります。
+</Callout>
+
+<KeyPoints title="まとめ" items={["BlueBorne は主な OS の Bluetooth の実装の 8 件の脆弱性の総称","多くはペアリングより前に動く層の、長さの確かめ忘れだった","Linux カーネルと BlueZ も対象で、組込み Linux の機器も影響を受けた","使わない機能を外し、OS の部品の更新を製品に届ける道を持つ"]} />

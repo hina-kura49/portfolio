@@ -1,0 +1,96 @@
+---
+title: Zephyr セキュリティ：hardenconfig と脆弱性の告知の追い方
+description: >-
+  RTOS の Zephyr で作る機器の守りを、公式の文書とリポジトリから整理します。設定を点検する hardenconfig、4.5 での見直し、脆弱性の報告と 90 日の非公開の期間、LTS への修正の取り込み、よくある抜けをまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - Zephyr
+  - RTOS
+  - マイコン
+keywords:
+  - Zephyr セキュリティ
+  - Zephyr hardenconfig
+  - Zephyr 脆弱性
+definition: >-
+  Zephyr セキュリティとは、マイコン向けの RTOS（リアルタイム OS）Zephyr で、守りの機能を製品の設定で有効にし、点検の道具で危ない設定を外し、公式の告知を追って修正を取り込み続けることです。
+keyPoints:
+  - west build -t hardenconfig で、守りに関わる設定を推奨の値と比べられる
+  - 4.5 から、点検の段階（base・strict）、理由の表示、CI で止める使い方が入った
+  - 脆弱性は最長 90 日の非公開の期間のあとに公開され、うち約 60 日は製品の作り手が修正を配る期間
+  - 修正は、今の LTS と直近の 2 つの版に取り込まれる。それより古い版には届かない
+faq:
+  - q: Zephyr のどの版を製品に使えばよいですか？
+    a: >-
+      長く保守する製品なら LTS を基本にします。公式の文書によると、脆弱性の修正は今の LTS と直近の 2 つの版に取り込まれます。LTS は 2.5〜3 年ごとに出て、約 5 年保守されます。2026 年 12 月時点の LTS は 3.7 です。
+  - q: hardenconfig で何も出なければ安全ですか？
+    a: >-
+      いいえ。hardenconfig は、Kconfig（Zephyr の設定の仕組み）の値を推奨の一覧と比べる道具です。アプリの不具合や、ハードウェアの守り（読み出し保護やセキュアブート）までは見ません。
+  - q: Zephyr に入っている Mbed TLS などの部品の脆弱性は、どう分かりますか？
+    a: >-
+      Zephyr の脆弱性の一覧には、取り込んだ部品の CVE も載ることがあります。そのうえで、使っている部品の元の告知も追います。
+related:
+  - rtos-security
+  - freertos-security
+  - sbom-tools
+  - secure-boot
+draft: true
+---
+Zephyr は、マイコン向けの RTOS（決められた時間の中で処理を終えることを大事にした小さな OS）です。多くのチップのメーカーが対応しているので、[BLE](/guides/ble-security/) や Wi-Fi の機器、センサーなどで使われています。
+
+この記事では、[Zephyr の公式の文書](https://docs.zephyrproject.org/latest/security/index.html)とリポジトリをもとに、守りの機能、出荷する作りの考え方、脆弱性の追い方、よくある抜けをまとめます。RTOS 全般の守り（MPU での仕切り方）は [RTOS のセキュリティ](/guides/rtos-security/)、[SBOM](/guides/sbom/) の作り方（`west spdx`）は [SBOM 作成ツール](/guides/sbom-tools/)で扱います。
+
+## Zephyr には、どんな守りの機能があるのか
+
+<Compare caption="Zephyr の主な守りの機能（公式の文書から作成）">
+
+| 守り | 中身 | 詳しく |
+| --- | --- | --- |
+| ユーザーモード | MPU（メモリの保護の部品）で、スレッドが触れるメモリを仕切る | [RTOS のセキュリティ](/guides/rtos-security/) |
+| 暗号 | PSA Crypto（Arm が決めた暗号の API）を通して、Mbed TLS が中身を受け持つ | [PSA Certified](/guides/arm-psa-certified/) |
+| 設定の点検 | `hardenconfig` で、守りに関わる設定を推奨の値と比べる | この記事 |
+| 部品の一覧 | `west spdx` で SPDX の SBOM を作る | [SBOM 作成ツール](/guides/sbom-tools/) |
+
+</Compare>
+
+起動のときの改ざんの確認は、Zephyr とよく組み合わせて使われるブートローダの MCUboot で作り込みます。考え方は[セキュアブート](/guides/secure-boot/)で説明しています。
+
+## 出荷する作りでは、どう設定するのか
+
+[hardenconfig の文書](https://docs.zephyrproject.org/latest/security/hardening-tool.html)によると、ビルドの設定を済ませたあとに `west build -t hardenconfig` を動かすと、守りに関わる設定の今の値、推奨の値、結果、理由が表で出ます。
+
+この道具は 2019 年からありますが、**2026 年 10 月の 4.5 で大きく見直されました**。[4.5 のリリースノート](https://github.com/zephyrproject-rtos/zephyr/blob/v4.5.0/doc/releases/release-notes-4.5.rst)によると、推奨の一覧が YAML の形になり、項目ごとに理由が付き、CWE（弱点の種類の分類）や [CVE](/guides/cve/) を参照できるようになりました。
+
+<Compare caption="hardenconfig の点検の段階（4.5 の公式の文書から作成）">
+
+| 段階 | 中身 |
+| --- | --- |
+| base | 製品のビルドがすべて満たすべき、基本の守り |
+| strict（既定） | base に加えて、デバッグ・トレース・観測の機能を外す |
+
+</Compare>
+
+試作の段階では `-DHARDENCONFIG_PROFILE=base` で基本だけを見て、製品のビルドでは strict を通すのが分かりやすい使い方です。`HARDENCONFIG_STRICT` を付けると点検に落ちたときにビルドを失敗にでき、CI（変更のたびに自動で確かめる仕組み）で止められます。`HARDENCONFIG_JSON` で結果を JSON に書き出し、出荷した版の記録として残せます。自社の決まりを足したいときは、`HARDENCONFIG_EXTRA_SOURCES` で一覧を重ねます。
+
+点検の対象には、「試験的」「非推奨」「安全でない」と印の付いた設定が有効になっていないかも入ります。
+
+## 脆弱性の情報は、どう追うのか
+
+[脆弱性の報告の決まり](https://docs.zephyrproject.org/latest/security/reporting.html)によると、報告は GitHub の非公開の告知の下書きか、vulnerabilities@zephyrproject.org で受け付け、1 週間以内に受け取りを知らせます。
+
+- **非公開の期間は最長 90 日。** 約 30 日で Zephyr が直し、約 60 日を、Zephyr を使って製品を作る人が修正を取り込んで配る期間に充てます
+- **脆弱性には CVE が付く。** 非公開の期間が明けると、文書の[脆弱性の一覧](https://docs.zephyrproject.org/latest/security/vulnerabilities.html)に詳しい中身が足されます。各版のリリースノートにも、直した CVE が並びます
+- **修正が届くのは、今の LTS と直近の 2 つの版。** LTS は 2.5〜3 年ごとに出て、約 5 年保守されます
+
+一覧には、たとえば CVE-2026-0849（暗号チップ ATAES132A のドライバで、細工した応答の長さによってスタックがあふれる）が載っています。取り込んだ部品の脆弱性も、元の CVE の番号と一緒に載ることがあります。
+
+## よくある抜けは何か
+
+- **保守の外の版で止まる。** LTS でも直近の版でもない版には、修正が取り込まれません
+- **デバッグの機能を残す。** シェルやログ、トレースの機能は、strict の点検で落ちるものの代表です
+- **チップのメーカーの SDK の版を見ていない。** メーカーが配る Zephyr のもとの版が古いと、Zephyr の修正が届きません
+- **ハードウェアの守りを別に設定していない。** Zephyr の設定とは別に、チップの[読み出し保護](/guides/efuse-readout-protection/)やデバッグ端子の閉じ方を決めます
+
+<KeyPoints title="まとめ" items={["守りは、ユーザーモード・PSA Crypto・hardenconfig・SBOM の組み合わせ","hardenconfig は 4.5 で見直され、段階と CI での使い方が入った","非公開の期間は最長 90 日、うち約 60 日は製品の作り手の取り込みの期間","修正は今の LTS と直近の 2 つの版だけに届く"]} />

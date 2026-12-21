@@ -1,0 +1,117 @@
+---
+title: デバッガ比較 J-Link・ST-LINK・CMSIS-DAP：何に向くか
+description: >-
+  J-Link・ST-LINK・CMSIS-DAP・Black Magic Probe などのデバッガを、作り手の公式の資料から比べます。対応する端子とチップ、電圧、一緒に使うソフトウェアを整理し、診断や開発の目的ごとに何に向くかで選び方をまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: tools
+audience: [maker]
+tags:
+  - デバッガ
+  - JTAG
+  - SWD
+  - 道具
+keywords:
+  - デバッガ 比較 J-Link ST-LINK
+  - CMSIS-DAP とは
+  - デバッグプローブ 選び方
+definition: >-
+  デバッガ（デバッグプローブ）とは、パソコンとチップの JTAG や SWD の端子の間に入り、チップを止める・メモリを読む・書き込むといった操作を取り次ぐ道具です。対応するチップと端子、一緒に使うソフトウェアが製品ごとに違います。
+keyPoints:
+  - デバッガは、パソコンとチップのデバッグ端子の間を取り次ぐ道具。選ぶ基準は「対象のチップ・電圧・使うソフトウェア」
+  - J-Link は、多くの作り手のチップと 1.2〜5 V に対応する SEGGER の製品群
+  - ST-LINK は、ST の STM32 と STM8 のための道具
+  - CMSIS-DAP は Arm が決めた取り次ぎの決まりで、多くの基板の上のデバッガと OpenOCD・pyOCD が対応する
+faq:
+  - q: どのデバッガがいちばん良いのですか？
+    a: >-
+      目的で変わるので、1 つには決められません。対象のチップの作り手、基板の電圧、使いたいソフトウェア（作り手の道具か OpenOCD か）を先に決め、それに合うものを選びます。
+  - q: J-Link を OpenOCD から使えますか？
+    a: >-
+      使えます。ただし SEGGER の公式のページは、OpenOCD からの利用は SEGGER の外の作りで支援の対象外であり、速い書き込みなど J-Link の独自の機能は使えない、と説明しています。
+  - q: 開発の基板についているデバッガは、診断にも使えますか？
+    a: >-
+      使えることがあります。評価の基板の多くには、ST-LINK や CMSIS-DAP、J-Link OB などのデバッガが載っています。基板から外の機器につなげる作りかどうか、電圧が合うかを、基板の説明書で確かめます。
+related:
+  - jtag-swd
+  - openocd
+  - tigard
+  - stm32-security
+draft: true
+---
+
+[JTAG や SWD](/guides/jtag-swd/) の端子を見つけたあと、実際にチップとやり取りするにはデバッガが要ります。J-Link・ST-LINK・CMSIS-DAP など名前はよく聞きますが、何が違い、どれを選べばよいのかは分かりにくいところです。この記事では、作り手の公式の資料から、それぞれが何に向くかを整理します。優劣ではなく、目的に合うかで比べます。
+
+<Terms>
+  <Term name="デバッガ（デバッグプローブ）" en="Debug probe">
+    パソコンとチップのデバッグ端子の間に入って、操作を取り次ぐ道具。
+  </Term>
+
+  <Term name="SWO" en="Serial Wire Output">
+    Arm の Cortex-M のチップが、動きの記録を 1 本の線で外に出す仕組み。
+  </Term>
+
+  <Term name="GDB サーバー" en="GDB server">
+    GDB（よく使われるデバッガのソフトウェア）からの命令を受けて、チップの操作に直す役目のプログラム。
+  </Term>
+</Terms>
+
+## デバッガは、何を基準に選ぶのか
+
+まず、次の 3 つを決めます。
+
+1. **対象のチップ**: Arm の Cortex-M か、それ以外（RISC-V など）か。作り手はどこか
+2. **基板の電圧**: 1.8 V の基板か、3.3 V か、5 V か
+3. **使うソフトウェア**: 作り手の道具（書き込みや統合の開発の環境）か、[OpenOCD](/guides/openocd/) のような共通の道具か
+
+この 3 つが合えば、どのデバッガでも基本の操作（チップを止める、メモリを読む、書き込む）はできます。違いは、対応の広さ、速さ、独自の機能に出ます。
+
+## 主なデバッガは、それぞれ何に向くのか
+
+<Compare caption="主なデバッガ（公式の資料から整理。何に向くか）">
+
+| 製品 | 作り手 | 対応する端子 | 対象と電圧 | 向いている場面 |
+| --- | --- | --- | --- | --- |
+| J-Link | SEGGER | JTAG・cJTAG・SWD（SWO つき） | 8051 から Cortex-M・Cortex-A、RISC-V など多くの作り手。1.2〜5 V | いろいろな作り手のチップを 1 台で扱いたいとき |
+| ST-LINK（STLINK-V3SET） | ST | SWD・JTAG・SWIM | STM32 と STM8 | ST のチップと、ST の道具で作業するとき |
+| CMSIS-DAP | Arm が決めた決まり（多くの製品が対応） | JTAG・SWD（SWO、UART も） | Arm の Cortex のチップ | 評価の基板の上のデバッガや、OpenOCD・pyOCD で使うとき |
+| Black Magic Probe | 1BitSquared ほか | JTAG・SWD | Arm の Cortex-M・Cortex-A | 間のソフトウェア無しに、GDB から直接つなぎたいとき |
+
+</Compare>
+
+### J-Link
+
+[SEGGER の公式のページ](https://www.segger.com/products/debug-probes/j-link/)によると、J-Link は JTAG・cJTAG・SWD（SWO つき）などに対応し、すべての機種で 1.2〜5 V の基板につなげます。8051 から Cortex-M、64 ビットの Cortex-A まで、Arm・RISC-V・Microchip・Renesas など多くの作り手のチップを扱えます。書き込みの J-Flash、GDB サーバー、デバッガの Ozone などのソフトウェアがそろい、[SPI フラッシュ](/guides/spi-flash/)への直接の書き込みもできます。機種は、USB だけのものから、Ethernet や Wi-Fi でつなぐものまであります。
+
+### ST-LINK
+
+ST の [STLINK-V3SET の説明書（UM2448）](https://www.st.com/resource/en/user_manual/um2448-stlinkv3set-debuggerprogrammer-for-stm8-and-stm32-stmicroelectronics.pdf)では、STM32 と STM8 のための、SWD・JTAG・SWIM に対応した単体のデバッガとされています。動く電圧は 3〜3.6 V で、別売りの拡張の基板で 1.65 V まで広げられる、とされています。JTAG で複数のチップを数珠つなぎにする使い方には対応していません。ST の評価の基板の多くにも、ST-LINK が載っています。
+
+### CMSIS-DAP
+
+[Arm の CMSIS-DAP の文書](https://arm-software.github.io/CMSIS-DAP/latest/index.html)によると、CMSIS-DAP はパソコンのデバッグの道具と Arm の Cortex のチップの間のやり取りを決めた決まりと、その実装の[ファームウェア](/guides/what-is-firmware/)です。ファームウェアは Apache 2.0 で公開されています。JTAG と SWD に対応し、Cortex-M では SWO、UART の取り次ぎもできます。Keil MDK・IAR・SEGGER Embedded Studio・pyOCD・OpenOCD などが対応していて、多くの評価の基板にこの決まりのデバッガが載っています。文書は、古い 1.x の版は新しい設計には勧めない、としています。
+
+### Black Magic Probe
+
+[Black Magic Debug の公式のページ](https://black-magic.org/index.html)によると、ファームウェアの中に GDB サーバーを持ち、OpenOCD のような間のソフトウェア無しに、GDB から直接つなげます。対象は Arm の Cortex-M と Cortex-A のチップです。
+
+## 診断では、どう使い分けるのか
+
+<Compare caption="目的ごとの選び方の例">
+
+| 目的 | 選び方の例 |
+| --- | --- |
+| いろいろな作り手のチップを診る | 対応の広いデバッガ（J-Link など）か、OpenOCD と組み合わせられるもの |
+| ST のチップの保護の設定を確かめる | ST-LINK と ST の書き込みの道具 |
+| スクリプトで手順を残したい | OpenOCD や pyOCD が対応するデバッガ（CMSIS-DAP など） |
+| UART や SPI も 1 台で扱いたい | [Tigard](/guides/tigard/) のような多くの通信に対応した道具 |
+
+</Compare>
+
+診断では、チップの読み出しの保護が効いているかを確かめることが多くあります。作り手の道具は保護の設定を読みやすく、共通の道具は手順を記録に残しやすい、という違いがあります。STM32 の保護の確かめ方は「[STM32 のセキュリティ](/guides/stm32-security/)」で、端子の閉じ方は「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」で説明しています。
+
+<Callout kind="warning" title="自分の機器か、許可された機器だけで">
+  他社の機器のデバッグ端子につないで中身を読んだり書き換えたりすると、法律や契約に触れることがあります。書き込みや保護の設定の変更は、チップを元に戻せなくすることもあります。自分の機器か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["デバッガは、対象のチップ・基板の電圧・使うソフトウェアの 3 つで選ぶ","J-Link は多くの作り手のチップと 1.2〜5 V に対応する","ST-LINK は STM32・STM8 向け、CMSIS-DAP は Arm が決めた共通の決まり","優劣ではなく、目的に合うかで使い分ける"]} />

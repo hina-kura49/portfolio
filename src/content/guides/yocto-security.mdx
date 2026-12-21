@@ -1,0 +1,101 @@
+---
+title: Yocto セキュリティ：LTS の選び方と CVE を確かめる仕組み
+description: >-
+  Yocto Project で組込み Linux を作るときの守りを、公式の文書から整理します。LTS の選び方、6.0 で sbom-cve-check に変わった CVE の確かめ方、報告の窓口とよくある抜けをまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: tools
+audience: [maker]
+tags:
+  - Yocto
+  - 組込み Linux
+  - CVE
+keywords:
+  - Yocto セキュリティ
+  - Yocto CVE チェック
+  - sbom-cve-check
+  - Yocto LTS
+definition: >-
+  Yocto セキュリティとは、組込み Linux を作る仕組み Yocto Project で、守りの設定を製品のイメージに入れ、使っている部品の脆弱性をビルドのたびに確かめ、修正の続く版を使い続けることです。
+keyPoints:
+  - LTS は 5.0（Scarthgap、2028 年 4 月まで）と 6.0（Wrynose、2030 年 4 月まで）。LTS でない版は 6 か月
+  - 6.0 で cve-check のクラスが消え、sbom-cve-check に置き換わった。5.0 は cve-check のまま
+  - 直した CVE はパッチの CVE の欄で、影響しない CVE は CVE_STATUS に理由と一緒に書く
+  - 修正が届くのは保守中の版だけ。チップのメーカーの層（BSP）やカーネルも一緒に追う
+faq:
+  - q: Yocto Project の版は、どれを選べばよいですか？
+    a: >-
+      長く売る製品なら LTS を選びます。公式の版の一覧によると、5.0（Scarthgap）は 2028 年 4 月まで、6.0（Wrynose）は 2030 年 4 月までです。LTS でない版は 6 か月で保守が終わります。
+  - q: cve-check の設定が 6.0 で動かなくなりました。
+    a: >-
+      6.0 の移行の手引きによると、cve-check のクラスは消え、sbom-cve-check に置き換わりました。警告の設定の名前も SBOM_CVE_CHECK_SHOW_WARNINGS に変わっています。手引きに沿って設定を移します。
+  - q: 誤って出る CVE は、どう扱えばよいですか？
+    a: >-
+      影響しない CVE は、CVE_STATUS に理由と一緒に書くと「Ignored」として扱われます。部品の名前の取り違えなら CVE_PRODUCT を直します。理由を書かずに消すと、あとで誰も確かめられなくなります。
+related:
+  - embedded-linux-hardening
+  - sbom-tools
+  - buildroot-security
+  - dm-verity
+draft: true
+---
+Yocto Project は、組込み Linux のイメージを部品の作り方（レシピ）から組み立てる仕組みです。チップのメーカーの多くが Yocto の層（レイヤー）を配っているので、製品の Linux を Yocto で作ることはよくあります。
+
+この記事では、Yocto Project の公式の文書をもとに、守りの機能、出荷する作りの考え方、脆弱性の追い方、よくある抜けをまとめます。開発用のログインの設定を外す、コンパイラの守りを有効にする、といった設定の中身は[組込み Linux のセキュリティ設定](/guides/embedded-linux-hardening/)で、[SBOM](/guides/sbom/)（部品の一覧）の作り方は [SBOM 作成ツール](/guides/sbom-tools/)で扱います。
+
+## Yocto Project には、どんな守りの仕組みがあるのか
+
+Yocto の守りは、1 つの機能ではなく、いくつかの仕組みの組み合わせです。公式の「[Making Images More Secure](https://docs.yoctoproject.org/dev/security-manual/securing-images.html)」が挙げるものを、役目で分けます。
+
+<Compare caption="Yocto Project の守りの仕組み（公式の Security Manual から作成）">
+
+| 役目 | 仕組み | 中身 |
+| --- | --- | --- |
+| 開発の設定を外す | イメージの機能（`allow-root-login` など） | 製品のイメージの前に外す |
+| コンパイラの守り | `security_flags.inc` | スタックの保護などをまとめて有効にする |
+| アクセスの制御 | `meta-selinux` の層、SMACK | 強制のアクセス制御を足す |
+| 守りの道具 | `meta-security` の層 | 守りのための部品を集めた層 |
+| 脆弱性の確かめ | `sbom-cve-check`（5.0 は `cve-check`） | ビルドのたびに CVE と照らし合わせる |
+| 部品の一覧 | `create-spdx` | SPDX の形の SBOM を作る |
+
+</Compare>
+
+起動のときに改ざんを確かめる仕組み（[セキュアブート](/guides/secure-boot/)や [dm-verity](/guides/dm-verity/)）は、Yocto が自動で入れてくれるものではありません。文書も、使える機器ではハードウェアのセキュアブートを有効にするよう勧めるにとどまり、チップと層の組み合わせで作り込みます。
+
+## 出荷する作りでは、何を決めるのか
+
+まず、**保守の続く版を選ぶこと**です。公式の[版の一覧](https://wiki.yoctoproject.org/wiki/Releases)（2026 年 12 月時点）では、次のようになっています。
+
+<Compare caption="Yocto Project の LTS（公式の版の一覧から作成）">
+
+| 版 | 名前 | 出た時期 | 保守の終わり | CVE を確かめる仕組み |
+| --- | --- | --- | --- | --- |
+| 5.0 | Scarthgap | 2024 年 4 月 | 2028 年 4 月 | `cve-check` |
+| 6.0 | Wrynose | 2026 年 4 月 | 2030 年 4 月 | `sbom-cve-check` |
+
+</Compare>
+
+LTS でない版の保守は 6 か月です。これからの LTS は 4 年の予定とされています。次に、イメージから開発の設定を外し、`security_flags.inc` を読み込みます。最後に、ビルドで [CVE](/guides/cve/) の確かめを有効にし、警告が出る状態にしておきます。
+
+## 脆弱性の情報は、どう追うのか
+
+6.0 の[移行の手引き](https://docs.yoctoproject.org/dev/migration-guides/migration-6.0.html)によると、`cve-check` のクラスは消え、`sbom-cve-check` に置き換わりました。4 年の保守の間、古い仕組みを抱え続けないための判断です。警告を出す設定も `CVE_CHECK_SHOW_WARNINGS` から `SBOM_CVE_CHECK_SHOW_WARNINGS` に変わりました。
+
+[脆弱性の確かめ方の文書](https://docs.yoctoproject.org/dev/security-manual/vulnerabilities.html)によると、結果では CVE ごとに「Patched（直した）」「Unpatched（直していない）」「Ignored（影響しない）」が付きます。扱いの決まりは次のとおりです。
+
+- **直したら、パッチに書く。** パッチの頭に `CVE:` の欄と `Upstream-Status:` の欄を書くと、「Patched」になります
+- **影響しないなら、理由と一緒に書く。** `CVE_STATUS` に理由（たとえば部品の取り違え）を付けると「Ignored」になります
+- **名前が合わないなら、直す。** CVE のデータベースを引く名前は、既定ではレシピの名前です。違うときは `CVE_PRODUCT` や `CVE_VERSION` を直します
+- **カーネルは別に絞る。** カーネルの CVE は数が多いので、文書は CVE の記録から除外を作る道具や、実際にビルドしたソースで絞る道具を案内しています
+
+Yocto Project 自体の脆弱性の[報告の窓口](https://docs.yoctoproject.org/dev/security-reference/reporting-vulnerabilities.html)は、公開済みのものは Bugzilla、未公開のものは security AT yoctoproject DOT org です。公開の議論は yocto-security のメーリングリストで行われます。保守の終わった版には、原則として修正が入りません。
+
+## よくある抜けは何か
+
+- **チップのメーカーの層が古いまま。** メーカーの層（BSP）が古い版の Yocto に縛られ、OE-Core（中心の層）だけ上げられないことがあります。層の保守の予定も確かめて選びます
+- **カーネルがメーカーの独自の木。** linux-yocto でないカーネルは、CVE の絞り込みがそのまま使えないことがあります
+- **`CVE_STATUS` に理由なしで並べる。** 警告を消すためだけに書くと、本当に影響する CVE を見落とします
+- **自社の層のレシピを見ていない。** 自社で足した部品も、名前と版が正しくなければ照らし合わせに引っかかりません
+- **ビルドの結果を保存していない。** 出荷した版の結果が無いと、あとで「どの製品が影響を受けるか」を答えられません。[脆弱性の対応チーム（PSIRT）](/guides/psirt/)の仕事の土台になります
+
+<KeyPoints title="まとめ" items={["守りは、開発の設定を外す・コンパイラ・アクセス制御・CVE の確かめの組み合わせ","LTS は 5.0（2028 年 4 月まで）と 6.0（2030 年 4 月まで）","6.0 で cve-check は消え、sbom-cve-check になった","直した CVE はパッチに、影響しない CVE は理由と一緒に CVE_STATUS に書く","メーカーの層とカーネルも一緒に追う"]} />

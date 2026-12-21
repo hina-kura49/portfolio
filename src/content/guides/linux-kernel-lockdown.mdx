@@ -1,0 +1,129 @@
+---
+title: Linux カーネル lockdown とは：root から守る仕組み
+description: >-
+  Linux カーネル lockdown とは何かを、2 つの段階・止まる機能・有効にする設定から説明します。組込み機器でセキュアブートの守りを起動のあとまで続ける使い方を、カーネルの公式文書でまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - Linux
+  - カーネル
+  - lockdown
+keywords:
+  - Linux カーネル lockdown
+  - lockdown integrity confidentiality
+  - カーネル 署名 モジュール 強制
+definition: >-
+  Linux カーネル lockdown とは、管理者（root）の権限を持つプログラムでも、動いているカーネルを書き換えたり、カーネルの中の秘密を読み出したりできないようにする、カーネルの機能です。Linux 5.4 で入りました。
+keyPoints:
+  - lockdown は「root ならカーネルを好きにできる」という前提を崩し、root とカーネルの間に境目を作る
+  - integrity はカーネルの書き換えにつながる機能を止め、confidentiality はそれに加えてカーネルの中の情報の読み出しも止める
+  - 一度上げた段階は、動いている間は下げられない（カーネルの実装でそう決まっている）
+  - セキュアブートで確かめたカーネルを、起動のあとに書き換えられないようにする、という組み合わせで意味が出る
+faq:
+  - q: lockdown を有効にすれば、root を取られても安全ですか？
+    a: >-
+      いいえ。lockdown が守るのはカーネルそのものです。root を取られれば、利用者のデータを読む・設定を変える・プログラムを動かすことはできます。lockdown は、そこからカーネルに入り込んで長く居座ることを難しくするための、守りの一段です。
+  - q: integrity と confidentiality のどちらを選べばよいですか？
+    a: >-
+      まず integrity で動かし、困る機能が無いかを確かめてから confidentiality を考えるのが無難です。confidentiality はカーネルの情報を読む機能も止めるので、調べ物や性能の測定に使う道具が動かなくなることがあります。
+  - q: 一度有効にした lockdown は、あとから解けますか？
+    a: >-
+      動いている間は解けません。カーネルの実装（security/lockdown/lockdown.c）は、今より低いか同じ段階への変更を断ります。解くには、設定を変えて起動し直す必要があります。
+  - q: lockdown だけで、署名のないモジュールを止められますか？
+    a: >-
+      lockdown の下では、正しく署名されたモジュールしか読み込めなくなります。ただし、署名を確かめるための鍵と仕組み（モジュール署名）をカーネルに組み込んでおく必要があります。
+related:
+  - secure-boot
+  - embedded-linux-hardening
+  - selinux-embedded
+  - dm-verity
+draft: true
+---
+
+Linux では長い間、root（管理者の権限）を持つプログラムは、カーネル（OS の中心の部分）の中身まで触れる、と考えられてきました。`/dev/mem` からメモリを直接読み書きしたり、好きなモジュールを読み込んだりできるからです。これでは、[セキュアブート](/guides/secure-boot/)で起動のときにカーネルの署名を確かめても、起動のあとに root を取られればカーネルを書き換えられてしまいます。この穴をふさぐのが lockdown です。
+
+<Terms>
+  <Term name="カーネル" en="Kernel">
+    OS の中心の部分。メモリ・機器・プログラムの切り替えを受け持つ。
+  </Term>
+
+  <Term name="LSM" en="Linux Security Module">
+    カーネルにセキュリティの決まりを足すための仕組み。SELinux や lockdown はこの形で組み込まれる。
+  </Term>
+
+  <Term name="kexec" en="kexec">
+    動いているカーネルから、再起動せずに別のカーネルに切り替える機能。
+  </Term>
+</Terms>
+
+## Linux カーネル lockdown とは、何を止めるものか
+
+[kernel_lockdown(7) のマニュアル](https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html)は、lockdown を「動いているカーネルへの、直接と間接の入り込みを防ぐもの」と説明し、Linux 5.4 で入ったと書いています。止まるものは大きく 3 つに分かれます。
+
+<Compare caption="lockdown で止まる・制限されるもの（kernel_lockdown(7) から整理）">
+
+| 種類 | 主な例 | ねらい |
+| --- | --- | --- |
+| カーネルのメモリへの直接の入口 | `/dev/mem`・`/dev/kmem`・`/dev/kcore`・`/dev/ioports`、BPF、kprobes | カーネルの中身を直接読み書きさせない |
+| 機器を直接動かす操作 | PCI の BAR への直接の読み書き、x86 の `ioperm`・`iopl`、MSR の書き換え、ACPI の表の差し替え | 機器を通じた回り道でカーネルに触れさせない |
+| 条件つきで許すもの | モジュールと kexec は正しい署名があるものだけ、暗号化しない休止（ハイバネーション）は不可、debugfs は不可 | 確かめていないコードや、守りのない保存を通させない |
+
+</Compare>
+
+止められた操作は、`Lockdown: X: Y is restricted, see man kernel_lockdown.7` の形の記録をカーネルのログに残します。動かなくなった機能を探すときの手がかりになります。
+
+## integrity と confidentiality は、何が違うのか
+
+lockdown には 2 つの段階があります。カーネルの起動の設定の文書（[kernel-parameters](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html) の `lockdown=` の項）は、次のように書いています。
+
+- **integrity**: 利用者の側のプログラムが、動いているカーネルを書き換えられる機能を止める
+- **confidentiality**: それに加えて、カーネルから秘密の情報を取り出せる機能も止める
+
+confidentiality は、カーネルのメモリにある鍵（ディスクの暗号化の鍵など）を root からも守りたいときに選びます。その分、カーネルの中を覗く調べ物の道具が使えなくなります。
+
+### 一度上げた段階は、下げられない
+
+カーネルの実装（[security/lockdown/lockdown.c](https://github.com/torvalds/linux/blob/master/security/lockdown/lockdown.c)）では、段階を変える処理が「今の段階以下への変更」を `-EPERM`（許されない）で断ります。`/sys/kernel/security/lockdown` に書き込んで上げることはできても、下げる道はありません。攻撃者が root を取っても、lockdown を外せない作りです。
+
+## どうやって有効にするのか
+
+<Steps>
+  <Step title="カーネルの設定で組み込む">
+    `CONFIG_SECURITY_LOCKDOWN_LSM` を有効にします。早い段階の起動の設定まで制限したいときは `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY` も使います。既定の段階を none・integrity・confidentiality から選ぶ設定もあります（[Kconfig](https://github.com/torvalds/linux/blob/master/security/lockdown/Kconfig)）。
+  </Step>
+  <Step title="LSM の並びに入れる">
+    起動の設定 `lsm=` を使う場合は、その並びに `lockdown` を入れます。入れないと有効になりません。
+  </Step>
+  <Step title="段階を決める">
+    起動の設定 `lockdown=integrity`（または `confidentiality`）か、Kconfig の既定の段階で決めます。動いている間に上げるだけなら `/sys/kernel/security/lockdown` に書き込みます。
+  </Step>
+  <Step title="今の段階を確かめる">
+    `/sys/kernel/security/lockdown` を読むと、今の段階が `[ ]` で囲まれて出ます。
+  </Step>
+</Steps>
+
+## 組込み機器では、どう使うのか
+
+組込み Linux では、起動の設定（カーネルのコマンドライン）を書き換えられると lockdown を外されます。起動の設定は[ブートローダー](/guides/bootloader/)が渡すので、[U-Boot の署名の確かめ](/guides/uboot-secure-boot/)などで、カーネルと一緒に設定も守られている必要があります。Kconfig の既定の段階で決めておけば、コマンドラインに頼らずに済みます。
+
+lockdown が意味を持つのは、次の守りと組み合わせたときです。
+
+- 起動のときに、カーネルと設定の署名を確かめる（[セキュアブート](/guides/secure-boot/)）
+- 起動のあとに、カーネルを書き換えさせない（lockdown）
+- 読み込むモジュールに署名を求める（lockdown が強制する。署名の鍵はカーネルに組み込む）
+- ファイルの置き場を書き換えさせない（[dm-verity](/guides/dm-verity/)）
+- プログラムごとにできることを絞る（[SELinux](/guides/selinux-embedded/)）
+
+出荷前の設定の見直し全体は「[組込み Linux のセキュリティ設定](/guides/embedded-linux-hardening/)」にまとめています。
+
+### 開発のときに困ること
+
+`/dev/mem` を使って機器のレジスタを直接触る作りの古いアプリや、debugfs に頼った調べ物は、lockdown の下では動きません。製品の作りを lockdown に合わせて直す（カーネルのドライバを通す）のが本来の形です。開発用と製品用でカーネルの設定を分け、製品用で lockdown を外し忘れないようにします。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器の起動の設定を書き換えたり、カーネルの守りを試したりすると、法律や契約に触れることがあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["lockdown は、root からでも動いているカーネルに手を出させない機能（Linux 5.4〜）","integrity は書き換えを止め、confidentiality は読み出しも止める","一度上げた段階は、動いている間は下げられない","起動の署名の確かめ・モジュールの署名・dm-verity と組み合わせて使う"]} />

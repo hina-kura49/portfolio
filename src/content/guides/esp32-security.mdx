@@ -1,0 +1,168 @@
+---
+title: ESP32 セキュリティ：セキュアブートと暗号化の出荷前の設定
+description: >-
+  ESP32 セキュリティの守りを、セキュアブート v1 と v2 の違い、フラッシュ暗号化の開発モードと量産モード、eFuse、JTAG と書き込みモードの閉じ方、NVS 暗号化に分けて、Espressif の公式文書と注意書きからまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - ESP32
+  - セキュアブート
+  - フラッシュ暗号化
+keywords:
+  - ESP32 セキュリティ
+  - ESP32 セキュアブート
+  - ESP32 フラッシュ暗号化
+  - ESP32 eFuse
+definition: >-
+  ESP32 セキュリティとは、Espressif の ESP32 系列のチップが持つ、セキュアブート・フラッシュ暗号化・eFuse・デバッグと書き込みの入口の閉じ方・NVS 暗号化を組み合わせて、ファームウェアと鍵を守る仕組みのことです。多くは出荷前に eFuse を焼いて有効にし、元には戻せません。
+keyPoints:
+  - 守りの中心は、セキュアブート（書き換えたものを動かさない）とフラッシュ暗号化（読まれても分からない）の 2 つ。Espressif は両方を有効にすることを勧めている
+  - 初代 ESP32 は、改版 v3.0 からセキュアブート v2 が使える。それより前の改版は v1 だけ。ESP32-C3 は v0.3 から v2
+  - フラッシュ暗号化は量産モード（Release）で出荷する。開発モードのままだと、UART から平文のファームウェアを書き込める
+  - 設定を置く NVS の区画は、フラッシュ暗号化だけでは暗号化されない。NVS 暗号化を別に有効にする
+  - 物理的な攻撃（故障注入・電力解析）への注意書きが、ESP32・C3・C6・S3 などで公開されている
+faq:
+  - q: ESP32 のセキュアブートは、v1 と v2 のどちらを使えばよいですか？
+    a: >-
+      改版 v3.0 以降の ESP32 と、ESP32-S2・S3・C3・C6・H2 などの新しい品種では v2 を使います。Espressif の文書は、v2 の方が安全で柔軟だとしています。v1 は、v3.0 より前の ESP32 のための仕組みです。
+  - q: フラッシュ暗号化の開発モードのまま出荷すると、何が困りますか？
+    a: >-
+      UART の書き込みモードから平文のファームウェアを書き込めるままになり、間接的に中身が分かるおそれがあります。Espressif の文書は、量産では量産モード（Release）だけを使うよう求めています。
+  - q: フラッシュ暗号化を有効にすれば、Wi-Fi のパスワードも暗号化されますか？
+    a: >-
+      既定ではされません。Wi-Fi の設定などが入る NVS の区画は、フラッシュ暗号化の対象になりません。NVS 暗号化を別に有効にします。
+  - q: 一度有効にしたセキュアブートや暗号化は、あとで外せますか？
+    a: >-
+      量産の設定では外せない前提で考えます。どちらも eFuse（一度しか書けない記憶）を焼いて有効にするためです。開発モードの暗号化は ESP32 で 3 回まで切り替えられますが、量産では使いません。
+related:
+  - secure-boot
+  - efuse-readout-protection
+  - fault-injection
+  - jtag-swd
+draft: true
+---
+
+ESP32 は、Wi-Fi と Bluetooth を載せた安価なチップとして、家電・センサー・スマート家電に広く使われています。チップには[ファームウェア](/guides/what-is-firmware/)と鍵を守る機能がそろっていますが、多くは既定では無効で、出荷前に自分で有効にする必要があります。この記事では、ESP32 系列の守りの機能、出荷前の設定の考え方、公開された弱点、量産で抜けやすい所をまとめます。
+
+品種で違う所は品種名を書きます。この記事の「ESP32」は初代の ESP32 を、「ESP32 系列」は S2・S3・C3・C6・H2 などを含めた全体を指します。
+
+<Terms>
+  <Term name="eFuse" en="electronic fuse">
+    一度だけ 0 から 1 に書ける、チップの中の記憶。鍵や、機能を有効にする印を置く。戻せない。
+  </Term>
+
+  <Term name="ROM のダウンロードモード" en="ROM download mode">
+    チップの中の ROM が持つ、[UART](/guides/uart-shell/) や USB からファームウェアを書き込むための起動のモード。esptool はこれを使う。
+  </Term>
+
+  <Term name="NVS" en="Non-Volatile Storage">
+    ESP-IDF（Espressif の開発の土台）が持つ、設定の値を保存する区画。Wi-Fi の設定などが入る。
+  </Term>
+</Terms>
+
+## ESP32 には、どんな守りの機能があるのか
+
+Espressif の [Security Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) から、主な機能を表にします。考え方の一般論は「[セキュアブート](/guides/secure-boot/)」「[ファームウェアの暗号化](/guides/firmware-encryption/)」「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」で扱っているので、ここでは ESP32 系列の中身に絞ります。
+
+<Compare caption="ESP32 系列の主な守りの機能（Espressif の文書から整理）">
+
+| 機能 | 何を守るか | 品種による違い |
+| --- | --- | --- |
+| セキュアブート v1 | 起動するブートローダーとアプリが本物か | ESP32 の v3.0 より前の改版向け。ブートローダーは AES の鍵による要約、アプリは ECDSA の署名で確かめる |
+| セキュアブート v2 | 同上 | ESP32 は v3.0 以降で、RSA-3072 の公開鍵 1 本。ESP32-C3 は v0.3 以降で、公開鍵を 3 本まで置け、取り消しもできる。ESP32-H2 は RSA-3072 と ECDSA-256 を選べる |
+| フラッシュ暗号化 | 外付けのフラッシュの中身 | ESP32 は AES-256。ESP32-C3 は XTS-AES-128、ESP32-S3 は XTS-AES-128 か XTS-AES-256 |
+| JTAG の無効化 | デバッグの入口 | セキュリティの機能を有効にすると閉じたまま。ESP32-C3 には、秘密の鍵（HMAC）で開け直せる「ソフトの無効化」もある |
+| ダウンロードモードの制限 | UART・USB からの書き込みの入口 | ESP32 は v3.0 以降で無効にできる。ESP32-C3 などには、命令を絞った「セキュアなダウンロードモード」がある |
+| NVS 暗号化 | 設定の区画（Wi-Fi の設定など） | フラッシュ暗号化に頼る方式と、HMAC の鍵から暗号の鍵を作る方式（ESP32-C3 など）がある |
+
+</Compare>
+
+出典は、[Secure Boot v2（ESP32）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/secure-boot-v2.html)、[Secure Boot v1](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/secure-boot-v1.html)、[Secure Boot v2（ESP32-C3）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/security/secure-boot-v2.html)、[Secure Boot v2（ESP32-H2）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32h2/security/secure-boot-v2.html)、[Flash Encryption（ESP32-S3）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/flash-encryption.html)、[Security Overview（ESP32-C3）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/security/security.html)、[NVS Encryption（ESP32-C3）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/storage/nvs_encryption.html) です。
+
+### セキュアブートの v1 と v2 は、何が違うのか
+
+v1 は、チップの中の AES の鍵でブートローダーの要約を作って確かめる方式です。v2 は、公開鍵の署名（RSA-PSS など）でブートローダーとアプリを同じ形で確かめ、チップには公開鍵の要約だけを置きます。Espressif の文書は、v2 は秘密を機器に置かないので、時間や電力を見る受け身の[サイドチャネル攻撃](/guides/side-channel-attack/)の影響を受けない、と説明しています。新しく作る製品は v2 を使います。
+
+### フラッシュ暗号化の開発モードと量産モードは、何が違うのか
+
+[Flash Encryption（ESP32）](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html)によると、開発モード（Development）では、UART から平文のファームウェアを何度でも書き込め、[ブートローダー](/guides/bootloader/)がその場で暗号化します。暗号化を切る操作も、ESP32 ではチップごとに 3 回までできます。量産モード（Release）では、UART からの書き込みに暗号化を使えなくなり、平文の新しいファームウェアは OTA（ネット越しの更新）でしか入れられません。同じ文書は、量産では量産モードだけを使うよう求めています。
+
+なお、設定（menuconfig）で量産モードを選んだだけでは eFuse は焼かれず、開発モードで始めた機器ではアプリから `esp_flash_encryption_set_release_mode()` を呼ぶ必要がある、とも書かれています。
+
+## 出荷前の設定は、どんな順で考えるのか
+
+Espressif は、ホストの道具で eFuse を外から焼く手順を [Security Features Enablement Workflows](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/security/security-features-enablement-workflows.html) にまとめています（下は ESP32-C6 の版の流れを、考え方だけに絞ったものです）。実際の焼き込みは、必ずその品種の文書に沿って行ってください。
+
+<Steps>
+  <Step title="鍵の作り方と置き場所を決める">
+    署名の秘密鍵は、良い乱数の取れる機器で作り、機器には入れません。フラッシュ暗号化の鍵は機器ごとに変えます。考え方は「[工場での鍵の書き込み](/guides/factory-key-provisioning/)」で扱います。
+  </Step>
+
+  <Step title="フラッシュ暗号化を先に有効にする">
+    文書は、暗号化を先、セキュアブートを後にする順を示しています。セキュアブートの手順の中で、鍵を読めなくする設定（RD_DIS）を書き換えられなくするため、後からでは暗号の鍵を読めなくできないからです。
+  </Step>
+
+  <Step title="セキュアブート v2 を有効にし、使わない鍵の枠を取り消す">
+    公開鍵の要約を eFuse に置き、使わない枠は取り消しておきます（取り消しのある品種の場合）。
+  </Step>
+
+  <Step title="入口を閉じる">
+    JTAG（USB の JTAG を含む）、要らない起動の方法、ダウンロードモードを閉じるか制限します。文書は、ダウンロードモードを制限する eFuse（ENABLE_SECURITY_DOWNLOAD）を最後に焼くとしています。これを焼くと、以後は外から eFuse を焼けなくなります。
+  </Step>
+
+  <Step title="焼けたかを読み返して記録する">
+    すべての守りの eFuse が焼けたかを確かめ、ホストに残った暗号の鍵はすぐに消します。途中で電源が切れると起動しなくなることがあるので、電源の安定にも気をつけます。
+  </Step>
+</Steps>
+
+eFuse は戻せないので、量産の前に、同じ手順を試作の機器で通しておきます。
+
+## ESP32 では、どんな弱点が公開されているのか
+
+主なものは、チップに直接手を加える物理的な攻撃です。一覧は Espressif の [Security Advisories](https://www.espressif.com/en/support/documents/advisories) と、ESP-IDF の [Vulnerabilities](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/vulnerabilities.html) にあります。
+
+<Compare caption="ESP32 系列の、物理的な攻撃とセキュアブートの主な注意書き">
+
+| 番号 | 品種 | 中身（注意書きの題から） |
+| --- | --- | --- |
+| [CVE-2019-15894](https://www.espressif.com/en/news/Espressif_Security_Advisory_Concerning_Fault_Injection_and_Secure_Boot) | ESP32 | 故障注入でセキュアブートの検証を飛ばす。ESP-IDF の更新で、フラッシュ暗号化を外せないようにした。詳しくは「[故障注入](/guides/fault-injection/)」 |
+| [CVE-2019-17391](https://www.espressif.com/en/news/Security_Advisory_Concerning_Fault_Injection_and_eFuse_Protections) | ESP32 | 故障注入で、読み出しを禁じた eFuse の鍵を読む。改版 v3.0（ESP32-D0WD-V3 など）の ROM で対策、旧い改版はソフトで直せない |
+| AR2020-001 | ESP32（改版 0 と 1） | 故障注入と、フラッシュ暗号化・セキュアブート v1 |
+| AR2022-003 | ESP32・S2・S3・C3・C2 | ハードの AES の回路とファームウェアの暗号化を破る |
+| AR2022-004 | ESP32-S3 | USB_OTG と USB_Serial_JTAG のダウンロードの機能（Fixed） |
+| AR2023-005（CVE-2023-35818） | ESP32（v3.0 と v3.1） | 電磁波の故障注入（EMFI）で、セキュアブートとフラッシュ暗号化を回避 |
+| AR2023-007 | ESP32-C3・C6 | 電力解析（CPA）と故障注入を組み合わせて、セキュアブートとフラッシュ暗号化を回避 |
+| AR2024-007 | ESP32-H2（v1.2 より前） | ECDSA の回路への時間の攻撃 |
+| AR2026-005 | ESP32-S3 | 電圧の故障注入で AES の鍵を取り出す |
+| AR2026-006 | ESP32-H2・C5・C61・P4・S31 | ECDSA のセキュアブートの不具合（回避策あり） |
+
+</Compare>
+
+AR の番号と題・品種は、Espressif の注意書きの一覧（2026 年 12 月に確認）から写しています。ESP32-H2 の文書は、ECDSA のセキュアブートが一部の入力でうまく働かないため RSA を勧める、とも書いています。
+
+物理的な攻撃は、機器を手元に持ち、専用の道具を使える人が前提です。それでも、全台で同じ鍵を使っていると 1 台の成功が全台に広がるので、鍵を機器ごとに変えることが被害を抑える一番の手になります。
+
+## 量産で、どこが抜けやすいのか
+
+<Compare caption="量産で抜けやすい所">
+
+| 抜け | 何が起きるか | 確かめ方 |
+| --- | --- | --- |
+| 暗号化が開発モードのまま | UART から平文のファームウェアを書き込める | 暗号化の回数の eFuse が書き換え不可になっているか読み返す |
+| ダウンロードモードを閉じていない | 書き込みの入口が残る。ESP32 の v3.0 より前の改版は閉じられない | 改版を指定して調達し、出荷品の eFuse を読む |
+| NVS 暗号化を忘れる | Wi-Fi のパスワードなどが平文で残る | NVS の区画を読んで平文が無いか見る |
+| 全台で同じ暗号の鍵 | 1 台から鍵が漏れると全台に広がる | 鍵を作る手順と記録を見る |
+| 試作の署名の鍵で出荷 | 鍵を持つ人なら誰でも署名できる | 出荷品の公開鍵の要約と、量産の鍵を照らし合わせる |
+| 改版の指定が無い | 対策のない古い改版が混ざる | 部品表に改版（v3.0 など）まで書く |
+
+</Compare>
+
+Espressif は、量産では JTAG などのデバッグの入口と要らない起動の方法を eFuse で閉じること、セキュアブートを全台で有効にすること、ESP-IDF を最新の不具合修正版に保つことを勧めています（[Security Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html)）。デバッグの入口の比べ方は「[JTAG と SWD](/guides/jtag-swd/)」、更新の守りは「[OTA 更新のセキュリティ](/guides/ota-update-security/)」も参考にしてください。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  eFuse の焼き込みは戻せず、誤ると機器が起動しなくなります。また、他社の機器を解析すると法律や契約に触れることがあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["守りの中心はセキュアブート v2 とフラッシュ暗号化の組み合わせ","初代 ESP32 は改版 v3.0 から v2 やダウンロードモードの無効化が使えるので、改版まで指定する","暗号化は量産モードで出荷し、NVS 暗号化も別に有効にする","故障注入や電力解析の注意書きが品種ごとに出ているので、鍵を機器ごとに変えて被害を抑える"]} />

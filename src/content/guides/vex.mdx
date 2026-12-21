@@ -1,0 +1,137 @@
+---
+title: VEX とは：SBOM の脆弱性を「影響なし」と伝える仕組みと書き方
+description: >-
+  VEX は、ある製品が特定の脆弱性の影響を受けるかを、機械で読める形で伝える情報です。4 つの状態と「影響なし」の 5 つの理由、CSAF・CycloneDX・OpenVEX の形式、ファームウェアでの書き方をまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: regulation
+audience: [maker]
+tags:
+  - VEX
+  - SBOM
+  - 脆弱性管理
+keywords:
+  - VEX とは
+  - VEX SBOM 違い
+  - VEX not_affected 理由
+definition: >-
+  VEX（Vulnerability Exploitability eXchange）とは、ある製品が特定の脆弱性の影響を受けるかどうかを、作り手が機械で読める形で伝える情報です。SBOM が「何が入っているか」を示すのに対し、VEX は「入っている部品の脆弱性が、この製品で効くか」を示します。
+keyPoints:
+  - VEX の状態は「影響なし」「影響あり」「修正済み」「調査中」の 4 つ
+  - 「影響なし」には、5 つの決まった理由か、影響の無い理由の説明を付ける
+  - 「影響あり」には、利用者がとるべき対策を付ける
+  - 形式は CSAF の VEX、CycloneDX、OpenVEX などがある
+  - 「影響なし」は証拠が要る。調べていないものは「調査中」にする
+faq:
+  - q: VEX は SBOM の中に書くのですか？
+    a: >-
+      どちらもできます。CycloneDX のように SBOM と同じ形式の中に書けるものと、CSAF や OpenVEX のように別の文書として出すものがあります。VEX は調査が進むたびに更新するので、SBOM と別に出すと更新しやすいことがあります。
+  - q: VEX を出すことは法律で求められていますか？
+    a: >-
+      この記事で読んだ範囲では、VEX という形を名指しで義務にした決まりは見当たりません。ただ CRA は直した脆弱性の情報を公開することを求めていて、VEX はその伝え方の 1 つとして使えます。法律の助言ではありません。
+  - q: 「影響なし」と書いた後で、影響があると分かったらどうしますか？
+    a: >-
+      状態を「影響あり」に改めた新しい版の VEX を出し、対策を書きます。VEX は一度出して終わりではなく、分かったことに合わせて版を重ねる文書です。
+related:
+  - sbom
+  - cve
+  - security-txt
+  - iot-patch-management
+draft: true
+---
+VEX（Vulnerability Exploitability eXchange）とは、ある製品が特定の脆弱性の影響を受けるかどうかを、作り手が機械で読める形で伝える情報です。[SBOM](/guides/sbom/)（製品に入っている部品の一覧）が「何が入っているか」を示すのに対し、VEX は「入っている部品の脆弱性が、この製品で効くか」を示します。
+
+この記事では、VEX が要る理由、状態と理由の決まり、形式、[ファームウェア](/guides/what-is-firmware/)での書き方をまとめます。決まりは、CISA（米国のサイバーセキュリティ・インフラセキュリティ庁）の「[VEX の最低限の要件](https://www.cisa.gov/sites/default/files/2023-04/minimum-requirements-for-vex-508c.pdf)」（2023 年 4 月）と「[状態の理由](https://www.cisa.gov/sites/default/files/2023-01/VEX_Status_Justification_Jun22.pdf)」（2022 年 6 月）、各形式の仕様で確かめました。
+
+## なぜ SBOM だけでは足りないのか
+
+SBOM を受け取った人は、部品の名前と版を [CVE](/guides/cve/)（公開された脆弱性の番号）の一覧と照らします。すると、機器のファームウェアでは、たいてい大量の脆弱性が当たります。Linux のカーネルや OpenSSL のように大きな部品は、版が合うだけで多くの番号が当たることがあります。
+
+ところが、その多くは製品では効きません。使っていない機能のコードだった、ビルドのときに外していた、外から届かない、といった理由です。それを伝える手段が無いと、利用者や取引先から「この CVE は大丈夫か」という問い合わせが脆弱性の数だけ届きます。VEX は、作り手が調べた結果を先に出しておくことで、このやり取りを減らすためのものです。
+
+## VEX には何が書かれるのか
+
+VEX の 1 つの記述（statement）は、「この製品の、この版は、この脆弱性について、この状態です」という形をしています。状態は次の 4 つです。
+
+<Compare caption="VEX の 4 つの状態（CISA の最低限の要件と OpenVEX の仕様から作成）">
+
+| 状態 | 意味 | 一緒に書くもの |
+| --- | --- | --- |
+| not_affected（影響なし） | 部品は入っているが、この製品では効かない | 理由（下の 5 つ）か、影響の無い理由の説明 |
+| affected（影響あり） | この製品で効く | 利用者がとるべき対策 |
+| fixed（修正済み） | この版で直っている | — |
+| under_investigation（調査中） | まだ分からない | — |
+
+</Compare>
+
+「影響なし」の理由として、次の 5 つが決められています。CISA は、この一覧は網羅ではなく、増えることがあるとしています。
+
+<Compare caption="「影響なし」の 5 つの理由（CISA の資料から作成）">
+
+| 理由 | 意味 | ファームウェアでの例 |
+| --- | --- | --- |
+| component_not_present | 部品そのものが入っていない | SBOM の誤りで載っていた |
+| vulnerable_code_not_present | 部品はあるが、弱いコードが入っていない | カーネルの該当のドライバをビルドで外した |
+| vulnerable_code_not_in_execute_path | コードはあるが、実行されない | ライブラリの使っていない関数 |
+| vulnerable_code_cannot_be_controlled_by_adversary | 実行されるが、攻撃者が操れない | 外からの入力が届かない経路だけで使う |
+| inline_mitigations_already_exist | 攻撃者が届いても、別の守りで止まる | 入力の手前で長さを検査している |
+
+</Compare>
+
+CISA の資料は、3 つめの理由について、実行の経路が 1 つだと思い込まないよう注意しています。攻撃者が実行の流れをそらせることがあるからです。
+
+## どんな形式で書くのか
+
+VEX は考え方の名前で、書き方の形式はいくつかあります。
+
+<Compare caption="VEX を書ける主な形式（各仕様から作成）">
+
+| 形式 | 作っている団体 | 特徴 |
+| --- | --- | --- |
+| [CSAF 2.0](https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html) の VEX | OASIS | 注意喚起の形式の 5 つめの型（4.5 節）。状態は known_affected・known_not_affected・fixed・under_investigation |
+| [CycloneDX](https://cyclonedx.org/specification/overview/) | OWASP | SBOM と同じ形式の中に脆弱性の分析を書ける |
+| [OpenVEX](https://github.com/openvex/spec/blob/main/OPENVEX-SPEC.md) | OpenVEX のプロジェクト | VEX だけを書く小さな形式。CISA の最低限の要件を満たすとしている |
+
+</Compare>
+
+CSAF の VEX では、「影響なし」の製品には機械で読める印か人が読む説明を、「影響あり」の製品には対策を書くことが、規格で求められています。CSAF を配るなら、[security.txt](/guides/security-txt/) の CSAF の項目から一覧の入口を示します。どの形式にするかは、取引先が読める形式で決めるのが近道です。
+
+OpenVEX で書くと、1 つの記述はおおよそ次の形になります（製品名と番号は例）。
+
+<CodeBlock title="OpenVEX の記述の例（一部）">
+
+```json
+{
+  "vulnerability": { "name": "CVE-2026-00000" },
+  "products": [{ "@id": "pkg:generic/example-camera@2.1.0" }],
+  "status": "not_affected",
+  "justification": "vulnerable_code_not_present",
+  "impact_statement": "該当のドライバはビルドに含めていない"
+}
+```
+
+</CodeBlock>
+
+## ファームウェアでは、どう書けばよいのか
+
+<Steps>
+  <Step title="出荷するファームウェアそのものから SBOM を作る">
+    ビルドの記録だけでなく、更新ファイルの中身とも突き合わせます。SBOM がずれていると、VEX も外れます。作り方は[SBOM の記事](/guides/sbom/)にまとめました。
+  </Step>
+
+  <Step title="当たった脆弱性を、まず「調査中」で出す">
+    調べていないものを「影響なし」にしないのが大事です。分からないうちは調査中のまま出します。
+  </Step>
+
+  <Step title="影響の有無を確かめ、証拠を残す">
+    ビルドの設定、実際に入っているファイル、外から届く経路を確かめます。理由を選んだ根拠は社内の記録に残します。
+  </Step>
+
+  <Step title="分かったことに合わせて版を重ねる">
+    影響ありと分かれば対策を書き、修正を出したら修正済みにします。[修正の配布](/guides/iot-patch-management/)と同じ流れで更新します。
+  </Step>
+</Steps>
+
+**「影響なし」は、作り手が利用者に「対策は要らない」と言うことです。** 外れていれば、利用者は守りを手放します。ビルドの設定だけで判断せず、出荷したファームウェアの中身で確かめると、外れが減ります。
+
+<KeyPoints title="まとめ" items={["VEX は、部品の脆弱性がその製品で効くかを伝える情報","状態は影響なし・影響あり・修正済み・調査中の 4 つ","影響なしには 5 つの理由のどれかか説明を、影響ありには対策を付ける","形式は CSAF の VEX・CycloneDX・OpenVEX など","調べていないものは調査中にし、出荷したファームウェアで確かめる"]} />

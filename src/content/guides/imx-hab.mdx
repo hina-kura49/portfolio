@@ -1,0 +1,181 @@
+---
+title: i.MX HAB セキュアブートとは：SRK と closed の設定
+description: >-
+  NXP の i.MX の HAB セキュアブートを、SRK・CSF の役割から説明します。open と closed の違い、HAB イベントの確かめ方、JTAG と SDP の閉じ方、公開された弱点と量産で抜けやすい所をまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - セキュアブート
+  - i.MX
+  - eFuse
+keywords:
+  - i.MX HAB セキュアブート
+  - i.MX AHAB
+  - HAB closed
+  - hab_status
+definition: >-
+  i.MX の HAB（High Assurance Boot）とは、NXP の i.MX のチップの中の ROM が、起動するブートローダーの署名を、eFuse に書いた公開鍵のハッシュと照らして確かめる仕組みです。チップを closed の構成にすると、署名の合わないイメージは起動しなくなります。
+keyPoints:
+  - HAB は、SRK（ルートの公開鍵）の表のハッシュを eFuse に書き、ROM がそれと照らして署名を確かめる
+  - i.MX 6・7・8M の各品種は HABv4、i.MX 8・8X・8ULP・9x は AHAB と、品種で仕組みと手順が違う
+  - open の構成では、署名が合わなくても止まらずに HAB イベントとして残るだけ。イベントが無いことを確かめてから closed にする
+  - closed にしただけでは足りない。JTAG・SDP（USB の書き込みのモード）・鍵の取り消しの設定も出荷前に決める
+  - CVE-2017-7932 など ROM の欠陥は ROM を直した新しい改版で対応されたので、使うチップの改版を確かめる
+faq:
+  - q: HAB の open と closed は、何が違うのですか？
+    a: >-
+      open は開発用の状態で、署名を確かめても、合わないときは HAB イベントとして記録するだけで起動を続けます。closed は製品用の状態で、正しい鍵で署名したイメージしか起動しません。closed にするのは eFuse の SEC_CONFIG を書く操作で、元に戻せません。
+  - q: hab_status で何を確かめればよいですか？
+    a: >-
+      署名したイメージで起動したあと、U-Boot の hab_status で「No HAB Events Found!」となり、イベントが 1 件も出ていないことを確かめます。NXP と U-Boot の手順書は、イベントが無いことを確かめてから closed にするよう求めています。
+  - q: i.MX 93 や i.MX 8 でも HAB の手順で設定できますか？
+    a: >-
+      できません。i.MX 8・8X・8ULP・9x は AHAB という別の仕組みで、イメージの形（コンテナ）・確かめ方（ahab_status）・閉じ方（ahab_close）が違います。i.MX 8M の各品種は HABv4 です。品種ごとの手順書を使ってください。
+  - q: SRK のハッシュを書き間違えると、どうなりますか？
+    a: >-
+      U-Boot の手順書によると、SRK のハッシュが誤っていると、その個体は起動しなくなります。eFuse は書き直せないので、書く前に、値が CST の作ったハッシュのファイルと一致するかを確かめます。
+related:
+  - secure-boot
+  - uboot-secure-boot
+  - bootrom-vulnerability
+  - efuse-readout-protection
+draft: true
+---
+
+NXP の i.MX は、産業機器・車載・家電で広く使われているアプリケーションプロセッサです。i.MX には、起動するプログラムの署名を ROM が確かめる仕組み（HAB）が入っています。ただ、HAB は設定しないと働かず、設定の順番を誤ると個体が起動しなくなります。この記事では、HAB の仕組み、出荷前の設定の考え方、公開された弱点、量産で抜けやすい所をまとめます。[セキュアブート](/guides/secure-boot/)の一般の話は別の記事に任せ、ここでは i.MX ならではの所を扱います。
+
+<Terms>
+  <Term name="SRK" en="Super Root Key">
+    署名を確かめる鍵の大もとになる公開鍵。最大 4 本の SRK を表にまとめ、その表のハッシュを eFuse に書く。
+  </Term>
+
+  <Term name="CSF" en="Command Sequence File">
+    HAB がどの範囲をどの鍵で確かめるかの命令と、SRK の表・証明書・署名をまとめたデータ。イメージの後ろに付ける。
+  </Term>
+
+  <Term name="CST" en="Code Signing Tool">
+    NXP が配る署名の道具。鍵と証明書の作成、CSF の作成、イメージの暗号化を行う。
+  </Term>
+
+  <Term name="IVT" en="Image Vector Table">
+    イメージの頭に置く表。ROM はここから、本体や CSF の場所を知る。
+  </Term>
+</Terms>
+
+## i.MX の HAB は、どういう仕組みか
+
+HAB は、i.MX のチップの中の ROM にある、起動の最初のイメージ（多くは U-Boot）を確かめる機能です。U-Boot の公式文書（[introduction_habv4.txt](https://github.com/u-boot/u-boot/blob/master/doc/imx/habv4/introduction_habv4.txt)）によると、流れは次のとおりです。
+
+1. 開発の側で、CST を使って SRK と、その下の署名用の鍵（CSF 用・IMG 用）を作る
+2. SRK の表のハッシュを、チップの eFuse（SRK_HASH）に書く。これが[信頼の起点](/guides/root-of-trust/)になる
+3. イメージを署名し、SRK の表・証明書・署名を含む CSF をイメージに付ける
+4. 起動のたびに、ROM がイメージの中の SRK の表を eFuse のハッシュと照らし、合えばその鍵で署名を確かめる
+
+U-Boot は、ROM の HAB の機能を呼び出して、カーネルなど次のイメージも同じ鍵で確かめられます（`hab_auth_img` の命令）。同じ文書は、HAB は最初のイメージを確かめたあとに SRK を替えられない、と注意しています。
+
+### 品種によって、何が違うのか
+
+<Compare caption="i.MX の品種と起動の守りの仕組み（U-Boot の公式文書から整理）">
+
+| 品種 | 仕組み | 確かめる部品 | イベントの確かめ方 | 閉じ方 |
+| --- | --- | --- | --- | --- |
+| i.MX 6・7 の各品種 | HABv4 | ROM の HAB | `hab_status` | eFuse の SEC_CONFIG[1] を書く |
+| i.MX 8M・8M Mini・8M Nano・8M Plus | HABv4（SPL と FIT のイメージ） | ROM の HAB | `hab_status` | i.MX 6・7 と同じ考え方 |
+| i.MX 8・8X | AHAB | SECO（セキュリティ用の専用コア） | `ahab_status` | `ahab_close`（OEM closed へ） |
+| i.MX 8ULP・9x（i.MX 93 など） | AHAB | EdgeLock secure enclave（ELE） | `ahab_status` | `ahab_close`（OEM closed へ） |
+
+</Compare>
+
+出典は U-Boot の [mx8m_spl_secure_boot.txt](https://github.com/u-boot/u-boot/blob/master/doc/imx/habv4/guides/mx8m_spl_secure_boot.txt) と [introduction_ahab.rst](https://github.com/u-boot/u-boot/blob/master/doc/imx/ahab/introduction_ahab.rst)、[mx93_secure_boot.rst](https://github.com/u-boot/u-boot/blob/master/doc/imx/ahab/guides/mx93_secure_boot.rst) です。AHAB では SRK のハッシュの長さも品種で違い、i.MX 8・8X は 512 ビット、i.MX 8ULP・9x は 256 ビットです。HAB と AHAB の手順は混ぜられないので、使う品種の手順書を選ぶところから始めます。
+
+## i.MX のチップには、どんな守りの機能があるのか
+
+<Compare caption="i.MX の主な守りの機能（HABv4 の品種の名前で整理）">
+
+| 機能 | 何をするか | 設定の場所 | 出典 |
+| --- | --- | --- | --- |
+| 署名の確かめ（HAB・AHAB） | SRK のハッシュと照らし、署名の合わないイメージを止める | eFuse の SRK_HASH、SEC_CONFIG | U-Boot の手順書 |
+| SRK の固定 | SRK_HASH の eFuse をこれ以上書けないようにする | eFuse の SRK_LOCK | 同上 |
+| 鍵の取り消し | 漏れた SRK を使えなくする | eFuse の SRK_REVOKE（HAB）、コンテナの取り消しの情報（AHAB） | NXP の U-Boot のコード |
+| 暗号化起動 | U-Boot の中身を AES-CCM で暗号化し、DEK を CAAM の blob で包む | CST と CAAM | AN12056、U-Boot の文書 |
+| JTAG の制限 | デバッグ端子を、認証つきにするか止める | eFuse の JTAG_SMODE、SJC_DISABLE | U-Boot の手順書 |
+| 起動の切り替えの制限 | 外部からの起動の経路を減らす | eFuse の DIR_BT_DIS など | 同上 |
+| SDP の停止 | USB や UART からの書き込みのモードを止める | 品種ごとの eFuse | CVE-2022-45163 の記録 |
+
+</Compare>
+
+暗号化起動では、CST がイメージごとに乱数の DEK（データを暗号化する鍵）を作り、i.MX の中の CAAM（暗号の部品）が、個体ごとに違う OTPMK という鍵で DEK を包みます（NXP の U-Boot の [introduction_habv4.txt](https://github.com/nxp-imx/uboot-imx/blob/lf_v2024.04/doc/imx/habv4/introduction_habv4.txt)）。OTPMK は CAAM しか使えないので、包んだ DEK（DEK blob）は、その個体でしか開けません。IVT などの頭の部分は署名だけで、暗号化はされません。[ファームウェアの暗号化](/guides/firmware-encryption/)の一般の話は別の記事にあります。
+
+## 出荷前に、どの順番で設定するのか
+
+eFuse は一度書くと戻せません。NXP と U-Boot の手順書（[mx6_mx7_secure_boot.txt](https://github.com/u-boot/u-boot/blob/master/doc/imx/habv4/guides/mx6_mx7_secure_boot.txt)）は、署名したイメージで起動し、HAB イベントが無いことを確かめてから閉じる順番を求めています。考え方を順に並べます（値と場所は品種ごとの手順書と Reference Manual に従います）。
+
+<Steps>
+  <Step title="品種と改版を確かめる">
+    使うチップが HABv4 か AHAB かを確かめ、合う手順書を選ぶ。ROM の欠陥を直した改版かどうかも、NXP の資料で確かめる。
+  </Step>
+
+  <Step title="鍵を作り、置き場所を決める">
+    CST で SRK と署名用の鍵を作る。秘密鍵は量産の場所ではなく、限られた人だけが使える場所（[HSM](/guides/hsm/) など）に置く。SRK を 4 本作り、予備を残しておくと、取り消しのときに替えられる。
+  </Step>
+
+  <Step title="署名したイメージを用意する">
+    U-Boot を CONFIG_IMX_HAB つきで作り、CST で CSF を付ける。カーネルなど後のイメージも、同じ SRK で署名する。
+  </Step>
+
+  <Step title="SRK のハッシュを eFuse に書く">
+    CST の srktool が作ったハッシュのファイルと、書く値が一致するかを確かめてから書く。U-Boot の手順書は、ハッシュが誤っていると起動しなくなると注意している。
+  </Step>
+
+  <Step title="open のまま、HAB イベントが無いことを確かめる">
+    署名したイメージで起動し、hab_status（AHAB では ahab_status）で「No HAB Events Found!」を確かめる。i.MX 7ULP では M4 側のイベントも確かめる。
+  </Step>
+
+  <Step title="closed にする">
+    SEC_CONFIG[1] を書く（AHAB では ahab_close）。i.MX 93 の手順書は、この操作は元に戻せず、前の手順が誤っていると個体が戻らなくなると警告している。
+  </Step>
+
+  <Step title="ほかの入口を閉じる">
+    SRK_LOCK、DIR_BT_DIS、SJC_DISABLE、JTAG_SMODE などを、製品の保守の方針に合わせて書く。SDP を止められる品種では止めるかを決める。書いたあと、もう一度起動と hab_status を確かめる。
+  </Step>
+</Steps>
+
+### open の構成のままだと、何が起きるのか
+
+open の構成では、署名が無い・合わないイメージでも起動は続き、イベントが記録されるだけです。U-Boot の i.MX 8・8X の手順書には、閉じていない個体で、署名の無いコンテナを起動したときのイベントの例が載っています。つまり、**hab_status が「Secure boot disabled」のまま出荷すると、署名の確かめは何も守っていません**。量産の検査で、SEC_CONFIG が書かれているか（`Secure boot enabled` と出るか）を確かめる項目を入れておきます。
+
+## 公開された弱点には、どんなものがあるか
+
+<Compare caption="i.MX の起動の守りに関わる、公開された弱点">
+
+| 番号・出典 | 内容 | 対象 | NXP や U-Boot の対応 |
+| --- | --- | --- | --- |
+| [CVE-2017-7932](https://www.cve.org/CVERecord?id=CVE-2017-7932) | 細工した証明書で署名の確かめを回り込める | i.MX 28・50・53・6 の各品種・7Solo・7Dual、Vybrid | ROM を直した新しい改版 |
+| [CVE-2017-7936](https://www.cve.org/CVERecord?id=CVE-2017-7936) | SDP で、守られていないメモリに小さなコードを送れる | i.MX 50・53・6 の各品種、Vybrid | 同上。i.MX 6UltraLite・6ULL は eFuse で SDP を止められる |
+| [CVE-2022-45163](https://www.cve.org/CVERecord?id=CVE-2022-45163) | closed でも、SDP のモードでメモリの中身が漏れることがある | i.MX 6 の各品種・7Dual/Solo・7ULP・8M Quad・8M Mini、i.MX RT の一部、Vybrid | eFuse で SDP を完全に止めることを勧める |
+| U-Boot の修正 [8c4037a0](https://github.com/u-boot/u-boot/commit/8c4037a0) | 古い HAB は、追加のイメージを確かめるときにも DCD（初期化の命令）を実行してしまう | 古い版の HAB（U-Boot のコミットの説明による） | U-Boot が、確かめる前に DCD が無いことを確かめる（2018 年 2 月） |
+
+</Compare>
+
+2017 年の 2 件は ROM の欠陥で、ソフトでは直せません。米国 CISA の注意書き [ICSA-17-152-02](https://www.cisa.gov/news-events/ics-advisories/icsa-17-152-02) は、新しい改版の ROM で対応したことと、SDP に使う USB と [UART](/guides/uart-shell/) に触れられないようにすることを挙げています。詳しくは「[ブート ROM の脆弱性](/guides/bootrom-vulnerability/)」で扱っています。
+
+U-Boot が ROM の HAB の機能を呼んで次のイメージを確かめるときの注意は、NXP の AN12263（HABv4 RVT Guidelines and Recommendations）にまとめられています。U-Boot の HAB の扱い全般は「[U-Boot 署名検証のよくある抜け](/guides/uboot-secure-boot/)」も見てください。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  ここに挙げた弱点を、他社の機器で試すと、法律や契約に触れることがあります。確かめるのは自社の製品か、許可を得た機器だけにしてください。
+</Callout>
+
+## 量産で、どこが抜けやすいのか
+
+- **closed にし忘れる。** SRK のハッシュは書いたが SEC_CONFIG を書いていない個体は、見かけは署名つきでも何も止めません。検査で hab_status の結果を記録します
+- **SDP と JTAG が開いたまま。** 起動の署名を固めても、SDP や[デバッグ端子](/guides/jtag-swd/)から中身を読まれたり、別の経路で動かされたりします。CVE-2022-45163 のように、closed でも SDP を止めておくべき場合があります
+- **署名の鍵が量産の場所にある。** SRK の秘密鍵が漏れると、全台で偽のイメージが通ります。取り消しの手段（予備の SRK と SRK_REVOKE、AHAB の取り消しの情報）を、出荷前に決めておきます。鍵の扱いは「[工場での鍵の書き込み](/guides/factory-key-provisioning/)」で扱う予定です
+- **U-Boot から先を確かめていない。** ROM が確かめるのは最初のイメージだけです。カーネルやルートファイルシステムまで確かめる続きの仕組みが要ります
+- **暗号化起動の DEK blob を全台で使い回す。** DEK blob は個体ごとの OTPMK で包むので、個体ごとに作る工程が要ります。工程を省くために暗号化をやめると、U-Boot の中身は読めるままです
+- **古い改版のチップを使い続ける。** ROM の欠陥は改版でしか直らないので、部品の改版を調達の条件に入れます
+
+eFuse の一般の話は「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」にあります。
+
+<KeyPoints title="まとめ" items={["HAB は SRK の表のハッシュを eFuse に書き、ROM が署名を確かめる仕組み","i.MX 6・7・8M は HABv4、i.MX 8・8X・8ULP・9x は AHAB で、手順が違う","署名したイメージで HAB イベントが無いことを確かめてから closed にする。closed は戻せない","JTAG・SDP・鍵の取り消し・チップの改版まで、出荷前に決めておく"]} />

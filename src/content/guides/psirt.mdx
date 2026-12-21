@@ -1,0 +1,168 @@
+---
+title: PSIRT とは：製品の脆弱性を受け付けて直す担当の役割と作り方
+description: >-
+  PSIRT とは何かを、社内のシステムを守る CSIRT との違い、FIRST の枠組みにある 6 つの役割、受付の窓口と security.txt、EU サイバーレジリエンス法（CRA）の報告義務との関係から整理します。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: assessment
+audience: [management, maker]
+tags:
+  - PSIRT
+  - 脆弱性対応
+  - CRA
+keywords:
+  - PSIRT とは
+  - PSIRT CSIRT 違い
+  - PSIRT 立ち上げ
+  - security.txt
+  - 脆弱性 受付窓口
+definition: >-
+  PSIRT（Product Security Incident Response Team）とは、メーカーの中で、自社の製品の脆弱性を受け付け、確かめ、直し、公表するまでを受け持つ担当やチームです。
+keyPoints:
+  - PSIRT は「製品」を守る担当。社内のパソコンやネットワークを守る CSIRT とは守る対象が違う
+  - FIRST の PSIRT Services Framework は、役割を 6 つの領域に分けて示している
+  - 外から報告を受ける窓口と、security.txt（RFC 9116）での連絡先の公開が入口になる
+  - EU の CRA は、窓口・協調開示の方針・悪用された脆弱性の報告を求めていて、PSIRT がその受け皿になる
+faq:
+  - q: 小さな会社でも PSIRT は要りますか？
+    a: >-
+      専任のチームでなくても構いません。大事なのは、外から届いた脆弱性の報告を誰が受け、誰が判断し、誰が直すかが決まっていることです。FIRST の枠組みも、少人数の中核が製品の担当者と組む形を示しています。
+  - q: CSIRT があれば、PSIRT は要りませんか？
+    a: >-
+      役割が違うので、CSIRT だけでは足りないことが多いです。CSIRT は社内のシステムの事故を扱い、PSIRT は売った製品の脆弱性を扱います。同じ人が兼ねることはできますが、製品の窓口と手順は別に決めておく必要があります。
+  - q: security.txt には何を書けばよいですか？
+    a: >-
+      RFC 9116 で必須なのは、連絡先（Contact）と有効期限（Expires）の 2 つです。有効期限は 1 年より短く設定することが勧められています。協調開示の方針（Policy）や、暗号化の鍵（Encryption）の場所も書けます。
+  - q: PSIRT は CRA の報告義務とどう関係しますか？
+    a: >-
+      CRA の報告義務は、悪用されている脆弱性を知ってから 24 時間以内の早期警告などを求めます。その「知った」を受け止め、判断し、報告の下書きを出すのが PSIRT の仕事になります。
+related:
+  - cra-vulnerability-reporting
+  - sbom
+  - findings-management
+draft: true
+---
+PSIRT（Product Security Incident Response Team、ピーサート）とは、メーカーの中で、自社の製品の脆弱性を受け付け、確かめ、直し、公表するまでを受け持つ担当やチームです。売った製品に弱い所が見つかったとき、社内と社外の間に立って対応をまとめる役です。
+
+この記事では、CSIRT との違い、PSIRT の役割、窓口の作り方、EU のサイバーレジリエンス法（CRA）との関係をまとめます。PSIRT の考え方は、FIRST（世界のインシデント対応チームの集まり）の [PSIRT Services Framework 1.1](https://www.first.org/standards/frameworks/psirts/psirt_services_framework_v1.1) を土台にしています。
+
+## PSIRT と CSIRT は何が違うのか
+
+一番の違いは、守る対象です。FIRST の枠組みは、製品に焦点を当てることが PSIRT とほかの対応チームを分ける点だとし、企業の CSIRT は組織のコンピュータやネットワークの安全に焦点を当てると説明しています。
+
+<Compare caption="PSIRT と CSIRT の違い（FIRST PSIRT Services Framework 1.1 をもとに作成）">
+
+| 見る点 | PSIRT | CSIRT |
+| --- | --- | --- |
+| 守る対象 | 自社が作って売った製品 | 自社の社内のシステムやネットワーク |
+| 主な相手 | 外の研究者、顧客、部品の作り手、当局 | 社内の利用者、取引先、警察など |
+| 主な仕事 | 脆弱性の受付・確認・修正・公表 | 事故の検知・封じ込め・復旧 |
+| 成果 | 修正の更新と、セキュリティのお知らせ | 復旧した環境と、事故の報告 |
+
+</Compare>
+
+FIRST の枠組みは、PSIRT は単独では動かず、組織の安全な開発の取り組みの一部として動くべきだとも書いています。開発・品質保証・サポート・広報・法務と組んで初めて回る役です。
+
+## PSIRT は何をするのか
+
+FIRST の枠組みは、PSIRT の役割を 6 つのサービスの領域に分けています。
+
+<Compare caption="PSIRT の 6 つのサービスの領域（FIRST PSIRT Services Framework 1.1）">
+
+| 領域 | 名前 | 機器メーカーでの例 |
+| --- | --- | --- |
+| 1 | 関係者との関係づくり（Stakeholder Ecosystem Management） | 研究者・顧客・部品の作り手・当局との連絡の道を作る |
+| 2 | 脆弱性の発見（Vulnerability Discovery） | 外からの報告を受ける、自社で診断する、部品の脆弱性を見張る |
+| 3 | 選別と分析（Vulnerability Triage and Analysis） | 再現し、影響する製品と版を決め、深刻度を付ける |
+| 4 | 修正（Remediation） | 開発に直してもらい、更新を出す |
+| 5 | 公表（Vulnerability Disclosure） | お知らせを出し、報告者と公表の時期を合わせる |
+| 6 | 教育（Training and Education） | 開発者や社内の関係者に、脆弱性の扱いを教える |
+
+</Compare>
+
+深刻度を付けるときは CVSS（脆弱性の深刻度を点数で表す仕組み。[CVSS とは](/guides/cvss/)）を、公表するときは CVE（公表された脆弱性の番号。[CVE とは](/guides/cve/)）を使うことが多いです。影響する製品と版を早く絞るには、部品の一覧である SBOM（[SBOM とは](/guides/sbom/)）が役に立ちます。
+
+### どんな形で置くのか
+
+FIRST の枠組みは、置き方を 3 つ示しています。
+
+- **分散型**: 小さな中核の PSIRT が、製品ごとの担当者と組んで進める。直す人が PSIRT の部下ではないので、調整がいる
+- **集中型**: いくつかの部署から人を集めた、大きめの PSIRT が受け持つ。小さな組織や、製品の種類が少ない組織に向く
+- **混合型**: 両方の特徴を持つ形
+
+機器メーカーでは、品質保証やサポートの部署の中に中核を置き、製品ごとの開発の担当者と組む形が始めやすいはずです。
+
+## 外からの報告は、どこで受けるのか
+
+報告の入口が無いと、研究者は代表の問い合わせフォームや SNS に書くしかなくなり、報告が埋もれます。入口として、製品のサイトに脆弱性の連絡先を書き、`security.txt` を置きます。
+
+`security.txt` は、サイトの `/.well-known/security.txt` に置く、脆弱性の連絡先を書いた文書です。書き方は [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html)（2022 年 4 月）で決まっています。
+
+<Compare caption="security.txt の主な項目（RFC 9116）">
+
+| 項目 | 必須か | 中身 |
+| --- | --- | --- |
+| Contact | 必須 | 報告を受ける連絡先（メール・電話・Web のページ）。好ましい順に並べる |
+| Expires | 必須（1 つだけ） | この文書が古くなる日時。1 年より先にしないことが勧められている |
+| Policy | 任意 | 協調開示の方針のページ |
+| Encryption | 任意 | 報告を暗号化するための鍵の場所 |
+| Acknowledgments | 任意 | 報告してくれた人への謝辞のページ |
+| Preferred-Languages | 任意 | 報告で使ってほしい言語 |
+
+</Compare>
+
+ファイルは HTTPS で配り、中の URL も `https://` で始めます。OpenPGP の署名を付けることも勧められています。有効期限が切れたまま放っておくと「この窓口は見られていない」と受け取られるので、更新の担当を決めておきます。
+
+<CodeBlock title="security.txt の例（/.well-known/security.txt）">
+
+```text
+Contact: mailto:security@example.co.jp
+Expires: 2027-11-30T23:59:59+09:00
+Policy: https://example.co.jp/security/policy
+Preferred-Languages: ja, en
+```
+
+</CodeBlock>
+
+## CRA の報告義務と、PSIRT はどう関係するのか
+
+EU のサイバーレジリエンス法（CRA、[規則 (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)）は、PSIRT の仕事をそのまま義務にしたような所があります。[欧州委員会の CRA の FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331)（5.1 の注）は、[附属書 I](/guides/cra-annex-i-firmware/) 第 2 部が、脆弱性を知らせる窓口（single point of contact）、協調開示の方針、脆弱性の情報の共有を求めていると説明しています。
+
+<Compare caption="CRA の求めることと、PSIRT の受け持ち">
+
+| CRA の求めること | 根拠 | PSIRT の受け持ち |
+| --- | --- | --- |
+| 脆弱性を知らせる窓口を示す | 第 13 条 17 項・附属書 I 第 2 部 | 窓口と security.txt を用意し、見張る |
+| 協調開示の方針を定めて守る | 附属書 I 第 2 部 | 方針を公開し、報告者とやり取りする |
+| 脆弱性を遅れなく直し、直したものを公表する | 附属書 I 第 2 部 | 修正を進め、お知らせを出す |
+| 悪用された脆弱性・重大なインシデントを報告する | 第 14 条（2026 年 9 月 11 日から） | 悪用かを判断し、24 時間・72 時間・最終報告を出す |
+
+</Compare>
+
+報告義務は、悪用されている脆弱性を「知った」ときから 24 時間の時計が動きます。届いた報告を誰も見ていなければ、それだけで間に合わなくなります。期限と中身、社内の手順は [CRA の脆弱性報告（24 時間・72 時間・14 日）を回す社内の手順](/guides/cra-vulnerability-reporting/)に詳しく書きました。CRA の全体は [CRA 対応の記事](/guides/cra-overview/)にまとめています。
+
+## 機器メーカーは何から始めればよいのか
+
+<Steps>
+  <Step title="担当を決める">
+    報告を受ける人、影響を判断する人、修正を決める人、公表を承認する人を決めます。専任でなくても、名前と代わりの人が決まっていることが大事です。
+  </Step>
+
+  <Step title="入口を作る">
+    脆弱性の連絡先を製品のサイトに書き、[security.txt](/guides/security-txt/) を置きます。協調開示の方針も公開します。
+  </Step>
+
+  <Step title="製品と部品の一覧を持つ">
+    製品と版ごとの SBOM を、すぐ探せる場所に置きます。報告が来たとき、影響する製品を早く絞れます。
+  </Step>
+
+  <Step title="一度、流れを試す">
+    架空の報告を 1 つ用意し、受付から公表の下書きまでを通しで試します。夜間や休日にどう連絡が回るかも確かめます。
+  </Step>
+</Steps>
+
+## まとめ
+
+- PSIRT は、売った製品の脆弱性を受け付けて直す担当で、社内のシステムを守る CSIRT とは対象が違います。
+- FIRST の枠組みは、役割を 6 つの領域に分けていて、受付から教育までを含みます。
+- 窓口と security.txt を整え、SBOM と報告の手順を用意しておくことが、CRA の報告義務への備えにもなります。

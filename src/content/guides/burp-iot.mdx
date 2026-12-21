@@ -1,0 +1,126 @@
+---
+title: Burp Suite で IoT 診断：アプリと機器の通信を中継する
+description: >-
+  Burp Suite を IoT の診断で使う方法を、何を中継できるか、連携アプリと機器の通信を通すまでの準備、プロキシの設定を持たない機器の扱い、Repeater で何を確かめるかまで、公式の文書でまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: tools
+audience: [maker]
+tags:
+  - Burp Suite
+  - Web 診断
+  - 道具
+keywords:
+  - Burp Suite IoT
+  - Burp Suite スマホアプリ 通信
+  - invisible proxy
+definition: >-
+  Burp Suite とは、PortSwigger が作る、Web の通信を途中で受け止めて見たり書き換えたりするための診断の道具です。IoT の診断では、連携アプリ・機器・クラウドの間の HTTP・WebSocket を中継し、認証や権限の確かめ方を調べるのに使います。
+keyPoints:
+  - Burp Suite は HTTP と WebSocket を扱う中継の道具で、MQTT などほかのプロトコルは別の道具で見る
+  - 連携アプリの HTTPS を読むには、端末に Burp の CA 証明書を入れ、アプリにそれを信頼させる必要がある
+  - Android 7.0 以降を対象にしたアプリは、既定では利用者が入れた CA 証明書を信頼しない
+  - プロキシの設定を持たない機器は、invisible proxying（見えない中継）で Burp に通す
+faq:
+  - q: Burp Suite で IoT 機器そのものの通信も見られますか？
+    a: >-
+      機器が HTTP や WebSocket で話しているなら見られます。機器はプロキシの設定を持たないことが多いので、名前の解決を Burp に向け、invisible proxying を有効にした待ち受けで受けます。MQTT や独自のプロトコルは Burp の対象外で、Wireshark などで見ます。
+  - q: スマホに Burp の証明書を入れたのに、アプリの通信が見えません。なぜですか？
+    a: >-
+      Android の公式文書によると、Android 7.0（API レベル 24）以降を対象にしたアプリは、既定ではシステムの CA 証明書だけを信頼し、利用者が入れた証明書を信頼しません。証明書のピン留めをしているアプリも、Burp の証明書を拒みます。
+  - q: Community 版でも IoT の診断に使えますか？
+    a: >-
+      PortSwigger の Community 版の案内には、HTTP(S)・WebSocket の Proxy と、Repeater などの基本の道具が挙がっています。版ごとの機能の違いは変わることがあるので、使う前に公式の案内で確かめてください。
+  - q: 自社の機器の開発で、Burp の証明書を信頼させるにはどうしますか？
+    a: >-
+      Android なら、ネットワークセキュリティ設定の debug-overrides に診断用の CA を書く方法があります。これは debuggable の版でだけ効き、出荷する版には効きません。
+related:
+  - iot-companion-app
+  - iot-cloud-api
+  - certificate-pinning
+  - wireshark-iot
+draft: true
+---
+Burp Suite とは、PortSwigger が作る、Web の通信を途中で受け止めて見たり書き換えたりするための診断の道具です。ブラウザと Web サーバーの間に入る使い方がよく知られていますが、IoT の診断でも、連携アプリ・機器・クラウドの間の通信を調べるのに使います。
+
+この記事では、IoT の診断で Burp Suite を使うときに、何を中継できるか、通信を通すまでに何が要るか、何を確かめるかを説明します。機能は PortSwigger の[公式の文書](https://portswigger.net/burp/documentation/desktop)で確かめました。連携アプリの診断の全体は「[IoT 連携アプリの診断](/guides/iot-companion-app/)」で扱っているので、ここでは道具の使い方に絞ります。
+
+<Terms>
+  <Term name="プロキシ" en="Proxy">
+    通信の間に入って中継する仕組み。Burp の Proxy は、通ったリクエストと応答を記録し、止めて書き換えることもできる。
+  </Term>
+
+  <Term name="CA 証明書" en="CA certificate">
+    ほかの証明書が本物かを保証する、元になる証明書。Burp は自分の CA で証明書を作って HTTPS を中継するので、端末がこれを信頼している必要がある。
+  </Term>
+
+  <Term name="Repeater">
+    Burp の機能の 1 つ。HTTP や WebSocket のメッセージを手で書き換え、何度でも送り直せる。
+  </Term>
+</Terms>
+
+## Burp Suite は、IoT のどの通信を扱えるのか
+
+HTTP（HTTPS を含む）と WebSocket です。Burp の Proxy には HTTP の記録に加えて [WebSocket の記録](https://portswigger.net/burp/documentation/desktop/tools/proxy/websockets-history)があり、メッセージを見る・止める・書き換えることができます。
+
+<Compare caption="IoT の通信と、主に使う道具の分担">
+
+| 通信 | 例 | Burp で見られるか | ほかの道具 |
+| --- | --- | --- | --- |
+| アプリとクラウドの API | ログイン、機器の一覧、操作の命令 | 見られる | — |
+| 機器の管理画面 | ルーター・カメラの設定の画面 | 見られる | — |
+| 機器とクラウドの HTTPS・WebSocket | 状態の報告、更新の確認 | 中継の工夫をすれば見られる | Wireshark |
+| MQTT・CoAP・独自の通信 | センサーの値、機器どうしの通信 | 対象外 | Wireshark など |
+
+</Compare>
+
+対象外の通信が流れているかどうかは、まず [Wireshark](/guides/wireshark-iot/) で全体を記録して確かめると、見落としが減ります。
+
+## 連携アプリの通信を、Burp に通すには
+
+PortSwigger の [Android の設定の案内](https://portswigger.net/burp/documentation/desktop/mobile/config-android-device)では、おおまかに次の流れです。
+
+<Steps>
+  <Step title="Burp に待ち受けを作る">
+    Proxy の設定で空いているポートに待ち受けを足し、ほかの端末からつなげるように「All interfaces」で待ち受けます。
+  </Step>
+
+  <Step title="端末のプロキシを Burp に向ける">
+    スマホの Wi-Fi の詳しい設定で、手動のプロキシに Burp を動かす PC のアドレスとポートを入れます。
+  </Step>
+
+  <Step title="Burp の CA 証明書を端末に入れる">
+    Burp から CA 証明書を書き出し、端末の信頼する証明書に足します。案内は、Android 7 以降では一部の手順に root を取った端末が要る、と注意しています。
+  </Step>
+
+  <Step title="記録に出るかを確かめる">
+    HTTPS のページを開き、Proxy の HTTP history に出れば通っています。
+  </Step>
+</Steps>
+
+アプリの通信が出てこない理由として多いのは、証明書の信頼です。Android の[ネットワークセキュリティ設定の文書](https://developer.android.com/privacy-and-security/security-config)によると、Android 7.0（API レベル 24）以降を対象にしたアプリは、既定ではシステムの CA だけを信頼し、利用者が入れた CA を信頼しません。[証明書のピン留め](/guides/certificate-pinning/)をしているアプリも Burp の証明書を拒みます。自社のアプリなら、同じ文書にある `debug-overrides` で、debuggable の版にだけ診断用の CA を信頼させられます。出荷する版の確かめ方を変える方法は「[Frida で IoT アプリを調べる](/guides/frida-iot-app/)」で扱います。
+
+## プロキシの設定を持たない機器は、どう通すのか
+
+IoT 機器はプロキシを設定する画面を持たないことが多いので、invisible proxying（見えない中継）を使います。[公式の文書](https://portswigger.net/burp/documentation/desktop/tools/proxy/invisible)によると、考え方は次のとおりです。
+
+- 機器が名前を引いたときに、相手のアドレスではなく Burp のアドレスが返るようにする（名前の解決を差し替える）
+- 機器が使うポート（HTTPS なら 443 など）で、invisible の待ち受けを作る。Burp はリクエストの Host ヘッダーから本当の相手を知る
+- Burp 自身が相手を引くと自分に戻ってしまうので、転送先のアドレスを固定するか、Burp の名前の解決を設定する
+
+文書は、機器が TLS の SNI（つなぎたい名前を知らせる項目）を送らないと、Burp が仮の自己署名の証明書を返し、つながらないことがあるとも注意しています。機器が証明書をきちんと確かめていれば、ここで止まるのが正しい動きです。逆に、Burp の証明書のまま機器がつながるなら、機器が証明書を確かめていないという見つけものになります。
+
+## Burp で、何を確かめるのか
+
+通信を通せたら、Repeater でリクエストを書き換えて送り直し、クラウドや機器の応答を見ます。IoT でよく確かめるのは次の点です。
+
+- **機器の ID の取り違え**: リクエストの機器の ID を別の機器のものに替えたとき、ほかの人の機器を読めたり動かせたりしないか（[IoT クラウド API の脆弱性](/guides/iot-cloud-api/)）
+- **認証の抜け**: ログインの印を外したり古いものに替えたりしても通らないか
+- **機器の管理画面**: 認証の前に読める設定や、書き換えられる値が無いか（[IoT 機器の管理画面の脆弱性](/guides/iot-web-admin/)）
+- **証明書の確かめ**: 機器やアプリが Burp の証明書をそのまま受け入れていないか
+
+<Callout kind="warning" title="自社の機器か、許可されたものだけで">
+  他社のクラウドやアプリに書き換えたリクエストを送ると、法律や利用規約に触れたり、ほかの利用者に影響したりすることがあります。自社の製品か、許可を得た範囲だけで行い、本番の環境に送るときは事前に取り決めてください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["Burp Suite は HTTP と WebSocket を中継する道具で、MQTT などは別の道具で見る","アプリの HTTPS を読むには、Burp の CA をアプリに信頼させる必要がある","Android 7.0 以降を対象にしたアプリは、既定で利用者が入れた CA を信頼しない","プロキシの設定を持たない機器は、名前の解決の差し替えと invisible proxying で通す"]} />

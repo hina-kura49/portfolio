@@ -1,0 +1,170 @@
+---
+title: hwntools の使い方：機器の診断の作業を Python で書く
+description: >-
+  hwntools の使い方を、README と公式のドキュメント（0.3.0）でまとめます。入れ方、シリアルと U-Boot の操作、ファームウェアの展開と確かめ、実機の無いところで練習できるシミュレーター、取り消せない操作の止め方を説明します。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: tools
+audience: [maker]
+tags:
+  - hwntools
+  - UART
+  - U-Boot
+  - 道具
+keywords:
+  - hwntools 使い方
+  - hwntools とは
+  - U-Boot 自動化 Python
+  - UART Python スクリプト
+  - ハードウェア診断 自動化
+definition: >-
+  hwntools とは、ハードウェアの診断の作業（UART のコンソール、U-Boot、JTAG・SWD、SPI フラッシュ、ファームウェアの確かめ）を Python のスクリプトで書くための、オープンソースの道具です。CTF でよく使われる pwntools に似た書き方で使えます。
+keyPoints:
+  - hwntools は、UART → U-Boot → フラッシュの読み出し → 展開 → 所見、の流れを 1 本のスクリプトか hwn のコマンドで行うための道具
+  - pip install hwntools で入る。中心の部分はほかの部品に頼らず、実機のシリアルには hwntools[serial] を使う
+  - 偽の U-Boot と Linux のシェルを相手にするシミュレーターがあり、実機が届く前にスクリプトを書いて試せる
+  - フラッシュの書き込み・消去や環境変数の保存は、force=True を付けないと止まる
+  - ボーレートの自動の判定・OpenOCD・SPI フラッシュなど一部の部分は試験的な機能で、README は実機ではまだ確かめていないとしている
+faq:
+  - q: hwntools は無料で使えますか？
+    a: >-
+      はい。hwntools は MIT ライセンスで公開されていて、PyPI から pip install hwntools で入れられます。Python 3.10 以上が要ります。
+  - q: pwntools を知らなくても使えますか？
+    a: >-
+      使えます。hwn learn という、シミュレーターを相手に 9 つの課題を順に解く練習の機能があり、UART を読む・ボーレートを探す・U-Boot を止める・フラッシュを読み出す・ファームウェアを解析する、などを実機無しで学べます。
+  - q: 実機で使っても安全ですか？
+    a: >-
+      取り消せない操作（フラッシュの書き込み・消去、U-Boot の saveenv など）は、force=True を明示しない限り止まるようになっています。ただし、配線や電圧の誤りで機器を壊すことはあるので、README の Safety の節を読んでからつなぎます。自分の機器か、許可された機器だけで使います。
+  - q: ファームウェアの展開には、何を使っていますか？
+    a: >-
+      README によると、unblob（手元に入っていればそれ、無ければ Docker のもの）、binwalk、組み込みの Python の展開の順に試します。組み込みの展開は、出力のフォルダの外に書かない、展開の大きさに上限を設ける、などの守りを持っています。
+related:
+  - uart-shell
+  - uboot-secure-boot
+  - openocd
+  - flashrom
+draft: true
+---
+
+ハードウェアの診断の最初の 1 日は、だいたい同じ流れです。UART を見つけ、U-Boot を止め、フラッシュを手で読み出し、展開して、パスワードを探します。hwntools は、この流れを Python のスクリプトにするための道具で、私が作って公開しています。この記事では、hwntools でできることと、使い方の基本を説明します。
+
+書いてある機能は、[hwntools の GitHub のリポジトリ](https://github.com/hina-kura49/hwntools)の README（0.3.0）に載っているものだけです。
+
+<Terms>
+  <Term name="pwntools" en="pwntools">
+    CTF（セキュリティの競技）でよく使われる Python の道具。相手のプログラムと、送る・待つ・受け取るのやり取りを短く書ける。
+  </Term>
+
+  <Term name="U-Boot" en="Das U-Boot">
+    組込み Linux の機器でよく使われる[ブートローダー](/guides/bootloader/)。起動の途中で止めると、命令を打てるコンソールに入れることがある。
+  </Term>
+
+  <Term name="tube（チューブ）" en="Tube">
+    hwntools と pwntools で、やり取りの相手（シリアル・TCP・プロセス）を同じ書き方で扱うための部品。
+  </Term>
+</Terms>
+
+## hwntools とは、何をする道具なのか
+
+README は、hwntools を「ハードウェアのための pwntools」と紹介し、IoT・組込み Linux・エッジ AI の機器の診断の最初の 1 日を、スクリプトにすると説明しています。`recvuntil`（決まった文字まで待つ）や `sendline`（1 行送る）といった pwntools と同じ書き方で、機器とのやり取りを書けます。
+
+2026 年 12 月の時点で PyPI の最新の版は 0.3.0（2026 年 12 月 5 日）です。README が挙げる範囲を表にします。
+
+<Compare caption="hwntools でできること（README から）">
+
+| 範囲 | できること | 状態 |
+| --- | --- | --- |
+| シリアルのコンソール | シリアル・TCP（ser2net）・プロセスを同じ書き方で扱う | 中心の機能 |
+| ボーレートの自動の判定 | 動いているポートで速さを当てる | 試験的 |
+| U-Boot | 自動起動を止める、環境変数を読んで確かめる、`md.b` でメモリを途中から再開できる形で読み出す | 中心の機能 |
+| Linux のシェル | プロンプトの見分け、ログイン、命令の実行と終了コードの取得、ファイルの取り出しと持ち込み | 中心の機能 |
+| JTAG・SWD | OpenOCD の Tcl の入口を使い、止める・レジスタ・メモリ・フラッシュを読む | 試験的 |
+| SPI フラッシュ | flashrom を使い、2 回読んで比べる読み出し | 試験的 |
+| ファームウェアの確かめ | 展開し、パスワード・開いたシェル・弱い起動の設定を探す | 中心の機能 |
+| シミュレーター | 偽の U-Boot と Linux のシェルを、本物の擬似端末の上で動かす | 中心の機能 |
+
+</Compare>
+
+**README は、試験的な部分（ボーレートの自動の判定・OpenOCD・[SPI フラッシュ](/guides/spi-flash/)・私の別の道具の呼び出し）は、まだシミュレーターと記録した出力でしか試しておらず、実機では確かめていないと書いています。** これらの使い方は、小さな版の更新で変わることがあるとも書いています。
+
+## どう入れるのか
+
+<CodeBlock title="入れる（README から）">
+
+```sh
+pip install hwntools            # 中心の部分（ほかの部品に頼らない）
+pip install "hwntools[serial]"  # 実機のシリアルのポートを使うとき（pyserial を足す）
+```
+
+</CodeBlock>
+
+Python 3.10 以上が要ります。flashrom・OpenOCD・unblob・binwalk などの外の道具は、入っていれば使います。私が作っている別の道具（ファイルシステムを確かめる fwsift、起動の設定を確かめる bootlint、[ロジックアナライザ](/guides/logic-analyzer/)の記録から UART を探す baudhound など）は、それぞれ別のプロジェクトとして入れます。
+
+## UART から U-Boot を止めて、フラッシュを読み出すには
+
+README の例に沿って、流れを日本語の説明つきで示します。
+
+<CodeBlock title="U-Boot を止めて、SPI フラッシュを読み出す（README の例をもとに説明を足したもの）">
+
+```python
+from hwntools import *
+
+io = serial("/dev/ttyUSB0", 115200)   # シリアルのポートを開く
+ub = UBoot(io)
+ub.interrupt()                        # 止める準備。ここで機器の電源を入れ直す
+print(ub.printenv()["bootcmd"])       # 環境変数を読む
+ub.run("sf probe; sf read 0x82000000 0x0 0x1000000")
+ub.dump(0x82000000, 0x1000000, out="flash.bin")  # md.b で読み出す（途中から再開できる）
+```
+
+</CodeBlock>
+
+同じことを、コマンドでも行えます。`hwn uboot env --port /dev/ttyUSB0 --interrupt --json` で環境変数を、`hwn uboot dump` でメモリの中身を読み出します。手で操作したいときは、`hwn console` で対話のコンソールを開けます（記録をファイルに残すこともできます）。UART の見つけ方と U-Boot の意味は「[UART からシェルを取る](/guides/uart-shell/)」、U-Boot の守りの抜けは「[U-Boot 署名検証のよくある抜け](/guides/uboot-secure-boot/)」で扱っています。
+
+## ファームウェアを展開して確かめるには
+
+`hwn fw analyze` は、[ファームウェア](/guides/what-is-firmware/)を展開し、見つかったものを深刻度つきで並べます。README によると、展開は unblob（手元か Docker）、[binwalk](/guides/binwalk/)、組み込みの Python の展開の順に試します。
+
+<CodeBlock title="ファームウェアを確かめる（README から）">
+
+```sh
+hwn fw analyze firmware.bin
+hwn fw analyze firmware.bin --json --fail-on high   # CI で使う形
+hwn fw unpack firmware.bin --tree
+```
+
+</CodeBlock>
+
+組み込みの展開は、出力のフォルダの外に書かないこと、展開の大きさや数に上限を設けて「展開すると巨大になるファイル」に備えることを、README に書いています。ファームウェアの全体の自動の解析には、[EMBA](/guides/emba/) のような道具もあります。目的や環境に合わせて選んでください。
+
+## 実機が無くても、試せるのか
+
+試せます。`hwntools.sim` には、偽の U-Boot と偽の Linux のシェルが入っていて、本物の擬似端末の上でも動きます。実機が届く前にスクリプトを書いて試せます。
+
+0.3.0 では `hwn learn` が加わりました。シミュレーターの上の練習用のルーターを相手に、UART を読む・ボーレートを探す・U-Boot を止める・フラッシュを読み出す・ファームウェアを解析する・シェルを取る・[JTAG](/guides/jtag-swd/)・最後の CTF、の課題を順に解く練習の機能です。
+
+## 取り消せない操作は、どう止めているのか
+
+README の Safety の節は、次のことを決めています。
+
+<Steps>
+  <Step title="壊す操作は明示しないと動かない">
+    `UBoot.saveenv()`、`Flashrom.write()`、`Flashrom.erase()`、`OpenOCD.flash_write_image()` は、`force=True` を付けないと `SafetyError` で止まります。
+  </Step>
+
+  <Step title="先に控えを取る">
+    書き込みの前に、丸ごと読み出して確かめた控えを取ります。`Flashrom.read()` は 2 回読んで比べます。
+  </Step>
+
+  <Step title="配線と電圧を確かめる">
+    グラウンドを先につなぐ、テスターで電圧（1.8 V・3.3 V・5 V）を測ってからつなぐ、まず機器の送りの線だけをつないで聞く、などを求めています。基板に付けたままの SPI フラッシュの読み出しで、基板が温かくなるときは止めるよう書いています。
+  </Step>
+</Steps>
+
+`try_default_credentials()`（既定のパスワードを試す）のような操作も、呼んだときだけ動きます。
+
+<Callout kind="warning" title="自分の機器か、許可された機器だけで">
+  README は、hwntools を、自分の機器か、明示的に許可された機器の診断に使うものとしています。フラッシュの書き込みや環境変数の変更は、機器を元に戻せなくすることがあります。
+</Callout>
+
+<KeyPoints title="まとめ" items={["hwntools は、UART・U-Boot・フラッシュ・ファームウェアの作業を Python で書くための道具","pip install hwntools で入り、シミュレーターと hwn learn で実機無しに試せる","壊す操作は force=True を付けないと止まる","ボーレートの判定・OpenOCD・SPI フラッシュの部分は試験的で、実機ではまだ確かめていない"]} />

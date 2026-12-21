@@ -1,0 +1,151 @@
+---
+title: OpenOCD の使い方：JTAG・SWD でつないで中身を読む基本
+description: >-
+  OpenOCD の使い方を、公式の手引き（0.12.0）で確かめてまとめます。設定ファイルの組み合わせ方、telnet と GDB でのつなぎ方、止める・読む・フラッシュを読み出す命令、使うときの注意を、診断の流れに沿って説明します。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: tools
+audience: [maker]
+tags:
+  - OpenOCD
+  - JTAG
+  - SWD
+  - 道具
+keywords:
+  - OpenOCD 使い方
+  - OpenOCD とは
+  - OpenOCD flash read_bank
+  - OpenOCD telnet GDB
+  - JTAG 読み出し 手順
+definition: >-
+  OpenOCD とは、JTAG や SWD のデバッグの端子を通して、チップを止めたり、メモリや内蔵のフラッシュを読み書きしたりするための、オープンソースのデバッグの道具です。アダプター（USB と端子をつなぐ機器）と対象のチップの違いを、設定ファイルで吸収します。
+keyPoints:
+  - OpenOCD は、アダプターの設定とチップ（ターゲット）の設定を -f で組み合わせて起動する
+  - 起動すると、既定で GDB は 3333、telnet は 4444、Tcl は 6666 の番号で待ち受ける。既定ではこの PC の中（ループバック）だけで待ち受ける
+  - halt で止め、mdw で読み、dump_image や flash read_bank でファイルに保存する
+  - 書き込みや消去の命令は取り消せない。先に読み出して控えを取り、比べて確かめる
+faq:
+  - q: OpenOCD の最新の版はどれですか？
+    a: >-
+      2026 年 12 月の時点で、正式なリリースは 0.12.0（2023 年 1 月）です。GitHub の写しには、開発中のものを自動で作った「latest」の配布もあります。新しいチップやアダプターに対応しているのは開発中の版のことがあるので、使うチップの設定ファイルがあるかを確かめて選びます。
+  - q: どのアダプターを使えばよいですか？
+    a: >-
+      OpenOCD は、FTDI のチップを使ったもの、CMSIS-DAP、ST-LINK、J-Link など、多くのアダプターに対応しています。手元の OpenOCD が対応するものは adapter list の命令で一覧にできます。対象のチップの電圧に合うかも確かめます。
+  - q: 読み出し保護がかかったチップも読めますか？
+    a: >-
+      保護が正しく働いていれば、多くの場合は読めません。止める・読む命令がエラーになるか、決まった値しか返りません。保護の仕組みと限界は、チップごとに違います。
+  - q: OpenOCD をほかの PC から使えますか？
+    a: >-
+      bindto の設定で、待ち受けるアドレスを変えられます。手引きは、既定ではループバックだけで待ち受け、安全なネットワークなら 0.0.0.0 にできると書いています。認証が無いので、広げるときは慎重にします。
+related:
+  - jtag-swd
+  - efuse-readout-protection
+  - ghidra-firmware
+  - hwntools
+draft: true
+---
+
+基板に [JTAG や SWD](/guides/jtag-swd/) のデバッグの端子が開いていると、チップを止めて、中のメモリや内蔵のフラッシュを読めることがあります。そのとき PC の側で使うのが OpenOCD（Open On-Chip Debugger）です。この記事では、OpenOCD の起動のしかた、つなぎ方、よく使う命令を、診断の流れに沿って説明します。
+
+命令の書き方と既定の値は、[OpenOCD の公式の手引き](https://openocd.org/doc/html/index.html)と、0.12.0 の手引きのソースで確かめました。
+
+<Terms>
+  <Term name="アダプター" en="Debug adapter">
+    PC の USB と、基板の JTAG・SWD の端子の間をつなぐ機器。
+  </Term>
+
+  <Term name="ターゲット" en="Target">
+    デバッグする相手のチップ。OpenOCD では、チップごとの設定ファイルで表す。
+  </Term>
+
+  <Term name="GDB" en="GNU Debugger">
+    よく使われるデバッガー。OpenOCD につないで、止める・1 命令ずつ進める・変数を見るなどを行う。
+  </Term>
+</Terms>
+
+## OpenOCD とは、何をする道具なのか
+
+OpenOCD は、アダプターを通してチップのデバッグの機能を動かす、PC の側の道具です。チップを止める・進める、レジスタ（CPU の中の値）を読む、メモリを読み書きする、内蔵のフラッシュを読み書きする、といったことができます。
+
+2026 年 12 月の時点で、正式なリリースは [0.12.0](https://github.com/openocd-org/openocd/releases/tag/v0.12.0)（2023 年 1 月 14 日）です。公式のサイトは、Debian なら `apt-get install openocd`、macOS なら Homebrew や MacPorts で入れられると案内しています。
+
+## OpenOCD は、どう起動するのか
+
+アダプターの設定と、チップの設定を `-f` で組み合わせます。手引きの例は `openocd -f interface/ADAPTER.cfg -f board/MYBOARD.cfg` の形です。`-f` を省くと、今のフォルダの `openocd.cfg` を読みます。`-c` で、起動のときに命令を足すこともできます。
+
+<CodeBlock title="ST-LINK のアダプターで STM32F1 につなぐ例">
+
+```sh
+openocd -f interface/stlink.cfg -f target/stm32f1x.cfg
+```
+
+</CodeBlock>
+
+設定ファイルは、OpenOCD の `scripts` のフォルダの `interface/`（アダプター）、`target/`（チップ）、`board/`（決まった評価ボード）に入っています。手引きによると、起動すると次の 3 つの入口で待ち受けます。
+
+<Compare caption="OpenOCD が待ち受ける入口（手引きの既定の値）">
+
+| 入口 | 既定の番号 | 使い道 |
+| --- | --- | --- |
+| GDB | 3333 | GDB からつなぎ、ソースの単位でデバッグする |
+| telnet | 4444 | 人が命令を打つ |
+| Tcl | 6666 | スクリプトから命令を送る |
+
+</Compare>
+
+0.12.0 の手引きは、既定ではループバック（その PC の中）だけで待ち受け、`bindto 0.0.0.0` で広げられると書いています。**どの入口にも認証はありません。** 手引きも、安全のために使わない入口を `disabled` にできると書いています。
+
+## チップを止めて、中身を読むには
+
+telnet で 4444 番につなぎ、命令を打ちます。よく使う命令を、手引きの書き方で並べます。
+
+<Compare caption="よく使う命令（General Commands と Flash Commands から）">
+
+| 命令 | 何をするか |
+| --- | --- |
+| `halt` | チップを止める |
+| `reset halt` / `reset init` | リセットして、すぐ止める／初期化の手順まで進めて止める |
+| `reg` | レジスタの一覧を出す |
+| `mdw 0x08000000 16` | その位置から 32 ビットずつ 16 個表示する（`mdb` は 1 バイトずつ） |
+| `dump_image out.bin 0x08000000 0x10000` | その位置から決めた大きさをファイルに保存する |
+| `flash banks` | 設定されたフラッシュの一覧を出す |
+| `flash read_bank 0 bank0.bin` | フラッシュの 0 番を丸ごとファイルに読み出す |
+| `flash verify_bank 0 bank0.bin` | ファイルとフラッシュの中身が同じか確かめる |
+
+</Compare>
+
+<Steps>
+  <Step title="止める">
+    `reset halt` でリセットの直後に止めます。止まらない、エラーになるときは、配線・電圧・設定のほか、チップの読み出し保護を疑います。
+  </Step>
+
+  <Step title="読み出す">
+    内蔵のフラッシュは `flash read_bank` で、RAM や周辺の領域は `dump_image` でファイルにします。保存するファイルは、OpenOCD が動いている PC の側にできます。
+  </Step>
+
+  <Step title="確かめる">
+    `flash verify_bank` で読み出したファイルと中身を比べます。もう一度読み出して、ハッシュが同じかも確かめます。
+  </Step>
+</Steps>
+
+読み出したファイルは、[Ghidra](/guides/ghidra-firmware/) に Raw Binary として取り込み、処理を読みます。
+
+<Callout kind="warning" title="書き込みと消去は取り消せない">
+
+`flash write_image` の `erase`、`flash erase_sector`、`flash protect` などは、中身や設定を書き換えます。手引きも、`erase` を付けた書き込みは、イメージに含まれない場所まで消すことがあると注意しています。チップの保護を外す命令の中には、内蔵のフラッシュを丸ごと消すものもあります（たとえば `stm32f1x unlock` は、保護されていたチップを丸ごと消します）。必ず先に読み出して控えを取ってから行います。
+
+</Callout>
+
+## 保護がかかっていると、どうなるのか
+
+[eFuse や読み出し保護](/guides/efuse-readout-protection/)が正しく有効なら、デバッグの端子からは止められないか、内蔵のフラッシュを読めません。OpenOCD で止まらない・読めないことは、メーカーにとっては守りが働いている印です。逆に、出荷の設定のはずの機器で読めたなら、それ自体が[所見](/guides/findings-management/)になります。保護を回避する手口（[故障注入](/guides/fault-injection/)など）は、チップの改版や公表された情報とあわせて判断します。
+
+## スクリプトから使うには
+
+Tcl の入口（6666 番）を使うと、プログラムから命令を送れます。私が作っている [hwntools](/guides/hwntools/) は、この入口を Python から使う部品（試験的な機能）を持っていて、止める・レジスタを読む・メモリを読み出す処理を、スクリプトに書けます。
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他社の機器のデバッグの端子につないで中身を読むと、契約や法律に触れることがあります。書き込みや消去の命令で、機器が動かなくなることもあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["OpenOCD は、アダプターとチップの設定を -f で組み合わせて起動する","GDB は 3333、telnet は 4444、Tcl は 6666 で待ち受け、既定はループバックだけ","halt で止め、flash read_bank や dump_image で読み出し、verify で確かめる","書き込み・消去・保護の変更の前に、必ず控えを取る"]} />

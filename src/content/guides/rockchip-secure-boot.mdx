@@ -1,0 +1,171 @@
+---
+title: Rockchip セキュアブートの仕組みと、出荷前に閉じる所
+description: >-
+  Rockchip セキュアブートの仕組みを、OTP に書く公開鍵のハッシュ、loader から U-Boot・カーネルへの署名の連鎖、Maskrom モードの扱いから説明します。RK3588s の BootROM の CVE も扱います。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - セキュアブート
+  - Rockchip
+  - U-Boot
+keywords:
+  - Rockchip セキュアブート
+  - RK3588 secure boot
+  - Rockchip Maskrom
+  - Rockchip OTP 公開鍵 ハッシュ
+definition: >-
+  Rockchip セキュアブートとは、Rockchip の SoC の BootROM が、チップの中の eFuse や OTP に書いた公開鍵のハッシュを使って最初の loader の署名を確かめ、そこから U-Boot・カーネルへと署名の確かめをつないでいく仕組みです。
+keyPoints:
+  - 信頼の起点は、チップの eFuse（RK3288・RK3399 など）や OTP（RK3568・RK3588 など）に書く公開鍵のハッシュ。一度書くと戻せない
+  - BootROM が確かめるのは最初の loader まで。U-Boot・OP-TEE・カーネルは、SPL や U-Boot の FIT の署名でつないでいく
+  - Maskrom モード（USB で書き込むためのモード）は、セキュアブートを有効にしたあとの振る舞いを品種ごとに確かめる
+  - RK3588s の BootROM には、外部の記憶から起動するときの TOCTOU の欠陥（CVE-2024-13942）が公表されている
+faq:
+  - q: Rockchip のセキュアブートは、どの鍵で署名するのですか？
+    a: >-
+      RSA の鍵で署名します。Rockchip の U-Boot と OP-TEE の Rockchip 用の部品は、2048 ビットと 4096 ビットの鍵を扱います。チップに書くのは公開鍵そのものではなく、そのハッシュです。
+  - q: セキュアブートを有効にすると、元に戻せますか？
+    a: >-
+      戻せません。公開鍵のハッシュと有効の印は、一度だけ書ける OTP や eFuse に書きます。秘密鍵を失うと、その機器に新しいファームウェアを入れられなくなります。
+  - q: Maskrom モードがあると、セキュアブートは意味がないのですか？
+    a: >-
+      そうとは限りません。ただし、USB から何が読み書きできるかは、使う loader と品種の設定で変わります。署名した書き込み用の loader を広く配ると、その loader で中身を読み書きされることがあるので、出荷前に確かめます。
+  - q: RK3588s の BootROM の欠陥は、ソフトの更新で直せますか？
+    a: >-
+      BootROM はチップに焼かれた変えられないプログラムなので、ソフトの更新では直せません。CVE の記録は、メーカーの指示に従った緩和策を取るか、緩和策が無ければ使うのをやめることを求めています。
+related:
+  - secure-boot
+  - uboot-secure-boot
+  - bootrom-vulnerability
+  - efuse-readout-protection
+draft: true
+---
+
+Rockchip の SoC（RK3288・RK3399・RK3566/RK3568・RK3588 など）は、テレビの箱・タブレット・産業用の端末・AI を載せたカメラなど、多くの機器に使われています。この記事では、Rockchip の[セキュアブート](/guides/secure-boot/)が何を確かめているのか、出荷前にどこを閉じるのか、公表された弱点と量産で抜けやすい所を説明します。
+
+<Terms>
+  <Term name="BootROM" en="Boot ROM">
+    チップに焼き込まれた、電源を入れて最初に動くプログラム。あとから書き換えられない。
+  </Term>
+
+  <Term name="OTP・eFuse" en="One-Time Programmable / electrical fuse">
+    一度だけ書ける、チップの中の小さな記憶。鍵のハッシュや設定の印を置く。
+  </Term>
+
+  <Term name="Maskrom モード" en="Mask ROM mode">
+    起動できる loader が見つからないときなどに BootROM が入る、USB から loader を受け取って書き込みや復旧をするためのモード。
+  </Term>
+
+  <Term name="FIT" en="Flattened Image Tree">
+    U-Boot が使う、複数の部品（U-Boot・カーネル・設定など）と署名を 1 つにまとめる形式。
+  </Term>
+</Terms>
+
+## Rockchip セキュアブートは、何を確かめているのか
+
+起動の最初の段で、BootROM が「この loader は、チップに登録した鍵の持ち主が署名したものか」を確かめます。[CVE-2024-13942 の記録](https://www.cve.org/CVERecord?id=CVE-2024-13942)は、RK3588s の BootROM の振る舞いを次のように説明しています。次の段の loader の頭（ヘッダー）には、実行する部品のハッシュが入っていて、ヘッダー全体は秘密鍵で署名されている。その公開鍵は、OTP に書いた SHA-256 のハッシュと照らし合わせて確かめる。
+
+つまり、チップの中に置くのは公開鍵そのものではなく、そのハッシュです。公開鍵は署名したイメージの側に入っていて、BootROM はハッシュが合うかで「正しい鍵か」を判断します。
+
+### 守りの機能を表で見る
+
+<Compare caption="Rockchip の SoC のセキュアブートまわりの機能（公式のソースコードから整理）">
+
+| 機能 | 何をするか | 品種による違い・出典 |
+| --- | --- | --- |
+| 公開鍵のハッシュ | BootROM が loader の署名の鍵を確かめる起点 | Rockchip の U-Boot では、RK3288・RK3399・RK3328 などは eFuse の部品（[rockchip-efuse.c](https://github.com/rockchip-linux/u-boot/blob/next-dev/drivers/misc/rockchip-efuse.c)）、PX30・RK3568・RK3588・RV1126 などは OTP の部品（[rockchip-otp.c](https://github.com/rockchip-linux/u-boot/blob/next-dev/drivers/misc/rockchip-otp.c)）で扱う |
+| 鍵の長さ | RSA 2048 ビットか 4096 ビット | 4096 ビットを使うには印を別に書く品種がある（[rsa-verify.c](https://github.com/rockchip-linux/u-boot/blob/next-dev/lib/rsa/rsa-verify.c)） |
+| FIT の署名 | SPL が U-Boot・TF-A・OP-TEE を、U-Boot がカーネルを確かめる | [U-Boot の FIT 署名](https://docs.u-boot.org/en/latest/usage/fit/signature.html) |
+| 巻き戻しの防止 | 古い版の FIT で起動させない | Rockchip の U-Boot に `FIT_ROLLBACK_PROTECT`・`SPL_FIT_ROLLBACK_PROTECT` がある |
+| 書き込みの経路を閉じる | OTP に印を書き、USB・SD・UART・SPI2APB からの書き込みを止める | `SPL_OTP_DISABLE_USB` などの設定。公式の U-Boot で使う所が定義されているのは RV1106・RV1126B |
+| TrustZone の中の処理 | OP-TEE で鍵や安全な処理を分ける | 上流の OP-TEE に PX30・RK322x・RK3399・RK3576・RK3588 などの対応がある |
+
+</Compare>
+
+OTP・eFuse そのものの考え方は「[eFuse と読み出し保護](/guides/efuse-readout-protection/)」で、TrustZone は「[TrustZone とは](/guides/trustzone/)」で扱っています。
+
+## 署名の確かめは、どうつながっていくのか
+
+BootROM が確かめるのは最初の loader までです。その先は、各段が次の段を確かめる形でつなぎます。
+
+1. **BootROM** が、記憶（eMMC・[SPI フラッシュ](/guides/spi-flash/)・SD など）から ID Block（idbloader。DDR の初期化と SPL・miniloader を入れた最初の塊）を読み、署名を確かめる
+2. **SPL**（U-Boot の小さな前段）が、FIT にまとめた U-Boot 本体・TF-A（ARM の安全な世界の土台）・OP-TEE の署名を確かめる
+3. **U-Boot** が、カーネルと装置の設定（device tree）の FIT の署名、または Android なら AVB の署名を確かめる
+4. カーネルから先は、ルートのファイルシステムを [dm-verity](/guides/dm-verity/) などで守る
+
+U-Boot の公式文書の [Rockchip の頁](https://docs.u-boot.org/en/latest/board/rockchip/rockchip.html)は、ARM64 の Rockchip の SoC の起動のイメージには TF-A が要ること、DDR の初期化に Rockchip の rkbin の部品を使う品種があることを説明しています。
+
+Rockchip が公開している署名のスクリプト（[rkbin の fit-sign.sh](https://github.com/rockchip-linux/rkbin/blob/master/tools/fit-sign.sh)）は、loader・ID Block を Rockchip の `rk_sign_tool` で、`uboot.img`・`boot.img` を `mkimage` の FIT 署名で署名し、版と巻き戻しの番号も付けられます。U-Boot の署名の確かめで抜けやすい所は「[U-Boot 署名検証のよくある抜け](/guides/uboot-secure-boot/)」にまとめています。
+
+### AVB とは、どういう関係か
+
+Android の機器では、U-Boot から先を [AVB（Android Verified Boot）](/guides/android-verified-boot/)で確かめます。Rockchip の U-Boot には `ANDROID_AVB` の設定があり、vbmeta という区画に入った署名と鍵で boot のイメージを確かめると説明されています。上流の U-Boot の [AVB 2.0 の文書](https://docs.u-boot.org/en/latest/android/avb2.html)も参考になります。BootROM から U-Boot までは Rockchip の仕組み、U-Boot から先は AVB、と役目が分かれる点を押さえておきます。
+
+## 出荷前には、どの順で設定するのか
+
+チップへの書き込みは戻せないので、順番と確かめを決めてから進めます。ここでは考え方だけを示します。具体的な手順は Rockchip の SDK の文書と自社の品種で確かめてください。
+
+<Steps>
+  <Step title="鍵を作り、守る場所を決める">
+    署名の秘密鍵は、ビルドの機械ではなく [HSM](/guides/hsm/)（鍵を守る専用の装置）などに置き、控えも作る。秘密鍵を失うと更新できなくなり、漏れると誰でも署名できる。
+  </Step>
+
+  <Step title="署名したイメージで、書き込む前に動かす">
+    loader・U-Boot・カーネルを署名し、ハッシュを書く前の機器で、署名が正しい物は起動し、書き換えた物は止まることを確かめる。上流の OP-TEE の Rockchip 用の部品（rk_secure_boot.c）には、書き込まずに流れだけを試す模擬のモードがある。
+  </Step>
+
+  <Step title="公開鍵のハッシュを書き、読み返す">
+    Rockchip の U-Boot では、SPL が FIT の中の印（burn-key-hash）を見て OTP にハッシュを書き、書いたあとで照らし合わせる。書く前に電源が安定するまで待つ処理も入っている。
+  </Step>
+
+  <Step title="有効の印を書いて、閉じる">
+    上流の OP-TEE の部品は、ハッシュを書く操作と、有効の印を書いて閉じる操作を分け、ハッシュが空のままなら閉じるのを断る。
+  </Step>
+
+  <Step title="閉じたあとの振る舞いを確かめる">
+    署名の無いイメージ・古い版・書き換えた U-Boot の環境変数で起動しないか、Maskrom モードで何ができるかを、実機で確かめて記録する。
+  </Step>
+</Steps>
+
+## Maskrom モードと書き込みの道具は、何が入口になるのか
+
+Maskrom モードの機器は、USB でつなぐとベンダー ID が 0x2207 の機器として見えます（[README.rockusb](https://github.com/rockchip-linux/u-boot/blob/next-dev/doc/README.rockusb)）。Rockchip が保守する [rkdeveloptool](https://github.com/rockchip-linux/rkdeveloptool) は、まず loader を機器に送り（`db`）、その loader を通して記憶の読み出し（`rl`）・書き込み（`wl`）・消去（`ef`）をします。社内の書き込みでは、同じ役目の upgrade_tool も使われます。
+
+ここで大事なのは、**USB から何ができるかは、機器に送る loader で決まる**という点です。fit-sign.sh は USB の書き込み用の loader にも署名します。セキュアブートを有効にしたあとは自社の鍵で署名した loader しか受け付けない作りが前提ですが、その署名した loader が工場や修理の現場から外に出ると、それを使って中身を読み書きされるおそれがあります。RV1106・RV1126B のように、OTP の印で USB や SD からの書き込みそのものを止められる品種もあります。
+
+## 公表された弱点には、どんなものがあるか
+
+<Compare caption="Rockchip の BootROM・セキュアブートについて公表された弱点">
+
+| 名前 | 対象 | 中身 | 出典 |
+| --- | --- | --- | --- |
+| CVE-2024-13942（CVSS 3.1 で 7.6） | RK3588s の BootROM（secure）350B20210512V100。ほかの版も当たるおそれ | 外部の記憶（SPI NOR・NAND・eMMC・SD）から起動するとき、loader のヘッダーを 2 回読む。部品のハッシュは 1 回目、署名の確かめは 2 回目の中身で行うため、読む間に中身を差し替えられると、最上位の権限（EL3）で任意のコードが動く。機器に触れられることが前提 | [CVE の記録](https://www.cve.org/CVERecord?id=CVE-2024-13942)（2026 年 8 月 19 日公開）、[Kaspersky の勧告](https://github.com/klsecservices/Advisories/blob/master/KLSA-00230-Rockchip-RK3588s-Secure-BootROM-TOCTOU-vulnerability.md) |
+| BDU:2026-03417（CVSS 3.1 で 7.5） | RK3588 | フォールト注入（電源などを瞬間的に乱して誤動作させる攻撃）でセキュアブートを越え、ファームウェアの暗号化の鍵などを取り出せる。注入の方法は公表されていない | [BI.ZONE の発表](https://bi.zone/eng/news/my-obnaruzhili-uyazvimost-v-protsessore-rockchip/)（2026 年 4 月 22 日） |
+
+</Compare>
+
+CVE-2024-13942 は BootROM の欠陥なので、ソフトの更新では直せません。[CVE](/guides/cve/) の記録は、メーカーの指示に従った緩和策を取るか、無ければ使うのをやめることを求めています。どの改版のチップで直ったかは、記録の範囲では分かりません。BootROM の欠陥一般は「[ブート ROM の脆弱性](/guides/bootrom-vulnerability/)」、フォールト注入は「[フォールト注入攻撃](/guides/fault-injection/)」で扱っています。
+
+## 量産で抜けやすい所はどこか
+
+<Compare caption="Rockchip の機器を量産するときの見落としやすい所">
+
+| 抜けやすい所 | 何が起きるか | 確かめ方の例 |
+| --- | --- | --- |
+| ハッシュを書いたが、有効の印を書いていない | 署名の無い loader でも起動する | 閉じたあとに、署名の無いイメージで起動しないかを抜き取りで確かめる |
+| 開発用の鍵や SDK の見本の鍵のまま | 誰でも同じ鍵で署名できる | 書いたハッシュが量産の鍵のものかを読み返して照らす |
+| U-Boot から先を確かめていない | loader は守れても、カーネルや rootfs を差し替えられる | FIT の `required` の設定、AVB、dm-verity まで通しで確かめる |
+| 署名した書き込み用の loader が外に出る | Maskrom モードから中身を読み書きされる | 書き込み用の loader と道具の配り先を絞る。止める印がある品種は使う |
+| 巻き戻しの防止が無い | 欠陥のある古い版に戻される | `FIT_ROLLBACK_PROTECT` と版の番号の運用を決める |
+| ハッシュを書く工程が守られていない | 他人の鍵のハッシュを書かれる | 書き込みの工程と機械を管理し、記録を残す。詳しくは[工場での鍵の書き込み](/guides/factory-key-provisioning/) |
+| RK3588s を使う機器で、機器に触れられる前提を置いていない | CVE-2024-13942 で起動の最初の段を越えられる | 外部の記憶への細工を脅威として見積もり、ケースの守りや鍵の置き方を見直す |
+
+</Compare>
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  Maskrom モードでの読み書きや OTP への書き込みは、機器を壊したり、二度と更新できなくしたりすることがあります。他社の機器で試すと法律や契約に触れることもあります。自社の製品か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["Rockchip セキュアブートの起点は、eFuse や OTP に一度だけ書く公開鍵のハッシュ","BootROM は最初の loader まで。U-Boot・OP-TEE・カーネルは FIT の署名や AVB でつなぐ","Maskrom モードで何ができるかは loader と品種の設定で決まるので、閉じたあとに実機で確かめる","RK3588s には BootROM の欠陥（CVE-2024-13942）があり、ソフトの更新では直せない"]} />

@@ -1,0 +1,165 @@
+---
+title: Matter セキュリティ：設定の番号・証明書・更新の守りと抜け
+description: >-
+  Matter セキュリティの仕組みを、設定の番号で結ぶ PASE、証明書で結ぶ CASE、運用の証明書と Fabric、権限、更新の情報の順に説明します。試験用の番号や証明書の出荷など、よくある抜けと公開された CVE もまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: hardware-basics
+audience: [maker]
+tags:
+  - Matter
+  - スマートホーム
+  - 通信の規格
+keywords:
+  - Matter セキュリティ
+  - Matter PASE CASE
+  - Matter 脆弱性
+definition: >-
+  Matter セキュリティとは、スマートホームの共通の規格 Matter が備える、機器を家の網に加えるときと、加えたあとに機器どうしが話すときの守りの仕組みです。初めは 8 桁の設定の番号で、その後は機器ごとの証明書で相手を確かめ、やり取りを AES-CCM で暗号化します。
+keyPoints:
+  - 初めて加えるときは、8 桁の設定の番号から鍵を作る PASE で、番号を知る人だけがつながれる
+  - 加えたあとは、Fabric（家ごとの信頼の輪）が発行した運用の証明書で、CASE によって互いを確かめる
+  - やり取りは 128 ビットの AES-CCM で暗号化と改ざん検知をする。誰が何をできるかは権限の一覧で絞る
+  - よくある抜けは、SDK の試験用の番号や証明書のまま出荷すること、番号の機器ごとの使い回し、更新の確かめの不足
+  - 規格が正しくても実装の誤りで穴は開く。SDK の CVE を追い、版を上げ続ける
+faq:
+  - q: Matter の機器は、規格に沿っていれば安全ですか？
+    a: >-
+      規格は通信の守りの土台を決めますが、実装の誤りや設定の抜けまでは防げません。公開された SDK（connectedhomeip）にも CVE が出ています。SDK の版を上げ続けること、試験用の値で出荷しないこと、自社の部分を診断で確かめることが要ります。
+  - q: 8 桁の設定の番号が漏れると、どうなりますか？
+    a: >-
+      機器が加わる受付（コミッショニングの窓）を開いている間に、番号を知る人がその機器を自分の Fabric に加えられるおそれがあります。番号は機器ごとに変え、受付を開く時間を短くし、ラベルやパッケージの扱いにも気をつけます。
+  - q: PASE と CASE は何が違いますか？
+    a: >-
+      PASE は設定の番号という共通の秘密で結ぶ方法で、機器を初めて加えるときに使います。CASE は、同じ根の証明書につながる運用の証明書どうしで結ぶ方法で、加えたあとの普段のやり取りに使います。
+  - q: Matter の機器の更新は、誰が確かめるのですか？
+    a: >-
+      更新のファイルの場所や大きさ、ハッシュ値は、CSA の Distributed Compliance Ledger（DCL）に載せられます。ただし、機器の側で更新のファイルの署名を確かめる作りは作り手が用意するものとして考え、起動時の確かめと組み合わせます。
+related:
+  - smart-home-hub-security
+  - thread-security
+  - device-certificates
+  - ota-update-security
+draft: true
+---
+
+Matter（マター）は、照明・錠・センサーなどの家電を、メーカーを問わずつなぐための規格です。Connectivity Standards Alliance（CSA、旧 [Zigbee](/guides/zigbee-security/) Alliance）が作り、Wi-Fi・Ethernet・[Thread](/guides/thread-security/) の上で動きます。この記事では、Matter が通信をどう守るのか、機器の作り手がどこでつまずきやすいのか、公開された弱点には何があるのかを説明します。
+
+加える機器が本物かを確かめる「機器の証明（Device Attestation）」は「[スマートホームのハブのセキュリティ](/guides/smart-home-hub-security/)」で説明しているので、ここでは、その前後の守りを中心に扱います。
+
+<Terms>
+  <Term name="コミッショニング" en="Commissioning">
+    新しい機器を家の網に加え、鍵や証明書を渡して使える状態にする手続き。
+  </Term>
+
+  <Term name="Fabric" en="Fabric">
+    同じ根の証明書を信頼する機器の集まり。家ごと・管理するアプリごとの「信頼の輪」に当たる。1 台の機器が複数の Fabric に入れる。
+  </Term>
+
+  <Term name="SPAKE2+" en="SPAKE2+">
+    短い合言葉から、盗み聞きされても合言葉が分からない形で鍵を作る方式。
+  </Term>
+
+  <Term name="NOC" en="Node Operational Certificate">
+    Fabric の中で機器を表す運用の証明書。コミッショニングのときに入れる。
+  </Term>
+</Terms>
+
+## Matter は、通信をどう守るのか
+
+Matter の守りは、段階ごとに相手の確かめ方が変わるのが特徴です。Nordic Semiconductor の Matter の文書（[Matter network security](https://nrfconnectdocs.nordicsemi.com/addons/ncs-matter/latest/matter/overview/security.html)）によると、鍵の交換と署名には NIST P-256 の楕円曲線の暗号を使い、やり取りの中身は 128 ビットの AES-CCM で暗号化と改ざん検知をします。
+
+<Compare caption="Matter の守りの段階（公開の文書と SDK から整理）">
+
+| 段階 | 何で相手を確かめるか | 方式 | 主な目的 |
+| --- | --- | --- | --- |
+| 機器を加えるときの接続 | 8 桁の設定の番号（共通の秘密） | PASE（SPAKE2+） | 番号を知る人だけが機器とつながる |
+| 機器が本物かの確かめ | 機器ごとの証明書（DAC） | Device Attestation | 偽物や認証を受けていない機器を入れない |
+| 加えたあとのやり取り | Fabric の運用の証明書（NOC） | CASE（SIGMA） | 同じ Fabric の仲間とだけ話す |
+| 操作の許可 | 権限の一覧（ACL） | View・Operate・Manage・Administer の段階 | 誰が何をできるかを絞る |
+| 更新 | DCL に載せたハッシュ値など | OTA の仕組み | 正しい更新のファイルを配る |
+
+</Compare>
+
+### 設定の番号で結ぶ PASE
+
+機器を初めて加えるとき、アプリと機器は、箱やラベルの QR コードに入った 8 桁の設定の番号を共通の秘密にして、PASE（Passcode-Authenticated Session Establishment）で暗号の通り道を作ります。中では SPAKE2+ を使うので、電波を盗み聞きしても番号そのものは分かりません。機器の側には番号そのものではなく、番号から作った確かめ用の値（Verifier）を置けます。
+
+公開の SDK（[connectedhomeip](https://github.com/project-chip/connectedhomeip)）では、次のような決まりが実装されています。
+
+- 番号は 00000001〜99999998 の範囲で、11111111 や 12345678、87654321 のような推測しやすい値は使えない（`src/setup_payload/SetupPayload.cpp`）
+- 番号から鍵の材料を作る PBKDF2 の繰り返しの回数は 1,000〜100,000 回、塩（salt）は 16〜32 バイト（`src/crypto/CHIPCryptoPAL.h`）
+
+### 証明書で結ぶ CASE と、運用の証明書
+
+コミッショニングの中で、Fabric を管理する側（コミッショナー）は機器に運用の証明書（NOC）と、信頼する根の証明書を入れます。以後、機器どうしは CASE（Certificate-Authenticated Session Establishment）で、同じ根につながる証明書を見せ合って互いを確かめ、鍵を交換します。中では SIGMA という、署名つきの鍵の交換の方式を使います。
+
+機器の証明（DAC）は「メーカーが作った本物か」を示し、運用の証明書（NOC）は「この家の仲間か」を示します。役目が違う 2 種類の証明書がある、と覚えると分かりやすくなります。証明書の作り方と置き場所の考え方は「[IoT 機器の証明書](/guides/device-certificates/)」で扱います。
+
+### 誰が何をできるかを決める権限
+
+Matter には、Fabric の中の相手ごとに「見る（View）」「操作する（Operate）」「設定を変える（Manage）」「管理する（Administer）」の段階で権限を与える一覧（Access Control List）があります。証明書で相手を確かめたあとも、この一覧で操作を絞ります。1 台の機器を複数のアプリや会社の Fabric に入れる「マルチアドミン」でも、Fabric ごとに権限が分かれます。
+
+## Matter の機器で、よくある設定の抜けは何か
+
+規格の土台がしっかりしていても、製品にするときの抜けで守りが崩れます。
+
+### SDK の試験用の値のまま出荷する
+
+公開の SDK は、開発をすぐに始められるよう、試験用の値を持っています。たとえば、設定の番号が入っていないときに使う試験用の番号 20202021（`src/include/platform/CHIPDeviceConfig.h`）や、試験用のメーカー番号 0xFFF1、そして秘密鍵ごと公開された試験用の機器の証明書（`credentials/test/attestation/`）です。これらが製品に残ると、番号は誰でも知っている値になり、機器の証明も意味を失います。
+
+### 番号を機器ごとに変えていない
+
+設定の番号を全台で同じにすると、1 台のラベルから全台の番号が分かります。[全台共通のパスワード](/guides/iot-default-password/)と同じ問題です。番号と Verifier は、工場で機器ごとに作って書き込みます。番号の作り方は[乱数の質](/guides/embedded-randomness/)にも左右されます。
+
+### 鍵を守られていない場所に置く
+
+機器の証明書の秘密鍵や運用の証明書の鍵を、平文のまま外付けのフラッシュに置くと、部品から読み出されます。[セキュアエレメント](/guides/secure-element/)やチップの中の守られた場所に置くのが基本です。
+
+### Matter の外の入口を忘れる
+
+Matter の通信は守られていても、同じ機器のメーカー独自のアプリ・クラウド・デバッグの端子が開いていれば、そこから入られます。初期設定で Wi-Fi の情報を渡す部分は「[Wi-Fi プロビジョニングのセキュリティ](/guides/wifi-provisioning/)」、BLE の道は「[BLE セキュリティの脆弱性](/guides/ble-security/)」、クラウドは「[IoT クラウド API の脆弱性](/guides/iot-cloud-api/)」で扱います。
+
+## 公開された弱点には、どんなものがあるのか
+
+公開された [CVE](/guides/cve/) の記録から、SDK の例を 2 つ挙げます。
+
+- [CVE-2024-3454](https://www.cve.org/CVERecord?id=CVE-2024-3454)（2024 年 7 月公開、Bitdefender が登録）: Matter 1.2 を実装した connectedhomeip で、同じ Fabric の第三者が、守られるはずの機器の情報を知ることができた弱点。規格は情報を守る作りでも、実装の誤りで漏れた例です。
+- [CVE-2025-56363](https://www.cve.org/CVERecord?id=CVE-2025-56363)（2026 年 7 月公開）: SDK のいくつかのクラスタ（機能の単位）で、確かめずにポインタを使う誤りがあり、認証の無い遠隔の相手が細工した読み出しの要求で機器を止められた（サービスの妨害）と記録されています。
+
+どちらも、規格の暗号の弱さではなく、実装の誤りです。SDK を取り込んだ製品は、SDK の更新を追って取り込む仕組みが要ります。
+
+## 更新の仕組みで、何に気をつけるのか
+
+Matter には、機器のソフトウェアを更新する仕組み（OTA）があります。CSA の Distributed Compliance Ledger（DCL、認証の情報を載せた公開の台帳）には、機種と版ごとに更新のファイルの URL・大きさ・ハッシュ値を載せられます。DCL の文書（[model.md](https://github.com/zigbee-alliance/distributed-compliance-ledger/blob/master/docs/transactions/model.md)）では、ハッシュは 256 ビット以上の方式（SHA-256 など）で、一度載せたら変えられないと定めています。
+
+ただし、ハッシュ値は「配られたファイルが台帳と同じか」を示すもので、機器が起動するものを確かめる仕組みの代わりにはなりません。作り手は、更新のファイルの署名の確かめと、起動時の確かめ（[セキュアブート](/guides/secure-boot/)）を組み合わせます。更新の全体の作りは「[OTA アップデートのセキュリティ](/guides/ota-update-security/)」で説明しています。
+
+## 機器の作り手は、何を確かめればよいのか
+
+<Steps>
+  <Step title="試験用の値が残っていないか">
+    設定の番号・Verifier・メーカー番号・機器の証明書が、SDK の試験用の値でないかを、出荷する[ファームウェア](/guides/what-is-firmware/)と工場の書き込みの手順の両方で確かめる。
+  </Step>
+  <Step title="番号と鍵は機器ごとか">
+    設定の番号と Verifier、機器の証明書の鍵が機器ごとに違うか。鍵がチップの外に平文で置かれていないか。
+  </Step>
+  <Step title="受付は必要なときだけ開くか">
+    コミッショニングの受付を開く条件と時間、利用者が操作したときだけ開くかを確かめる。
+  </Step>
+  <Step title="権限は絞られているか">
+    独自の機能を足したとき、操作に要る権限の段階が正しく決まっているか。View で設定を変えられたりしないか。
+  </Step>
+  <Step title="SDK を更新し続けられるか">
+    取り込んだ SDK の版を記録し（[SBOM](/guides/sbom/)）、CVE が出たら更新を作って配れる体制か。
+  </Step>
+  <Step title="Matter の外の入口も見たか">
+    独自アプリ・クラウド・デバッグの端子・Thread や Wi-Fi の層も、同じ範囲で確かめる。
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="自社の機器か、許可された機器だけで">
+  他人の機器に無断で接続したり、通信を細工したりすると、法律に触れることがあります。確かめるのは、自社の製品か、許可を得た機器だけにしてください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["初めは 8 桁の番号で PASE、加えたあとは運用の証明書で CASE と、段階で確かめ方が変わる","機器の証明（DAC）と運用の証明書（NOC）は役目が違う","試験用の番号や証明書のまま出荷しない。番号と鍵は機器ごとに","SDK にも CVE は出る。更新を取り込み続ける体制を作る","更新は DCL のハッシュ値に加えて、署名と起動時の確かめで守る"]} />

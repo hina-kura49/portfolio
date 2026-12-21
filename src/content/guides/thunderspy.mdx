@@ -1,0 +1,121 @@
+---
+title: Thunderspy とは：Thunderbolt の端子の守りの弱さ
+description: >-
+  Thunderspy は、2020 年に公表された Thunderbolt の 7 つの弱さで、数分の物理的な接触でメモリへの直接の読み書きを許すおそれがありました。何が起きたか、どこが弱かったか、作り手への教訓をまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: assessment
+audience: [maker]
+tags:
+  - 事例
+  - Thunderbolt
+  - DMA
+  - 物理攻撃
+keywords:
+  - Thunderspy
+  - Thunderbolt 脆弱性
+  - DMA 攻撃
+  - Kernel DMA Protection
+definition: >-
+  Thunderspy とは、2020 年 5 月に研究者が公表した、Thunderbolt（高速の外付けの端子の規格）の 7 つの弱さの総称です。機器に数分触れられる者が、端子の守りを外し、メモリへの直接の読み書き（DMA）を許してしまうおそれがありました。
+keyPoints:
+  - アイントホーフェン工科大学の研究から生まれ、2020 年 5 月に公表された
+  - 弱かったのは、端子の守りの設定や機器の確かめ方が、書き換えや偽装に耐えなかったこと
+  - 研究者によると、CVE の番号は付けられず、OS の側の守り（Kernel DMA Protection）が主な対策とされた
+  - 教訓は、外付けの端子から来る機器を信じ過ぎず、IOMMU でメモリの範囲を絞ること
+faq:
+  - q: Thunderspy に CVE の番号はありますか？
+    a: >-
+      研究者の公式の説明によると、Intel は CVE を付けず、公の注意書きも出さないとしました。代わりに MITRE は攻撃の型の一覧（CAPEC）に CAPEC-665 を足しています。
+  - q: 今のパソコンでも危ないのですか？
+    a: >-
+      研究者は、2019 年ごろから出荷された Kernel DMA Protection の付いた機器は、影響が一部にとどまるとしています。Windows では「Windows セキュリティ」の画面や msinfo32 で、この守りが有効かを確かめられます。
+  - q: パソコン以外の機器にも関係しますか？
+    a: >-
+      Thunderbolt に限らず、PCIe（高速の内部の接続）を外に出した端子を持つ機器なら、同じ型の危険があります。産業用の PC や、計算用の拡張の端子を持つ機器では、端子から来る機器がどこまでメモリに触れるかを確かめます。
+related:
+  - usb-attack-surface
+  - tamper-resistance
+  - tpm
+  - secure-boot
+draft: true
+---
+Thunderspy とは、2020 年 5 月に研究者が公表した、Thunderbolt（パソコンなどの、高速の外付けの端子の規格）の 7 つの弱さの総称です。機器に数分触れられる者が、端子の守りを外し、外付けの機器からメモリを直接読み書きする（DMA）ことを許してしまうおそれがありました。画面がロックされていても、ディスクが暗号化されていても、という点が注目されました。
+
+この記事は、公開された事例を「型」として学ぶためのものです。作り手は対応を進めており、特定の会社を責める意図はありません。事実は、研究者の[公式の説明](https://thunderspy.io/)と、[Microsoft の Kernel DMA Protection の文書](https://learn.microsoft.com/en-us/windows/security/hardware-security/kernel-dma-protection-for-thunderbolt)で確かめました。
+
+## 何が起きたのか
+
+Thunderspy は、アイントホーフェン工科大学の Björn Ruytenberg さんの研究から生まれました。研究者の説明によると、報告書の日付は 2020 年 4 月 17 日で、公表は 2020 年 5 月です。Intel は 2020 年 3 月に、7 つのうち 6 つを確かめたとされています。
+
+研究者の説明では、2011 年から 2020 年に出荷された Thunderbolt の付いた機器が対象で、Windows・Linux・macOS（一部）に及びます。
+
+<Terms>
+  <Term name="DMA" en="Direct Memory Access">
+    周りの機器が、CPU を通さずにメモリを直接読み書きする仕組み。速さのためにあるが、悪意のある機器がつながると、メモリの中の秘密を読まれたり書き換えられたりする。
+  </Term>
+
+  <Term name="IOMMU" en="Input/Output Memory Management Unit">
+    周りの機器が DMA で触れてよいメモリの範囲を、OS が決めて絞るための部品。
+  </Term>
+</Terms>
+
+## どこが弱かったのか
+
+研究者は弱さを 7 つに分けています。攻撃の手順は書かず、どの守りが弱かったかだけを並べます。
+
+<Compare caption="Thunderspy の 7 つの弱さ（研究者の説明から作成）">
+
+| 番号 | 弱かったところ |
+| --- | --- |
+| 1 | 端子の制御の部品のファームウェアを、十分に確かめていない |
+| 2 | 機器の確かめ方が弱く、許された機器のふりができる |
+| 3 | 機器の名前などの情報に、確かめが付いていない |
+| 4 | 古い方式との互換のために、守りの弱い動き方に落とせる |
+| 5 | 端子の守りの設定（Security Level）を、確かめなしに書き換えられる |
+| 6 | 設定を置くフラッシュの書き込み禁止が、失敗しても知らされない |
+| 7 | Mac で Windows・Linux を動かすと、端子の守りが切れる |
+
+</Compare>
+
+型として見ると、**守りの設定が、守られていない場所に置かれていた** ことが大きな点です。端子の制御の部品の設定は、基板の上の SPI フラッシュ（設定や[ファームウェア](/guides/what-is-firmware/)を置く小さな記憶の部品）にありました。そこを直接書き換えれば、OS が知らないうちに守りが外れます（[SPI フラッシュの記事](/guides/spi-flash/)）。研究者によると、ねじ回しと持ち運べる道具で、約 5 分でできるとしています。
+
+## 影響と、その後の対応
+
+研究者の説明によると、Intel は CVE の番号を付けず、公の注意書きも出さないとしました。代わりに MITRE が、攻撃の型の一覧（CAPEC）に CAPEC-665 を足しています。[CVE](/guides/cve/) が無いからといって危なくないわけではない、という例でもあります。
+
+主な対策とされたのが、OS の Kernel DMA Protection です。Microsoft の文書によると、OS が IOMMU を使って、DMA の範囲を絞れる作り（DMA remapping）に対応していない外付けの機器を、利用者がログインするまで動かさないようにします。研究者は、2019 年ごろから出荷されたこの守りの付いた機器は、影響が一部にとどまるとしています。ただし Microsoft の文書も、この守りは OS が起動したあとに効くもので、起動の途中はファームウェアの役目だと書いています。
+
+## 作り手が学べること
+
+<Compare caption="この事例から学ぶ点と、作り手の打ち手">
+
+| 学ぶ点 | 作り手の打ち手 |
+| --- | --- |
+| 外付けの機器を信じ過ぎない | IOMMU を有効にし、機器が触れてよいメモリを絞る |
+| 守りの設定は、守られた場所に置く | 設定やファームウェアを署名で確かめ、書き換えを検知する（[セキュアブートの記事](/guides/secure-boot/)） |
+| 互換のための古い動き方が穴になる | 使わない古い方式は切る |
+| 起動の途中は OS の守りが効かない | ファームウェアの側でも、起動中の DMA を止める |
+| 物理的に触れられる前提で考える | 守る情報の重さに合わせて、ケースを開けにくくする・開けたら分かるようにする（[耐タンパーの記事](/guides/tamper-resistance/)） |
+
+</Compare>
+
+## 今の機器で確かめること
+
+自社の製品か、許可を得た機器で確かめてください。
+
+<Steps>
+  <Step title="守りが有効かを見る">
+    Windows では「Windows セキュリティ」の Device security > Core isolation details > Memory access protection（英語の画面の表記）か、msinfo32 の Kernel DMA Protection の値が ON かで確かめる（Microsoft の文書の手順）。
+  </Step>
+  <Step title="使わない端子を止める">
+    Thunderbolt を使わないなら、研究者の勧めに沿って [UEFI](/guides/uefi-secure-boot/) の設定で端子の制御を止めることを考える。
+  </Step>
+  <Step title="置いたままにする場面を見直す">
+    研究者は、スリープではなく休止か電源を切ることを勧めている。持ち運ぶ機器の運用に入れる。
+  </Step>
+</Steps>
+
+外付けの端子全体の考え方は [USB の攻撃面の記事](/guides/usb-attack-surface/)にまとめています。
+
+<KeyPoints title="まとめ" items={["Thunderspy は、Thunderbolt の端子の守りにあった 7 つの弱さ","守りの設定が、書き換えから守られていない場所にあった","CVE は付かなかったが、OS の Kernel DMA Protection が主な対策になった","IOMMU で範囲を絞り、起動の途中の守りはファームウェアで受け持つ"]} />

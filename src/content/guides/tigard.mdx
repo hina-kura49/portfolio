@@ -1,0 +1,144 @@
+---
+title: Tigard の使い方：UART・SPI・JTAG を 1 台でつなぐ道具
+description: >-
+  Tigard の使い方を、公式の GitHub のリポジトリから説明します。FT2232H を使った作り、対応する信号と電圧、端子の並び、OpenOCD や flashrom など一緒に使うソフトウェア、つなぐ前に確かめることをまとめます。
+published: 2026-12-13
+updated: 2026-12-13
+pillar: tools
+audience: [maker]
+tags:
+  - Tigard
+  - UART
+  - JTAG
+  - 道具
+keywords:
+  - Tigard 使い方
+  - Tigard とは
+  - FT2232H ハードウェアハッキング
+definition: >-
+  Tigard とは、FTDI の FT2232H というチップを使い、1 台で UART・SPI・I2C・JTAG・SWD の端子につなげるようにした、オープンハードウェアの道具です。
+keyPoints:
+  - Tigard は、パソコンと基板の間に入って、いくつもの種類の通信を 1 台で受け持つ道具
+  - 2 つの口のうち 1 つは UART 専用、もう 1 つを SPI・I2C・JTAG・SWD で使い分ける
+  - 信号の電圧は 1.8〜5.5 V に合わせられ、スイッチで基板に合わせる
+  - 中身の読み書きは、OpenOCD・flashrom・pyftdi など既存のソフトウェアで行う
+faq:
+  - q: Tigard だけで、何でもできますか？
+    a: >-
+      Tigard は、パソコンと基板をつなぐ口の役目です。何をするかは、一緒に使うソフトウェアで決まります。JTAG・SWD は OpenOCD、SPI フラッシュは flashrom、というように使い分けます。
+  - q: UART と JTAG を同時に使えますか？
+    a: >-
+      公式の説明では、2 つの口のうち 1 つが UART 専用で、もう 1 つをほかの通信で共有します。そのため、UART を見ながら、もう 1 つの口で JTAG などを使う、という組み合わせができます。
+  - q: 電圧はどう合わせますか？
+    a: >-
+      本体のスイッチで、基板の電圧（VTGT）に合わせるか、本体の 1.8 V・3.3 V・5.0 V を選びます。つなぐ前に、テスターで基板の電圧を測っておきます。
+related:
+  - openocd
+  - flashrom
+  - jtagulator
+  - bus-pirate
+draft: true
+---
+
+機器の診断では、UART で起動の記録を見て、[SPI フラッシュ](/guides/spi-flash/)を読み、JTAG や SWD でチップを止める、と何種類もの通信を行き来します。道具を付け替えるたびに配線をやり直すのは手間で、間違いのもとにもなります。Tigard は、これらを 1 台で受け持つための道具です。
+
+<Terms>
+  <Term name="FT2232H" en="FTDI FT2232H">
+    USB とさまざまな通信の間を取り持つ、FTDI のチップ。2 つの独立した口を持つ。
+  </Term>
+
+  <Term name="レベルシフタ" en="Level shifter">
+    道具と基板の間で、信号の電圧の高さを合わせる部品。
+  </Term>
+
+  <Term name="バウンダリスキャン" en="Boundary scan">
+    [JTAG](/guides/jtag-swd/) を使って、チップの足の状態を読み書きする仕組み。基板の配線を調べるのに使う。
+  </Term>
+</Terms>
+
+## Tigard とは、どんな道具なのか
+
+[公式の GitHub のリポジトリ](https://github.com/tigard-tools/tigard)では、Tigard を「FT2232H を使った、ハードウェアハッキングのための多くの通信に対応した道具」と説明しています。設計は CC BY-SA 4.0 で公開されていて、自分で作ったり手を加えたりできます。リポジトリによると、販売している基板は SecuringHardware.com が作り、支えています。
+
+FT2232H には 2 つの口があり、Tigard では 1 つを [UART](/guides/uart-shell/) 専用に、もう 1 つを SPI・I2C・JTAG・SWD で共有しています。UART で起動の記録を見ながら、もう 1 つの口で別の通信を使えるのが便利なところです。
+
+対応する通信は、UART・SPI・I2C・JTAG（デバッグとバウンダリスキャン）・SWD です。ほかに、iCE40 という FPGA への書き込み、AVR の書き込み（ISP）、版 1.0 からは[ロジックアナライザ](/guides/logic-analyzer/)用の端子もあります。
+
+## 電圧と端子は、どうなっているのか
+
+信号の電圧は、レベルシフタで 1.8〜5.5 V に合わせられます。本体のスイッチで、基板からもらう電圧（VTGT）か、本体の 1.8 V・3.3 V・5.0 V のどれかを選びます。
+
+<Compare caption="Tigard の端子（公式のリポジトリから整理）">
+
+| 端子 | 並び | 使いどころ |
+| --- | --- | --- |
+| UART | 1×9、2.54 mm | 起動の記録やシェル |
+| JTAG | 1×8、2.54 mm | デバッグ、バウンダリスキャン |
+| SWD | 2×5、1.27 mm | Arm のチップのデバッグ |
+| SPI/I2C | 2×4、2.54 mm | 8 本足の SPI フラッシュや I2C の部品と同じ並び |
+| I2C | 1×4、1 mm の JST SH | Qwiic・STEMMA QT と同じ形 |
+| LA | 2×7、1.27 mm | ロジックアナライザ用 |
+
+</Compare>
+
+SPI/I2C の端子が 8 本足のフラッシュの並びに合わせてあるので、チップにクリップをかけて読むときに配線を間違えにくくなっています。
+
+## 一緒に使うソフトウェアは、何か
+
+Tigard は口の役目なので、何をするかは一緒に使うソフトウェアで決まります。公式のリポジトリに挙がっているものを、用途ごとに並べます。
+
+<Compare caption="Tigard と組み合わせるソフトウェア">
+
+| やりたいこと | ソフトウェアの例 |
+| --- | --- |
+| JTAG・SWD でチップを止めて読む | [OpenOCD](/guides/openocd/)（0.12 以降。SWD はソースから作る必要がある）、Black Magic Debug |
+| バウンダリスキャン | UrJTAG、JTAG Boundary Scanner、PyJTAGBS |
+| SPI フラッシュを読む | [flashrom](/guides/flashrom/)（ft2232_spi） |
+| SPI・I2C を自分で操る | pyftdi、libmpsse |
+| UART を見る | screen などの端末 |
+| AVR に書き込む | avrdude（7.1 以降） |
+
+</Compare>
+
+## 使うときは、どんな順で進めるのか
+
+<Steps>
+  <Step title="基板の電圧を測る">
+    テスターで基板の電源の電圧を測り、Tigard のスイッチを合わせます。ピンが分からないときは、先に [JTAGulator](/guides/jtagulator/) などで探します。
+  </Step>
+
+  <Step title="UART から始める">
+    UART の口をつなぎ、起動の記録を見ます。どのチップが何をしているかの手がかりが得られます。
+  </Step>
+
+  <Step title="目的に合う端子とソフトウェアを選ぶ">
+    SPI フラッシュなら SPI/I2C の端子と flashrom、チップのデバッグなら JTAG か SWD と OpenOCD を使います。
+  </Step>
+
+  <Step title="読み出した結果を残す">
+    読み出したものは、ハッシュ（中身の指紋）と一緒に記録し、同じものを 2 回読んで一致するかを確かめます。
+  </Step>
+</Steps>
+
+基板に付けたままフラッシュを読むときの注意は「[flashrom の使い方](/guides/flashrom/)」で説明しています。
+
+## うまくつながらないときは、何を見るのか
+
+つながらない原因の多くは、道具ではなく配線と電圧にあります。次の順に確かめると、切り分けが早くなります。
+
+- **電圧のスイッチ**: 基板の電圧と合っているか。VTGT を選んだなら、基板の電圧の線が実際につながっているか
+- **グラウンド**: Tigard と基板のグラウンドが 1 本でもつながっているか
+- **使っている口**: UART は専用の口、ほかは共有の口なので、ソフトウェアの側で正しい口を選んでいるか
+- **基板のほかの部品**: 基板に付けたままの SPI フラッシュは、メインのチップと線を取り合うことがある
+
+JTAG のバウンダリスキャンは、チップの足の状態を外から読むので、基板の配線を調べるときにも役立ちます。どの足がどの端子につながっているかを確かめ、[基板の解析](/guides/pcb-reverse-engineering/)の手がかりにできます。
+
+## ほかの道具と、どう使い分けるのか
+
+似た役目の道具に [Bus Pirate](/guides/bus-pirate/) があります。Bus Pirate は本体の中の[ファームウェア](/guides/what-is-firmware/)が通信を受け持ち、端末からコマンドで部品と話す作りです。Tigard は、パソコンの側の既存のソフトウェアに口を貸す作りです。OpenOCD や flashrom をそのまま使いたいときは Tigard、部品の動きを対話しながら確かめたいときは Bus Pirate、と目的で選ぶと分かりやすくなります。デバッグ専用の道具との比べ方は「[デバッガの比較](/guides/hardware-debugger-comparison/)」にまとめています。
+
+<Callout kind="warning" title="自分の機器か、許可された機器だけで">
+  他社の機器の基板に線をつないで中身を読むと、法律や契約に触れることがあります。電圧を誤ると機器を壊すおそれもあります。自分の機器か、許可を得た機器だけで行ってください。
+</Callout>
+
+<KeyPoints title="まとめ" items={["Tigard は FT2232H を使い、UART・SPI・I2C・JTAG・SWD を 1 台で受け持つ道具","1 つの口は UART 専用なので、起動の記録を見ながら別の通信を使える","電圧は 1.8〜5.5 V に合わせられ、端子はよく使う部品の並びに合わせてある","何をするかは、OpenOCD や flashrom など一緒に使うソフトウェアで決まる"]} />
