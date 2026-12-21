@@ -27,6 +27,8 @@ const items: Item[] = [
     return { kind: 'guides', kindLabel: 'Guides', eyebrow: `Guides · ${(en ? pillarsEn : pillars)[guide.data.pillar].label}`, href: `${prefix}/guides/${guide.id}/`, cover: `/og/guides/${en ? 'en/' : ''}${guide.id}.png`, title: words.data.title, summary: words.data.description, date: guide.data.updated ?? guide.data.published, minutes: readingIn(lang, words.body).minutes, draft: guide.data.draft }
   }),
 ].sort((a, b) => b.date.getTime() - a.date.getTime())
+// What is shown before any script runs: the same as the script would show, so nothing moves when the page opens.
+const firstShown = items.filter(item => start === 'all' || item.kind === start).slice(0, 13)
 const tabs = [{ id: 'guides', label: 'Guides' }, ...kinds.map(kind => ({ id: kind.id as string, label: kind.label as string }))].filter(tab => items.some(item => item.kind === tab.id))
 const shown = (date: Date) => (en ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(date).replaceAll('-', '/'))
 const description = en ? 'Hardware security guides, CTF writeups and notes by Hinata Kurashina, in English.' : 'ハードウェアセキュリティの解説、CTF の writeup、作ったものの話。蔵品日向の記事です。'
@@ -45,7 +47,7 @@ const hasEnglish = articlesEn.size + guidesEn.size > 0
       {items.length === 0 ? <p class="article-empty">{t.noArticles}</p> : (
         <ul class="news-grid" data-start={start}>
           {items.map((item, index) => (
-            <li data-kind={item.kind}>
+            <li data-kind={item.kind} class={firstShown[0] === item ? 'lead' : undefined} hidden={!firstShown.includes(item)}>
               <a class="news-card" href={item.href}>
                 <span class="cover-frame"><img src={item.cover} alt="" width="1200" height="630" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
                 <span class="news-text">
@@ -59,12 +61,12 @@ const hasEnglish = articlesEn.size + guidesEn.size > 0
           ))}
         </ul>
       )}
-      <div class="news-more-wrap"><button type="button" class="news-more" hidden>{en ? 'Load more' : 'もっと見る'}</button></div>
+      <div class="news-more-wrap"><button type="button" class="news-more" hidden={items.filter(item => start === 'all' || item.kind === start).length <= 13}>{en ? 'Load more' : 'もっと見る'}</button></div>
     </main>
   </div>
   <script>
     // Tabs filter by kind; the newest piece of the chosen kind is shown large. 13 at first (1 large + 12), then 12 more per click.
-    // Without JavaScript every piece is listed.
+    // The first view is already in the HTML (built the same way), so the script only acts on clicks.
     const grid = document.querySelector<HTMLElement>('.news-grid')
     const rows = [...document.querySelectorAll<HTMLLIElement>('.news-grid > li')]
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('.news-tabs button')]
@@ -80,6 +82,5 @@ const hasEnglish = articlesEn.size + guidesEn.size > 0
     }
     for (const tab of tabs) tab.addEventListener('click', () => { kind = tab.dataset.kind!; limit = 13; draw() })
     more.addEventListener('click', () => { limit += 12; draw() })
-    if (grid) draw()
   </script>
 </Base>
