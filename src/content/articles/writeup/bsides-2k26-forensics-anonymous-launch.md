@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "消された TLS の鍵ログをディスクの空き領域から拾って pcap を復号する forensics の問題。ワーカーを外へ向けた起動要求、そこで出した資格情報、漏れた署名鍵の 3 つを突き止めるまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「anonymous launch」の writeup。消された TLS の鍵ログをディスクのイメージから拾い、通信を復号して、漏れた署名鍵までたどる。

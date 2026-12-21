@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "返す列は絞るが並べ替えの列は絞らない API の問題。passwordhash での並び順を手がかりに admin のハッシュを二分探索で絞り、10 億通りの総当たりと合わせてパスワードを割り出した記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「LibraryVault」の writeup。値は返さなくても、その列で並べ替えられるだけで、並び順から中身が漏れる。

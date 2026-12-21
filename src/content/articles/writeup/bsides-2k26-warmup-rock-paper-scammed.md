@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "相手がこちらの手を見てから出すじゃんけんで 7 連勝する問題。試合の状態が署名付きクッキーにあり、負けたら古いクッキーに巻き戻して別の手を出し直せることを使って解いた記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「rock paper scammed」の writeup。署名付きのクッキーは書き換えられないが、古い値の使い回しは止められていない、というのが主題。

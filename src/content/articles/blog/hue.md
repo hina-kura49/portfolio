@@ -6,6 +6,7 @@ kind: blog
 field: development
 summary: "Mac のアプリのアイコンを、アプリごとに色と見た目を選んで塗り替える Hue の紹介です。Liquid Glass 風のスタイルと、デスクトップのウィジェットもあります。"
 draft: true
+status: "📝 下書き"
 ---
 
 Hue は、Mac のアプリのアイコンを塗り替えて、見た目をそろえるアプリです。アプリごとにスタイルと色を選べるほか、テーマを 1 回押すだけで全部に当てたり、macOS 26 / iOS 26 の Liquid Glass 風の見た目（Clear・Clear Dark・Tinted・Dark）にしたりできます。当てる前に前後の見本が出て、いつでも全部を元に戻せます。無料・オープンソース（MIT）です。

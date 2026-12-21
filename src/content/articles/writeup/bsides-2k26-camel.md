@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "フラグの整数 a に 256 ビットの素数を掛け、128 ビットの素数を足した値が 15 個与えられる問題。近似公約数の問題と見て 7 次元の格子を作り、自作の LLL で a を取り出すまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Camel」の writeup。共通の数に小さな誤差が足された「近似公約数」を、格子の簡約（LLL）で解く。

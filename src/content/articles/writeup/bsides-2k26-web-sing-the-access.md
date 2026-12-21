@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "資料変換サービスから他人の非公開資料を取る問題。資料の中の参照を書き換えてワーカーのログを読み、そこで分かったジョブの ID で、持ち主を確かめない口から変換結果を取った記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Sing the Access」の writeup。ワーカーのログを読める穴と、持ち主を確かめない取得の口の 2 つをつなぐ。

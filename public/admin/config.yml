@@ -34,13 +34,15 @@ collections:
     format: frontmatter
     create: true
     slug: '{{fields.slug}}'
-    # Each row starts with whether the article is live, so the list shows it at a glance.
-    summary: "{{draft | ternary('📝 下書き', '🟢 公開中')}} · {{date}} · {{title}}"
-    sortable_fields: [date, title]
+    # Each row starts with its state: live, waiting in the queue (with the day it goes out) or a draft.
+    # `status` is written by scripts/queue.mjs after every change, so it can lag a minute behind an edit.
+    summary: "{{status}} · {{title}}"
+    sortable_fields: [date, title, queue]
     preview_path: /articles/{{slug}}/
     view_filters:
       - { label: 公開中, field: draft, pattern: false }
-      - { label: 下書き, field: draft, pattern: true }
+      - { label: 公開待ち, field: status, pattern: '⏳' }
+      - { label: 下書き, field: status, pattern: '📝' }
     view_groups:
       - { label: 公開の状態, field: draft }
     fields:
@@ -67,6 +69,14 @@ collections:
         widget: text
         hint: 一覧と検索結果に出る 1〜2 文。40〜160 字
       - &draft { label: 下書き, name: draft, widget: boolean, default: true, hint: オンのあいだは公開されません }
+      - &queue
+        label: 公開待ちの順番
+        name: queue
+        widget: number
+        value_type: int
+        required: false
+        hint: 下書きのままここに数を入れると、公開待ちの列に入り、1 日 1 本ずつ公開されます。小さい数ほど先。最後に足すなら 9999、次の日に出すなら 0。空なら列に入りません（保存の後、1・2・3… に振り直されます）
+      - &status { label: 状態（自動）, name: status, widget: string, required: false, readonly: true, hint: 自動で入ります。公開待ちのときは公開の予定日が出ます }
       - &body { label: 本文, name: body, widget: richtext }
 
   - <<: *articles
@@ -83,6 +93,8 @@ collections:
       - { <<: *field, default: development }
       - *summary
       - *draft
+      - *queue
+      - *status
       - *body
 
   - <<: *articles
@@ -99,6 +111,8 @@ collections:
       - *field
       - *summary
       - *draft
+      - *queue
+      - *status
       - *body
 
   - <<: *articles
@@ -115,4 +129,66 @@ collections:
       - { <<: *field, default: development }
       - *summary
       - *draft
+      - *queue
+      - *status
       - *body
+
+  # The hardware security guides (/guides/). MDX with parts like <Callout>, so the body is edited as plain text.
+  # New guides are added in the repository, not here.
+  - name: guides
+    label: Guides
+    label_singular: Guide
+    description: ハードウェアセキュリティの記事（1 日 1 本、公開待ちの列から公開）
+    folder: /src/content/guides
+    extension: mdx
+    format: frontmatter
+    create: false
+    delete: false
+    summary: "{{status}} · {{title}}"
+    sortable_fields: [published, title, queue]
+    preview_path: /guides/{{slug}}/
+    view_filters:
+      - { label: 公開中, field: draft, pattern: false }
+      - { label: 公開待ち, field: status, pattern: '⏳' }
+      - { label: 下書き, field: status, pattern: '📝' }
+    view_groups:
+      - { label: 分野, field: pillar }
+    fields:
+      - { label: 題, name: title, widget: string }
+      - { label: 説明, name: description, widget: text, hint: 検索結果と記事の頭に出る。80〜120 字 }
+      - { label: 公開日, name: published, widget: datetime, type: date, hint: 公開待ちの記事は、公開した日に自動で書き換わります }
+      - { label: 更新日, name: updated, widget: datetime, type: date, required: false }
+      - label: 分野
+        name: pillar
+        widget: select
+        options:
+          - { label: ハードウェアの基礎, value: hardware-basics }
+          - { label: 診断の進め方, value: assessment }
+          - { label: 規制と認証, value: regulation }
+          - { label: 道具と仕組み, value: tools }
+          - { label: Physical AI の安全, value: ai-security }
+      - label: 対象
+        name: audience
+        widget: select
+        multiple: true
+        required: false
+        options:
+          - { label: 作り手, value: maker }
+          - { label: 使う人, value: user }
+          - { label: 経営・法務, value: management }
+      - { label: タグ, name: tags, widget: list, required: false }
+      - { label: 検索の言葉（見えない）, name: keywords, widget: list, required: false }
+      - { label: ひとことで言うと, name: definition, widget: text, required: false }
+      - { label: 要点, name: keyPoints, widget: list, required: false }
+      - label: よくある質問
+        name: faq
+        widget: list
+        required: false
+        fields:
+          - { label: 質問, name: q, widget: string }
+          - { label: 答え, name: a, widget: text }
+      - { label: 関連記事（ファイル名）, name: related, widget: list, required: false }
+      - { label: 下書き, name: draft, widget: boolean, default: true, hint: オンのあいだは公開されません }
+      - *queue
+      - *status
+      - { label: 本文（MDX）, name: body, widget: text, hint: <Callout> などの部品をそのまま書きます }

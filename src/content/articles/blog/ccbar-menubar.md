@@ -6,6 +6,7 @@ kind: blog
 field: development
 summary: Claude Code の利用枠の残りを、macOS のメニューバーにいつも出しておく小さなアプリ ccbar を作りました。きっかけと、しくみの話です。
 draft: false
+status: "🟢 公開中（2026/12/20）"
 ---
 
 ## 作ったきっかけ

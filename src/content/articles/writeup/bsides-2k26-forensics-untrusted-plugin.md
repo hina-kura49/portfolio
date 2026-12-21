@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: ノードの /var の ext4 イメージだけから、承認チケットの無い保守ジョブ・対象のサイト・実行の UUID をつなぐ問題。消された出力を空き領域から拾い、顧客の PHP がノード側で root として動いたことを示した記録。
 draft: false
+status: "🟢 公開中（2026/12/19）"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「untrusted plugin」の writeup。証拠ごとに違う ID をつないで、顧客のプラグインの PHP がどこで動いたかを突き止める。

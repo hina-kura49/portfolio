@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: zip のローカルヘッダとセントラルディレクトリで、圧縮後の大きさが 47 バイト食い違う問題。余った 47 バイトを、展開済みの data.bin を履歴（辞書）にして deflate で展開し、フラグを得るまでの記録。
 draft: false
+status: "🟢 公開中（2026/12/19）"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Zippet2」の writeup。deflate の履歴（少し前に出たデータへの参照）を使って、zip の中に隠された続きのデータを読む。

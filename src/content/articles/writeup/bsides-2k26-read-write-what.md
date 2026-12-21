@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: 好きなファイルを読み書きできる小さなエディタで、flag.txt だけが禁じられている問題。/proc/self/mem に書き込んで、実行中のコードそのものを書き換えてフラグを読むまでの記録。
 draft: false
+status: "🟢 公開中（2026/12/19）"
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「ReadWriteWhat」の writeup。`/proc/self/mem` は、読み取り専用のページにも書き込めてしまう、という性質を使う。

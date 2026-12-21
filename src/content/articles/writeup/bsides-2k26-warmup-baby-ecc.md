@@ -6,6 +6,7 @@ kind: writeup
 field: security
 summary: "同じ nonce で 2 回署名してしまった ECDSA の問題。2 つの署名の式を引き算して nonce を求め、そこから秘密鍵（フラグそのもの）を計算するまでの記録。"
 draft: true
+status: "📝 下書き"
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「Baby ECC」の writeup。ECDSA で同じ nonce を 2 回使うと、秘密鍵が計算で出てしまう。
