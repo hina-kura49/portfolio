@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Grand Theft Auto VIIX（forensics）"
+title: "車の CAM のランプ欄から漏れを読む｜BSides Algiers 2k26 GTA VIIX writeup"
 slug: bsides-2k26-forensics-grand-theft-auto-viix
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "V2X の車載クライアントのメモリの写しから、送信した CAM の記録を探して UPER として読む問題。ランプの状態の欄の下位 4 ビットに乗せて漏らされていたフラグを取り出すまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/16 公開予定"
+queue: 35
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Grand Theft Auto VIIX」の writeup。実行ファイルの無いメモリの写しから、車が送った知らせ（CAM）を掘り出し、ランプの欄に隠されたデータを読む。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Our V2X misbehaviour detection system flagged unusual lamp behaviour from one of the vehicles on the network. We suspect that vehicle is compromised and is leaking data off the fleet. We dumped the memory of its V2X client process, together with the process log. Find what is being leaked.
 > The dump is from a 64-bit Linux x86-64 process. The executable is not included and neither are its symbols. The vehicle was not alone on the network and other stations were transmitting.

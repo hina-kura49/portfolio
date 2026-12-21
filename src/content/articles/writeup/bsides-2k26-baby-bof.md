@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: BabyBof（warmup / pwn・50 点）"
+title: "隣の変数を書き換えるスタックのあふれ｜BSides Algiers 2k26 BabyBof writeup"
 slug: bsides-2k26-baby-bof
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "32 バイトの name に 48 バイト読み込む、スタックのあふれの入門問題。戻り先には触らず、すぐ隣にある変数 admin を 0 以外に書き換えて win() を呼ばせるまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/25 公開予定"
+queue: 47
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyBof」の writeup。スタックのあふれで、戻り先ではなく隣の変数を書き換える。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Only admins get the flag. Tell me your name.
 

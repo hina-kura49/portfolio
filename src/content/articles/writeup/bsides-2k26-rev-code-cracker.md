@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: CodeCracker（warmup / reverse・50 点）"
+title: "asar の JS を読む｜BSides Algiers 2k26 CodeCracker writeup"
 slug: bsides-2k26-rev-code-cracker
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "Electron 製の金庫アプリの問題。AppImage を起動せずに squashfs と app.asar を取り出し、JavaScript の 3 桁の番号による XOR を逆算してフラグを出すまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/07 公開予定"
+queue: 24
 ---
 
 BSides Algiers 2k26 CTF の warmup（reverse） の問題「CodeCracker」の writeup。Electron のアプリを起動せずに中の JavaScript を取り出し、金庫の番号を逆算する。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Welcome to the crew, Rockey. You said you could crack any safe. Let's see you prove it.
 >

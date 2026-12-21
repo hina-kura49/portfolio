@@ -4,28 +4,28 @@
 // The page views come from Google Analytics in the browser, after signing in with Google (read only).
 import { getCollection } from 'astro:content'
 import '../../dashboard.css'
-import { plan, queues } from '../../../scripts/queue-core.mjs'
+import { plan, queues, unfinished } from '../../../scripts/queue-core.mjs'
 import { analytics } from '../../data/dashboard'
 import { pillars } from '../../guides'
 import { kinds } from '../../articles'
 
 const guides = await getCollection('guides')
 const articles = await getCollection('articles')
-type Item = { queue: 'guides' | 'articles'; id: string; title: string; path: string; group: string; draft: boolean; order?: number; date: string; day?: string; edit: string }
+type Item = { queue: 'guides' | 'articles'; id: string; title: string; path: string; group: string; draft: boolean; order?: number; date: string; day?: string; edit: string; blocked: boolean }
 const ymd = (date: Date) => date.toISOString().slice(0, 10)
 const items: Item[] = [
   ...guides.map(guide => ({
     queue: 'guides' as const, id: guide.id, title: guide.data.title, path: `/guides/${guide.id}/`, group: pillars[guide.data.pillar].label,
-    draft: guide.data.draft, order: guide.data.queue, date: ymd(guide.data.published), edit: `/admin/#/collections/guides/entries/${guide.id}`,
+    draft: guide.data.draft, order: guide.data.queue, date: ymd(guide.data.published), edit: `/admin/#/collections/guides/entries/${guide.id}`, blocked: unfinished(guide.body),
   })),
   ...articles.map(article => ({
     queue: 'articles' as const, id: article.id, title: article.data.title, path: `/articles/${article.id}/`, group: kinds.find(kind => kind.id === article.data.kind)?.label ?? '',
-    draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`,
+    draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`, blocked: unfinished(article.body),
   })),
 ]
 for (const queue of ['guides', 'articles'] as const) {
   const mine = items.filter(item => item.queue === queue)
-  const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date })))
+  const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date, blocked: item.blocked })))
   for (const item of mine) item.day = days.get(item.id)
 }
 const builtAt = new Date()
@@ -226,7 +226,7 @@ const icons = {
                     <tr>
                       {list.waiting && <td class="num muted hide-sm">{n + 1}</td>}
                       {list.waiting && <td class="muted" style="white-space: nowrap; font-variant-numeric: tabular-nums">{short(item.day!)}（{weekday(item.day!)}）</td>}
-                      <td class="page"><a href={item.edit}>{item.title}</a></td>
+                      <td class="page"><a href={item.edit}>{item.title}</a>{item.blocked && item.order !== undefined && <span class="sub"><span class="chip new">書きかけ・列に入っています</span></span>}</td>
                       <td class="hide-sm"><span class="chip chip-outline">{item.group}</span></td>
                     </tr>
                   ))}

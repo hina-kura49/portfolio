@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: shellbox（misc）"
+title: "プレビューの区間をずらして全編を取る｜BSides Algiers 2k26 shellbox writeup"
 slug: bsides-2k26-misc-shellbox
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "動画配信サイトの有料動画を、区間を自由に指定できるプレビューの口から全編取り出す問題。動画に埋め込まれたフォントで字幕の X を描くと、フラグの文字が現れるまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/04 公開予定"
+queue: 16
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「shellbox」の writeup。権限の確認が甘いプレビューの口から有料の動画を取り出し、埋め込みフォントに隠された文字を読む。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > FREEMIUM VIDS.
 

@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: The Forge（web・267 点）"
+title: "かけらごとの 3 つの穴を突く｜BSides Algiers 2k26 The Forge writeup"
 slug: bsides-2k26-web-elden-lord-the-forge
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "配布物なしのサイトから 3 つのかけらを集める問題。種の分かるミニゲームの先読み、選択肢に出ない番号の台詞、同時に斬る競合状態の 3 つの穴を順に突いてフラグを組み立てた記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/29 公開予定"
+queue: 9
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Forge」の writeup。フラグが 3 つのかけらに分かれていて、かけらごとに別の穴（先読みできるゲーム・隠れた番号・競合状態）を突く。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Arise now, ye Tarnished, ye dead who yet live. Win the iron too great to be called a sword in Caelid,
 > wring a thief's forgotten oath from his silence, and fell the Fell Omen at Stormveil's gate.

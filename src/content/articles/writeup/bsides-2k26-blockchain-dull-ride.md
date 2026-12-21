@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Dull Ride（blockchain）"
+title: "タクシー数 1729 で答えを当てる｜BSides Algiers 2k26 Dull Ride writeup"
 slug: bsides-2k26-blockchain-dull-ride
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "ハッシュだけが書かれた「答えの数」を当てるコントラクトの問題。答えはタクシー数の 1729。起動前の計算問題（proof of work）を Python で解き、guess(1729) を送ってフラグをもらうまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/31 公開予定"
+queue: 12
 ---
 
 BSides Algiers 2k26 CTF の blockchain の問題「Dull Ride」の writeup。答えは有名な数で、手間がかかるのはチェーンを起動して呼び出しを送るまでの手続きのほう。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > If you don't solve this challenge, I won't author blockchain challenges anymore.
 

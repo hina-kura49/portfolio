@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Sing the Access（web）"
+title: "ログ読みと IDOR をつなぐ｜BSides Algiers 2k26 Sing the Access writeup"
 slug: bsides-2k26-web-sing-the-access
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "資料変換サービスから他人の非公開資料を取る問題。資料の中の参照を書き換えてワーカーのログを読み、そこで分かったジョブの ID で、持ち主を確かめない口から変換結果を取った記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/01 公開予定"
+queue: 13
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Sing the Access」の writeup。ワーカーのログを読める穴と、持ち主を確かめない取得の口の 2 つをつなぐ。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > whoever keeps uploading the company presentations to random online converters please stop
 

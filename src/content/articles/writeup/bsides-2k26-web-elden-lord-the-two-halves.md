@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: The Two Halves（web）"
+title: "Prisma の絞り込みで当てる｜BSides Algiers 2k26 The Two Halves writeup"
 slug: bsides-2k26-web-elden-lord-the-two-halves
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "検索条件をそのまま Prisma に渡す API の問題。つながった表のパスワードで絞り込めることを使い、商品が返るかどうかを手がかりに 1 文字ずつ二分探索して、ログインするまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/02/04 公開予定"
+queue: 57
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Two Halves」の writeup。利用者の検索条件がそのまま ORM に渡るので、商品が返るかどうかだけを手がかりに、売り手のパスワードを 1 文字ずつ読み出せる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The Golden Order sundered Marika and Radagon, and swore their secret could never be read.
 > A patient merchant's ledger will whisper it back to thee, one letter at a time.

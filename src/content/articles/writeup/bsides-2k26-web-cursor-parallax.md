@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Cursor Parallax（web・498 点）"
+title: "フォントの幅でフラグを漏らす｜BSides Algiers 2k26 Cursor Parallax writeup"
 slug: bsides-2k26-web-cursor-parallax
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "スクリプトも外向きの通信も止められた審査ページから、フラグを 1 文字ずつ読み出す問題。合字フォントで次の 1 文字を幅に変え、アプリ自身が記録するカーソルの座標から読み取った記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/24 公開予定"
+queue: 4
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Cursor Parallax」の writeup。フラグの文字を合字フォントで「幅」に変え、その幅をアプリ自身が記録するカーソルの座標から読み取る。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > our editorial team swears the review workspace is airtight
 > they took the scripting out and blocked every outbound request, so what is left to go wrong

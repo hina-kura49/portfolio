@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: 64ToWhat（pwn・428 点）"
+title: "int 0x80 で seccomp を回避｜BSides Algiers 2k26 64ToWhat writeup"
 slug: bsides-2k26-64-to-what
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "seccomp で open・read・execve を禁じた上で 40 バイトの機械語を実行させる問題。規則が arch を見ていないので、int 0x80 で 32 ビットの open・read・write を呼ぶ 38 バイトの機械語でフラグを読んだ記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/18 公開予定"
+queue: 37
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「64ToWhat」の writeup。seccomp の規則がシステムコールの番号しか見ていないので、32 ビットの入口 `int 0x80` から素通りできる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > One shellcode to rule them all.
 >

@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: tidb ayayay（forensics）"
+title: "ログと pcap で侵入を追う｜BSides Algiers 2k26 tidb ayayay writeup"
 slug: bsides-2k26-forensics-tidb-ayayay
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "共有の TiDB に、誰も作っていない全権限のアカウントができた事件を pcap とログから追う問題。認証に失敗した COM_CHANGE_USER のあと権限確認が効かなくなる欠陥を使った顧客と、書き換えられたサイトを特定した記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/10 公開予定"
+queue: 27
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「tidb ayayay」の writeup。失敗したユーザー切り替えのあとに権限確認が効かなくなる TiDB の欠陥を使った侵害を、pcap とログからたどる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Thornwick Sites hosts WordPress/WooCommerce stores. Every store's database lives on SiteDB, one shared
 > TiDB cluster, and each site's account is granted only its own schema. Tonight the hourly grant-drift

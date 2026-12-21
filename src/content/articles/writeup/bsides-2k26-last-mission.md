@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: LastMission（reverse / warmup・50 点）"
+title: "UPX を外して手順を読む｜BSides Algiers 2k26 LastMission writeup"
 slug: bsides-2k26-last-mission
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "Qt の画面アプリが入った AppImage から、写真に隠されたフラグを取り出す問題。Linux の実機も upx も無い Mac の上で、AppImage を動かさずに開き、UPX を自前で展開して解いた記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/12 公開予定"
+queue: 29
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「LastMission」の writeup。想定の道具が手元に無かったので、形式を読んで自分で展開する、という回り道をした。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > One last job, Rockey. The crew made the ferry. Find the flag in the dockside photo.
 >

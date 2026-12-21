@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: The Rains of Castamere（crypto・50 点）"
+title: "一部のビットを格子で解く｜BSides Algiers 2k26 Rains of Castamere writeup"
 slug: bsides-2k26-crypto-the-rains-of-castamere
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "線形の式の値の真ん中 59 ビットだけが、5 回もらえる問題。法が 2^127 − 1 なのでビットを回して未知を 1 かたまりにし、差を取って b を消し、8 次元の格子で近い点を数え上げて秘密を戻した記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/26 公開予定"
+queue: 6
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「The Rains of Castamere」の writeup。真ん中のビットだけが分かる 5 本の式から、格子で秘密を戻す隠れ数問題。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The server hints a little bit too much but it is okay right?
 

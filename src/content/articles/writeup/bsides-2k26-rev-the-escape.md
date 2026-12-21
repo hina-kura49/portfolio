@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: TheEscape（warmup・50 点）"
+title: "道中で足される鍵を集める｜BSides Algiers 2k26 TheEscape writeup"
 slug: bsides-2k26-rev-the-escape
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "ソース付きの pygame のカーゲームの問題。AES-GCM の鍵が運転の内容によらず 4 つの地点の値だけで決まることを読み取り、遊ばずに鍵を再現して復号するまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/27 公開予定"
+queue: 49
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「TheEscape」の writeup。ゲームを遊ばずに、ソースから復号の鍵を作り直す。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Hey, Rockey, I hope you know how to drive. The cops are on our tail.
 > Get us to the dock before they catch us.

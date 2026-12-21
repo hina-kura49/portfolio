@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Elden Lord: Messmer（web・454 点）"
+title: "SSTI と禁止語の検査のすり抜け｜BSides Algiers 2k26 Messmer writeup"
 slug: bsides-2k26-web-elden-lord-messmer
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "禁止語つきの Jinja2 テンプレート注入の問題。再生で検証される弾幕ゲームを先読みのプログラムで勝って入口を開け、禁止語をクエリ文字列に逃がして flag.txt を読むまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/03 公開予定"
+queue: 15
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: Messmer the Impaler」の writeup。禁止語の検査をくぐる Jinja2 のテンプレート注入が主題で、そこへたどり着く前に、サーバーが再生して検証するゲームに勝つ必要がある。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Don the armor that does not burn, and stand before Messmer in the Shadow Keep.
 > His flame reads aloud what is written before it, yet recoils from every blasphemy.

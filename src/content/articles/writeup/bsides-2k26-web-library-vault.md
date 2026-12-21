@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: LibraryVault（web）"
+title: "並べ替えの列でハッシュを当てる｜BSides Algiers 2k26 LibraryVault writeup"
 slug: bsides-2k26-web-library-vault
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "返す列は絞るが並べ替えの列は絞らない API の問題。passwordhash での並び順を手がかりに admin のハッシュを二分探索で絞り、10 億通りの総当たりと合わせてパスワードを割り出した記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/28 公開予定"
+queue: 50
 ---
 
 BSides Algiers 2k26 CTF の web の問題「LibraryVault」の writeup。値は返さなくても、その列で並べ替えられるだけで、並び順から中身が漏れる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > The Head Librarian swears the vault is airtight
 

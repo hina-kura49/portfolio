@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: Chained Wordle（rev・50 点）"
+title: "鎖のように復号される段を読む｜BSides Algiers 2k26 Chained Wordle writeup"
 slug: bsides-2k26-rev-chained-wordle
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "段ごとに自分のコードを復号して実行する単語当ての問題。次の段の種が埋め込みの MD5 から決まることを使って全段を復号し、総当たりと辞書と推測で 3 つの単語を当てるまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/02/05 公開予定"
+queue: 58
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「Chained Wordle」の writeup。段ごとに暗号化されたコードを、入力を知らないまま最後まで復号する。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Our word game arrived chained
 

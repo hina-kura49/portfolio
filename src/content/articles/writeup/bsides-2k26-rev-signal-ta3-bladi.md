@@ -1,17 +1,16 @@
 ---
-title: "BSides Algiers 2k26 CTF: SignalTa3Bladi（Reverse・103 点）"
+title: "Hermes から復号を読む｜BSides Algiers 2k26 SignalTa3Bladi writeup"
 slug: bsides-2k26-rev-signal-ta3-bladi
 date: 2026-12-19
 kind: writeup
 field: security
 summary: "Android 端末の写しから、メッセージアプリの暗号化された本文を読む問題。Hermes のバイトコードを逆コンパイルして鍵の作り方を読み、保存されないはずのリンクコードを画面の写しから拾って復号するまでの記録。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2026/12/27 公開予定"
+queue: 7
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「SignalTa3Bladi」の writeup。アプリが保存しない秘密が、OS の残した画面の写しから漏れる。
-
-解くときには AI のエージェントを使った。以下は、そのときの記録を整理したもの。
 
 > Some top-notch CTF participants managed to swipe t4k1's phone, and now they're coming for his flag.
 > Good thing he's on Signal. Well… Signal ta3 bladi. 🇩🇿 Prove him wrong.
