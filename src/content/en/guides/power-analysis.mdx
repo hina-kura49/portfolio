@@ -1,0 +1,137 @@
+---
+title: "What is a power analysis attack: SPA, DPA and CPA compared, and countermeasures that protect keys"
+description: >-
+  Explains how SPA, DPA and CPA power analysis attacks differ, starting from why power consumption varies with data. Based on papers and public materials, it covers how to approach measurement, countermeasures such as masking, and TVLA, a test method for checking whether countermeasures work.
+definition: >-
+  A power analysis attack measures the power consumption of a chip while it performs cryptographic operations and derives secrets such as keys from small fluctuations in it. Variants include SPA, which reads waveforms by eye; DPA, which processes many waveforms statistically; and CPA, which correlates predicted power consumption with measured values.
+keyPoints:
+  - "A chip's power consumption changes slightly depending on the values of the data it handles. Power analysis links those differences to guesses about the key"
+  - "SPA reads the flow of processing from a single waveform. DPA and CPA process many waveforms statistically and recover the key piece by piece"
+  - "CPA predicts power consumption from properties such as the number of set bits in the data (Hamming weight) and picks the key by correlation with the measured waveforms"
+  - "Countermeasures layer \"masking\", which uses random values to break the link between leakage and the key, with \"hiding\", which conceals the leakage"
+  - "Whether countermeasures work can be checked not by whether the key can be extracted, but by a statistical test (TVLA) that looks for whether leakage exists"
+faq:
+  - q: "What is the difference between SPA and DPA?"
+    a: >-
+      SPA looks directly at one or a few power consumption waveforms and reads secrets from the flow of processing (branches and which computations were performed). DPA collects many waveforms while varying the input and uses statistical processing to bring out small differences and derive the key. DPA is more likely to reach the key even from small leaks.
+  - q: "Is CPA a different attack from DPA?"
+    a: >-
+      It can be considered a type of DPA. Whereas DPA splits waveforms into two groups by whether a certain bit is 0 or 1 and looks at the difference of the means, CPA predicts power consumption using properties such as Hamming weight and computes the correlation (how much they move together) between that prediction and the measured waveforms.
+  - q: "What tools are needed for power analysis?"
+    a: >-
+      The basics are a small resistor inserted in the device's power line and an oscilloscope that records the voltage changes across it. Instead of a resistor, a current probe or a magnetic field probe placed near the chip may be used. All of these assume physical possession of the device.
+  - q: "Can the cryptography on our microcontroller withstand power analysis?"
+    a: >-
+      For software cryptography on a general-purpose microcontroller without specific countermeasures, design on the assumption that the key can be extracted through power analysis. Resistance depends on the chip's countermeasures and the certification level the chip has achieved. Consider placing important keys in a component such as a secure element that claims countermeasures.
+keywords:
+  - "power analysis attack SPA DPA"
+  - "what is a power analysis attack"
+  - "correlation power analysis CPA"
+  - "DPA countermeasures masking"
+  - "TVLA"
+---
+
+Power analysis is the most thoroughly researched technique among [side-channel attacks](/guides/side-channel-attack/) (attacks that use information leaking through a "side path" of processing). The overall picture of side-channel attacks and public cases are covered in that article. This article focuses on power analysis and explains how SPA, DPA and CPA differ, why power consumption reveals keys, how to defend, and how to check whether those defenses work.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Measuring the power consumption of someone else's device to extract keys can violate laws or contracts. Working on power lines can also damage the device. This article stays at the level of detail needed for defenders to understand the mechanism and verify their own devices.
+</Callout>
+
+<Terms>
+  <Term name="Power trace">
+    A record over time of how power consumption changes during one cryptographic operation. Power analysis may collect hundreds or thousands of these.
+  </Term>
+
+  <Term name="Hamming weight">
+    The number of 1 bits when data is written in binary. For example, the Hamming weight of 0x0F (00001111) is 4.
+  </Term>
+
+  <Term name="Hamming distance">
+    The number of bits whose values differ between two pieces of data. It shows how many bits switched from the previous value to the next.
+  </Term>
+</Terms>
+
+## Why does power consumption reveal the key?
+
+Circuits inside a chip draw current when bits switch from 0 to 1 or from 1 to 0. The more bits switch, the slightly higher the power consumption at that moment. In other words, power consumption varies a little depending on "what value is being handled right now".
+
+The paper by Brier, Clavier and Olivier, "[Correlation Power Analysis with a Leakage Model](https://doi.org/10.1007/978-3-540-28632-5_2)" (CHES 2004), turned this idea into a formula. The paper presents a model that expresses power consumption as "the Hamming distance between the data handled and a certain reference state". If the reference state is 0, the Hamming distance equals the Hamming weight.
+
+Partway through a cryptographic operation, values determined by both the key and the input (intermediate values) appear. The attacker also knows the input, so **if a key is guessed, the intermediate value and its power consumption can be predicted**. A key whose prediction matches the measured waveforms is a candidate for the correct key. This is the basic idea behind DPA and CPA.
+
+## How do SPA, DPA and CPA differ?
+
+<Compare caption="Comparison of the main power analysis techniques (the number of waveforms needed is a rough tendency)">
+
+| Technique | What it looks at | Waveforms needed | Suitable targets |
+| --- | --- | --- | --- |
+| SPA (simple power analysis) | The shape of a single waveform: which computation was done, which branch was taken | One to a few | Implementations whose processing flow changes with key bits (such as exponentiation) |
+| DPA (differential power analysis) | The difference of the means between waveforms where a certain bit of an intermediate value is 0 and where it is 1 | Many | Implementations where the processing flow is constant but differences in values show up in power |
+| CPA (correlation power analysis) | The correlation between power predicted from Hamming weight or similar and the measured waveforms | Often fewer than DPA | Same as DPA. Stronger the better the leakage model fits |
+| Template attack | Matching against "waveform templates" built in advance with a chip of the same model | Few (many needed to build templates) | Cases where a device of the same model can be used freely |
+
+</Compare>
+
+The names SPA and DPA spread from the 1999 paper by Kocher et al. (an introduction to the paper is in the [side-channel attack article](/guides/side-channel-attack/)). The table of contents of the textbook "[Power Analysis Attacks](https://dpabook.isec.tugraz.at/about/toc/index.htm)" by Mangard et al. of Graz University of Technology also lists template attacks and collision attacks under SPA, and attacks based on correlation coefficients and on differences of means under DPA.
+
+### How does SPA read the key?
+
+If the design performs an extra computation only when a key bit is 1, a peak for that computation is visible on the waveform. Reading the sequence of peaks reveals the sequence of key bits. Conversely, if the design does not change its processing flow depending on the key, SPA becomes almost ineffective.
+
+### How do DPA and CPA guess the key?
+
+There is no need to guess the entire key at once. For [AES](/guides/aes-embedded/), for each byte of the key (256 possibilities), the attacker predicts the power consumption of an intermediate value with a guessed key and compares it with many waveforms. Only for the correct guess do the prediction and the waveforms line up at a certain point in time and show a strong correlation. Repeating this byte by byte assembles the whole key. **What would be 2 to the power of 128 combinations by brute force becomes just 16 rounds of 256 tries when done byte by byte**, and that is what makes this attack so dangerous.
+
+The paper by Brier et al. shows that CPA becomes the best attack when the leakage model fits, and that this model also explains weaknesses of DPA (such as spurious peaks at times not being targeted).
+
+## How is power consumption measured?
+
+This section only describes the approach defenders take when testing their own devices. A useful reference is the test method presented by Goodwill et al. of Cryptography Research at a 2011 NIST workshop, "[A testing methodology for side-channel resistance validation](https://csrc.nist.gov/csrc/media/events/non-invasive-attack-testing-workshop/documents/08_goodwill.pdf)". This material specifies measurement as follows.
+
+- Insert a resistor in series in the device's power line and measure the voltage changes across it. Choose a relatively large resistor, up to 20 Ω, within the range where the device still operates
+- A current probe or a magnetic field probe placed near the chip may be used instead of a resistor
+- The [oscilloscope](/guides/oscilloscope-basics/) bandwidth should be at least 50 % of the device clock for software implementations and at least 80 % for hardware implementations. The sampling rate should be at least five times the bandwidth, with a resolution of at least 8 bits
+- Provide a trigger signal so that recording can start in sync with the start of the cryptographic operation
+
+Measuring electromagnetic emissions places a probe near the chip, as with [EMFI (electromagnetic fault injection)](/guides/emfi/). However, EMFI is an attack that "disturbs", while power analysis is an attack that "only measures". The disturbing side is covered in "[What is fault injection](/guides/fault-injection/)".
+
+## How is power analysis prevented?
+
+Rather than relying on a single countermeasure, countermeasures are layered. The textbook by Mangard et al. broadly divides countermeasures into two groups: "hiding" and "masking".
+
+<Compare caption="Main countermeasures against power analysis (organized based on the textbook's classification)">
+
+| Countermeasure | Idea | Examples | Points to watch |
+| --- | --- | --- | --- |
+| Hiding (time) | Shift the time at which leakage occurs each run | Random delays, shuffling the order of operations each run | Processing that realigns waveforms can reduce its effectiveness |
+| Hiding (amplitude) | Reduce the size of the leakage or bury it in noise | Circuits whose power is constant regardless of values, noise-generating circuits | Circuit-level countermeasures are not an option on general-purpose microcontrollers |
+| Masking | Mix a random value into intermediate values every run to break the relationship between leakage and the key | Boolean masking, arithmetic masking, blinding | Higher-order attacks that combine leakage at two points need further countermeasures |
+| Key usage | Reduce the number of times a single key can be measured | Change keys per device or per session | Requires designing key distribution |
+
+</Compare>
+
+The textbook's table of contents also has a chapter on "attacks on masking" (such as second-order DPA), taking it as given that masking can also be broken. If countermeasures are implemented in software, it is more realistic to use a cryptographic library or the chip's cryptographic hardware that claims countermeasures than to write your own. Chip selection is also touched on in "[What is tamper resistance](/guides/tamper-resistance/)".
+
+## How do you check that countermeasures work?
+
+Testing whether the key can actually be extracted gives results that depend on the tester's skill and time. So the material by Goodwill et al. proposed a statistical test that **fails a device if leakage can be shown to exist, even if the key cannot be extracted**. This method is called TVLA (Test Vector Leakage Assessment).
+
+<Steps>
+  <Step title="Collect two sets of waveforms">
+    With the same key, collect waveforms for random-looking inputs and waveforms for one fixed input repeated. The material recommends alternating between the two collection methods.
+  </Step>
+
+  <Step title="Test the difference of means at each point in time">
+    At each point in time, check whether the means of the two sets of waveforms differ, using Welch's t-test (a statistical method for testing the difference of means between two sets with different variances).
+  </Step>
+
+  <Step title="Check whether the threshold is exceeded">
+    If the t value exceeds ±4.5, leakage is considered present. To reduce false positives by chance, the device fails only when two independently collected tests both exceed the threshold at the same time in the same direction.
+  </Step>
+</Steps>
+
+The advantage of this method is that it does not depend on attacking skill and can be repeated any number of times with the same procedure. On the other hand, while it shows that "leakage exists", it does not tell you "how much effort it takes to extract the key".
+
+Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["Power consumption changes with the data being handled, and the key can be inferred from those differences","SPA reads the flow of processing, while DPA and CPA use statistics to recover the key one byte at a time","CPA computes the correlation between power predicted from Hamming weight or similar and the measured waveforms","Defense layers hiding and masking, and limits damage through how keys are used","Countermeasures are verified with statistical tests such as TVLA that check for the presence of leakage"]} />

@@ -1,0 +1,122 @@
+---
+title: "What is SDR security analysis: the basics of checking a device's radio signals, and the cautions"
+description: >-
+  What security analysis with SDR is: how software receives radio signals, what the official HackRF One and GNU Radio documentation tells us, what to check in an assessment, and the cautions about transmitting and intercepting under radio law.
+definition: >-
+  SDR is a radio in which much of the processing for receiving and transmitting radio signals is done in software. In security analysis, it is used to see which frequencies a device transmits on and what form its signals take, to check whether its protections are sufficient.
+keyPoints:
+  - "SDR is a radio whose frequency and modulation scheme can be switched in software. A single unit can look at many kinds of radio signals"
+  - "In an assessment, you look at the frequency, form and content of the signals a device emits, and check its encryption and replay protection"
+  - "HackRF One is open hardware covering 1 MHz to 6 GHz, used by switching between transmitting and receiving"
+  - "Transmitting is strictly limited by national law. In Japan, watch for licensing under the Radio Act and the rules on the secrecy of communications"
+faq:
+  - q: "Is there any problem if I only receive with an SDR?"
+    a: >-
+      Be careful about how you handle what you receive rather than the reception itself. Article 59 of Japan's Radio Act prohibits intercepting radio communications addressed to specific parties and divulging their existence or content, or using them improperly. The basic approach is to look at the signals of your own devices.
+  - q: "Can I transmit with an SDR?"
+    a: >-
+      In Japan, anyone who intends to establish a radio station must, in principle, obtain a license from the Minister for Internal Affairs and Communications (Radio Act, Article 4). The official HackRF One documentation also says to know the law before transmitting, and that it has not been tested for compliance with transmission regulations. You need facilities that keep radio signals from leaking out (such as a shielded box) and confirmation from legal experts.
+  - q: "What kinds of devices can be analyzed with SDR?"
+    a: >-
+      Anything that uses radio can be a target. Examples include remote-control keys, sensors, door intercoms, home appliances using proprietary radio, and Zigbee or LoRaWAN devices.
+keywords:
+  - "SDR security analysis"
+  - "what is SDR"
+  - "HackRF One"
+  - "GNU Radio"
+---
+
+The protections of wireless devices are invisible. Does a key fob send the same signal every time? Does a sensor send its data as is? To check this, you need to look at the radio signals themselves. SDR (software-defined radio) is the tool for that.
+
+<Terms>
+  <Term name="SDR (Software Defined Radio)">
+    A radio in which much of the processing for receiving and transmitting radio signals is done in software. The frequency and scheme can be switched in software.
+  </Term>
+
+  <Term name="Modulation">
+    The method of carrying data on a radio signal. Types differ by whether the signal's amplitude, frequency or phase is varied.
+  </Term>
+
+  <Term name="Replay attack">
+    An attack that records a legitimate transmission and later resends it as is, making the device treat it as a legitimate operation.
+  </Term>
+</Terms>
+
+## What is SDR, and what does it do?
+
+An ordinary radio has circuits built for a fixed frequency and scheme. An SDR converts radio signals into a sequence of numbers (samples), passes them to a PC, and does the rest of the processing in software. As a result, a single unit can look at many frequencies and schemes.
+
+A representative piece of software is [GNU Radio](https://www.gnuradio.org/about/). Its official page describes it as a free and open-source software development toolkit that provides signal processing blocks for building software radios.
+
+As a hardware example, here are the main specifications from the official documentation of Great Scott Gadgets' HackRF One ([HackRF One](https://hackrf.readthedocs.io/en/latest/hackrf_one.html)).
+
+- Frequency range of 1 MHz to 6 GHz
+- Switches between transmitting and receiving (cannot do both at once; half-duplex)
+- Sample rate of 2 to 20 Msps, with 8-bit resolution
+- Open-source hardware
+
+The same documentation strongly warns that input above −5 dBm may damage it. When receiving right next to a device that emits strong signals, insert an attenuator (a component that weakens the signal).
+
+## What do you check in an assessment?
+
+<Compare caption="Examples of what to check with SDR">
+
+| What to check | Where to look | Example of a problem |
+| --- | --- | --- |
+| Which frequency and scheme | The frequency, strength and modulation form of the emitted signal | It uses a frequency not in the documentation |
+| Whether the content is protected | Whether readable values or fixed patterns are visible in the received data | IDs or sensor values are sent in the clear |
+| Whether replay is prevented | Whether the signal changes each time (rolling code, etc.) | The same operation produces the same signal every time |
+| Whether it withstands jamming | How the device behaves when the signal does not get through | When signals do not get through, protection silently drops |
+
+</Compare>
+
+Resistance to replay attacks is especially important. A key fob that sends the same signal for every operation may be opened simply by recording and resending it. Makers add codes that change every time (rolling codes) or mechanisms that verify through an exchange with the other side. Protection of lock devices is covered in "[Smart lock security](/guides/smart-lock-security/)". Attacks that fake positioning signals are explained in "[GNSS spoofing](/guides/gnss-spoofing/)".
+
+## In what order do you proceed?
+
+<Steps>
+  <Step title="Collect the device's radio documentation">
+    Get an idea of the frequency and scheme used from the user manual and certification records. For devices sold in Japan, the technical conformity mark is also a clue.
+  </Step>
+
+  <Step title="Receive the signal and look at its form">
+    While operating the device, see on which frequency and when signals appear. Record whether the form changes with each operation.
+  </Step>
+
+  <Step title="Extract the content">
+    Identify the modulation scheme and convert the signal into a bit sequence. Record the same operation several times and compare what changes and what does not.
+  </Step>
+
+  <Step title="Evaluate the protections and report">
+    Evaluate encryption, replay protection and behavior under jamming, and report them together with fixes.
+  </Step>
+</Steps>
+
+Checks that involve transmitting are done inside facilities that keep radio signals from leaking out, in accordance with the law.
+
+## What should you watch for under the Radio Act?
+
+Japan's [Radio Act](https://laws.e-gov.go.jp/law/325AC0000000131) provides that anyone who intends to establish a radio station must obtain a license from the Minister for Internal Affairs and Communications (Article 4). Radio stations that emit extremely weak radio waves and are specified by ordinance of the Ministry of Internal Affairs and Communications, among others, are exempt. Transmitting with an SDR can fall under this rule.
+
+In addition, Article 59 prohibits intercepting radio communications addressed to specific parties and divulging their existence or content, or using them improperly. Do not receive the communications of other people's devices and spread or use their content.
+
+<Callout kind="danger" title="What you may transmit differs by country. Use only your own devices or devices you are authorized to test">
+  The frequencies, power and conditions under which you may transmit differ by the laws of each country or region. Transmit only within the scope of a license or permission, or inside facilities that keep radio signals from leaking out. Analyze only your own devices or devices you have permission to test. This article is not legal advice. When in doubt, check with the regulator or legal experts.
+</Callout>
+
+## How do makers check their wireless protections?
+
+On the maker's side, checking your own product's radio signals the same way before shipment lets you fix problems before someone outside points them out.
+
+- **Encrypt the content**: Apply encryption and tamper detection (message authentication) to values sent over the air. Use a different key for each device
+- **Prevent replay**: Add codes that change every time, or mechanisms where the receiver checks counters or timestamps
+- **Decide how it behaves when signals do not get through**: When jamming blocks the signal, make sure it does not fail in a way that drops protection (for example, it must not stop without sounding an alarm)
+- **Document the frequencies and schemes used**: This is useful both for certification procedures and for scoping assessments
+
+Protection for each wireless standard is also covered in the articles on [Zigbee](/guides/zigbee-security/) and [LoRaWAN](/guides/lorawan-security/).
+
+## How does it compare with other tools?
+
+SDR is suited to broadly looking at signals whose scheme is unknown. To look deeply at communications in a known scheme, dedicated tools are easier. For BLE, see the [Ubertooth](/guides/ubertooth/) and [BLE security](/guides/ble-security/) articles; for [NFC](/guides/nfc-rfid-security/) and RFID, [Proxmark](/guides/proxmark/); and to check common frequencies all together, [Flipper Zero](/guides/flipper-zero/) is a candidate.
+
+<KeyPoints title="Summary" items={["SDR is a tool for looking at radio signals by switching frequency and scheme in software","In an assessment, check the frequency, protection of the content, replay protection, and behavior under jamming","HackRF One covers 1 MHz to 6 GHz, with a warning that strong input can damage it","In Japan, watch for licensing (Article 4) and secrecy of communications (Article 59) under the Radio Act"]} />

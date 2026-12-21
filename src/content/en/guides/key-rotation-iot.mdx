@@ -1,0 +1,115 @@
+---
+title: "Key rotation for IoT devices: designing to replace keys and certificates after shipping"
+description: >-
+  How to approach replacing the keys and certificates of IoT devices after shipping (key renewal and rotation). This guide covers the cryptoperiod guidance in NIST SP 800-57, how to replace device certificates, trust anchors and signing keys, and what to do when a key leaks.
+definition: >-
+  Key rotation for IoT devices means replacing the keys and certificates of devices already shipped with new ones, when they expire or leak, without recalling the devices. If a path for replacement is not prepared at the design stage, a leaked key cannot be fixed.
+keyPoints:
+  - "NIST SP 800-57 gives suggested cryptoperiods for each type of key (1 to 3 years for private signature keys, for example). If a key is compromised, its cryptoperiod ends at that point"
+  - "The keys to replace are the device certificate and key, the trust anchors the device trusts, and the firmware signing key, and each is replaced differently"
+  - "For device certificates, the basic approach is to generate a new key inside the device, prove identity with the current key, and receive a new certificate"
+  - "To replace a trust anchor, add the new one through a signed update while the old key is still valid"
+faq:
+  - q: "How often should device keys be replaced?"
+    a: >-
+      There is no fixed number of years. As guidance, NIST SP 800-57 Part 1 Rev. 5 suggests 1 to 3 years for private signature keys and 1 to 2 years for private authentication keys, among others, but says these may be longer or shorter depending on factors such as the strength of the key, the protection of where it is stored, and the number of devices sharing the same key. If you make them longer, it asks you to consider the risks carefully.
+  - q: "What happens if the root certificate expires before the end of the device's life?"
+    a: >-
+      Devices that have not received a new root certificate can no longer verify the other party and stop connecting. You need to add the new root, for example through a signed firmware update, while the old root is still valid.
+  - q: "What should we do if a key may have leaked?"
+    a: >-
+      NIST SP 800-57 states that once a key is compromised, its cryptoperiod is no longer considered valid. Revoke that key's certificate, replace it with a new key, and stop trusting anything produced with the leaked key. Deciding the procedure and contacts in advance helps you avoid panic.
+  - q: "Are there standard procedures for key renewal?"
+    a: >-
+      For certificate issuance and renewal, there are protocols such as the IETF's EST (RFC 7030). EST's re-enrollment operation (simplereenroll) treats a request with the same public key as a renewal and one with a different public key as a rekey.
+keywords:
+  - "IoT key rotation"
+  - "key rotation"
+  - "IoT certificate renewal"
+  - "cryptographic key cryptoperiod"
+  - "NIST SP 800-57 cryptoperiod"
+---
+
+Keys and certificates have a period during which they may be used. If they cannot be replaced when they expire or leak, devices either stop connecting or keep being used in an unsafe state. IoT devices are numerous and cannot be recalled, so a path for replacement needs to be part of the design from the start. This article explains what to replace, when, and how. The whole lifecycle from creating a key to discarding it is covered in "[IoT key management](/guides/device-key-management/)".
+
+<Terms>
+  <Term name="Cryptoperiod">
+    The period during which a given key is authorised for use. A key whose period has ended must not be used for new signing or encryption.
+  </Term>
+
+  <Term name="Trust anchor">
+    A public key or root certificate the device trusts from the start. It is the starting point for verifying the other party or the [firmware](/guides/what-is-firmware/).
+  </Term>
+
+  <Term name="Revocation">
+    Announcing, before expiry, that a certificate is no longer to be trusted.
+  </Term>
+</Terms>
+
+## Why do keys need to be replaced?
+
+NIST's recommendation for key management ([SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final), May 2020) gives reasons for setting cryptoperiods, such as limiting the damage if a single key is compromised, limiting the time available to attempt to break a key, and matching the lifetime of the algorithm itself.
+
+The same document lists factors that affect the length of the cryptoperiod, such as the strength of the algorithm, the protection of where the key is stored, the number of devices sharing the same key, the number of copies of the key, and the method of replacing keys. It also states that **once a key is compromised, its cryptoperiod is no longer considered valid**. The period is not only about "how many years to use it" but also a boundary for "replacing it immediately if it leaks".
+
+## What are typical cryptoperiods?
+
+Those most relevant to devices are extracted from Table 1 of SP 800-57.
+
+<Compare caption="Suggested cryptoperiods (excerpt from Table 1 of NIST SP 800-57 Part 1 Rev. 5)">
+
+| Key type | Suggested cryptoperiod | Device example |
+| --- | --- | --- |
+| Private signature key | 1 to 3 years | The key used to sign firmware |
+| Public signature verification key | Several years (depends on key size) | The key in the device that verifies firmware |
+| Private authentication key | 1 to 2 years | The key the device uses to prove its identity to the cloud |
+| Symmetric data encryption key | Up to 2 years (period of use for encryption) | The key that encrypts stored data |
+| Symmetric key-wrapping key | Up to 2 years (period of use for wrapping) | The key that wraps secret values |
+| Ephemeral key-agreement key | One key-agreement transaction | The per-session key in TLS |
+
+</Compare>
+
+SP 800-57 says the periods may be longer or shorter depending on use and environment, but if you go beyond the guidance it asks you to consider the risks carefully. Judgements are made such as longer for a key stored in a place inside the device where it cannot be extracted, and shorter for a key shared by many devices.
+
+## What is replaced, and how?
+
+The method differs depending on which key is being replaced.
+
+<Compare caption="How to replace each key">
+
+| What to replace | Basic method | Points to watch |
+| --- | --- | --- |
+| Device certificate and key | Generate a new key inside the device, prove identity with the current key, and receive a new certificate | Make sure the device can keep working with the old key if it fails |
+| Server certificate | Replace it on the server side | If devices are configured to accept only a specific key, they will stop connecting |
+| Trust anchors the device trusts | Add the new one first through a signed update | Finish before the old one expires |
+| Firmware signing key | Tell devices about the new key through an update signed with the old key | A key burned into the device's boot ROM cannot be replaced |
+
+</Compare>
+
+For renewing device certificates, there are standard procedures such as the IETF's EST ([RFC 7030](https://www.rfc-editor.org/rfc/rfc7030)). EST re-enrollment (simplereenroll) treats a request with the same public key as a renewal and one with a different key as a rekey. When rekeying, generate the new private key inside the device and do not let it out.
+
+Designs that restrict the server certificate to a specific key are explained in "[Certificate pinning](/guides/certificate-pinning/)". This tends to clash with replacement, so design them together.
+
+The firmware signing key is the hardest key to replace. If the hash of the key used for the first verification at boot is burned into an [eFuse](/guides/efuse-readout-protection/), it cannot be changed later. Some chips provide multiple key slots and allow old keys to be revoked. The differences between chips are covered in "[Secure boot](/guides/secure-boot/)" and "[Firmware signing](/guides/firmware-signing/)".
+
+## What should you do when a key leaks?
+
+<Steps>
+  <Step title="Determine the scope of the leaked key">
+    Check which key it is and how many devices it affects. A per-device key affects one unit; a signing key or certificate authority key affects every unit.
+  </Step>
+
+  <Step title="Stop trusting it">
+    Revoke the leaked key's certificate and cut off connections using that key on the cloud side.
+  </Step>
+
+  <Step title="Distribute new keys">
+    For a signing key, distribute an update signed with the new key; for device keys, run the replacement procedure. How to distribute is covered in "[OTA update security](/guides/ota-update-security/)".
+  </Step>
+
+  <Step title="Record and notify">
+    Record what happened and what was done, and notify those who need to know. The process for handling vulnerabilities is summarised in "[Fixing and distributing patches for IoT vulnerabilities](/guides/iot-patch-management/)".
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Keys have cryptoperiods. Start from the NIST SP 800-57 guidance and decide based on where the key is stored and how many devices share it","When a key leaks, its cryptoperiod ends at that point. Prepare revocation and replacement procedures in advance","Regenerate device keys inside the device, and add new trust anchors before the old ones expire","Keys burned into boot ROM or eFuses cannot be replaced, so decide the replacement path at design time"]} />

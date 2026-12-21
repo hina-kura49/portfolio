@@ -1,0 +1,101 @@
+---
+title: "What is Secure by Design: three principles and how to apply them to devices"
+description: >-
+  Secure by Design is the idea that manufacturers build products to be secure from the start instead of leaving protection to users. This guide covers the three principles set out by CISA and others, Secure by Default, the relationship with the CRA, and what to do for embedded devices.
+definition: >-
+  Secure by Design is the idea that manufacturers build product security in from the planning and design stages, instead of relying on users' configuration or extra costs. CISA in the US and its partners put the manufacturer's ownership of customer security outcomes at its centre.
+keyPoints:
+  - "The guidance from CISA and others was published in April 2023, and the revision of 25 October 2023 added Japan's JPCERT/CC and NISC as co-signers"
+  - "The three principles are: take ownership of customer security outcomes, embrace radical transparency, and lead from the top"
+  - "Secure by Default means being secure in the out-of-the-box state. Default passwords and open features are typical examples"
+  - "The EU CRA also makes shipping with a secure default configuration an essential requirement"
+faq:
+  - q: "What is the difference between Secure by Design and Secure by Default?"
+    a: >-
+      Secure by Design is the overall idea of building security in from the design stage. Secure by Default is part of it and means being secure with the out-of-the-box default settings, that is, the user is protected without doing anything.
+  - q: "Does CISA's Secure by Design pledge cover IoT devices?"
+    a: >-
+      CISA's pledge page states that it covers enterprise software (on-premises software, cloud and SaaS) and does not cover IoT devices or consumer products. It does, however, allow companies to report their progress on those voluntarily.
+  - q: "Is Secure by Design mandatory?"
+    a: >-
+      CISA's guidance and pledge are not legal obligations. The EU CRA, on the other hand, makes requirements in a similar spirit mandatory, such as secure default configuration and limiting attack surfaces. This is not legal advice, so check product-specific decisions with an expert.
+keywords:
+  - "what is secure by design"
+  - "secure by design vs secure by default"
+  - "Secure by Design CISA"
+---
+Secure by Design is the idea that manufacturers build product security in from the planning and design stages, instead of relying on users' configuration or extra costs. It aims not only to "fix vulnerabilities when they are found", but also to "avoid building in whole classes of vulnerability in the first place" and to "keep products secure as shipped".
+
+This article covers the principles set out by CISA (the US Cybersecurity and Infrastructure Security Agency) and its partners, how they differ from Secure by Default, the relationship with the EU CRA, and how to apply them to embedded devices. How to break this down into work for each phase is covered in the [secure development lifecycle article](/guides/secure-development-lifecycle/).
+
+## Who set out which principles?
+
+In April 2023, CISA, together with agencies from several countries, published the guidance "[Shifting the Balance of Cybersecurity Risk: Principles and Approaches for Secure by Design Software](https://www.cisa.gov/resources-tools/resources/secure-by-design)". The revision of 25 October 2023 added eight new countries and organisations, including JPCERT/CC and NISC (National center of Incident readiness and Strategy for Cybersecurity) from Japan.
+
+The guidance centres on the following three principles.
+
+<Compare caption="The three principles of Secure by Design (based on the CISA guidance) and examples for devices">
+
+| Principle | Meaning | Example for devices |
+| --- | --- | --- |
+| Take ownership of customer security outcomes | Do not leave protection to users' settings or knowledge | Instead of making users change the default password, make it unique per device |
+| Embrace radical transparency and accountability | Communicate vulnerabilities and design openly instead of hiding them | Publish vulnerabilities with a [CVE](/guides/cve/), publish a [disclosure policy](/guides/vulnerability-disclosure-policy/) |
+| Lead from the top | Make security a business goal instead of leaving it to the technical department | Include time and budget for security work in the plan |
+
+</Compare>
+
+The first principle matters most. Until now, the blame has tended to fall on "users who did not change the settings", but the guidance asks for that burden to be shifted onto the manufacturer.
+
+## How does it differ from Secure by Default?
+
+Secure by Default is part of Secure by Design and means **being secure in the out-of-the-box state**. Protection is in effect even if the user never reads the manual and changes any settings. CISA's page also says that products should be secure out of the box, and that protections such as multi-factor authentication and logging should be available at no extra cost.
+
+For embedded devices, this shows up in places like these.
+
+- The default password is not the same on every unit ([default password article](/guides/iot-default-password/))
+- Listeners for unused services (such as telnet) are closed from the start ([open ports article](/guides/iot-open-ports/))
+- Automatic updates are enabled from the start
+- Debug ports and readout are closed after manufacturing
+
+## How does it relate to the CRA and the pledge?
+
+CISA's guidance is not law. The "[Secure by Design Pledge](https://www.cisa.gov/securebydesign/pledge)", launched on 8 May 2024, is also a voluntary commitment and explicitly states that it is not legally binding. The pledge has seven goals (multi-factor authentication, default passwords, reducing entire classes of vulnerability, security patches, vulnerability disclosure policy, CVEs, and evidence of intrusions). However, it covers enterprise software, and **IoT devices and consumer products are not in scope.**
+
+What applies to devices as a legal obligation is the EU [Cyber Resilience Act (CRA)](/guides/cra-overview/). Annex I of the CRA makes requirements close in spirit to Secure by Design mandatory.
+
+<Compare caption="Secure by Design ideas and the corresponding CRA Annex I requirements (examples)">
+
+| Idea | CRA Annex I requirement (paraphrased) |
+| --- | --- |
+| Secure as shipped | Part I (2)(b) secure by default configuration, with the possibility to reset to the original state |
+| Reduce the attack surface | Part I (2)(j) limit attack surfaces, including external interfaces |
+| Keep fixing | Part I (2)(c) vulnerabilities can be addressed through updates |
+| Be transparent | Part II (4) and (5) public disclosure of fixed vulnerabilities, coordinated vulnerability disclosure policy |
+
+</Compare>
+
+The list of requirements is summarised in the [CRA Annex I article](/guides/cra-annex-i-firmware/). The legal text is [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng). This article is not legal advice.
+
+## Where should embedded device makers start?
+
+Secure by Design is hard to adopt after shipping. Decide the following at the design stage.
+
+<Steps>
+  <Step title="Identify the protections left to users">
+    Look for places where the manual says "be sure to change this" or "turn this off if you do not use it". These are candidates for protections the manufacturer should take over.
+  </Step>
+
+  <Step title="Make the defaults lean towards security">
+    Make per-device passwords, closed listeners and enabled automatic updates the initial state.
+  </Step>
+
+  <Step title="Choose measures that eliminate whole classes of vulnerability">
+    Choose measures that prevent entire classes rather than fixing issues one by one: for example, languages and designs with stronger [memory safety](/guides/memory-safety-embedded/) for memory corruption vulnerabilities, and [secure boot](/guides/secure-boot/) for tampering.
+  </Step>
+
+  <Step title="Put the mechanisms for ongoing fixes in place first">
+    Include an update mechanism and a vulnerability contact point from the very first release.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Secure by Design is the idea that manufacturers build security in from the start","The three principles of the CISA guidance are: take ownership, be transparent, and lead from the top","Secure by Default means being secure in the out-of-the-box state","The CISA pledge does not cover IoT devices, but the CRA makes similar requirements mandatory","At the design stage, the manufacturer takes over protections that were left to users"]} />

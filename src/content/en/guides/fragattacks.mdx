@@ -1,0 +1,91 @@
+---
+title: "What are FragAttacks: design flaws hidden in Wi-Fi fragmentation and aggregation"
+description: >-
+  FragAttacks are a group of design flaws that had been in the Wi-Fi standard since 1997, together with implementation weaknesses. This article covers what happened in 2021, why even WPA3 was affected, and what IoT device manufacturers should check now.
+definition: >-
+  FragAttacks (Fragmentation and Aggregation Attacks) is the collective name for design flaws in the mechanisms that split and combine Wi-Fi frames, together with implementation weaknesses in vendors' products, disclosed by Mathy Vanhoef in May 2021. They affected every Wi-Fi security protocol, including WPA3.
+keyPoints:
+  - "There are three design flaws, some of which had been in the standard since Wi-Fi was first released in 1997"
+  - "The most widely applicable is that the flag marking aggregated frames was not covered by tamper detection, which allowed forged frames to be injected"
+  - "There were also many implementation weaknesses: every one of the more than 75 devices the researcher tested was vulnerable to at least one attack"
+  - "Exploitation requires being within radio range of the Wi-Fi network; the countermeasures are updates and encryption at higher layers"
+faq:
+  - q: "Does switching to WPA3 prevent FragAttacks?"
+    a: >-
+      No. According to the researcher's page, the design flaws affect every current Wi-Fi security protocol, including WPA3. Updating devices is the countermeasure.
+  - q: "Can FragAttacks be exploited over the internet?"
+    a: >-
+      No. The attacker needs to be within radio range of the victim's Wi-Fi network. Some of the design flaws also require user interaction or uncommon settings.
+  - q: "How do they differ from KRACK?"
+    a: >-
+      KRACK was a weakness in the procedure for agreeing on keys when connecting. FragAttacks are weaknesses in the mechanisms that split and combine frames to carry data after the keys have been agreed. Both were found by the same researcher.
+keywords:
+  - "FragAttacks"
+  - "FragAttacks Wi-Fi vulnerability"
+  - "CVE-2020-24588"
+  - "Wi-Fi fragmentation aggregation attack"
+  - "A-MSDU vulnerability"
+---
+FragAttacks is the collective name for weaknesses in the mechanisms that split (fragmentation) and combine (aggregation) Wi-Fi frames, disclosed in May 2021. It includes both design flaws in the standard itself and implementation weaknesses in vendors' products. Some of the design flaws had been in the standard since Wi-Fi was first released in 1997.
+
+This article covers what could be confirmed from the researcher's [official page](https://www.fragattacks.com/) and the [CVE](/guides/cve/) records. The weakness in the key agreement procedure that the same researcher found in 2017 is covered in "[What is the KRACK attack](/guides/krack/)", and the initial setup that hands a Wi-Fi password to a device in "[Wi-Fi provisioning security](/guides/wifi-provisioning/)".
+
+## What happened?
+
+They were found by Mathy Vanhoef. After coordination with vendors, they were disclosed on 11 May 2021 (the original date was 9 March, and the embargo was extended). The paper was presented at USENIX Security 2021.
+
+According to the researcher's page, every one of the more than 75 devices tested was found to be vulnerable to at least one attack. The design flaws affect every Wi-Fi security protocol, from WEP to WPA3.
+
+<Compare caption="The three FragAttacks design flaws (compiled from the researcher's disclosure and the CVE records)">
+
+| Name | CVE | Where the weakness is | What can happen |
+| --- | --- | --- | --- |
+| Aggregation attack | CVE-2020-24588 | The flag on aggregated frames (A-MSDU) is not covered by tamper detection | Forged frames can be injected |
+| Mixed key attack | CVE-2020-24587 | Fragments encrypted under different keys are reassembled into one | Contents can leak under limited conditions |
+| Fragment cache attack | CVE-2020-24586 | There is no rule to clear fragments that have not been fully reassembled on disconnection | Leftover fragments can be abused under limited conditions |
+
+</Compare>
+
+The implementation weaknesses were also assigned CVE-2020-26139 to 26147. They include accepting unencrypted frames on a protected network and reassembling a mix of encrypted and unencrypted fragments.
+
+## Where was the weakness?
+
+Wi-Fi has a "fragmentation" mechanism that splits large frames into smaller pieces to send them, and an "aggregation" mechanism that combines small frames to send them together. The design flaws lay in how these two mechanisms were combined with encryption.
+
+The most widely applicable is the aggregation attack. According to the [CVE-2020-24588 record](https://www.cve.org/CVERecord?id=CVE-2020-24588), the 802.11 standard did not require the flag indicating whether frames are aggregated (the A-MSDU flag) to be covered by tamper detection. Because receiving aggregated frames became mandatory in 802.11n, many devices are affected. **Even with encryption, a single unprotected flag is enough to change how frames are interpreted.** The specific steps for exploitation are not covered here.
+
+## How far did the impact spread?
+
+According to the researcher's page, several of the design flaws require user interaction or uncommon settings. On the other hand, many of the implementation weaknesses are said to be easier to exploit.
+
+The researcher gives particular warning about devices that receive no updates, because there are attacks in which injected frames get past the router's NAT or firewall (the mechanisms that block traffic from outside) to reach devices inside the home. The researcher's page also states that a VPN cannot prevent this attack, and that HTTPS only partly mitigates attacks that steal contents.
+
+## What can manufacturers learn?
+
+- **Do not treat the home network as a trusted place.** If the design requires authentication and encryption even for traffic from within the same Wi-Fi network, damage can be reduced when weaknesses like FragAttacks are found ([Open ports on IoT devices](/guides/iot-open-ports/)).
+- **Include the Wi-Fi chip's driver and [firmware](/guides/what-is-firmware/) in the scope of updates.** Implementation weaknesses are not fixed until the Wi-Fi chip vendor's fixes are incorporated into the product ([IoT patch management](/guides/iot-patch-management/)).
+- **Features of old standards remain beneath new ones.** Just as flaws dating from 1997 extended to WPA3, the transport mechanisms underneath may stay the same even when the encryption method is updated.
+- **Router manufacturers are at the center of defense.** Because routers protect devices in the home from outside, they carry a heavier responsibility to distribute fixes quickly ([Router security](/guides/router-security/)).
+
+## What should be checked on current devices?
+
+<Steps>
+  <Step title="Identify the Wi-Fi chip and versions">
+    Check the Wi-Fi chip's model number and the versions of the driver, firmware and SDK using the bill of materials and build records.
+  </Step>
+  <Step title="Check whether the fixes are included">
+    Using the chip vendor's or OS advisories, check whether you are on a version newer than the one that fixed CVE-2020-24586 to 24588 and CVE-2020-26139 to 26147.
+  </Step>
+  <Step title="Identify entry points open inside the home">
+    Check for functions or ports that can be used without authentication from within the same network.
+  </Step>
+  <Step title="Check encryption at higher layers">
+    Check that communication with the app and the cloud is protected with TLS and that certificates are properly verified.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Only run tests that inject crafted data into Wi-Fi traffic on your own products and your own network, or in an environment you have permission for. Interfering with other people's communications may break the law.
+</Callout>
+
+<KeyPoints title="Summary" items={["FragAttacks is the collective name for weaknesses in Wi-Fi's fragmentation and aggregation mechanisms","There are three design flaws, some of which had been in the standard since 1997 and extended to WPA3","There were also many implementation weaknesses: every one of the more than 75 devices tested was vulnerable to something","Besides updates, a design that does not trust the home network provides defense"]} />

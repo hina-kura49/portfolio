@@ -1,0 +1,90 @@
+---
+title: "EN 303 645 vs EN 18031: how to tell which one to use"
+description: >-
+  ETSI EN 303 645 and EN 18031 are both European security standards for IoT devices, but they differ in who made them, what they cover and how they are used in law. This guide compares the differences in a table and sets out how to decide which to use based on where you sell and what the device is.
+definition: >-
+  The difference between EN 303 645 and EN 18031 is one of purpose and legal standing: the former is an ETSI standard setting baseline requirements for consumer IoT, and the latter is a harmonised standard for meeting the cybersecurity requirements of the EU Radio Equipment Directive (RED).
+keyPoints:
+  - "EN 303 645 is a consumer IoT standard made by ETSI. It underpins the UK PSTI Act, Singapore's CLS and other schemes"
+  - "EN 18031 is a three-part standard made by CEN and CENELEC at the request of the European Commission, and became a RED harmonised standard with restrictions"
+  - "EN 303 645 writes requirements as mandatory or recommended, while EN 18031 checks, for each mechanism, whether it is needed and whether it is appropriate"
+  - "If you sell radio equipment in the EU, start from EN 18031; if you are aligning with UK or Singapore schemes, start from EN 303 645"
+faq:
+  - q: "If I comply with EN 303 645, do I also meet the EU RED requirements?"
+    a: >-
+      Not necessarily. The harmonised standard published in the Official Journal as the basis for a presumption of conformity with the RED cybersecurity requirements is EN 18031. Designs prepared with EN 303 645 are useful, but they need to be re-checked against the EN 18031 requirements.
+  - q: "Is there a table comparing the requirements of both standards?"
+    a: >-
+      Annex C (informative) of EN 18031-1 contains a mapping table to EN 303 645. It is a useful guide when using the results prepared for one standard to check against the other.
+  - q: "Which one should I use after December 2027?"
+    a: >-
+      From 11 December 2027, the CRA requirements apply in place of the RED delegated regulation. CRA harmonised standards are not yet complete, so check the Official Journal and European Commission announcements at that time.
+keywords:
+  - "EN 303 645 vs EN 18031"
+  - "EN 18031 EN 303 645 mapping"
+  - "RED harmonised standard EN 303 645"
+---
+ETSI EN 303 645 and EN 18031 are both European standards on IoT device security, and their content overlaps. The difference lies in the purpose they were made for and their standing in law. EN 303 645 sets baseline requirements for consumer IoT and underpins schemes in many countries. EN 18031 is a harmonised standard (a standard that, when used, gives a presumption of conformity with legal requirements) for meeting the cybersecurity requirements that apply when selling radio equipment in the EU.
+
+The content of each is explained in "[What is ETSI EN 303 645](/guides/etsi-en-303-645/)" and "[What is EN 18031](/guides/en-18031/)", so this article focuses on the differences between the two and how to tell which one to use. The sources compared are the text of [ETSI EN 303 645 V3.1.3](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) and the European Commission's "[Guidance on the application of EN 18031](https://digital.gob.es/content/dam/portal-mtdfp/avance-digital/telecomunicacion-e-infraestructuras-digitales/areas_interes/equipos-telecomunicacion/documents/Guia-aplicacion-EN-18031.pdf)" (a copy posted on a Spanish government site). This article is not legal advice.
+
+## How do the two standards differ?
+
+<Compare caption="Comparison of ETSI EN 303 645 and EN 18031 (compiled from the text of each standard and the European Commission's guidance)">
+
+| Aspect | ETSI EN 303 645 | EN 18031 |
+| --- | --- | --- |
+| Developed by | ETSI (European Telecommunications Standards Institute) | JTC 13, a joint technical committee of CEN and CENELEC |
+| Current version | V3.1.3 (September 2024) | EN 18031-1, -2 and -3:2024 |
+| Scope | Consumer IoT devices connected to the network, and associated services | Radio equipment in scope of the RED, of the types set by the delegated regulation |
+| Structure | One document | Three parts (network, personal data, money) |
+| How requirements are written | 13 groups plus data protection. Mandatory (shall) and recommended (should) | Checks, for each of about 11 "mechanisms", whether it is needed and whether it is appropriate |
+| Legal standing | Referenced by the UK PSTI Act, Singapore's CLS and others | Published in the Official Journal as a RED harmonised standard with restrictions |
+| Testing method | A separate document, ETSI TS 103 701 | Each requirement comes with assessment criteria |
+
+</Compare>
+
+The biggest differences are in the last three rows. **EN 303 645 is a common yardstick for "what to meet"**, and national schemes draw on parts of its requirements. **EN 18031 was made for a specific law, the EU RED**, and being published in the Official Journal made it the basis for a presumption of conformity with the requirements.
+
+## How are the requirements written differently?
+
+EN 303 645 states each provision as "shall" or "should". Under 5.0-1, even when a recommendation is not met, recording the reason is mandatory.
+
+EN 18031 is structured in two stages for each "mechanism", such as access control (ACM), authentication (AUM) and secure update (SUM): first decide whether the mechanism is needed, then check whether the chosen design is appropriate. Even on the same topic of "[default passwords](/guides/iot-default-password/)", EN 303 645 requires an outcome, "do not use universal default passwords" (5.1-1), while EN 18031 checks in turn whether an authentication mechanism is needed and whether it is appropriate.
+
+<Compare caption="Differences in how the same topics are handled (compiled from the table of contents and text of each standard)">
+
+| Topic | EN 303 645 | EN 18031-1 |
+| --- | --- | --- |
+| Default passwords | 5.1: No universal default passwords | AUM: Authentication mechanisms, password strength, protection against brute force |
+| Vulnerability intake | 5.2: Publish a vulnerability disclosure policy | Not among the mechanisms in the Part 1 table of contents |
+| Updates | 5.3: Be updatable, publish the support period | SUM: Secure update mechanism |
+| Unnecessary interfaces | 5.6: Disable unused interfaces | GEC: No unnecessary services or external interfaces exposed |
+
+</Compare>
+
+On the EN 18031 side, the restrictions from its publication in the Official Journal are added. According to the European Commission's guidance, choosing a design under clauses 6.2.5.1 and 6.2.5.2 where users need not set a password does not give a presumption of conformity. Even if you have chosen "a unique password per device" in line with 5.1 of EN 303 645, check separately that this restriction does not apply under EN 18031.
+
+Some topics, such as the setup for receiving vulnerability reports, are in EN 303 645 but not in EN 18031. This can be read as reflecting that EN 18031's requirements center on checking the device design. In the EU, this operational part is required by the CRA ([What is a PSIRT](/guides/psirt/)).
+
+## Which one should you use?
+
+Where you sell and what kind of device it is determine the starting point.
+
+<Steps>
+  <Step title="If you sell radio equipment in the EU, EN 18031">
+    For radio equipment in scope of the RED delegated regulation, the cybersecurity requirements have applied since 1 August 2025. If you apply EN 18031 and none of the restrictions in the Official Journal apply, you can proceed with self-assessment. For scope and timing, see "[The RED delegated regulation](/guides/red-delegated-act/)"; for the content of the restrictions, see "[What are harmonised standards](/guides/harmonised-standards/)".
+  </Step>
+
+  <Step title="For UK, Singapore or Japanese schemes, EN 303 645 is the foundation">
+    The UK PSTI Act uses parts of 5.1 to 5.3, and Singapore's CLS uses EN 303 645 at levels 1 and 2. Japan's [JC-STAR](/guides/jc-star-level1/) also sets its own criteria while harmonizing with EN 303 645.
+  </Step>
+
+  <Step title="If you sell to both, reuse one round of checks via the mapping table">
+    Annex C of EN 18031-1 contains a mapping table to EN 303 645. The results for one can be used as material for checking against the other. However, some parts still need to be re-checked against each yardstick.
+  </Step>
+</Steps>
+
+From 11 December 2027, the CRA requirements apply in place of the RED delegated regulation. Neither standard is itself a CRA harmonised standard, so for the CRA, re-check against "[The CRA overview](/guides/cra-overview/)" and the requirements of [Annex I](/guides/cra-annex-i-firmware/).
+
+<KeyPoints title="Summary" items={["EN 303 645 is a common yardstick for consumer IoT; EN 18031 is a harmonised standard tailored to the EU RED","EN 303 645 uses mandatory and recommended provisions; EN 18031 checks, for each mechanism, whether it is needed and whether it is appropriate","Some topics, such as vulnerability intake, appear only in EN 303 645","For EU radio equipment, start from EN 18031; for UK, Singapore or Japanese schemes, start from EN 303 645","From 11 December 2027 the CRA takes over, so re-checking is needed"]} />

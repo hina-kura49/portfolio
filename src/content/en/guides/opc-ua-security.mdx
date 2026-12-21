@@ -1,0 +1,127 @@
+---
+title: "OPC UA security: configuring certificates and security modes"
+description: >-
+  This guide explains OPC UA security through three parts: per-application certificates, security modes and policies, and user authentication. Based on the official specification, it covers configuration gaps such as leaving None enabled or trusting any certificate, published vulnerabilities, and what manufacturers should check.
+definition: >-
+  OPC UA security refers to the mechanisms in OPC UA, the communication standard that connects factory equipment and systems, for mutual authentication of applications with certificates, signing and encryption of communication, and user authentication. The mechanisms are part of the standard, but depending on configuration it can also run with no protection, so default settings and certificate handling are key.
+keyPoints:
+  - "OPC UA includes per-application certificates, communication protection and user authentication within the standard"
+  - "There are three security modes: None, Sign and SignAndEncrypt. The specification requires None to be disabled by default"
+  - "Which certificates to trust is decided by the administrator adding them to a trust list. A trust-everything setting breaks the protection"
+  - "A weakness has been published in which leaving the old Basic128Rsa15 policy enabled allows authentication to be bypassed"
+faq:
+  - q: "Is communication always encrypted if I use OPC UA?"
+    a: >-
+      No. OPC UA also has an unprotected mode (None) that can be selected in the configuration. The specification (OPC 10000-2, section 4.8) requires None to be disabled by default, but it may be enabled by product or site configuration.
+  - q: "Which should I choose, Sign or SignAndEncrypt?"
+    a: >-
+      The specification explains that Sign (signing only) can be sufficient if the content does not need to be kept secret. Both detect tampering. Use SignAndEncrypt when sending passwords or similar data, or when the content must not be read.
+  - q: "Is managing certificates by hand the only option?"
+    a: >-
+      It can be done by hand, but the OPC UA standard also includes a mechanism for distributing certificates centrally (GDS). At sites with many devices, consider a setup that lets you update the trust list and revocation list centrally.
+  - q: "Do OPC UA products also have vulnerabilities with CVEs?"
+    a: >-
+      Yes. For example, the OPC Foundation's .NET implementation received CVE-2024-42512, under which application authentication may be bypassed when the old Basic128Rsa15 policy is enabled. It was fixed in 1.5.374.158.
+keywords:
+  - "OPC UA security"
+  - "OPC UA certificates"
+  - "OPC UA SecurityPolicy"
+  - "OPC UA vulnerability"
+---
+
+OPC UA is a communication standard for connecting factory equipment, control systems, and higher-level systems and the cloud, and its specification is developed by the OPC Foundation. Unlike older protocols such as Modbus, **it has security mechanisms built into the standard from the start**. However, depending on configuration, it can also run with no protection. This article explains OPC UA's security mechanisms and the settings that are easy to get wrong, based on the security part of the standard ([OPC 10000-2 Security Model](https://reference.opcfoundation.org/Core/Part2/v105/docs/)).
+
+<Terms>
+  <Term name="Application Instance Certificate">
+    A certificate given to each OPC UA application (a server inside a device, or a connecting client).
+  </Term>
+
+  <Term name="SecureChannel">
+    A protected communication channel created after applications authenticate each other with certificates.
+  </Term>
+
+  <Term name="SecurityPolicy">
+    A combination of algorithms for signing, encryption and key derivation. Specified by name.
+  </Term>
+
+  <Term name="TrustList">
+    A list of the certificates of peers allowed to connect (or the certificate authorities that issued them).
+  </Term>
+</Terms>
+
+## What does OPC UA protect, and how?
+
+OPC UA's protection is divided into three layers.
+
+<Compare caption="The three layers of OPC UA protection">
+
+| Layer | What it checks | What it uses |
+| --- | --- | --- |
+| Application authentication | Whether the connecting application is a peer that can be trusted | Application certificates and the trust list (section 4.10) |
+| Communication protection | Whether communication has been altered or read | Security mode and SecurityPolicy (sections 4.6 and 4.8) |
+| User authentication | Who is performing the operation | Anonymous, user name and password, X.509 certificate, or an externally issued token (OPC 10000-4) |
+
+</Compare>
+
+There are three **security modes**: None (no protection), Sign (detects tampering with signatures), and SignAndEncrypt (signing and encryption). Section 4.8 of the specification states that None can be used only in configurations without protection and **must be disabled by default**. It also explains that Sign is sufficient where the content does not need to be kept secret.
+
+A **SecurityPolicy** is a combination of cryptographic algorithms. Section 4.6 requires supporting multiple policies so that new ones can be added, because algorithms weaken over time, and reviewing whether the policy chosen at a site is still sufficient.
+
+In **application authentication**, certificates are exchanged on connection, and the receiving side decides whether to accept by checking against the trust list. Section 4.10 states that the trust list is decided by the administrator, who adds a certificate only after judging that it is valid and can be trusted. How to distribute certificates is covered in "[Device certificates](/guides/device-certificates/)".
+
+## What are the common configuration gaps?
+
+<Compare caption="Gaps commonly found in OPC UA devices">
+
+| Gap | What happens |
+| --- | --- |
+| Shipping with None mode enabled | An unprotected entry point remains, accepting reads and writes without checks |
+| Automatically trusting unknown certificates | A fake application connects as a legitimate peer |
+| Allowing anonymous users to write | Even after certificate checks, anyone can change settings and values |
+| Keeping old SecurityPolicies | Connections can be downgraded to weak algorithms and published weaknesses exploited |
+| The same certificate and private key on every unit | If the key is extracted from one unit, every device can be impersonated |
+| Not checking certificate expiry and revocation | Peers that should have been removed keep connecting |
+
+</Compare>
+
+Settings that automatically trust unknown certificates are used for development and testing and sometimes shipped as is. **Having a certificate mechanism is the same as having none if everything is trusted.** Where to keep private keys is covered in "[Device key management](/guides/device-key-management/)".
+
+## What weaknesses have been published?
+
+In March 2025, CISA issued an [advisory](https://www.cisa.gov/news-events/ics-advisories/icsa-25-072-09) about weaknesses in the OPC UA .NET implementation included in Siemens products. The key points are as follows.
+
+- [CVE-2024-42512](https://www.cve.org/CVERecord?id=CVE-2024-42512): When Basic128Rsa15, considered an obsolete policy, is enabled, an unauthenticated attacker may be able to bypass application authentication using timing differences in processing
+- [CVE-2024-42513](https://www.cve.org/CVERecord?id=CVE-2024-42513): When the https endpoint is used, application authentication may be bypassed
+- The upstream implementation is affected in versions before 1.5.374.158. Handling differs by product, such as the version containing the update or "not affected in the default configuration"
+
+The OPC Foundation also issued its own [security bulletin](https://files.opcfoundation.org/SecurityBulletins/OPC%20Foundation%20Security%20Bulletin%20CVE-2024-42512.pdf). What this example shows is that **keeping old algorithms "for compatibility" becomes an entry point in itself**. Tracking updates to implementations incorporated as components is also essential.
+
+## What should device manufacturers check?
+
+<Steps>
+  <Step title="Disable None by default">
+    Check that no None endpoint is open in the shipped state. Make it something that only sites that need it can enable, knowing why.
+  </Step>
+
+  <Step title="Remove old policies by default">
+    List the supported SecurityPolicies and disable old ones by default. Design the product so that new policies can be added.
+  </Step>
+
+  <Step title="Use per-device certificates and do not trust automatically">
+    Create the application certificate and private key per device, and do not ship with settings that automatically trust unknown certificates. Also prepare a procedure for updating the trust list and revocation list.
+  </Step>
+
+  <Step title="Separate permitted operations per user">
+    Make anonymous users read-only or disable them, and allow writes and configuration changes only for authenticated users.
+  </Step>
+
+  <Step title="Track the version of incorporated implementations">
+    Record the name and version of the OPC UA implementation you use in the component list ([SBOM](/guides/sbom/)), and distribute updates when bulletins are issued.
+  </Step>
+</Steps>
+
+Only test your own devices or devices for which you have permission. Writing to running equipment can stop or damage it.
+
+Overall protection for connecting factory equipment to the cloud is covered in "[Industrial IoT security](/guides/industrial-iot-security/)", an older protocol without protection in "[Modbus security](/guides/modbus-security/)", and the foundation of the standards in "[IEC 62443](/guides/iec-62443/)".
+
+<KeyPoints title="Summary" items={["OPC UA has application certificates, communication protection and user authentication in the standard","Disable None by default and do not keep old SecurityPolicies","A setting that trusts any certificate makes the protection mechanism the same as none","Track bulletins for incorporated implementations and be able to distribute updates"]} />

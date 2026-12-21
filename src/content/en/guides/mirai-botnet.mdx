@@ -1,0 +1,86 @@
+---
+title: "What is the Mirai botnet: how IoT devices were taken over, and the lessons"
+description: >-
+  Mirai, which spread in 2016, was a botnet that took over cameras and routers using their default passwords and used them for massive DDoS attacks. What happened, where the weaknesses were, and what device makers should learn, based on public sources.
+definition: >-
+  The Mirai botnet is malware that spread in 2016, used to take over IoT devices and flood targets with traffic (DDoS), together with the set of devices it infected. It got in through the default passwords of cameras, video recorders and routers.
+keyPoints:
+  - "Mirai got in by trying 62 default username and password pairs on telnet ports 23 and 2323"
+  - "Infections peaked at about 600,000 devices, which were used for DDoS attacks exceeding 620 Gbps, among others"
+  - "The original source code was released at the end of September 2016, and many variants followed"
+  - "The weakness was not an advanced flaw, but default passwords shared by every unit and management interfaces left open"
+faq:
+  - q: "What kinds of devices did Mirai infect?"
+    a: >-
+      Mainly small Linux devices connected to the internet, such as network cameras, video recorders and home routers. The statement from DHS (the U.S. Department of Homeland Security) gives surveillance cameras and entertainment devices as examples.
+  - q: "Does restarting the device remove Mirai?"
+    a: >-
+      According to the US-CERT alert, Mirai lives only in the device's memory, so a reboot removes it. However, if the device is reconnected to the network before the password is changed, it is reinfected almost immediately.
+  - q: "Do we still need to worry about Mirai today?"
+    a: >-
+      Yes. Because the original source code was released in 2016, variants that inherit its design keep being created. Devices that still have default passwords, or whose management interfaces are exposed to the outside, need to be built on the assumption that they will be targeted.
+keywords:
+  - "Mirai botnet"
+  - "how Mirai works"
+  - "IoT DDoS attack case study"
+---
+The Mirai botnet is malware that spread in 2016, used to take over IoT devices and flood targets with traffic (DDoS, distributed denial-of-service attacks), together with the set of devices it infected. A botnet is a large number of hijacked devices that can be controlled all at once from outside.
+
+This article covers what happened with Mirai, where the weaknesses were, how far the impact spread, and what device makers should learn, based on alerts from U.S. government agencies and a research paper. Regulation of default passwords is covered in [Regulations on IoT default passwords](/guides/iot-default-password/), and passwords embedded in [firmware](/guides/what-is-firmware/) are covered in detail in [Hardcoded passwords](/guides/hardcoded-credentials/).
+
+## What happened with Mirai
+
+On October 14, 2016, US-CERT (now CISA) issued the alert [TA16-288A "Heightened DDoS Threat Posed by Mirai and Other Botnets"](https://www.cisa.gov/news-events/alerts/2016/10/14/heightened-ddos-threat-posed-mirai-and-other-botnets). The main events it describes are as follows.
+
+<Compare caption="Main events related to Mirai (based on US-CERT TA16-288A and the DHS statement)">
+
+| When | Event |
+| --- | --- |
+| September 20, 2016 | The security journalist's site "Krebs on Security" was hit by a DDoS attack exceeding 620 Gbps |
+| Late September 2016 | French hosting company OVH was hit by a DDoS attack of at least 1.1 Tbps |
+| End of September 2016 | Mirai's original program (source code) was released online |
+| October 21, 2016 | DNS provider Dyn was hit by a DDoS attack. DHS mentioned that Mirai may have been used |
+
+</Compare>
+
+For the Dyn incident, the DHS [Secretary's statement](https://www.dhs.gov/news/2016/10/24/statement-secretary-johnson-recent-cyber-incident) (October 24, 2016) named Mirai as "malware that may have been used". A seven-month tracking study by researchers ([Understanding the Mirai Botnet, USENIX Security 2017](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/antonakakis)) reported that infections peaked at about 600,000 devices.
+
+## Where were the weaknesses?
+
+What Mirai exploited was not a new flaw. According to TA16-288A, Mirai continuously scanned the internet for devices and got in by trying 62 common default username and password pairs on ports 23 and 2323 of telnet (an old remote login mechanism for controlling devices with text commands).
+
+The weaknesses fall into three groups.
+
+- **The same default password on every unit.** Since the same pair works for every device of the same model, simply compiling a list is enough to reach a huge number of devices. See [the article on default passwords](/guides/iot-default-password/) for details.
+- **Unused management interfaces were exposed.** Telnet, which users did not use, was running from the time of shipment. How to find open ports is covered in [Open ports on IoT devices](/guides/iot-open-ports/).
+- **Credentials that users could not change, or did not change.** In some cases, passwords that cannot be changed from the user interface remain in the firmware ([Hardcoded passwords](/guides/hardcoded-credentials/)).
+
+US-CERT also notes that Mirai lives only in the device's memory and is removed by a reboot, but that if the device is reconnected without changing the password, it is quickly reinfected. Without protection on the device side, users cannot keep up by themselves.
+
+## How far did the impact spread?
+
+The impact fell not on the owners of the hijacked devices, but on **the third parties that were the targets of the attacks**. When hundreds of thousands of small devices send traffic at once, even well-defended services go down. The USENIX paper concludes that it showed that even a simple infection method can threaten large targets when enough low-cost devices are gathered.
+
+In addition, the release of the source code made it possible for anyone to create modified variants. TA16-288A also mentions that a variant in late November 2016 was scanning TCP port 7547, targeting a different flaw in broadband routers. In addition to default passwords, [publicly known vulnerabilities](/guides/cve/) also became a way in for infection.
+
+## What should device makers learn?
+
+All of Mirai's lessons can be addressed at the product design stage.
+
+1. **Use a different default password for each device, or force it to be changed first.** Rules in Japan, the UK and the EU also require this approach.
+2. **Disable unused remote interfaces at shipment.** Do not include unencrypted interfaces such as telnet in the product at all.
+3. **Provide an update mechanism.** Because variants target new vulnerabilities, it is a prerequisite that [firmware updates](/guides/iot-patch-management/) reach devices.
+4. **Make it harder for damage to spread even if a device is hijacked.** Consider whether the design can limit the volume and destinations of traffic the device sends out.
+
+## What to check on today's devices
+
+Check the following points on your own devices. Only examine your own devices or devices you have permission to test.
+
+| Point to check | Where to look |
+| --- | --- |
+| Default password | Whether it is the same on every unit, and whether users are forced to change it during initial setup |
+| Open ports | Whether telnet or unnecessary management interfaces are running in the as-shipped state |
+| Hidden accounts | Whether accounts or passwords that do not appear in the user interface remain in the firmware |
+| Update mechanism | Whether discovered flaws can be fixed without relying on the user |
+
+<KeyPoints title="Summary" items={["In 2016, Mirai took over IoT devices using default passwords and used them for DDoS attacks","The way in was telnet ports 23 and 2323 and 62 common username and password pairs","Infections peaked at about 600,000 devices. The victims were the third parties targeted by the attacks","The release of the source code led to more variants, and publicly known vulnerabilities also became a way in","Makers can prevent this with per-device passwords, closing unnecessary interfaces, and an update mechanism"]} />

@@ -1,0 +1,136 @@
+---
+title: "Z-Wave security: the difference between S0 and S2, and the downgrade weakness"
+description: >-
+  How Z-Wave security works, explained through the difference in how keys are handed over in the old S0 and the newer S2. Verifying the other side with the DSK, downgrade to S0 (Z-Shave), published CVEs, and what device makers should check.
+definition: >-
+  Z-Wave security is the mechanism that hands over keys securely when a device is added to a Z-Wave network and then protects subsequent communication with encryption and authentication. There are two schemes, the old S0 and the newer S2, and the strength of protection differs greatly depending on which one a device joined with.
+keyPoints:
+  - "S0 wraps the network key with an \"all-zero key\" when handing it over, so if the moment of joining is overheard, the network key leaks"
+  - "S2 removed this weakness with public-key key exchange and verification of the other side using a per-device DSK"
+  - "S2 uses a separate key for each security class (Unauthenticated, Authenticated, Access Control)"
+  - "Even for S2 devices, a weakness that downgrades them to S0 during joining (Z-Shave) has been published"
+faq:
+  - q: "What is the difference between Z-Wave S0 and S2?"
+    a: >-
+      The way the network key is handed over differs. S0 sends the network key wrapped with an all-zero key that everyone knows. S2 creates a shared secret through public-key key exchange, and hands over the key only after confirming with the DSK on the device's label that the other side is genuine.
+  - q: "What is the DSK?"
+    a: >-
+      A 16-byte value that differs for each device, printed on the device's label or QR code. During joining, the user enters the first part of the DSK to confirm that no other device has intercepted the radio exchange.
+  - q: "Are S2 devices safe now?"
+    a: >-
+      If devices join with S2, key leakage at joining is greatly reduced. However, a weakness that downgrades joining to S0 midway and weaknesses in the implementation on specific chips have been published. Also check whether the controller notifies the user of joining with S0 and whether it can be configured to reject S0.
+keywords:
+  - "Z-Wave security"
+  - "Z-Wave S2"
+  - "Z-Wave vulnerability"
+---
+
+Some electronic locks and alarm sensors connect to a [smart home hub](/guides/smart-home-hub-security/) over Z-Wave. Because this communication carries lock and unlock commands, weak protection translates directly into weak home security. This article explains the difference between Z-Wave's two security schemes (S0 and S2), common configuration gaps, published weaknesses, and what device makers should check.
+
+<Terms>
+  <Term name="Z-Wave">
+    A networking standard for connecting home devices that uses frequencies below 1 GHz. It is managed by the Z-Wave Alliance, and the chips are made mainly by Silicon Labs.
+  </Term>
+
+  <Term name="Inclusion">
+    The procedure for adding a new device to the network of a controller (hub). The network key is handed over at this point.
+  </Term>
+
+  <Term name="DSK (Device Specific Key)">
+    A 16-byte value that differs for each device. It is printed on a label or QR code and used to verify the other side during joining.
+  </Term>
+</Terms>
+
+## What is the difference between Z-Wave S0 and S2?
+
+The biggest difference is how the network key is handed over during joining.
+
+<Compare caption="Z-Wave S0 and S2 (organized from the sources listed below)">
+
+| Aspect | S0 | S2 |
+| --- | --- | --- |
+| How the network key is handed over | Sent wrapped with a fixed all-zero key | Wrapped with a secret created through public-key key exchange (ECDH) |
+| Verifying the other side | None | The user enters the first part of the DSK to verify (depends on the class) |
+| Number of keys | One per network | A separate key per security class |
+| If the moment of joining is overheard | The network key leaks | Listening alone does not reveal the key |
+
+</Compare>
+
+### Why is S0 weak?
+
+In S0, the network key is encrypted with an "all-zero key" and sent. Everyone knows this value, so anyone who receives the radio signal at the moment of joining can extract the network key. The [CVE](/guides/cve/) record [CVE-2013-20003](https://www.cve.org/CVERecord?id=CVE-2013-20003) also states that devices using S0 may use a known all-zero key, allowing an attacker within radio range to spoof communication. Moreover, there is only one S0 network key per network, so if it leaks, it works on every device that joined with S0.
+
+Devices with even older 100, 200 and 300 series chips do not support encryption at all ([CVE-2020-9057](https://www.cve.org/CVERecord?id=CVE-2020-9057)). The record notes that because this is a specification issue it cannot be fixed by a [firmware](/guides/what-is-firmware/) update, and gives using newer chips that support S2 as the countermeasure.
+
+### How does S2 protect?
+
+In S2, the device and the controller exchange public keys, and each combines the other's with its own private key to create the same secret (ECDH). The S2 implementation published by Silicon Labs ([libs2 in z-wave-protocol-controller](https://github.com/SiliconLabsSoftware/z-wave-protocol-controller-legacy/tree/main/applications/zpc/components/zwave/zwave_transports/s2/libs/zw-libs2/include)) includes Curve25519 elliptic-curve key exchange and [AES](/guides/aes-embedded/) CCM and CMAC components.
+
+Key exchange alone risks exchanging keys with a fake device that has inserted itself in the middle. So during joining, the user enters the first part of the DSK to confirm that the received public key belongs to the genuine device. The same implementation also has a step (Echo KEX) in which the requested key types are encrypted and sent back once more at the end, to confirm they were not altered along the way.
+
+### Separate keys for each security class
+
+S2 has three classes, each using a different network key ([Silicon Labs Z-Wave API documentation](https://docs.silabs.com/z-wave/7.21.3/zwave-api/zw-security-api)).
+
+- **S2 Unauthenticated**: A class with no verification by DSK
+- **S2 Authenticated**: A class for ordinary devices, verified with the DSK
+- **S2 Access Control**: The strongest class, for devices involved in entry to the home, such as locks and garage doors
+
+Because keys are separated by class, even if a key leaks from a device in a weakly verified class, it does not reach the lock's key.
+
+## What are the common configuration gaps with Z-Wave?
+
+- **Devices that support S2 are joined with S0.** The controller does not support S2, or does not notice the downgrade
+- **Locks are joined in the Unauthenticated class.** Skipping the effort of entering the DSK leaves them in a class with no verification
+- **S0 devices remain mixed into the same network.** If the S0 network key leaks, all those devices can be controlled
+- **The DSK is handled where it is visible or in a guessable form.** Sharing a photo of the label, being readable from the box alone, and so on
+- **Devices with old chips continue to be used.** Devices that do not support encryption cannot be fixed by updates
+
+## What weaknesses have been published?
+
+### Downgrade from S2 to S0 (Z-Shave)
+
+On May 23, 2018, Pen Test Partners published an attack that makes S2 devices join with S0 ([Z-Shave](https://www.pentestpartners.com/security-blog/z-shave-exploiting-z-wave-downgrade-attacks/)). The list of capabilities a device sends at the start of joining (Node Info) is neither encrypted nor authenticated, so if an attacker sends a fake list with the S2 entry removed, the controller has the device join with S0. After that, the network key can be obtained through S0's weakness. The publication states that they made an S2-capable electronic lock join with S0 and were able to lock and unlock it.
+
+This issue is recorded as [CVE-2018-25029](https://www.cve.org/CVERecord?id=CVE-2018-25029), with the cause given as the specification allowing downgrade from S2 to S0. The attacker needs to be within radio range at the moment of joining. The publication points out that although the specification requires S2 controllers to notify the user of joining with S0, this is easily overlooked.
+
+### Weaknesses in chip implementations
+
+In January 2022, CERT/CC published a set of weaknesses in devices with Silicon Labs Z-Wave chips ([VU#142629](https://kb.cert.org/vuls/id/142629)). Researchers found them with a [fuzzing](/guides/fuzzing-embedded/) tool.
+
+| CVE | Affected chips | Description |
+| --- | --- | --- |
+| [CVE-2020-9058](https://www.cve.org/CVERecord?id=CVE-2020-9058) | 500 series | Communication in CRC-16 encapsulation has no encryption or replay protection |
+| CVE-2020-9059 | 500 series | The S0 authentication handling can be used to drain the battery |
+| [CVE-2020-9060](https://www.cve.org/CVERecord?id=CVE-2020-9060) | 500 series | S2 devices can be made to stop service by malformed communication |
+| [CVE-2020-10137](https://www.cve.org/CVERecord?id=CVE-2020-10137) | 700 series | In S2, some communication (FIND_NODE_IN_RANGE) is neither authenticated nor encrypted |
+
+This shows that even if the S2 scheme is sound, holes open up if unauthenticated communication remains or input is mishandled.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Join with S2, in the appropriate class">
+    Join locks and similar devices with Access Control, and do not skip DSK verification. Do not use old chips that support only S0 in new products.
+  </Step>
+
+  <Step title="Make downgrades noticeable">
+    On the controller side, notify the user when a device that should support S2 joins with S0, and allow a setting that rejects S0.
+  </Step>
+
+  <Step title="Handle the DSK correctly">
+    Make the DSK a value that differs per device, and make it readable only by the person who has the device, for example by placing the label where it cannot be read from outside the box.
+  </Step>
+
+  <Step title="Keep the chip SDK up to date">
+    As the CVEs above show, there are also weaknesses at the chip layer. Track SDK updates and make sure the device firmware can be updated.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Listening to communication on someone else's network or sending fake communication can be against the law. For tests that transmit radio signals, also pay attention to radio regulations. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+Protection of the lock itself is covered in "[Smart lock security](/guides/smart-lock-security/)", other standards with a similar role in "[Zigbee security](/guides/zigbee-security/)" and "[Matter security](/guides/matter-security/)", and the idea of protecting keys by separating them per device in "[IoT key management](/guides/device-key-management/)".
+
+<KeyPoints title="Summary" items={["S0 wraps the network key with an all-zero key, so it leaks if the moment of joining is overheard","S2 protects the key at joining with ECDH key exchange and DSK verification","S2 separates keys by class, and locks should join with Access Control","Downgrade to S0 (Z-Shave) and CVEs in chip implementations have also been published"]} />

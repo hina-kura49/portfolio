@@ -1,0 +1,121 @@
+---
+title: "What is a zero-day: how it differs from a zero-day attack and an N-day, and CRA reporting"
+description: >-
+  A zero-day is a vulnerability used in attacks before the vendor releases a fix. This guide uses primary sources to explain the difference between zero-day vulnerabilities, zero-day attacks and N-days targeted after a fix, CISA's KEV, and how they relate to the CRA's "actively exploited vulnerability".
+definition: >-
+  A zero-day is a vulnerability that is known to attackers or used in attacks before the vendor publishes a fix. An attack that uses such a vulnerability is called a "zero-day attack", and a vulnerability that targets unpatched devices after a fix has been released is called an "N-day".
+keyPoints:
+  - "A zero-day vulnerability is \"a vulnerability with no fix yet\", while a zero-day attack is \"an attack that uses one\"; the meanings differ slightly"
+  - "Even after a fix is released, the vulnerability is targeted as an N-day until the fix reaches the device. The slower a device is updated, the longer this period"
+  - "Google's threat intelligence group counted 90 zero-days exploited in 2025, and about half of the 43 targeting enterprises were security and network devices"
+  - "The trigger for the CRA reporting obligation is not \"whether it is a zero-day\" but \"whether there is reliable evidence of exploitation\""
+faq:
+  - q: "Which is more dangerous, a zero-day or an N-day?"
+    a: >-
+      Both are dangerous. The problem with a zero-day is that there is no defense yet; the problem with an N-day is that a fix exists but has not been applied. Once a fix is published, the flaw can be located from the diff, so unpatched devices actually become easier targets.
+  - q: "If a zero-day is found, must it be reported within 24 hours under the CRA?"
+    a: >-
+      It is covered if there is reliable evidence of exploitation. A zero-day that has merely been reported by a researcher, with no evidence of exploitation, is not subject to mandatory reporting. The European Commission's FAQ gives this example. Voluntary reporting is possible.
+  - q: "If public attack code (a PoC) exists, does that count as \"actively exploited\"?"
+    a: >-
+      No. CISA does not count the publication of a PoC, or scanning or research alone, as exploitation. Exploitation is determined by whether a malicious actor actually used it without the owner's permission.
+  - q: "Can device manufacturers prevent zero-days?"
+    a: >-
+      Not completely. What they can do is shorten the period of harm through three things: design and testing that make flaws less likely, a contact point that receives reports quickly, and an update mechanism that delivers fixes quickly and reliably.
+keywords:
+  - "what is a zero-day"
+  - "what is a zero-day attack"
+  - "N-day vulnerability"
+  - "zero-day vulnerability difference"
+  - "CRA actively exploited vulnerability"
+---
+A zero-day is a vulnerability that is known to attackers or used in attacks before the vendor publishes a fix. Google's threat intelligence group (GTIG) defines and counts a zero-day as "a vulnerability maliciously exploited in the wild before a patch is made publicly available" ([2025 zero-day review](https://cloud.google.com/blog/topics/threat-intelligence/2025-zero-day-review/)).
+
+This article covers the differences between similar terms, N-days targeted after a fix, who decides what is "actively exploited" and how, and the relationship to reporting under the CRA (the EU [Cyber Resilience Act](/guides/cra-overview/)).
+
+## How does a zero-day vulnerability differ from a zero-day attack?
+
+"Zero-day" sometimes refers to a vulnerability and sometimes to an attack. The glossary of NIST (the US National Institute of Standards and Technology) defines a zero-day attack as "an attack that exploits a previously unknown hardware, [firmware](/guides/what-is-firmware/), or software vulnerability" ([NIST glossary](https://csrc.nist.gov/glossary/term/zero_day_attack)). The explicit mention of hardware and firmware matters for device manufacturers.
+
+<Compare caption="Differences between similar terms">
+
+| Term | Meaning | State of the defender |
+| --- | --- | --- |
+| Zero-day vulnerability | A vulnerability for which the vendor has not yet released a fix | No means to fix it |
+| Zero-day attack | An attack that uses a zero-day vulnerability | Attacked with no means to fix it |
+| N-day (also called one-day) | A known vulnerability after a fix or disclosure has been released | A fix exists, but some devices have not received it |
+| Actively exploited vulnerability | A vulnerability with reliable evidence of use in actual attacks | Can be either a zero-day or an N-day |
+
+</Compare>
+
+"A vulnerability found by a researcher and privately reported to the vendor, with no fix yet" is also called a zero-day. In this case, it has not yet been used in attacks. **Being a zero-day does not necessarily mean it is being exploited.**
+
+## What is an N-day?
+
+N-day is a term meaning a vulnerability for which N days have passed since a fix or advisory was published. It has no definition as fixed as zero-day, but it is used to refer to "a known vulnerability that has a fix, yet unpatched devices remain".
+
+For devices, this N-day period tends to be long. Even after a fix is made, devices keep running the old version until users install the update or an automatic update reaches them. Once a fix is published, attackers can compare before and after the fix to learn where the flaw is. As a result, unpatched devices become more likely to be targeted after a fix is published.
+
+## How often are zero-days used?
+
+According to GTIG's [review](https://cloud.google.com/blog/topics/threat-intelligence/2025-zero-day-review/) (published March 2026), 90 zero-days were used in actual attacks in 2025, up from 78 in 2024. Of these, 43 (48%) targeted enterprise software and devices, and about half of those, 21, were security or network devices.
+
+Devices placed at the network edge and reachable from outside, such as routers, VPN appliances and firewalls, have become one of the main targets. For device makers, zero-days are not someone else's problem.
+
+## Who decides what is "actively exploited", and how?
+
+A representative list summarizing exploitation is the [KEV (Known Exploited Vulnerabilities) catalog](https://www.cisa.gov/known-exploited-vulnerabilities) of the US CISA (Cybersecurity and Infrastructure Security Agency). CISA lists vulnerabilities that meet the following three criteria.
+
+1. It has a [CVE](/guides/cve/) ID
+2. There is reliable evidence that it has been used in actual attacks
+3. There is clear remediation guidance, such as a vendor update
+
+CISA describes "exploitation" as a malicious actor running malicious code on a system without the owner's permission. It includes failed attempts and attacks on decoy systems (honeypots). On the other hand, **scanning, research, or merely publishing a PoC (code showing an attack is possible) does not count as exploitation.**
+
+Since the existence of remediation is a criterion, it is easier to think of KEV not as "a list of zero-days with no fix yet" but as "a list of vulnerabilities with available remediation and confirmed exploitation". If a component of your product appears in KEV, that is a signal to check the impact urgently, regardless of its [CVSS](/guides/cvss/) score. The listing criteria and how to use the catalog are covered in detail in "[What is KEV?](/guides/kev/)".
+
+## How does the CRA's "actively exploited vulnerability" relate to zero-days?
+
+The CRA defines three separate terms for vulnerabilities (Article 3 of [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)).
+
+<Compare caption="Definitions of vulnerability in Article 3 of the CRA (compiled from Regulation (EU) 2024/2847)">
+
+| Point | Term | Meaning |
+| --- | --- | --- |
+| Point (40) | Vulnerability | A weakness, susceptibility or flaw of a product that can be exploited by a cyber threat |
+| Point (41) | Exploitable vulnerability | A vulnerability that has the potential to be effectively used by an adversary under practical operational conditions |
+| Point (42) | Actively exploited vulnerability | A vulnerability for which there is reliable evidence that a malicious actor has exploited it in a system without permission of the system owner |
+
+</Compare>
+
+The trigger for the reporting obligation (Article 14) is the "actively exploited vulnerability" of point (42). The definition contains no condition on whether a fix exists or whether it was previously known. In other words, **what the CRA looks at is not "whether it is a zero-day" but "whether there is reliable evidence of exploitation"**.
+
+- A zero-day reported by a researcher with no evidence of exploitation → not subject to mandatory reporting (voluntary reporting is possible)
+- A zero-day found to be used in attacks → starts with an early warning within 24 hours of becoming aware
+- An N-day found to be exploited on your own unpatched devices after a fix was released → can fall under "actively exploited vulnerability" by definition
+
+Procedures such as deadlines and where to report are summarized in the [CRA vulnerability reporting article](/guides/cra-vulnerability-reporting/). The "exploitable vulnerability" of point (41) relates to the Annex I requirement to "place products on the market without known exploitable vulnerabilities" ([Annex I article](/guides/cra-annex-i-firmware/)).
+
+## What should device manufacturers prepare?
+
+Zero-days cannot be completely prevented. What can be done is to reduce flaws and shorten the time from learning of one to fixing it and delivering the fix.
+
+<Steps>
+  <Step title="Make flaws less likely">
+    Eliminate common weakness types ([CWE](/guides/cwe/)) through design reviews and pre-shipment testing. Also add mechanisms such as [secure boot](/guides/secure-boot/) that limit the spread of damage even if a flaw is exploited.
+  </Step>
+
+  <Step title="Receive incoming reports">
+    Set up a contact point for reports from researchers and users, and a [PSIRT](/guides/psirt/) to assess them. This is also where you check whether notices of exploitation are mixed in.
+  </Step>
+
+  <Step title="Monitor exploitation of components">
+    Compare the [SBOM](/guides/sbom/) (the list of components in a product) against lists such as KEV to check whether components in your devices are being exploited.
+  </Step>
+
+  <Step title="Deliver fixes quickly and reliably">
+    Build a mechanism that delivers signed updates without effort from users. The length of the N-day period is decided here.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["A zero-day is a vulnerability before a fix is published; a zero-day attack is an attack that uses one","An N-day is a vulnerability for which a fix exists but unpatched devices remain, and the period tends to be long for devices","CISA's KEV lists vulnerabilities with reliable evidence of exploitation and available remediation; a PoC alone does not get a vulnerability listed","The trigger for CRA reporting is not whether it is a zero-day, but reliable evidence of exploitation"]} />

@@ -1,0 +1,105 @@
+---
+title: "What is a PUF: how keys are made from chip-to-chip variation, and its weaknesses"
+description: >-
+  Explains what a PUF is, starting from the idea of using tiny per-chip variations like a fingerprint, the types such as SRAM PUF, and how fluctuating responses are corrected into a key. Weaknesses such as imitation by machine learning, and where PUFs fit, are also covered based on the original papers.
+definition: >-
+  A PUF (physically unclonable function) reads the tiny variations that inevitably arise in each chip even when made from the same design, and uses them as a value unique to that chip. Its defining feature is that the key does not have to be kept in a memory component and can be regenerated inside the chip each time it is used.
+keyPoints:
+  - "A PUF takes a question (challenge) and returns an answer (response) unique to that chip"
+  - "Because the key is not stored, it is hard to read the key out of a powered-off chip"
+  - "Responses fluctuate slightly with temperature and voltage, so helper data is used to correct them into the same key every time"
+  - "Some types can have their behavior imitated by machine learning once enough challenge-response pairs are collected"
+faq:
+  - q: "With a PUF, do we no longer need to write keys into eFuses?"
+    a: >-
+      In many cases, a key can be derived from the PUF instead of writing the key itself. However, the helper data used to correct fluctuations has to be stored somewhere, and mishandling that data can leak part of the key. Use it following the chip manufacturer's guidance.
+  - q: "Is the PUF response really the same every time?"
+    a: >-
+      Not exactly. It changes slightly with temperature, voltage and age. For that reason, the PUF output is not used directly as a key; it is passed through an error-correction mechanism (such as a fuzzy extractor) to extract the same key every time.
+  - q: "Can a PUF really not be copied?"
+    a: >-
+      Manufacturing an identical chip is difficult, but some types can have their behavior imitated. A 2010 paper showed that by collecting challenge-response pairs and feeding them to machine learning, several types of PUF could be replaced by a computation that behaves almost identically.
+  - q: "What devices use PUFs?"
+    a: >-
+      They are used inside microcontrollers and security chips as components that generate and protect keys. Check the manufacturer's datasheets and guides to see which chips use which type of PUF.
+keywords:
+  - "what is a PUF"
+  - "SRAM PUF"
+  - "physically unclonable function"
+---
+
+Where to store a device's keys is the most troublesome question in embedded security. Place them in an external memory component and they can be read; place them in [eFuses](/guides/efuse-readout-protection/) inside the chip and there are still attacks that open the chip to read them. A PUF takes the approach of not storing the key at all and regenerating it each time from the chip's "innate individuality". This article explains how PUFs work, their types and their weaknesses.
+
+<Terms>
+  <Term name="PUF (Physically Unclonable Function)">
+    A mechanism that generates a value unique to a chip from per-chip variation.
+  </Term>
+
+  <Term name="CRP (Challenge-Response Pair)">
+    The pair of a question fed into a PUF and the answer that comes back.
+  </Term>
+
+  <Term name="Helper data">
+    Data used to extract the same key every time from fluctuating PUF responses. It is not the key itself.
+  </Term>
+</Terms>
+
+## What does a PUF use?
+
+Even when chips are made from the same design in the same process, the fine shapes of transistors and wiring differ slightly from one chip to the next. In ordinary circuits this variation is a nuisance, but a PUF uses it as a fingerprint unique to that chip.
+
+The research behind the idea includes "physical one-way functions", which use how light scatters when shone on a material (Pappu et al., [Science, 2002](https://doi.org/10.1126/science.1074376)), and "silicon physical random functions", which use differences in circuit delays on a chip (Gassend et al., [ACM CCS 2002](https://doi.org/10.1145/586110.586132)).
+
+## What types of PUF are there?
+
+<Compare caption="Commonly cited types of PUF">
+
+| Type | Which variation it uses | Main uses |
+| --- | --- | --- |
+| SRAM PUF | The pattern of 0s and 1s in SRAM (temporary memory) right after power-on | Key generation. Can be built without adding new circuitry |
+| Arbiter PUF | The order in which signals traveling along two identically shaped paths arrive | Authentication using many challenges and responses |
+| Ring oscillator PUF | Differences in speed between identically shaped oscillator circuits | Key generation, authentication |
+
+</Compare>
+
+An SRAM PUF uses the fact that the contents of SRAM right after power-on form a pattern that is largely fixed for each chip. A method that uses this property of FPGA SRAM to protect designs was presented by Guajardo et al. ([CHES 2007](https://doi.org/10.1007/978-3-540-74735-2_5)).
+
+PUFs are also classified by the number of challenges. Those that can answer only a few challenges and are mainly used to generate keys are called "weak PUFs", and those with a very large number of challenges, used for authentication through challenges and responses, are called "strong PUFs".
+
+## How is a key made from a PUF?
+
+PUF responses fluctuate slightly with temperature, voltage and age. Using them directly as a key would give a different key every time. So they are used with the following flow.
+
+<Steps>
+  <Step title="Enroll once at the factory">
+    Read the PUF response, generate helper data for error correction, and store it in a memory component outside or inside the chip. The key itself is not stored.
+  </Step>
+  <Step title="Regenerate the key at each use">
+    At every power-on, read the PUF, correct the fluctuations with the helper data, and extract the same key as at enrollment.
+  </Step>
+  <Step title="Erase it after use">
+    The key exists inside the chip only while it is in use, and disappears when the power is turned off.
+  </Step>
+</Steps>
+
+A method for extracting a key that is the same every time and has little bias from fluctuating values was formalized as the fuzzy extractor by Dodis et al. ([EUROCRYPT 2004](https://doi.org/10.1007/978-3-540-24676-3_31)). Helper data is meant to be designed so that the key cannot be learned even if the data is made public, but depending on how it is implemented, clues to the key can leak from the helper data, so use it following the chip manufacturer's guidance.
+
+## What are the weaknesses of a PUF?
+
+Because "no key is stored", a PUF is more resistant to readout attacks, but it also has weaknesses.
+
+- **Its behavior can be imitated**: Rührmair et al. ([ACM CCS 2010](https://doi.org/10.1145/1866307.1866335)) showed that for arbiter PUFs, ring oscillator PUFs and others, collecting challenge-response pairs and feeding them to machine learning allows the PUF to be replaced by a computation that is almost indistinguishable from the original. When using a strong PUF for authentication, the design must prevent challenges and responses from being collected from outside
+- **The key can be stolen while in use**: Once the key is generated, it becomes a target, like any ordinary key, for [side-channel attacks](/guides/side-channel-attack/) that read it through power consumption and the like, and for [fault injection](/guides/fault-injection/) that causes malfunctions
+- **Misestimating the fluctuation**: If fluctuations in heat, cold or aging cannot be fully corrected and the key can no longer be generated, the device stops working
+
+## When is a PUF a good fit?
+
+It fits when you want a different key for each device but find it hard to have a factory process that writes keys into units one by one. With a PUF, the key is born inside the chip, and the factory only needs to enroll the helper data. On the other hand, it does not fit when you want to decide the key externally and inject it (for example, sharing a fixed key across multiple devices). Also, the quality of a PUF depends on how the chip is made, so unless you design the circuit yourself, it is realistic to use the PUF in an evaluated chip.
+
+A PUF is one option for where to keep the keys of a [Root of Trust](/guides/root-of-trust/). Choose it by comparing with a [secure element](/guides/secure-element/), which delegates key storage to a separate component.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Collecting PUF responses from another company's chips or rewriting helper data can violate laws or contracts. It can also damage the chip. Do this only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A PUF generates a value unique to a chip from per-chip variation","Because the key is not stored but regenerated at each use, it resists readout attacks","Fluctuations are corrected with helper data to extract the same key every time","Some types can be imitated by machine learning, and once the key is generated, side channels are also a concern"]} />

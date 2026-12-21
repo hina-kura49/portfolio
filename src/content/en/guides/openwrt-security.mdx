@@ -1,0 +1,98 @@
+---
+title: "OpenWrt security: settings for shipping products and tracking vulnerabilities"
+description: >-
+  A review of the protections and settings to check when shipping a device built on OpenWrt, based on the build configuration in the official repository. Covers package signing, compiler hardening, default login, tracking security advisories, and common gaps.
+definition: >-
+  OpenWrt security means correctly enabling, in your product build, the protections offered by OpenWrt, the Linux distribution used in routers and similar devices, and continuing to track vulnerability fixes after shipment.
+keyPoints:
+  - "Signing of the package list and certificate checks on download are enabled by default in the build configuration"
+  - "From the 25.12 series, package management changed from opkg to apk. Signature handling also differs between versions"
+  - "The official images have an empty root password and allow SSH password login. Always review this in a product"
+  - "Fixes target the development main branch and the latest stable series. Some fixes come without a CVE or advisory, so track minor version updates"
+faq:
+  - q: "Is it fine to keep using an older OpenWrt series?"
+    a: >-
+      It is not recommended. The SECURITY.md in the official repository states that fixes target the development main branch and the latest stable series, and that once the next major version is released, the previous series stops receiving fixes. Plan series upgrades in advance to match your product's maintenance period.
+  - q: "Do all OpenWrt vulnerabilities get a CVE?"
+    a: >-
+      No. SECURITY.md states clearly that not every fix gets a CVE or an advisory. Rather than watching only advisories, the basic approach is to pick up the minor version updates of the series you use.
+  - q: "Does OpenWrt publish advisories for vulnerabilities in parts a manufacturer adds on its own?"
+    a: >-
+      No. OpenWrt advisories cover the official repositories for the core, LuCI and packages. Screens and drivers you add yourself, and components from chip vendors, have to be tracked by you.
+keywords:
+  - "OpenWrt security"
+  - "OpenWrt vulnerability"
+  - "OpenWrt package signing"
+---
+OpenWrt is a Linux-based distribution widely used in home and business routers and gateways. When you put OpenWrt on your own device, you need to enable the protections OpenWrt offers in your shipping build, and keep tracking fixes after shipment.
+
+This article covers the protections, how to approach a shipping build, how to track vulnerabilities, and common gaps, based on the build configuration (`config/Config-build.in`) and SECURITY.md in the [official repository](https://github.com/openwrt/openwrt). Weaknesses of routers as a whole are covered in [Router security](/guides/router-security/), and reviewing general Linux settings in [Embedded Linux hardening](/guides/embedded-linux-hardening/).
+
+## What protections does OpenWrt have?
+
+OpenWrt's build configuration groups together the options related to protection. Below are the default values in the development main branch (main) as of December 2026.
+
+<Compare caption="Main protection-related options in the OpenWrt build configuration (compiled from config/Config-build.in in the official repository)">
+
+| Protection | Option name | Default |
+| --- | --- | --- |
+| Signing of the package list | `SIGNED_PACKAGES` | Enabled |
+| Certificate check on download | `DOWNLOAD_CHECK_CERTIFICATE` | Enabled |
+| Signing of each individual package (apk) | `SIGN_EACH_PACKAGE` | Enabled (disabled on the official build machines) |
+| Firmware signing | `SIGN_FIRMWARE` | Enabled (main only; not present in the 24.10 and 25.12 series) |
+| PIE (randomises where a program is loaded each time) | `PKG_ASLR_PIE_*` | Regular. None on models with small flash or little memory |
+| Stack protection | `PKG_CC_STACKPROTECTOR_*` | Regular |
+| FORTIFY_SOURCE (detects dangerous uses of functions) | `PKG_FORTIFY_SOURCE_*` | Level 1 |
+| RELRO (makes tables harder to overwrite after loading) | `PKG_RELRO_*` | Full |
+| SELinux (mandatory access control) | `SELINUX` | Optional (disabled by default) |
+
+</Compare>
+
+[Firmware](/guides/what-is-firmware/) signing is a protection that checks an update file comes from the vendor before it is written. The concept is explained in [Firmware signing](/guides/firmware-signing/). Some options exist in some versions and not others, so check the configuration file of the series you use.
+
+## How should a shipping build be configured?
+
+<Steps>
+  <Step title="Choose the series">
+    From the 25.12 series, package management is apk (in the 24.10 series apk is marked "BROKEN" and opkg is used). Key handling for signing and the update procedure change, so decide first which series your product will use.
+  </Step>
+
+  <Step title="Decide how to hold the signing key">
+    When you build in-house, the package list is signed with the build machine's key. According to the option's description, the public key of the same build machine goes onto the device, so you no longer need to disable verification when installing your own packages. Decide where that key is kept and who can use it.
+  </Step>
+
+  <Step title="Do not lower compiler hardening">
+    On models with small flash, PIE is disabled by default. If you disable it for space, record the reason and check that the other protections (stack protection, RELRO) remain.
+  </Step>
+
+  <Step title="Review the default login">
+    In the official `/etc/shadow`, the root password is empty, and the default configuration of the SSH component (dropbear) enables password login and root password login. Give each unit a different password, or make setting one mandatory at first use (see [The default password problem](/guides/iot-default-password/)).
+  </Step>
+</Steps>
+
+## How do you track vulnerability information?
+
+The [SECURITY.md](https://github.com/openwrt/openwrt/blob/main/SECURITY.md) in the official repository states that fixes target **the development main branch and the latest stable series**. It also says that once the next major version is released, the previous series stops receiving fixes. And because not every fix gets a [CVE](/guides/cve/) or an advisory, it asks users to run the latest minor version.
+
+Advisories are published as GitHub [security advisories](https://github.com/openwrt/openwrt/security/advisories). Examples include:
+
+- **CVE-2026-30871**: A stack overflow in mdnsd (the component devices use to discover each other) when handling DNS queries. Reachable through a crafted query received on UDP port 5353. Severity is "Critical"; fixed in 24.10.6 and 25.12.1
+- **CVE-2025-62526**: A heap overflow in ubusd (the messenger between components inside the device). Data was processed before the access control check. Fixed in 24.10.4
+
+There are cases fixed in 24.10.6 after 25.12 was released, so check how the transition period is handled in each advisory. Vulnerability reports are accepted through private advisories in each repository (core, LuCI (the web interface) and packages) or at contact@openwrt.org.
+
+The build configuration also has an option to generate an [SBOM](/guides/sbom/) (a list of components) in CycloneDX format (by default enabled only on the official build machines). Enable it in your own builds too, and check it against CVEs together with the list produced by [SBOM tools](/guides/sbom-tools/).
+
+## What are the common gaps?
+
+- **Shipping on an old series and going into maintenance on it.** Look at when fixes stop coming alongside your product's maintenance period. This also relates to the [support period](/guides/cra-support-period/) under the CRA (the EU [Cyber Resilience Act](/guides/cra-overview/))
+- **Not tracking the parts you added.** Your own screens, drivers and chip vendor SDKs (development kits) do not appear in OpenWrt advisories
+- **An empty root password and SSH left in place.** A development convenience ends up shipped as is
+- **No decision on the maintenance mode.** OpenWrt has a failsafe mode for returning to factory settings. Decide who can enter it in your product and how
+- **Signing keys left on developers' machines.** If a key leaks, a fake update can be installed as if it were genuine
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Check settings and vulnerabilities only on your own company's devices or on devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["Most protections are in the build configuration, and the options differ by version","From 25.12 it switched to apk, and signature handling changed too","Always review the root password and SSH defaults in a product","Fixes go only to main and the latest series. Some fixes have no advisory, so track minor versions","Track the parts you added yourself"]} />

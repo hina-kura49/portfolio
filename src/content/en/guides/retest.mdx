@@ -1,0 +1,112 @@
+---
+title: "What is a retest in vulnerability assessment: what to check after fixing"
+description: >-
+  A retest in vulnerability assessment checks again, after the issues found have been fixed, that they really are fixed. This guide covers why it is needed, what it checks, how it differs from a periodic assessment, and what to prepare when requesting one.
+definition: >-
+  A retest is a second check, after fixing the issues found in a vulnerability assessment, that the same issues really no longer occur and that the fixes have not introduced new issues.
+keyPoints:
+  - "Even when you think you have fixed something, the same issue can remain through another entry point or another configuration"
+  - "A retest checks the original reproduction steps, nearby entry points, side effects of the fix, and that the versions match"
+  - "A retest checks fixed findings. It is different from a periodic assessment that reviews the whole product"
+  - "Deciding the scope and timing of the retest at the time of the first request makes it easier to proceed"
+faq:
+  - q: "Is a retest the same as doing the first assessment again?"
+    a: >-
+      No. A retest centres on checking, for each fixed finding, whether it has been fixed. If you want to review the whole product afresh, that is a separate assessment with its scope set again.
+  - q: "If we confirm the fixes ourselves, do we still need a retest?"
+    a: >-
+      Your own checks matter, but the people who made a fix tend to test it on the assumptions of their own fix. When the side that found the issue tries the original steps plus entry points in slightly different forms, missed fixes are easier to spot.
+  - q: "What should we hand over for a retest?"
+    a: >-
+      The fixed version of the firmware or device, an explanation of what was changed for each finding, and the findings you accepted without fixing along with the reasons. A version number and a file checksum (hash) make it clear which version was checked.
+keywords:
+  - "vulnerability assessment retest"
+  - "verify vulnerability fix"
+  - "penetration test retest"
+  - "security retesting"
+---
+A retest is a second check, after the issues (findings) found in a vulnerability assessment have been fixed, that they really are fixed. If you stop once you have received the assessment report and made the fixes, you may end up shipping on the belief that you fixed things.
+
+This article covers why a retest is needed, what it checks, how it differs from a periodic assessment, and what to prepare when requesting one. How to read the report is in the [article on reports](/guides/assessment-report/), and how retests affect cost is in the [article on cost](/guides/iot-assessment-cost/).
+
+## Why check again after fixing?
+
+Because a fix may close only part of the problem.
+
+A well-known example is the vulnerability in Apache Log4j, a Java logging component. For 2.15.0, which fixed CVE-2021-44228 (known as [Log4Shell](/guides/log4shell-iot/)), the [Apache announcement](https://logging.apache.org/log4j/2.x/security.html) states that the fix was incomplete in certain non-default configurations; it assigned a separate number, CVE-2021-45046, and fixed it again in 2.16.0 and other releases. Even a widely used component that many people were looking at was not fully closed by the first fix.
+
+On devices, missed fixes like the following are common.
+
+- The entry point in the management interface was closed, but another communication entry point that calls the same processing remains
+- The debug entry point was closed in the [firmware](/guides/what-is-firmware/) configuration, but the value written in the mass-production process is still the old one
+- The issue was fixed in the new version, but it comes back if the firmware is rolled back (downgraded) to an old version
+
+## What does a retest check?
+
+<Compare caption="What a retest checks">
+
+| What to check | Details | What happens if missed |
+| --- | --- | --- |
+| Original reproduction steps | Whether the same issue still occurs with the steps in the report | The product ships unfixed |
+| Nearby entry points | Whether it occurs through other entry points leading to the same processing, or with slightly altered input | The same issue remains through another path |
+| Side effects of the fix | Whether the fix has broken other functions or introduced new weaknesses | The fix becomes a new issue |
+| Version match | Whether the version checked is the same as the version shipped | An unchecked version goes out into the world |
+
+</Compare>
+
+Version match is easy to overlook. Recording not just the version number but also a file checksum (hash) lets you show later which version was checked. How to trace what changed between versions is covered in the [article on firmware diff analysis](/guides/firmware-sbom-diff/).
+
+Retest results are usually returned with a status for each finding, such as "confirmed fixed", "partly remaining" or "not fixed". For how to move findings through their statuses, see the [article on findings management](/guides/findings-management/).
+
+## How is a retest different from another assessment?
+
+<Compare caption="Differences between a retest, a periodic assessment and a re-scoped assessment">
+
+| Type | What it covers | When it suits |
+| --- | --- | --- |
+| Retest | Fixed findings and their surroundings | Right after fixing in response to the report |
+| Periodic assessment | The whole product, focusing on what has changed since last time | After a major version update, or when time has passed |
+| Re-scoped assessment | The whole product, including new functions and new entry points | When the design has changed significantly |
+
+</Compare>
+
+A retest checks fixed findings. It does not usually cover functions added since the previous assessment or newly discovered attack techniques. Looking at new things means a re-scoped assessment. How to decide scope is covered in the [article on assessment scope](/guides/assessment-scope/).
+
+## What should you prepare when requesting one?
+
+<Steps>
+  <Step title="Decide the retest scope at the time of the first request">
+    Deciding up front how many findings, down to which severity, and by when makes it easier for the side doing the fixes to plan.
+  </Step>
+
+  <Step title="Write down what was changed for each finding">
+    For each finding number, briefly state whether it was fixed or accepted (with the reason for not fixing it), and which files or settings were changed.
+  </Step>
+
+  <Step title="Hand over the fixed version as a complete set">
+    Hand over the firmware or device in the version you plan to ship, together with the version number and checksum.
+  </Step>
+
+  <Step title="Keep a record of the results">
+    Keep the date checked, the version, and the status of each finding. This is material for when business partners or certification ask for an explanation later.
+  </Step>
+</Steps>
+
+## How are findings accepted without fixing handled?
+
+Not every finding can be fixed right away. The hardware may need to be redesigned, products already shipped may not be fixable, or a fix may stop an important function. Such findings are not left in place silently; instead, **the reason for accepting them is recorded.**
+
+These are the points worth recording.
+
+- Which finding was accepted, and on whose decision
+- The reason for accepting it (the conditions for reaching it are demanding, it will be fixed in the next hardware revision, and so on)
+- Whether there are alternative protections (settings that disable the function, warnings in the manual, monitoring, and so on)
+- When it will be reviewed
+
+A retest may check not only fixed findings but also whether the alternative protections for accepted findings are working. The assumptions behind an acceptance change over time. When attack tools start circulating or exploitation is confirmed (for example, it is added to [KEV](/guides/kev/)), that is the signal to review the acceptance.
+
+## How does this connect to regulatory requirements?
+
+Point (3) of Annex I, Part II of the EU Cyber Resilience Act ([CRA](/guides/cra-overview/)) requires effective and regular tests and reviews of the security of the product ([Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). Checking again after fixing and keeping a record of it fits well with this approach. Which records satisfy the requirement is a product-by-product judgement, and this article is not legal advice. The contents of Annex I are summarised in the [article on Annex I](/guides/cra-annex-i-firmware/).
+
+<KeyPoints title="Summary" items={["A retest checks again whether fixed findings really are fixed","Even for widely used components, there are cases where the first fix was incomplete","Check the original steps, nearby entry points, side effects of the fix, and that versions match","A retest is different from a periodic assessment that reviews the whole product","Decide the retest scope and timing at the time of the first request"]} />

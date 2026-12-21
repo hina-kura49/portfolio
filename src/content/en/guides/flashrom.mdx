@@ -1,0 +1,134 @@
+---
+title: "How to use flashrom: reading and verifying SPI flash"
+description: >-
+  How to use flashrom, checked against the official manual (v1.8 series). This guide explains how to choose and specify a programmer, the options for reading, verifying and writing, the pitfalls of reading a chip while it is still on the board, and how to take a backup.
+definition: >-
+  flashrom is an open-source command-line tool for identifying flash memory chips and reading, writing, verifying and erasing them. Through a USB programmer or a Raspberry Pi, for example, it can extract the contents of SPI flash on a board to a file.
+keyPoints:
+  - "flashrom specifies the programmer with -p, reads with -r, verifies with -v and writes with -w"
+  - "As of December 2026, the latest release is v1.8 (August 2026)"
+  - "Read at least twice and compare the results before using them"
+  - "When reading a chip still on the board, power from the programmer can start up other components on the board and disrupt the read"
+  - "Always take a backup before writing. The official website also asks for this"
+faq:
+  - q: "Which programmers can be used with flashrom?"
+    a: >-
+      It supports many, including inexpensive USB programmers based on the CH341A (ch341a_spi), ones based on FTDI chips (ft2232_spi), Linux SPI devices (linux_spi, such as a Raspberry Pi), and ones that follow the serprog protocol. According to the manual, ch341a_spi has its SPI clock fixed at 2 MHz.
+  - q: "Can I read a chip without knowing its name?"
+    a: >-
+      In most cases, yes. flashrom queries the chip for its ID and identifies the type from its support list. If several candidates appear, specify the chip name with -c. Names are case-sensitive.
+  - q: "Can I read it without removing it from the board?"
+    a: >-
+      You can often read it by clamping a clip onto it, but it does not always work. The flashrom documentation notes that supplying power from the programmer can start up parts of the board, and suggests remedies such as changing how power is supplied or holding the board in reset.
+  - q: "How do I examine the contents I have read?"
+    a: >-
+      Use binwalk or a similar tool to see what is inside, extract the file system, and then look for settings, keys, passwords and so on. If the contents are encrypted, they cannot be read as is.
+keywords:
+  - "how to use flashrom"
+  - "what is flashrom"
+  - "flashrom ch341a"
+  - "SPI flash read procedure"
+  - "flashrom write"
+---
+
+Many of the roughly 8-pin chips on router and camera boards are [SPI flash](/guides/spi-flash/), which holds [firmware](/guides/what-is-firmware/) and settings. flashrom is the tool commonly used to extract their contents to a file. This article explains the basic use of flashrom and the points where things tend to go wrong in assessments.
+
+The options and cautions were checked against [flashrom's official manual (command reference)](https://flashrom.org/classic_cli_manpage.html), the [official website](https://flashrom.org/), and the documentation on writing to chips still on the board.
+
+<Terms>
+  <Term name="Programmer">
+    A device that connects a PC to a flash chip and generates the signals for reading and writing.
+  </Term>
+
+  <Term name="SOIC clip">
+    A clothes-peg-like part that clamps the pins of a chip still on the board so wires can be connected.
+  </Term>
+
+  <Term name="ISP (In-System Programming)">
+    Reading and writing a chip from outside without removing it from the board.
+  </Term>
+</Terms>
+
+## What does flashrom do?
+
+The official website describes flashrom as a tool "for identifying, reading, writing, verifying and erasing flash chips." It was originally created for rewriting the BIOS or coreboot on PC motherboards, but because it can read and write SPI flash, it is also widely used in embedded device assessments.
+
+As of December 2026, the latest version listed in the official release notes is v1.8 (August 2026). The official website states that it supports more than 600 flash chips.
+
+## Which programmer do you use, and how do you specify it?
+
+Use `-p` (`--programmer`) to specify the programmer type and its settings. Without it, flashrom does not connect to the chip. The table lists the ones from the manual that are commonly used in embedded assessments.
+
+<Compare caption="Commonly used programmer settings (from the official manual)">
+
+| Setting | Type of programmer | Example settings and notes |
+| --- | --- | --- |
+| `ch341a_spi` | Inexpensive USB programmer based on the CH341A | No settings. The SPI clock is fixed at 2 MHz |
+| `ft2232_spi` | Programmers based on FTDI FT2232H, FT232H and similar | Options such as `type` and `divisor` (speed) |
+| `linux_spi` | Linux SPI devices (such as a Raspberry Pi) | `linux_spi:dev=/dev/spidevX.Y,spispeed=8000` (speed in kHz) |
+| `serprog` | Microcontroller programmers that follow the serprog protocol | `serprog:dev=/dev/ttyS0:115200` |
+
+</Compare>
+
+When choosing a programmer, always check **that it matches the chip's voltage.** SPI flash comes in 3.3 V and 1.8 V types, and connecting with a programmer at the wrong voltage can damage the chip.
+
+## How do you read the contents and verify them?
+
+The basic flow is "identify → read → read again → compare."
+
+<Steps>
+  <Step title="Identify the chip">
+    Running with only `-p` queries the chip for its ID and displays the type. If several candidates appear, specify the name with `-c` (case-sensitive). You can also print just the name and size with `--flash-name` and `--flash-size`.
+  </Step>
+
+  <Step title="Read">
+    Use `-r` to read to a file. If a file with the same name exists, it is overwritten.
+  </Step>
+
+  <Step title="Read again and compare">
+    Read again under a different name and check that the hashes of the two files match. You can also use `-v` to compare a file with the chip's contents. If they differ, suspect the contact or the power supply and read again.
+  </Step>
+</Steps>
+
+<CodeBlock title="Example of reading and verifying with a CH341A programmer">
+
+```sh
+# Identify the chip
+flashrom -p ch341a_spi
+
+# Read twice and compare the hashes
+flashrom -p ch341a_spi -r dump1.bin
+flashrom -p ch341a_spi -r dump2.bin
+sha256sum dump1.bin dump2.bin
+
+# Compare the file you read with the chip's contents
+flashrom -p ch341a_spi -v dump1.bin
+```
+
+</CodeBlock>
+
+Examine the file you read with [binwalk](/guides/binwalk/) to see what is inside.
+
+## What happens when you read a chip still on the board?
+
+It is common to clamp an SOIC clip on and read the chip while it is still on the board. However, this does not always work. flashrom's [documentation on in-system programming](https://flashrom.org/user_docs/in_system.html) explains it as follows.
+
+- The SPI lines remain connected to other components on the board, so the power the programmer sends to the flash's power pin can start up parts of the board
+- If the main chip starts up and accesses the flash, reads and writes collide
+- Remedies include using the board's own power supply instead of powering from the programmer, and holding the main chip in reset
+
+Stop if the read result differs each time, the ID cannot be read, or the board gets warm. If it still will not stabilize, remove the chip from the board and read it. When reads are disrupted, another option is to watch the SPI lines with a [logic analyzer](/guides/logic-analyzer/) and check whether other components are accessing the flash.
+
+## What should you watch out for when writing?
+
+`-w` erases the chip and then writes the file's contents. It verifies automatically after writing (`-n` skips verification, but the manual does not recommend it). The official website asks you to back up the chip before writing, and not to turn off the power or reboot if writing fails partway.
+
+**Write only after confirming that both backup reads are identical.** In assessments, writing is needed only in limited cases, such as checking behavior with changed settings.
+
+[hwntools](/guides/hwntools/), which I am developing, includes a component (an experimental feature) for using flashrom from Python. According to its README, it provides reads that read twice and compare, and writes and erases that stop unless explicitly allowed.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading or rewriting the SPI flash of another company's device may breach contracts or laws. A failed write can also leave the device unable to boot. Do this only on your own products or devices you have permission for.
+</Callout>
+
+<KeyPoints title="Summary" items={["flashrom specifies the programmer with -p, reads with -r, verifies with -v and writes with -w","Match the programmer to the chip's voltage","Read twice and check that the hashes match","If you cannot read the chip on the board, review the power supply and reset, or remove the chip"]} />

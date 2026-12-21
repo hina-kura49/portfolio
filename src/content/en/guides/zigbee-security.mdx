@@ -1,0 +1,135 @@
+---
+title: "Zigbee security: how the network key is distributed, and common configuration gaps"
+description: >-
+  How Zigbee security works, explained through the network key, the trust center link key and Zigbee 3.0 install codes. Covers handling of the well-known default key, published CVEs, and what device makers should check.
+definition: >-
+  Zigbee security is the mechanism that verifies devices joining a Zigbee network and protects communication within the network by encrypting it with a 128-bit symmetric key. The strength of protection is determined almost entirely by how the network key is handed to joining devices (key distribution).
+keyPoints:
+  - "A Zigbee network is protected by two kinds of keys: a network key shared by all devices, and link keys between each device and the trust center"
+  - "If the key that wraps the network key at joining is a \"well-known default key\", the network key leaks if that moment is overheard"
+  - "Zigbee 3.0 install codes are a mechanism for creating an initial key that differs per device. Whether they are used is decided by the trust center"
+  - "Published CVEs include weak network key distribution and cases where a test key shared by all units was used"
+faq:
+  - q: "Is Zigbee communication encrypted?"
+    a: >-
+      At the network layer, it is encrypted with a 128-bit network key shared by all devices. However, if the protection is weak when the network key is handed to joining devices, the key itself leaks and the encryption becomes meaningless.
+  - q: "Should the key ZigBeeAlliance09 not be used?"
+    a: >-
+      It is a widely known default link key, intended to be used only briefly at joining. Silicon Labs' documentation also states that this key is not secure and should not be used to carry important data. After joining, switch to a per-device key.
+  - q: "Is it secure if install codes are used?"
+    a: >-
+      They greatly reduce key leakage at joining. However, the install code has to be given to the trust center through a separate channel (such as reading a label), and unless the trust center is configured to require it, joining with the well-known key also gets through.
+  - q: "What should be assessed on Zigbee devices?"
+    a: >-
+      Focus on the joining process (how keys are distributed and how input that arrives before joining is handled), whether the network key is shared by all units, where keys are stored, and how firmware updates are protected.
+keywords:
+  - "Zigbee security"
+  - "Zigbee vulnerability"
+  - "Zigbee install code"
+  - "Zigbee network key"
+---
+
+Many small, long-running battery-powered devices such as lights, sensors and smart plugs connect to a [smart home hub](/guides/smart-home-hub-security/) over Zigbee. This article explains how Zigbee security works, starting from how keys are distributed, and covers common configuration gaps, published weaknesses, and what device makers should check.
+
+<Terms>
+  <Term name="Zigbee">
+    A networking standard that runs on top of IEEE 802.15.4, a short-range, low-power radio. It is managed by the Connectivity Standards Alliance (CSA).
+  </Term>
+
+  <Term name="Trust Center">
+    The device that admits devices to the network and distributes the network key. In homes, the hub or coordinator often plays this role.
+  </Term>
+
+  <Term name="Network key / Link key">
+    The network key is shared by all devices on the network. A link key is a key between just two devices; in particular, the one between the trust center and each device is called the trust center link key.
+  </Term>
+</Terms>
+
+## How does Zigbee protect communication?
+
+It uses two kinds of keys. According to Silicon Labs' Zigbee documentation ([Standard Security](https://docs.silabs.com/zigbee/8.2.2/zigbee-security/03-standard-security)), it works as follows.
+
+- All keys are 128-bit symmetric keys
+- The network key protects network-layer communication, and every device holds the same one. The trust center can switch to a new key all at once or one device at a time
+- The trust center link key protects only the link between a device and the trust center. It is used for important exchanges such as delivering the network key at joining and updating keys at rejoining
+- A number that increases with each transmission (the frame counter) is kept to detect replayed communication
+
+The official CSA page ([Zigbee](https://csa-iot.org/all-solutions/zigbee/)) also lists encryption and authentication with AES-128 as pillars of Zigbee's protection.
+
+### How is the network key distributed?
+
+When a new device joins, the trust center wraps (encrypts) the network key with that device's initial link key and sends it. In other words, **if the initial link key is known, anyone who overhears the moment of joining over the air can extract the network key**. Almost all of Zigbee's weak points are concentrated in this "first key".
+
+There is also a "distributed" form without a trust center. According to the same documentation, this form uses one shared initial key, and each router admits joining devices. Because the role of verifying devices is not concentrated in one place, protection is weaker.
+
+## What options are there for the initial key?
+
+<Compare caption="Initial link keys at Zigbee joining (organized from Silicon Labs' documentation)">
+
+| Initial key | Content | If the moment of joining is overheard |
+| --- | --- | --- |
+| Well-known key (ZigBeeAlliance09) | A fixed value everyone knows | The network key leaks |
+| Key derived from an install code | Derived from a per-device random value using a hash called AES-MMO | Does not leak unless the install code is known |
+| Link key updated after joining | Zigbee 3.0 devices request a new key after joining | Subsequent exchanges do not depend on the initial key |
+
+</Compare>
+
+### Handling the well-known key (ZigBeeAlliance09)
+
+Silicon Labs' documentation states that the well-known link key is not secure and should not be used to carry important data, and that if it is used, it should be limited to the initial joining and a short period. It also recommends that the trust center silently drop rejoin requests from devices that have only this key.
+
+### What is an install code?
+
+An install code is a value that differs per device (6, 8, 12 or 16 bytes plus a 16-bit CRC), from which the initial link key is derived ([Silicon Labs: Installation Code Overview](https://docs.silabs.com/zigbee/8.2.1/using-installation-codes-with-zigbee-devices/01-installation-code-overview)). According to the same documentation, all Zigbee 3.0 certified devices must have an install code, but whether it is actually used is decided by the trust center. The install code is given to the trust center through a channel separate from the radio, such as a label or QR code.
+
+### Mechanisms added in Zigbee PRO 2023
+
+CSA released Zigbee PRO 2023 on April 12, 2023 ([announcement](https://csa-iot.org/newsroom/zigbee-pro-2023-improves-overall-security-while-simplifying-experience/)). It lists "Dynamic Link Key", which uses public key pairs; "Device Interview", which queries and screens devices before they join; and "Trust Center Swap-Out", which replaces the trust center without re-adding every device.
+
+## What are the common configuration gaps on Zigbee devices?
+
+- **Joining with the well-known key is accepted indefinitely.** The longer joining is permitted, the more chances there are for it to be overheard
+- **Devices have install codes, but the trust center does not require them.** Support on the device side alone is no protection
+- **The network key is the same on all units, or a fixed value.** If one unit's network key is known, it works in every home with the same product
+- **The network key is never changed.** Silicon Labs' documentation also states that it needs to be changed before the frame counter approaches its limit
+- **Keys are not erased when the device is given away or removed from the network.** The network key can be read from a second-hand device
+
+The idea of separating keys per device and storing them safely is covered in "[IoT key management](/guides/device-key-management/)".
+
+## What weaknesses have been published?
+
+From published [CVE](/guides/cve/) records, here are ones related to key distribution.
+
+- [CVE-2019-15911](https://www.cve.org/CVERecord?id=CVE-2019-15911): On ASUS devices using Zigbee PRO (such as the HG100), Zigbee keys were transported insecurely, which was said to lead to information disclosure, device takeover and tampering with communication. Around the same time there is a record of the same type for Xiaomi devices ([CVE-2019-15913](https://www.cve.org/CVERecord?id=CVE-2019-15913))
+- [CVE-2020-28952](https://www.cve.org/CVERecord?id=CVE-2020-28952): Athom Homey (before 5.0.0) used a widely known fixed test key on all units instead of a network key that should have been generated per device
+- [CVE-2025-8414](https://www.cve.org/CVERecord?id=CVE-2025-8414): In the Zigbee host-side processing of the Silicon Labs SDK, insufficient input validation could cause a buffer overflow. Exploitation is said to require the network key, which shows that a leaked network key can be a foothold for the next weakness
+
+A case in which a lighting bridge could be made to run code through input during the device-adding process (CVE-2020-6007) is explained in "[Smart home hub security](/guides/smart-home-hub-security/)".
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Decide how joining keys are distributed">
+    Make install codes mandatory, and require them on the trust center side as well. If joining with the well-known key is accepted, keep the permitted time short.
+  </Step>
+
+  <Step title="Generate the network key per device and per network">
+    Do not make it shared by all units or a fixed value. Also check the quality of the random numbers. Update the link key after joining.
+  </Step>
+
+  <Step title="Distrust input that arrives before joining">
+    Processing during joining runs before the other side is verified. Add length and format checks, and test with [fuzzing](/guides/fuzzing-embedded/) (testing by sending large amounts of malformed input).
+  </Step>
+
+  <Step title="Check where keys are stored and how they are erased">
+    Do not store the network key or link keys in plain text in external flash. Erase them reliably when restoring factory settings.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Listening to communication on someone else's network or extracting its keys can be against the law. For tests that transmit radio signals, also pay attention to radio regulations. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+Another network that runs on the same IEEE 802.15.4 is covered in "[Thread security](/guides/thread-security/)", and the standard that connects home appliances on top of it in "[Matter security](/guides/matter-security/)".
+
+<KeyPoints title="Summary" items={["Zigbee is protected by two kinds of keys: the network key and the trust center link key","The weak point is the first key at joining. With the well-known key, the network key leaks","Install codes are effective only when required on both the device and the trust center","Network keys shared by all units or reused have also become published CVEs"]} />

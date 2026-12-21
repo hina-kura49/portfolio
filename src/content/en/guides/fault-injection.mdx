@@ -1,0 +1,185 @@
+---
+title: "What is fault injection: how voltage glitching works and how to defend against it"
+description: >-
+  Fault injection attacks briefly disrupt a device with voltage, clock, electromagnetic pulses or lasers to skip secure boot verification or readout protection. This guide covers the types of attack, the processes they target, and the hardware and software countermeasures manufacturers can apply, based on CVEs and chip vendor documentation.
+definition: >-
+  A fault injection attack is an attack that briefly disrupts a device's operation using voltage, clock, electromagnetic pulses, lasers or similar means, skipping instructions or corrupting values to get past authentication or signature verification.
+keyPoints:
+  - "Fault injection briefly disrupts the power supply or clock to \"skip one instruction\" or \"corrupt the result of a comparison\". The attacker is someone with the device in hand"
+  - "The targets are places where \"a single decision determines whether to let something through\": secure boot signature verification, readout protection (locking the debug port), key-reading processes and so on"
+  - "There are public cases, such as the ESP32 secure boot bypass (CVE-2019-15894) and the nRF52840 readout protection bypass (CVE-2020-27211)"
+  - "Countermeasures layer hardware (voltage and clock monitoring, resistant chips) and software (double checks, random delays, robust values). Either one alone is not enough"
+  - "If keys are unique per device, breaking one unit does not spread the damage to other devices"
+faq:
+  - q: "Can fault injection attacks be carried out remotely?"
+    a: >-
+      The voltage, clock, electromagnetic and laser fault injection covered in this article requires having the device in hand and getting close to the board or chip. It cannot be done over a network. For that reason, devices that can be stolen, bought second-hand or purchased by anyone need it taken into account the most.
+  - q: "What is a voltage glitch?"
+    a: >-
+      It means lowering (or disturbing) the supply voltage to a chip for a very short time. The instruction running at that moment is not executed correctly, so comparison results get corrupted or branches get skipped.
+  - q: "Can software countermeasures alone prevent it?"
+    a: >-
+      Not completely. Software countermeasures such as double checks and random delays greatly increase the number of attempts needed to succeed, but they can still be broken. The Trusted Firmware-M design document also states that neither hardware nor software protection is perfect. The basics are to layer both and make keys unique per device.
+  - q: "How do we check whether our devices are vulnerable to fault injection?"
+    a: >-
+      First, check the advisories the vendor of your chip has issued on fault injection, and the countermeasures in chip revisions. Then confirm it with an assessment that actually injects glitches at the secure boot and readout protection decision points to see whether they can be bypassed.
+keywords:
+  - "fault injection attack"
+  - "fault injection"
+  - "voltage glitching"
+  - "fault injection countermeasures"
+  - "Fault Injection"
+---
+
+Fault injection is an attack that physically disrupts a device's operation for an instant to skip authentication or verification. Material on it is mostly academic papers, and there are still few explanations written for the people who build products. This article sets out, in order, how it works and its types, the processes that are targeted, and the countermeasures manufacturers can apply.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Fault injection can damage the device. Doing it to someone else's device may break the law. Test only on your own company's products or on devices whose owner has given written permission. This article stays at the level of detail that lets defenders understand how it works and check their devices.
+</Callout>
+
+## What is a fault injection attack?
+
+A fault injection attack briefly takes a chip outside the "conditions under which it works correctly" to derail instruction execution. Chips are designed to run within a set voltage and a clock (the signal that keeps the pace of operation) of a set speed. Taking them outside those conditions for a very short time, such as tens to hundreds of nanoseconds, causes instructions to be skipped or values read to be corrupted.
+
+<Definition>
+  A glitch is a very short disturbance introduced into the power supply or clock. In fault injection, the glitch is applied at the moment the targeted instruction runs.
+</Definition>
+
+The key point is that the attacker does not need to "guess the password". Because they **physically skip the branch that follows** the program's decision on "is the signature valid", they can proceed without knowing the key or password.
+
+### Why do instructions get skipped?
+
+When the voltage is too low, signals inside the chip do not arrive before the next clock edge. The instruction then either finishes with an intermediate value or is not executed at all. If a compare instruction is corrupted, "no match" turns into "match", and if a branch instruction is skipped, the failure handling is never entered.
+
+## What types of fault injection are there?
+
+The main techniques are voltage, clock, electromagnetic and laser. The [design document on physical attack mitigation](https://trustedfirmware-m.readthedocs.io/en/latest/design_docs/tfm_physical_attack_mitigation.html) of Trusted Firmware-M (secure foundation software for Arm-based microcontrollers) also organizes them into these four, plus temperature.
+
+<Compare caption="Comparison of the main fault injection techniques (the preparation needed and targeting precision are rough tendencies)">
+
+| Technique | What it disturbs | How the board is modified | Targeting precision | Main uses |
+| --- | --- | --- | --- | --- |
+| Voltage glitching | Briefly lowers the supply voltage | Often involves tapping into power lines or capacitors | Targeted in time (location cannot be chosen) | Bypassing boot-time verification and readout protection on microcontrollers |
+| Clock glitching | Shortens one clock cycle or inserts an extra one | Limited to devices fed an external clock | Targeted in time | Microcontrollers running from an external oscillator |
+| Electromagnetic (EMFI) | Drives a strong current through a coil near the chip | Can be done without contact (the package may be opened) | Targeted in time and location | Devices whose power supply is hard to tap, or targeting part of the package |
+| Laser | Shines light on the chip surface to flip bits | Requires processing to expose the chip surface | Location can be targeted finely | Evaluating high-security chips (such as smart cards) |
+
+</Compare>
+
+The TF-M document notes that lasers require detailed knowledge of the chip layout, and that "the barrier for non-experts to attack is getting lower every year". Voltage glitching can be tried with cheap tools, so for ordinary IoT devices it is realistic to consider voltage glitching first.
+
+<Terms>
+  <Term name="EMFI (Electromagnetic Fault Injection)">
+    A technique that causes faults with electromagnetic pulses. A coil is placed directly above the chip, and short electromagnetic pulses disturb internal signals.
+  </Term>
+
+  <Term name="BOD (Brown-out Detector)">
+    A mechanism that detects when the supply voltage drops below a set value and resets the chip. It was originally meant for power supply problems and watches for slow voltage drops.
+  </Term>
+
+  <Term name="eFuse">
+    Small one-time-programmable storage inside a chip that cannot be reverted once written. It often holds keys or flags indicating that protection is enabled.
+  </Term>
+</Terms>
+
+## Which processes does fault injection target?
+
+The targets are "processes where a single decision determines whether to let something through". The TF-M design document lists the places to protect as [bootloader](/guides/bootloader/) signature verification, the configuration separating secure and non-secure regions, privilege checks, debug configuration and so on. Rephrased in the forms often seen in device assessments, there are three.
+
+### Secure boot verification
+
+[Secure boot](/guides/secure-boot/) checks the signature of the next program to run at every boot and stops if it is not valid. Injecting a fault where execution branches on the verification result lets a tampered program run.
+
+A public example is [CVE-2019-15894](https://www.espressif.com/en/news/Espressif_Security_Advisory_Concerning_Fault_Injection_and_Secure_Boot) on the [ESP32](/guides/esp32-security/). According to Espressif's advisory, fault injection could skip secure boot verification at startup and boot unverified code from flash. The same advisory states that flash encryption is not removed by this attack, so combining secure boot with flash encryption reduces the impact.
+
+### Readout protection and locking the debug port
+
+Many microcontrollers have a setting enabled at shipment that "prevents the internal program from being read from outside" ([readout protection](/guides/efuse-readout-protection/)). This setting is loaded right after power-on, and its value determines whether the debug port can be opened.
+
+For Nordic Semiconductor's nRF52840, it was made public that readout protection (APPROTECT) could be bypassed by injecting a fault during boot ([CVE-2020-27211](https://nvd.nist.gov/vuln/detail/CVE-2020-27211), [report](https://limitedresults.com/2020/06/nrf52-debug-resurrection-approtect-bypass/) by researcher LimitedResults, Nordic's [advisory IN-133](https://infocenter.nordicsemi.com/pdf/in_133_v1.0.pdf)). In research too, the paper "[Shaping the Glitch](https://tches.iacr.org/index.php/TCHES/article/view/7390)" (TCHES 2019) by Bozzato et al. demonstrated attacks that extract internal programs from microcontrollers of several vendors using voltage glitches with crafted waveforms.
+
+### Key-reading processes
+
+Mechanisms that protect the keys themselves are also targeted. ESP32's [CVE-2019-17391](https://www.espressif.com/en/news/Security_Advisory_Concerning_Fault_Injection_and_eFuse_Protections) showed that injecting a glitch into the power supply right after reset could read read-protected eFuses (the flash encryption and secure boot keys). Espressif addressed it in a chip revision with added checks in ROM (ESP32-D0WD-V3) and states that there is no software fix for earlier chips.
+
+The same idea applies to much larger chips. The paper "[One Glitch to Rule Them All](https://arxiv.org/abs/2108.04575)" (ACM CCS 2021) by Buhren et al. showed that injecting voltage glitches into the security processor inside AMD's server CPUs (AMD-SP) allowed running their own code and extracting keys.
+
+<Compare caption="Public cases of fault injection (all assume the device is in hand)">
+
+| Target | What was skipped or broken | Source | Vendor response |
+| --- | --- | --- | --- |
+| ESP32 | Secure boot verification at startup | CVE-2019-15894 | An ESP-IDF update made flash encryption impossible to disable |
+| ESP32 | eFuse read protection (keys) | CVE-2019-17391 | Fixed in ROM of a chip revision (D0WD-V3). Older chips cannot be fixed in software |
+| nRF52840 | Readout protection (APPROTECT) | CVE-2020-27211 | Published advisory IN-133 |
+| AMD EPYC and others | Boot-time verification by the security processor | arXiv 2108.04575 | Published in a paper (CCS 2021) |
+
+</Compare>
+
+In later revisions (from Fx0 for the nRF52840), Nordic changed APPROTECT to be locked by both hardware and [firmware](/guides/what-is-firmware/). However, the vendor itself describes this as a change that "mitigates" fault injection, not a complete countermeasure. The differences between revisions are summarized in "[nRF52 security and APPROTECT](/guides/nrf52-security/)".
+
+## How should manufacturers defend against it?
+
+The countermeasure is to layer hardware and software. The TF-M design document shows a structure with hardware protection as the base and software protection layered on top, and then states that "neither protection is perfect, and both can be broken". The goal is not "unbreakable" but a state where "one success is not enough, and breaking it takes many, long attempts with expensive tools".
+
+### Hardware countermeasures
+
+- **Choose chips resistant to fault injection.** Some chips have circuits that monitor voltage and clock disturbances, and some revisions have countermeasures in ROM. As the ESP32 example shows, resistance differs between revisions of the same part number, so specify the revision when procuring.
+- **Enable voltage and clock monitoring.** Brown-out detection was originally meant for slow voltage drops. Whether it catches short glitches depends on the chip, so check the datasheet.
+- **Reduce footholds for attack on the board.** Do not leave places where power or clock lines are easy to tap (such as large test pads). Mechanisms that detect the case being opened also raise the barrier to tampering.
+
+### Software countermeasures
+
+Software countermeasures mean writing code so that "a single fault does not change the result". TF-M and MCUboot (a boot program for microcontrollers) have mechanisms for fault injection hardening (FIH, Fault Injection Hardening), and the TF-M document lists the following techniques.
+
+<Compare caption="Software countermeasures listed in the Trusted Firmware-M design document">
+
+| Technique | What it involves | What it prevents |
+| --- | --- | --- |
+| Double checks | Check the same condition twice. Better still with a random delay in between | Skipping a single branch |
+| Random delays | Shift the timing of processing each time | Makes it hard to time the glitch |
+| Robust values | Represent success and failure with values of many bits instead of 0 and 1 | A corrupted value turning "failure" into "success" |
+| Fail by default | Initialize the return value to "failure" | Getting through when a whole process is skipped |
+| Control flow monitoring | Count the stages passed and check they are as expected before proceeding | Skipping intermediate stages |
+| Loop checks | Check the iteration count after a loop | Exiting a verification loop early |
+
+</Compare>
+
+The TF-M document also notes that these can be selected in levels (profiles), and that because compiler optimization can remove countermeasure code, the resulting machine code needs to be checked. MCUboot [checks](https://docs.mcuboot.com/design.html) in CI (automated testing) that an image with a broken signature does not boot when instructions are skipped one at a time.
+
+### Designing to contain the damage
+
+Design on the assumption that, even with countermeasures, it can be broken with enough effort.
+
+- **Make keys unique per device.** Espressif also recommends making secure boot and flash encryption keys unique per device. Even if a key is taken from one unit, it cannot be reused on other devices.
+- **Layer protections.** As in the ESP32 example, even if secure boot is broken, the contents are not readily read as long as flash encryption remains.
+- **Include the impact of a breach in the threat analysis.** Decide for each product whether attackers who have the device in hand are in scope.
+
+## Where should we start checking our own devices?
+
+Start with what can be done at the desk.
+
+<Steps>
+  <Step title="Collect advisories for the chips you use">
+    List the part numbers and revisions of your chips, and check the vendor's site for advisories or [CVEs](/guides/cve/) about fault injection.
+  </Step>
+
+  <Step title="Identify processes decided by a single check">
+    List the places where "a single branch determines whether to let something through", such as secure boot verification, readout protection settings, conditions for opening the debug port and key-reading processes.
+  </Step>
+
+  <Step title="Check in the machine code that software countermeasures are present">
+    Check in the built binary that double checks and fail-by-default code have not been removed by optimization.
+  </Step>
+
+  <Step title="Review keys and how protections are layered">
+    Check that keys are not shared across all units, and that both secure boot and encryption are enabled.
+  </Step>
+
+  <Step title="Test by actually applying glitches">
+    Whether the countermeasures above are enough cannot be known without testing. Finish with an assessment that actually applies glitches at the decision points and checks whether they can be bypassed.
+  </Step>
+</Steps>
+
+Fault injection is a way in even on devices whose debug port is locked. Whether the debug port is open in the first place is an entry point to check first. How attackers get in through a UART port and how to close it are covered in "[Getting a shell over UART](/guides/uart-shell/)".
+
+<KeyPoints title="Summary" items={["Fault injection briefly disrupts the power supply or clock to skip a decision","The targets are secure boot verification, readout protection and key-reading processes","There are public cases on chips such as the ESP32 and nRF52840","Layer hardware and software countermeasures, and make keys unique per device","Whether countermeasures work is confirmed by actually applying glitches"]} />

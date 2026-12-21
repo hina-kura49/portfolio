@@ -1,0 +1,228 @@
+---
+title: "Secure boot on embedded Linux: common gaps in U-Boot signature verification"
+description: >-
+  Secure boot on embedded Linux, focusing on U-Boot and FIT image signature verification. How the chain of trust works, common gaps such as environment variables, the console and rollback, and the flaws published in July 2026 and how to check for them.
+definition: >-
+  Secure boot on embedded Linux is a mechanism that, at each stage from power-on until Linux starts, checks the signature of the next program to run and runs only programs from the legitimate author. In U-Boot, signatures attached to the kernel and other parts in the FIT image format are verified with a public key held inside U-Boot.
+keyPoints:
+  - "Secure boot is a chain in which each stage, ROM → first loader → U-Boot → kernel, checks the signature of the next. If any one link is missing, the whole chain loses its meaning"
+  - "In U-Boot, sign the configuration and mark the public key as required to make verification mandatory. If this is forgotten, unsigned images also boot"
+  - "The four common gaps are: boot arguments can be changed through environment variables, the console is reachable, the device can be rolled back to an old signed version, and loading of the legacy format is still enabled"
+  - "In July 2026, Binarly published six flaws in U-Boot's FIT signature verification. They occur in processing before signature verification completes, and the fixes are in v2026.10"
+faq:
+  - q: "Is secure boot complete once FIT images are signed in U-Boot?"
+    a: >-
+      No. If the ROM or first loader does not verify U-Boot itself, U-Boot can be replaced entirely. The chain is only complete once operations from environment variables and the console, rollback, and loading of the legacy format are also blocked.
+  - q: "Should the signature go on the image or on the configuration?"
+    a: >-
+      The official U-Boot documentation recommends signing the configuration. If only images are signed, signed parts can be rearranged into a different combination, or parts from an old version can be inserted.
+  - q: "Which version fixes the U-Boot flaws published in July 2026?"
+    a: >-
+      We confirmed that the fixes for the six flaws Binarly published (BRLY-2026-037 to 042) are in U-Boot v2026.10 (October 5, 2026). They are not in v2026.07. If you use a U-Boot that the manufacturer has modified, you need to check separately whether the fixes have been pulled in.
+  - q: "Does exploiting these flaws require taking the device apart?"
+    a: >-
+      A crafted FIT image needs to be loaded onto the device. Binarly notes that rewriting the flash memory does not necessarily require physical access, and that in some cases the image can be written through the update mechanism.
+keywords:
+  - "embedded Linux secure boot"
+  - "U-Boot signature verification"
+  - "FIT image signature"
+  - "U-Boot verified boot"
+  - "U-Boot vulnerability 2026"
+---
+On embedded Linux devices, several programs run in sequence between power-on and the start of Linux. If even one of them is swapped for a fake along the way, the protections of Linux and the applications that run later lose their meaning. This article covers how [secure boot](/guides/secure-boot/) works and the gaps commonly seen in assessments, focusing on signature verification in **U-Boot**, a [bootloader](/guides/bootloader/) widely used on embedded devices.
+
+<Terms>
+  <Term name="Bootloader">
+    A program that, after power-on, loads and runs the OS (here, the Linux kernel).
+  </Term>
+
+  <Term name="U-Boot">
+    An open-source bootloader widely used on embedded devices.
+  </Term>
+
+  <Term name="FIT image (Flattened Image Tree)">
+    A U-Boot format that bundles the kernel, device tree, initial filesystem and so on into one. Hashes and signatures can be included with them.
+  </Term>
+
+  <Term name="SPL (Secondary Program Loader)">
+    A small first loader that runs before the main U-Boot. It is built to fit in the chip's internal memory.
+  </Term>
+</Terms>
+
+## How does secure boot work on embedded Linux?
+
+It is a "chain of trust" in which each stage checks the signature of the next and runs only what has been verified. The official U-Boot documentation calls this idea Verified Boot and explains that it starts at the moment of reset and can be extended as far as needed ([U-Boot Verified Boot](https://docs.u-boot.org/en/latest/usage/fit/verified-boot.html)).
+
+### The four stages of the chain of trust
+
+<Steps>
+  <Step title="ROM (a non-rewritable program inside the chip)">
+    A program burned in by the chip vendor verifies the signature of the first loader. How it does so is specific to each chip; often a hash of the public key is written to a one-time-programmable area inside the chip (such as [eFuse](/guides/efuse-readout-protection/)). This is the root of the chain (the root of trust).
+  </Step>
+
+  <Step title="First loader (SPL, etc.)">
+    The small loader verified by the ROM loads the main U-Boot and verifies its signature. In U-Boot, enabling `CONFIG_SPL_FIT_SIGNATURE` lets SPL verify FIT signatures.
+  </Step>
+
+  <Step title="Main U-Boot">
+    U-Boot verifies the signature of the FIT image containing the kernel, device tree and so on. The public key used for verification is placed in the control device tree built into U-Boot itself.
+  </Step>
+
+  <Step title="The Linux kernel and beyond">
+    The kernel verifies the root filesystem. The U-Boot documentation gives [dm-verity](/guides/dm-verity/) (a kernel feature that checks contents against hashes each time they are read) as an example.
+  </Step>
+</Steps>
+
+The U-Boot documentation states plainly that if the public key can be changed, verification itself becomes worthless. Protecting where the key is stored is as important as signing.
+
+### How is a FIT image signature verified?
+
+The builder signs a hash of the FIT image with a private key, and U-Boot verifies that signature with its own public key. The key points from the official U-Boot documentation ([FIT Signature Verification](https://docs.u-boot.org/en/latest/usage/fit/signature.html)) are as follows.
+
+- Signatures are added to the FIT image at build time with a tool called `mkimage`. `-k` points to where the keys are, and `-K` points to the U-Boot device tree into which the public key is written
+- The public key is placed not inside the FIT image but under `/signature` in U-Boot's control device tree (`CONFIG_OF_CONTROL`). If the key were placed on the signed side, it could be replaced along with it
+- Verification happens automatically inside `bootm` (the U-Boot command that boots a FIT image)
+- Signing can be done with the private key kept in an [HSM](/guides/hsm/) (a dedicated device that signs without exposing the key) connected via PKCS#11, or on a USB token
+
+### What is the difference between signing images and signing configurations?
+
+The U-Boot documentation recommends signing the configuration (the setting that defines which kernel is combined with which device tree). Signatures on individual images (parts) alone cannot prevent the following two attacks.
+
+<Compare caption="How FIT image signatures are applied and which attacks they prevent (organized from the official U-Boot documentation)">
+
+| Signing method | What is signed | Rearrangement (mix and match) | Inserting old parts |
+| --- | --- | --- | --- |
+| Signing images | Each part, such as the kernel and device tree | Not prevented. Signed parts can be arranged into a different combination | Not prevented. Signed parts from an old FIT can be put into a new FIT |
+| Signing configurations | The combination setting and the hashes of the parts it references | Prevented | Swapping within the same FIT is prevented. However, rollback by installing an entire old FIT needs a separate measure |
+
+</Compare>
+
+## What are the common gaps in U-Boot signature verification?
+
+The most common pattern is that the signature feature is enabled but verification is not actually effective. The points I check in assessments are summarized in the table.
+
+<Compare caption="Common gaps in U-Boot secure boot and what to check">
+
+| Gap | What happens | What to check |
+| --- | --- | --- |
+| Signatures are not mandatory | FITs with no signature, or signed with an unknown key, still boot | Whether the public key node has `required` (`conf` or `image`) |
+| Legacy format loading remains | The device can boot an old format (legacy image) with no signature mechanism | Whether `CONFIG_LEGACY_IMAGE_FORMAT` is disabled |
+| Environment variables can be rewritten | The boot sequence and kernel arguments can be changed | Where environment variables are stored and how writes are restricted |
+| The console is reachable | Boot can be stopped and arbitrary commands typed | The boot delay, the key to stop it, and the commands available |
+| Rollback is possible | The device boots an old signed version with flaws | Whether the version number is compared somewhere that cannot be rewritten |
+| The previous stage does not verify U-Boot | U-Boot can be replaced entirely, and all the measures above disappear | Whether ROM and SPL verification are enabled in the chip configuration |
+
+</Compare>
+
+### What happens if signatures are not mandatory?
+
+Even with a signature verification feature, unsigned images get through. The U-Boot documentation says that normally only keys marked `required` are verified at boot. `required = "conf"` makes the signature of the selected configuration mandatory, and `required = "image"` makes signatures on all parts mandatory.
+
+When there are multiple keys, you can put `required-mode` in `/signature` and choose `any` (passing with any one key is enough) or `all` (it must pass with every key).
+
+Also stop loading of the legacy format. U-Boot's `CONFIG_LEGACY_IMAGE_FORMAT` is disabled by default when `CONFIG_FIT_SIGNATURE` is enabled. However, it is sometimes re-enabled in a board-specific configuration. In that case, the device can boot an old format that has no signature mechanism ([boot/Kconfig](https://github.com/u-boot/u-boot/blob/master/boot/Kconfig)).
+
+### What happens if environment variables can be rewritten?
+
+The boot sequence itself can be changed. U-Boot's boot flow is determined by environment variables such as `bootcmd` (the command run at boot) and `bootargs` (the arguments passed to the kernel). If environment variables are stored in flash memory and not protected by a signature, the following can happen.
+
+- Changing `bootargs` to make the kernel start a different initial program. The kernel's signature stays valid, but protections are removed further along
+- Changing `bootcmd` to load from a different location
+
+The countermeasure is either not to read stored environment variables (use only the built-in defaults with `CONFIG_ENV_IS_NOWHERE`) or to limit which variables may be changed. U-Boot has `CONFIG_ENV_WRITEABLE_LIST`, which allows only variables marked `w` (writable) to be changed, and `CONFIG_ENV_ACCESS_IGNORE_FORCE`, which forbids `-f` from forcibly ignoring the marks ([env/Kconfig](https://github.com/u-boot/u-boot/blob/master/env/Kconfig)).
+
+In my assessments too, whether the boot command line can be rewritten is one of the points I check.
+
+### What happens if the U-Boot console is reachable?
+
+Memory reads and writes and execution at arbitrary addresses (the `go` command) become possible without any verification. The U-Boot console is often connected to the board's UART (a development port for exchanging text). How to find UART and get to the console is covered in [Getting a shell over UART](/guides/uart-shell/).
+
+U-Boot's `CONFIG_BOOTDELAY` takes the following values ([boot/Kconfig](https://github.com/u-boot/u-boot/blob/master/boot/Kconfig)).
+
+- `0`: Boots without waiting. However, it can be stopped with a key press
+- `-1`: Does not boot automatically
+- `-2`: Boots without waiting and does not check for the stop key
+
+**Setting the delay to 0 alone does not close the console.** In products, set it to `-2`, or define a stop string with `CONFIG_AUTOBOOT_KEYED` and compare it against a hash with `CONFIG_AUTOBOOT_ENCRYPTION`. It is safer to remove commands you never use from the build.
+
+### What happens if the device can be rolled back to an old version?
+
+It can be booted with an old, correctly signed version from before a flaw was fixed. The old version's signature is still valid, so signature verification alone cannot stop it.
+
+The U-Boot documentation lists under "future work" that it does not yet have a built-in mechanism to prevent rollback, and that this has to be scripted using the `tpm` command of a [TPM](/guides/tpm/) (a component that stores keys and values securely) ([FIT Signature Verification](https://docs.u-boot.org/en/latest/usage/fit/signature.html)). Real products often write a number meaning "do not run versions older than this" into the chip's eFuse or a TPM monotonic counter and compare against it at every boot. How the number is written differs by chip and configuration.
+
+### What happens if the previous stage does not verify U-Boot?
+
+U-Boot can be replaced entirely, and the public key and configuration inside it all become the attacker's. Even with signature verification in U-Boot, the chain is broken if ROM and SPL do not verify U-Boot. The chip's secure configuration (the eFuse writes) is sometimes forgotten in the factory process and products ship with verification still in a "test" state, so check on actual production units.
+
+## What was wrong with the U-Boot flaws published in July 2026?
+
+There were six flaws in the code that verifies FIT image signatures itself. Binarly's research team published them in July 2026 ([Binarly blog](https://www.binarly.io/blog/unfit-to-boot-breaking-u-boots-fit-signature-verification), July 9, 2026; each advisory is dated July 1).
+
+According to Binarly, all six occur while an untrusted FIT image is being processed, before verification completes. Two can lead to arbitrary code execution, and four are denial of service (preventing the device from booting). Binarly writes that much of this code has been in U-Boot since v2013.07 and may affect more than 50 stable releases.
+
+<Compare caption="Flaws in U-Boot FIT signature verification published by Binarly (organized from each advisory; CVSS values assigned by Binarly using v3.1)">
+
+| ID | Location | Description | CVSS v3.1 |
+| --- | --- | --- | --- |
+| [BRLY-2026-037](https://www.binarly.io/advisories/brly-2026-037) | `fdt_find_regions` | NULL dereference and possible stack overflow | 4.6 |
+| [BRLY-2026-038](https://www.binarly.io/advisories/brly-2026-038) | `fdt_find_regions` | Write before the start of a stack buffer. Possible arbitrary code execution | 6.8 |
+| [BRLY-2026-039](https://www.binarly.io/advisories/brly-2026-039) | Handling of `hashed-strings` | Used without checking its size. Denial of service | 4.6 |
+| [BRLY-2026-040](https://www.binarly.io/advisories/brly-2026-040) | `fdt_find_regions` | NULL dereference. Denial of service | 4.6 |
+| [BRLY-2026-041](https://www.binarly.io/advisories/brly-2026-041) | Position and size of external data | Used without range checks. Denial of service | 4.6 |
+| [BRLY-2026-042](https://www.binarly.io/advisories/brly-2026-042) | `fdt_check_no_at` | No limit on nesting depth. Denial of service | 4.6 |
+
+</Compare>
+
+The [CVSS](/guides/cvss/) vectors of all six have an attack vector of `AV:P` (physical access required). On the other hand, Binarly cautions that in some cases a crafted FIT image can be written to flash memory through the device's update mechanism without physical access. Rather than dismissing them as "low because physical access is needed" based on the score alone, it is important to identify the paths by which FIT images can be written on your own devices.
+
+No [CVE](/guides/cve/) numbers are given in the advisories, and we could not find any in NVD either (as of 2026-12-13).
+
+### Which version contains the fixes?
+
+We confirmed in the public repository that the fixes for all six are in U-Boot v2026.10 (released October 5, 2026). They are not in v2026.07 from July 7, 2026. One example of a fix is the commit that checks the return value of `fdt_get_name()` ([f3d2ff3](https://github.com/u-boot/u-boot/commit/f3d2ff3f5c3f49216b45a30b4b9a315a1b8d2142)).
+
+Later, in August 2026, Binarly also published an out-of-bounds write when SPL loads a FIT image ([BRLY-2026-044](https://www.binarly.io/advisories/brly-2026-044)). It was reported by Aristo Chen of Canonical, and the fix commit ([8f71d71](https://github.com/u-boot/u-boot/commit/8f71d7170f5c3abadee45683e35ae6d925b6d417)) is also in v2026.10.
+
+### The same code has had flaws before
+
+FIT signature verification has been broken several times before. Of the past examples listed in Binarly's blog, the U-Boot ones, checked against NVD, are as follows.
+
+- [CVE-2020-10648](https://nvd.nist.gov/vuln/detail/CVE-2020-10648): In U-Boot through 2020.01, Verified Boot could be bypassed by giving a crafted FIT to a device booting with the default configuration
+- [CVE-2021-27097](https://nvd.nist.gov/vuln/detail/CVE-2021-27097) and [CVE-2021-27138](https://nvd.nist.gov/vuln/detail/CVE-2021-27138): In U-Boot before 2021.04-rc2, there were errors in handling modified FITs and node names
+
+CVE-2026-33243, also mentioned in the same blog, is a flaw not in U-Boot but in a different bootloader, barebox ([NVD](https://nvd.nist.gov/vuln/detail/CVE-2026-33243)).
+
+## Where to start checking your own devices
+
+The shortcut is to check the U-Boot version and configuration you use on an actual production unit. The configuration files in the source and what is actually flashed can differ.
+
+<Steps>
+  <Step title="Check the version and the fixes pulled in">
+    Extract U-Boot from the [firmware](/guides/what-is-firmware/) and look at the version string. If the manufacturer has modified it, check with a diff whether the changes corresponding to the v2026.10 fixes are included.
+  </Step>
+
+  <Step title="Check the signature settings">
+    Check whether the device tree inside U-Boot has the public key and whether it is marked `required`. Also check that legacy format loading and unused commands have been removed.
+  </Step>
+
+  <Step title="Check environment variables and the console">
+    Where environment variables are stored and whether they can be rewritten. Whether boot can be stopped to enter the console. On devices with UART, watch the boot output on the actual unit.
+  </Step>
+
+  <Step title="Check the previous stages and rollback">
+    Whether ROM and SPL verification are enabled in the chip configuration. Whether the device refuses to boot when an old signed version is written.
+  </Step>
+
+  <Step title="Map out the update paths">
+    List the paths by which a FIT image can be written (update files, the admin interface, network updates, etc.). As with the July 2026 flaws, processing before signature verification can be targeted, so check whether signatures are also verified on the update side.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Rewriting the bootloader of another company's device or bypassing its verification can be against the law. Use the checks described here only on your own products or on devices you have permission to test.
+</Callout>
+
+How to extract firmware is introduced in "Extracting and reading the firmware of an off-the-shelf IoT device".
+
+<KeyPoints title="Summary" items={["Secure boot is a chain in which each stage verifies the next, and one gap breaks the whole","In U-Boot, sign the configuration and mark the public key as required","Also block environment variables, the console, rollback and legacy format loading","The fixes for the six flaws published in July 2026 are in v2026.10"]} />

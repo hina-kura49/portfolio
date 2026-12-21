@@ -1,0 +1,126 @@
+---
+title: "Solar inverter security: why remote monitoring and the cloud are targeted"
+description: >-
+  A guide to the security of solar inverters and their remote monitoring devices: the most targeted entry points, public cases (SUN:DOWN and a CVE added to KEV), what manufacturers should check, what installers should watch for, and the applicable regulations.
+definition: >-
+  Solar inverter security means protecting the device that converts the electricity from the panels into electricity usable in the home or on the grid, along with the devices and cloud that monitor it remotely, so that they cannot be taken over and shut down, have their output changed, or be used as a stepping stone for attacks.
+keyPoints:
+  - "Most inverters are monitored and controlled remotely through a small communication device and the manufacturer's cloud"
+  - "The most targeted entry points are the admin interface of the remote monitoring device, the cloud API, hardcoded passwords embedded in the device, and maintenance ports"
+  - "A flaw in a remote monitoring device (CVE-2022-29303) was added to the catalog of known exploited vulnerabilities (KEV)"
+  - "If many devices can be controlled together, the problem is no longer limited to one unit and can affect grid stability"
+faq:
+  - q: "Can residential solar systems be targeted by cyberattacks?"
+    a: >-
+      Yes. The SUN:DOWN report published in 2025 found 46 flaws in inverters and their clouds, some of which allowed devices to be taken over through the cloud. Even residential systems can be targeted together with many other devices connected to the same cloud.
+  - q: "What are remote monitoring devices abused for?"
+    a: >-
+      Compromised devices can be used to attack other systems or to relay malicious traffic. In 2024, a Japanese manufacturer announced that a backdoor had been planted on remote monitoring devices that had not applied the recommended countermeasures, leaving them in a state where they could be used as relays.
+  - q: "What should the owner of an installation check first?"
+    a: >-
+      Three things: whether the firmware of the remote monitoring device is up to date, whether it still uses the default password, and whether its admin interface is directly visible from the internet. If you are not sure, ask the installer or the manufacturer.
+keywords:
+  - "solar inverter security"
+  - "solar remote monitoring vulnerability"
+  - "solar inverter cyber attack"
+  - "photovoltaic inverter vulnerabilities"
+---
+
+A solar power installation includes an inverter that converts the direct current from the panels into alternating current. Most modern inverters are connected to a small communication device or the manufacturer's cloud, so the amount of power generated can be viewed remotely and the output can be changed. That convenience means the communication path becomes an entry point. This article covers the most targeted areas, public cases, and what manufacturers and installers should check.
+
+<Terms>
+  <Term name="Inverter">
+    A device that converts direct current into alternating current. In solar power, it also handles output adjustment and control of the connection to the grid.
+  </Term>
+
+  <Term name="Remote monitoring device / data logger">
+    A small device that collects the status of the inverter and makes it viewable over the internet. It often has an admin interface.
+  </Term>
+
+  <Term name="KEV (Known Exploited Vulnerabilities Catalog)">
+    A list, published by the US CISA, of vulnerabilities confirmed to have been actually exploited.
+  </Term>
+</Terms>
+
+## Which parts of a solar inverter are most targeted?
+
+A characteristic of these systems is that the parts that connect the inverter to the outside are targeted more than the inverter itself.
+
+<Compare caption="Entry points most often targeted in solar inverters and surrounding devices">
+
+| Entry point | What can happen | Main defenses |
+| --- | --- | --- |
+| Admin interface of the remote monitoring device | Takeover through injected commands, use as a stepping stone | Input validation, authentication, no direct exposure to the internet |
+| Manufacturer's cloud and API | Viewing or controlling other people's devices | Verifying the binding between device and owner, checking permissions |
+| Hardcoded passwords embedded in the device | Access to every device of the same product | Unique keys and passwords per device |
+| Small communication device (Wi-Fi, cellular) | Installation of fake updates or settings | Signed updates, encrypted communication |
+| Maintenance ports (serial, USB, etc.) | Settings or firmware can be rewritten | Disabling the ports, authentication |
+
+</Compare>
+
+Cloud weaknesses are explained in detail in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)", hardcoded passwords in "[Hardcoded credentials](/guides/hardcoded-credentials/)", and admin interfaces in "[Web admin interfaces of IoT devices](/guides/iot-web-admin/)".
+
+### The real danger is control of many devices at once, not one
+
+If one residential installation stops, the impact is limited to that home. But if many devices connected to the same cloud can be controlled together, their output could be changed all at once, which risks destabilizing the grid. The SUN:DOWN report described below also strongly warns about this point.
+
+## What public cases are there?
+
+Only cases confirmed through [CVEs](/guides/cve/) and official announcements by public agencies and researchers are listed. In every case, the manufacturer has published a fix or countermeasures.
+
+### 46 flaws in inverters and clouds (SUN:DOWN, 2025)
+
+In March 2025, Forescout researchers disclosed 46 new flaws in the inverters, communication devices and clouds of three vendors ([Forescout announcement](https://forescout.com/press-releases/forescout-vedere-labs-uncovers-severe-systemic-security-risks-in-global-solar-power-infrastructure)). They allowed devices to be taken over through the cloud or by using hardcoded passwords embedded in the devices, among other things, and the researchers state that controlling many devices together could affect grid stability. The announcement states that all vendors have fixed the issues.
+
+### A flaw in a remote monitoring device was added to the exploited list
+
+CVE-2022-29303, in a remote monitoring device from a Japanese manufacturer, is a flaw that allows OS commands to be injected from the test email screen. According to [JVNVU#92327282 on JVN](https://jvn.jp/vu/JVNVU92327282/), it is fixed in Ver.7.21. The US CISA added this flaw to [KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) on 13 July 2023, meaning that exploitation had been confirmed.
+
+In May 2024, the manufacturer announced that a backdoor had been planted on some devices that had not applied the recommended countermeasures, leaving them in a state where they could be used as unauthorized relays ([Contec notice](https://www.contec.com/info/2024/2024050700/)).
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Map the paths to the outside">
+    Write down where and with what the inverter, communication device, cloud, app and maintenance tools connect. Make it especially clear which path commands that change the output take.
+  </Step>
+
+  <Step title="Narrow the paths that allow control of many devices">
+    If the cloud can send commands to many devices, check in detail who can do what to which device. Avoid designs where a single key or a single account reaches every unit.
+  </Step>
+
+  <Step title="Eliminate hardcoded passwords and keys">
+    From the time of shipment, use unique keys and passwords for each device. Check that the [firmware](/guides/what-is-firmware/) contains no secrets shared by all units.
+  </Step>
+
+  <Step title="Check admin interface input and updates">
+    Look for any place where admin interface input can reach OS commands, and sign update files and verify the signatures.
+  </Step>
+
+  <Step title="Set up the capacity to keep fixing for a long time">
+    Solar installations are used for 10 years or more. Provide a contact point for receiving vulnerability reports and a way to deliver fixes to devices already installed.
+  </Step>
+</Steps>
+
+## What should installers and owners watch for?
+
+- **Keep the firmware up to date.** Especially for remote monitoring devices, check the manufacturer's update notices
+- **Change the default password.** Ask whether it is still the one set by the installer
+- **Do not expose the admin interface directly to the internet.** If it is visible, consult the installer or the manufacturer
+- **Turn off unused features.** If remote control is not needed, use monitoring only
+- **Keep maintenance contact details.** Register with the manufacturer so you receive fix notices
+
+<Callout kind="warning" title="Only on your own equipment or devices you are authorized to test">
+  Only examine the communication or settings of power generation equipment on your own installation or on devices you have permission to test. With electrical equipment, a wrong operation can also lead to accidents.
+</Callout>
+
+## Which regulations apply to solar inverters?
+
+- **EU CRA**: inverters can be in scope as products with digital elements. See "[CRA overview](/guides/cra-overview/)"
+- **EU network code for the electricity sector**: Delegated Regulation (EU) 2024/1366 ([EUR-Lex](https://eur-lex.europa.eu/eli/reg_del/2024/1366/oj/eng)) sets cybersecurity rules for operators involved in electricity flows
+- **IEC 62443**: a standard for control system devices and operations. See "[IEC 62443](/guides/iec-62443/)"
+- **Technical standards under Japan's Electricity Business Act**: these include rules requiring cybersecurity for the remote monitoring and control systems of power generation facilities
+
+For installations combined with battery storage, also read "[Battery storage security](/guides/battery-storage-security/)".
+
+<KeyPoints title="Summary" items={["Solar inverters connect to the outside through remote monitoring devices and the cloud, and those become the entry points","SUN:DOWN found 46 flaws across three vendors, and CVE-2022-29303 in a remote monitoring device was added to the exploited list (KEV)","If many devices can be controlled together, grid stability can be affected","Manufacturers should remove paths that allow mass control and hardcoded secrets, and keep fixing for a long time. Owners should check updates, passwords and how the admin interface is exposed"]} />

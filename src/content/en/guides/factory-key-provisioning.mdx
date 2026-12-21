@@ -1,0 +1,124 @@
+---
+title: "Factory key provisioning: how to securely load per-device keys and certificates"
+description: >-
+  This guide explains how keys and certificates are written into devices at the factory, starting from the difference between generating keys inside the device and generating them outside and injecting them. It covers why each device needs a unique key, records and clean-up, leftover test keys and other gaps that commonly occur on the production floor.
+definition: >-
+  Factory key provisioning is the manufacturing step in which each device is given its own unique private key and certificate, after which the key storage is locked so it cannot be read from outside. This step creates the identity a device uses to prove to the cloud that it is genuine.
+keyPoints:
+  - "The European standard ETSI EN 303 645 requires secrets used to verify updates and to communicate with services to be unique per device"
+  - "Generating the key inside the device (in the chip or a dedicated component) and exporting only the public key minimises the places where it can leak"
+  - "When keys are generated outside and injected, the programming equipment, records and operators all become places where keys can leak"
+  - "After provisioning, lock the debug port and key storage, and check that no test keys remain"
+faq:
+  - q: "Why is it wrong to use the same key on every device?"
+    a: >-
+      Because if the key is extracted from one device, every unit of the same product is at risk. Provision 5.4-4 of ETSI EN 303 645 requires secrets used to verify software updates and to protect communication with services to be unique per device.
+  - q: "Is it better to generate keys inside the device or outside?"
+    a: >-
+      Generating inside the device leaves fewer places for leaks, because the private key never leaves it. This assumes, however, that the device's random number generator is sound and that the factory can confirm the generated public key really belongs to that device.
+  - q: "Is it safe to hand keys to a contract manufacturer?"
+    a: >-
+      It depends on how you hand them over. Rather than giving them the private keys themselves, have the contract manufacturer generate keys inside the devices and perform only the certificate signing with a system you control (such as a dedicated device that protects keys). This reduces the secrets you hand over. Put contract and audit rules in place as well.
+  - q: "What should be checked after provisioning?"
+    a: >-
+      Check that the key and certificate are installed as a matching pair, that the debug port and readout protection are locked, that no test keys or certificates remain, and that no private keys remain in the records.
+keywords:
+  - "factory key provisioning"
+  - "key provisioning"
+  - "device key manufacturing"
+  - "IoT certificate provisioning"
+---
+
+Every IoT device that connects to the cloud holds a key and certificate it uses to claim "I am a genuine device from company X". Creating that identity is the job of factory key provisioning. If the same key is loaded into every device at this stage, or copies of the keys are left at the factory, every later protection falls apart. This article explains the different provisioning approaches and the gaps that commonly occur on the production floor. The whole lifecycle, from creating keys to disposing of them, is covered in "[IoT key management](/guides/device-key-management/)".
+
+<Terms>
+  <Term name="Provisioning">
+    Loading a device with the keys, certificates and settings it needs to start operating. Here it refers to writing keys and certificates at the factory.
+  </Term>
+
+  <Term name="CSR (Certificate Signing Request)">
+    A document containing a public key and a name, asking a certificate authority to issue a certificate with that content. It is signed with the private key, so it also proves possession of the private key.
+  </Term>
+
+  <Term name="HSM (Hardware Security Module)">
+    A dedicated device for protecting keys that performs signing and cryptographic operations while keeping the keys locked inside.
+  </Term>
+</Terms>
+
+## Why does each device need a different key?
+
+To limit the damage from a key leaking from one device to that one device. If every device shares the same key, a key extracted by taking one device apart can be used to impersonate all the others.
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) prohibits hard-coded secrets in source code (5.4-3), and requires secrets used to verify updates and to protect communication with services to be unique per device (5.4-4). NIST's key management recommendation ([SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)) also lists the number of devices sharing the same key and the number of copies of the key among the factors that determine a key's cryptoperiod. The problem of writing keys into source code itself is explained in "[Hard-coded credentials](/guides/hardcoded-credentials/)".
+
+## Where should keys be generated?
+
+There are two main approaches.
+
+<Compare caption="Comparing where keys are generated">
+
+| Aspect | Generated inside the device | Generated outside and injected |
+| --- | --- | --- |
+| Does the private key leave the device? | No. Only the public key (and CSR) is exported | It passes through the programming equipment |
+| Places it can leak | Only the device's internal protection | The generating equipment, the transfer path, records and operators |
+| Prerequisite | The device's internal randomness is sufficiently unpredictable | Protection of the generating equipment and the process |
+| Suitable components | Secure elements, microcontrollers that can generate keys | Components that cannot generate keys |
+| Can keys be regenerated later? | Yes, inside the device | The same process has to be run again |
+
+</Compare>
+
+Generating keys inside the device minimises the places where they can leak, because the private key is never copied anywhere. In exchange, the strength of the key depends on the device's internal randomness. If the randomness is weak, keys you thought were generated independently can be guessed. How to obtain randomness is explained in "[Randomness in embedded devices](/guides/embedded-randomness/)".
+
+Chip vendors also sell components with keys and certificates loaded before shipment. In that case, you are trusting the vendor's process and the issuer of the certificates. How to choose components is covered in "[Secure elements](/guides/secure-element/)".
+
+## How should the provisioning process be put together?
+
+The flow below uses the approach of generating the key inside the device as an example.
+
+<Steps>
+  <Step title="Generate the key pair inside the device">
+    Send a command from the programming equipment so the chip or dedicated component generates a private key and public key internally. Configure the private key so it cannot be read out from where it was generated.
+  </Step>
+
+  <Step title="Extract the public key and sign the certificate">
+    Send the CSR (or public key) output by the device to the factory's signing system. Keep the manufacturing certificate authority's key inside an HSM and let it only perform signing. The role of an HSM is explained in "[What is an HSM?](/guides/hsm/)".
+  </Step>
+
+  <Step title="Write the certificate and verify the pair">
+    Write the resulting certificate into the device, have the device sign with its private key, and test whether the signature verifies with the public key in the certificate. Remove any unit whose pair does not match on the spot.
+  </Step>
+
+  <Step title="Lock down">
+    Disable writes to the key storage and lock the debug port and readout protection. How to lock them is covered in "[eFuse and readout protection](/guides/efuse-readout-protection/)".
+  </Step>
+
+  <Step title="Record">
+    Record only the pair of serial number and public key (or certificate). Do not leave private keys or intermediate values from key generation in the records.
+  </Step>
+</Steps>
+
+Key generation itself is covered in NIST [SP 800-133 Rev. 2](https://csrc.nist.gov/pubs/sp/800/133/r2/final) (recommendation for cryptographic key generation).
+
+## What tends to be missed on the production floor?
+
+<Compare caption="Common gaps in key provisioning">
+
+| Gap | What happens | Example countermeasure |
+| --- | --- | --- |
+| Shipping with test keys | Signatures and authentication pass with a key everyone knows | Compare against test key fingerprints in pre-shipment inspection |
+| Same key on every device | One device's key can impersonate every device | Generate keys inside the device |
+| Private keys in provisioning records | A leak of the records becomes a leak of every device's key | Record only public keys and serial numbers |
+| Debug port left open | Keys are read through the port | Check that it is locked at the end of the process |
+| Manufacturing CA key on an ordinary PC | Genuine certificates can be issued to fake devices | Keep signing keys only inside the HSM |
+
+</Compare>
+
+One example of test keys left in products is "[PKfail](/guides/pkfail/)", disclosed in 2024. Keys used to protect PC boot were shipped in many products as sample keys. The same can happen with device keys.
+
+## What should be agreed when using a contract manufacturer?
+
+When outsourcing manufacturing, reduce the secrets handed to the contractor as far as possible. If the contractor has keys generated inside the devices and only the certificate signing is done on an HSM you control, not a single private key reaches the contractor. Reconciling the number of signatures against the production count also lets you notice devices built in excess.
+
+In addition, set out in the contract and procedures who may access the programming equipment and where it is kept, how records may be taken off site, and how keys are erased from defective units (so keys do not leave with scrapped products). Replacing keys after shipment is explained in "[Key rotation for IoT devices](/guides/key-rotation-iot/)".
+
+<KeyPoints title="Summary" items={["Make keys unique per device. ETSI EN 303 645 requires this too","Generating private keys inside the device and exporting only the public key minimises the places where they can leak","Keep the manufacturing CA key inside an HSM and never leave private keys in records","Before shipment, check that no test keys remain and that the debug port is locked"]} />

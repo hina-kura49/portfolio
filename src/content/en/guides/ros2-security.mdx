@@ -1,0 +1,108 @@
+---
+title: "What is ROS 2 security: how SROS2 works and configuration pitfalls"
+description: >-
+  How ROS 2 security works, explained through DDS-Security, security enclaves, six files and environment variables. Based on official documentation, this guide covers what robot developers tend to overlook, such as security being disabled by default.
+definition: >-
+  ROS 2 security is a feature that authenticates and encrypts communication between a robot's components (nodes) using the mechanisms of the DDS-Security specification, and decides which nodes may send and receive what. The tool that creates the configuration is called SROS2. It is disabled by default, so it must be explicitly enabled to be used.
+keyPoints:
+  - "ROS 2 security runs on the DDS-Security mechanisms of DDS, the communication layer underneath"
+  - "The unit of protection is the enclave. It is defined by six files: three for identity and three for permissions"
+  - "It is disabled by default. Enable it with ROS_SECURITY_ENABLE=true"
+  - "Unless ROS_SECURITY_STRATEGY=Enforce is set, nodes start without protection even when the configuration is wrong"
+  - "It only protects ROS communication. Other entry points into the robot need separate protection"
+faq:
+  - q: "Is communication encrypted just by installing ROS 2?"
+    a: >-
+      No. The official ROS 2 documentation explains that security is disabled by default and does not take effect, even with the correct files in place, unless ROS_SECURITY_ENABLE is set to true.
+  - q: "What happens if ROS_SECURITY_STRATEGY is not set?"
+    a: >-
+      According to the official documentation, by default even participants with an incorrect configuration start successfully without security. You cannot notice that protection was dropped because of a configuration error, so on production robots set it to Enforce so that nodes do not start without protection.
+  - q: "Can encrypted communication work when DDS implementations from different vendors are mixed?"
+    a: >-
+      No. The SROS2 description states that it has been tested with Fast DDS, Cyclone DDS and RTI Connext, but that encrypted communication between implementations from different vendors is not supported. Use the same DDS throughout the robot.
+  - q: "Where on the robot should the certificate private keys be stored?"
+    a: >-
+      Each enclave's private key (key.pem) should be readable only by that enclave. As a rule, the private key of the certificate issuer (CA) should not be put on the robot. If it is there, anyone who gets hold of the robot can add new nodes of their own.
+keywords:
+  - "ROS 2 security"
+  - "SROS2"
+  - "DDS Security"
+---
+
+ROS 2 (Robot Operating System 2) is a widely used open-source foundation for building robot software split into components (nodes). A node that receives camera images, a node that builds a map and a node that sends commands to motors communicate with each other and work as a single robot. This article explains the ROS 2 security mechanism that protects that communication, and the configuration points that are easy to overlook, based on the official ROS 2 documentation ([ROS 2 Security](https://github.com/ros2/ros2_documentation/blob/rolling/source/Developer-Tools/Launch/Security/About-Security.rst)). Protecting the robot as a whole is covered in "[Robot security](/guides/robot-security/)".
+
+<Terms>
+  <Term name="Node">
+    A unit of program in ROS 2 that takes on a single role.
+  </Term>
+
+  <Term name="Topic">
+    A named channel through which nodes exchange data. It has senders (publish) and receivers (subscribe).
+  </Term>
+
+  <Term name="DDS (Data Distribution Service)">
+    A communication specification from the OMG (an industry consortium) that ROS 2 uses as its underlying communication layer. Several companies and organisations provide implementations.
+  </Term>
+</Terms>
+
+## What does ROS 2 security do?
+
+According to the official ROS 2 documentation, ROS 2 security encrypts communication between nodes, authenticates the nodes sending data (confirms they are genuine), checks that data has not been modified in transit, and manages permissions across the whole domain (access control).
+
+The mechanism itself is not in ROS 2 but in the DDS layer underneath. Implementations that follow the DDS specification have the security plugins defined by the [DDS Security specification](https://www.omg.org/spec/DDS-SECURITY/), and ROS 2 uses them. The tool that creates the configuration files is [SROS2](https://github.com/ros2/sros2). According to the SROS2 description, it has been tested with eProsima Fast DDS, Eclipse Cyclone DDS and RTI Connext, but encrypted communication between DDS implementations from different vendors is not supported.
+
+## Enclaves and the six files
+
+The unit of protection is the "security enclave". One enclave has one set of security rules, and it can be assigned to a single node, to several nodes or to the whole robot. An enclave is defined by six files placed in the same folder.
+
+<Compare caption="The six files of an enclave (compiled from the official ROS 2 documentation)">
+
+| File | Type | Role |
+| --- | --- | --- |
+| identity_ca.cert.pem | Identity | The certificate that serves as the root of trust when verifying participants' identities |
+| cert.pem | Identity | The enclave's certificate, signed by the CA above |
+| key.pem | Identity | The enclave's private key. It is not shared |
+| permissions_ca.cert.pem | Permissions | The root of trust for verifying the signature on the permissions files |
+| governance.p7s | Permissions | The security rules for the whole domain (signed XML) |
+| permissions.p7s | Permissions | What the enclave is allowed to do (signed XML) |
+
+</Compare>
+
+The permissions file can define which topics an enclave may publish to and which it may subscribe to. The official tutorial ([Access Controls](https://github.com/ros2/ros2_documentation/blob/rolling/source/Developer-Tools/Launch/Security/Access-Controls.rst)) shows an example that restricts the talker node so it can only publish to the `chatter` topic. For how to think about handling certificates, "[Device certificates](/guides/device-certificates/)" is also useful.
+
+## What configuration points are easy to overlook?
+
+<Compare caption="ROS 2 security environment variables (compiled from the official documentation)">
+
+| Environment variable | What it controls | Easy-to-miss point |
+| --- | --- | --- |
+| ROS_SECURITY_ENABLE | Turns security as a whole on or off | Disabled by default. Unless it is set to `true` (lowercase), nothing is protected even if the files exist |
+| ROS_SECURITY_STRATEGY | What happens when there is a configuration problem | By default, participants with an incorrect configuration still start without protection. With `Enforce`, they do not start |
+| ROS_SECURITY_KEYSTORE | Where the files are placed (the keystore) | Who on the robot can read this folder |
+
+</Compare>
+
+The biggest pitfall is the second one. **Without `Enforce`, an expired certificate or a missing file silently puts you back on unprotected communication.** This is convenient during development, but on robots you ship, set it to `Enforce`.
+
+Also check the following points.
+
+- **Is the CA private key on the robot?**: According to the official documentation, adding a new enclave requires signing with the identity CA's private key. If this key is on the robot, anyone who gets hold of the robot can add their own nodes
+- **Are permissions too broad?**: Are you shipping with the "allow everything" permissions used during development?
+- **Is access to the keystore restricted?**: On the robot's Linux system, can users other than the one running ROS read the private keys? ([Embedded Linux hardening](/guides/embedded-linux-hardening/))
+
+## Is ROS 2 security alone enough to protect a robot?
+
+No. ROS 2 security protects ROS communication. A robot has other entry points as well.
+
+- Wireless links used for configuration ([BLE](/guides/ble-security/) or Wi-Fi) and smartphone apps
+- Services on the robot's Linux system (SSH, web management interfaces and so on)
+- Debug ports on the board and removable storage
+- Communication with control microcontrollers that drive the motors without going through ROS (such as the [CAN bus](/guides/can-bus-security/))
+
+For example, the Unitree robot vulnerability disclosed in 2025 ([CVE-2025-35027](https://www.cve.org/CVERecord?id=CVE-2025-35027)) was an intrusion through the BLE mechanism used to configure Wi-Fi. Even if ROS communication is locked down, the whole robot can be taken over if entry points like these are open. The view of the robot as a whole is summarised in "[What is Physical AI security](/guides/physical-ai-security/)".
+
+<Callout kind="warning" title="Only on your own robots or robots you are authorised to test">
+  Intercepting the communication of someone else's robot or changing its configuration may break the law, and with a moving robot there is also a risk of injury. Test only on your own company's robots or robots you have permission to use, and have a way to stop them ready.
+</Callout>
+
+<KeyPoints title="Summary" items={["ROS 2 security uses DDS-Security mechanisms to authenticate and encrypt communication and manage permissions","The unit of protection is the enclave, defined by six identity and permissions files","It is disabled by default. Set ROS_SECURITY_ENABLE=true and ROS_SECURITY_STRATEGY=Enforce","Do not put the CA private key on the robot","Protect entry points outside ROS communication (wireless, Linux, ports) separately"]} />

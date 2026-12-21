@@ -1,0 +1,119 @@
+---
+title: "IoT device monitoring: what to watch and where to spot attacks and anomalies"
+description: >-
+  Explains IoT device monitoring in three places: on the device, on the network and in the cloud. Covers the signals to watch, what NIST, ETSI and the CRA require, the MUD approach to spotting anomalies from communication behaviour, and the steps to get started.
+definition: >-
+  IoT device monitoring is the practice of collecting signals such as authentication failures, configuration changes and communication behaviour from shipped devices and the environments they are used in, so that attacks and anomalies can be noticed early. The basic approach is to watch in three places: on the device, on the network and in the cloud.
+keyPoints:
+  - "Monitoring happens in three places, on the device, on the network and in the cloud, and each sees different things and has different weaknesses"
+  - "NIST IR 8259A makes a device's ability to report its own security state one of its core baseline capabilities"
+  - "Annex I of the CRA requires that important operations can be recorded and monitored, and that users can opt out"
+  - "Device communication usually follows fixed patterns, so traffic that differs from normal is a strong signal"
+faq:
+  - q: "Can small microcontroller devices be monitored?"
+    a: >-
+      Yes. Even if the device cannot record much itself, you combine the status reports it sends to the cloud (version, number of reboots, number of authentication failures and so on) with watching on the network and cloud side. The trick is not to try to do everything on the device.
+  - q: "Is it acceptable to monitor the traffic of users' devices?"
+    a: >-
+      It presupposes showing users, in a form they can understand, what data is collected and for what purpose. Annex I of the European CRA requires monitoring functions but also requires a mechanism that lets users opt out. Collect only the items the purpose needs, and design to reduce personal information.
+  - q: "What do you do next when monitoring detects an anomaly?"
+    a: >-
+      Hand it over to the incident response procedure. Estimate the affected versions and number of units, preserve evidence, and move to containing the spread. Decide in advance whom to notify once something is detected.
+keywords:
+  - "IoT device monitoring"
+  - "IoT anomaly detection"
+  - "IoT security monitoring"
+---
+
+Manufacturers often find out long afterwards that a shipped device has been taken over. It is not unusual to learn of it for the first time from a user enquiry or a report by an outside researcher. This article explains monitoring for noticing attacks and anomalies on IoT devices early, starting from where to watch and what to look at.
+
+What to record on the device and how is covered in "[Device logging](/guides/device-logging/)", and what to do after detection in "[IoT incident response](/guides/iot-incident-response/)".
+
+<Terms>
+  <Term name="Telemetry">
+    Data that a device continuously sends to a remote location (usually the cloud) about how it is operating and the values it measures.
+  </Term>
+
+  <Term name="Baseline">
+    A reference for the normal state. You record communication partners, volumes, times of day and so on, and treat anything that deviates as an anomaly.
+  </Term>
+</Terms>
+
+## Who monitors, and where?
+
+One place is not enough for monitoring IoT devices. Each place sees a different range and has different weaknesses, so they are combined.
+
+<Compare caption="Differences by monitoring location">
+
+| Location | What it sees | Weakness | Main watcher |
+| --- | --- | --- | --- |
+| On the device | Authentication failures, configuration changes, running programs, boot verification results | If the device is taken over, the records can be erased too. Storage is small | Manufacturer (through reports to the cloud) |
+| Network | Communication partners, volume and time of day, connections to unknown destinations | Encrypted contents are not visible | Users, factory or facility administrators |
+| Cloud | Login and command records, trends per unit, version distribution | Only sees what the device reports about events on the device | Manufacturer |
+
+</Compare>
+
+For manufacturers, being able to "view all units side by side" in the cloud is a major strength. Small changes missed on a single unit become noticeable when devices on the same version all behave the same way at once. For devices installed in factories and facilities, also consider watching at the [IoT gateway](/guides/iot-gateway-security/) and network equipment.
+
+## What should you watch?
+
+Below are things that tend to signal an attack. Each only becomes meaningful when compared with normal values (the baseline).
+
+- **Authentication failures**: A sudden increase in failed logins or device authentication. A sign of brute-force attempts
+- **Configuration changes**: Admin features enabled, remote management enabled, connection destinations changed
+- **Version changes**: Versions you did not distribute, or rollback to an old version
+- **Boot and reboots**: Boot verification ([secure boot](/guides/secure-boot/)) failures, sudden increases in reboots or crashes
+- **Communication partners and volume**: Connections to anything other than the designated cloud, large transmissions in the middle of the night, scanning of other devices
+- **Certificates and keys**: The same device certificate used from different locations at the same time
+
+## What do standards and laws require for monitoring?
+
+Monitoring is shifting from a "nice to have" to something that is required.
+
+<Compare caption="Main requirements related to monitoring">
+
+| Document | What it requires |
+| --- | --- |
+| [NIST IR 8259A](https://csrc.nist.gov/pubs/ir/8259/a/final) (May 2020) | Lists "device security state awareness" among the six baseline device capabilities. The device can report its own state and distinguish between operating normally and operating in a degraded state |
+| [ETSI EN 303 645](/guides/etsi-en-303-645/) 5.10-1 (recommendation) | If usage or measurement data is collected from devices and services, examine it for security anomalies |
+| [CRA](/guides/cra-annex-i-firmware/) Annex I Part I (2)(l) | Provide security-related information by recording and monitoring relevant internal activity, including access to or modification of data, services or functions, with an opt-out mechanism for the user |
+
+</Compare>
+
+ETSI EN 303 645 gives, as an example of an anomaly, monitored metrics deviating from the device's normal behaviour. At the same time, it notes that telemetry such as usage data may, depending on its content, count as personal data. Limit the items collected for monitoring to those the purpose needs.
+
+The [CRA](/guides/cra-overview/) requirements are to be met "where applicable", and how far to implement them is decided by the product's risk assessment. The text can be checked in [Regulation (EU) 2024/2847 on EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng). This explanation is not legal advice.
+
+## How do you spot anomalies from communication behaviour?
+
+Unlike PCs, IoT devices communicate with a mostly fixed set of partners. That is why "communication with anything other than the expected partners" is a strong signal.
+
+This idea was turned into a mechanism by MUD (a way for the manufacturer to describe and publish how a device communicates) in IETF [RFC 8520](https://www.rfc-editor.org/rfc/rfc8520) (March 2019). The device announces where its description is located, and the network side fetches the manufacturer's description and configures itself to allow only the required traffic. NIST has published [SP 1800-15](https://csrc.nist.gov/pubs/sp/1800/15/final) (May 2021), a guide to using MUD in homes and small businesses to reduce network-based attacks.
+
+Even without MUD, if the manufacturer documents that "this device communicates only with these partners", it becomes easier for users and facility administrators to watch on the network.
+
+## How do you get started with monitoring?
+
+<Steps>
+  <Step title="Decide what you are protecting against">
+    For each attack identified in [threat modelling](/guides/threat-modeling-iot/), write down what signals it would produce.
+  </Step>
+
+  <Step title="Decide which items the device reports">
+    Include the version, boot verification results, number of authentication failures, configuration changes and so on in the status report sent to the cloud. Design it so that personal information is not included.
+  </Step>
+
+  <Step title="Record the normal state">
+    From right after shipment, record communication volumes and connection counts by version and region, and build a baseline.
+  </Step>
+
+  <Step title="Decide whom to notify and what to do">
+    Decide whom to notify and what to do when each signal appears, and link this to the incident response procedure.
+  </Step>
+
+  <Step title="Show users">
+    Describe in the documentation what data is collected, for what purpose, and how to turn it off. Also listing the communication partners lets users watch on their side too.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Monitoring combines three places: on the device, on the network and in the cloud","Authentication failures, configuration changes, version changes, and communication partners and volume are the main signals","NIST IR 8259A, ETSI EN 303 645 and Annex I of the CRA require the ability to report state, and recording and monitoring","IoT devices communicate with fixed partners, so unusual traffic is a strong signal"]} />

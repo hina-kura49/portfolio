@@ -1,0 +1,121 @@
+---
+title: "Vulnerability management for third-party components: keeping track of the software and parts you bring in"
+description: >-
+  How to manage vulnerabilities in third-party components built into devices. Who fixes what for OSS, chip vendor SDKs, commercial libraries and communication modules, what the CRA and NIST require, and the steps when selecting components and while using them.
+definition: >-
+  Vulnerability management for third-party components is the ongoing work of checking the security of components from outside companies or OSS built into your devices when you select them, continuing to track vulnerability information after shipping, deciding how to fix issues, and reflecting the fixes in your products.
+keyPoints:
+  - "Much of a device's contents consists of components brought in from outside. Who fixes them and where information comes from differs by type of component"
+  - "The CRA requires manufacturers to exercise due diligence so that components brought in from outside do not compromise the product's security"
+  - "NIST's SSDF requires checking that components meet requirements not only when selecting them but throughout their use"
+  - "Components such as chip vendor SDKs, where a fix upstream takes time to reach your product, are the easiest to miss"
+faq:
+  - q: "If we don't use OSS, is this management unnecessary?"
+    a: >-
+      It is still necessary. Chip vendor SDKs, commercial libraries and the firmware of communication modules are also components brought in from outside. Because you cannot see inside them and rely on the supplier to fix them, they can actually be harder to manage than OSS.
+  - q: "If we have an SBOM, can we say management is in place?"
+    a: >-
+      An SBOM is the foundation of management, but it is not enough on its own. Management means tracking vulnerability information for the components in the SBOM, judging whether your product is affected, and shipping fixed versions. Whether a product is affected can be communicated with VEX.
+  - q: "What should we do if the supplier will not fix it?"
+    a: >-
+      Choose from applying a fix yourself, disabling the affected function, or switching to a different component. The CRA also requires that when you find a vulnerability in a component, you report it to the person or entity maintaining the component, and that if you fix it yourself, you share the fix.
+keywords:
+  - "third-party component vulnerability management"
+  - "OSS vulnerability management embedded"
+  - "vendor SDK vulnerability"
+---
+
+How much of the code in a device's [firmware](/guides/what-is-firmware/) did you write yourselves? Once you exclude the OS, communication components, cryptographic libraries and the development kits chip vendors distribute, it is not unusual for it to be only a small part. This article explains how to manage vulnerabilities in outside components built into devices (third-party components), from selection through to after shipping.
+
+How to build a list of components is covered in "[What is an SBOM](/guides/sbom/)", and the relationship between OSS and the [CRA](/guides/cra-overview/) in "[The CRA and open source](/guides/cra-open-source/)". Here we focus on the differences between types of components and the management flow.
+
+<Terms>
+  <Term name="Third-party component">
+    A component made outside your company and built into your product. OSS, other companies' libraries, chip vendor development kits, module firmware and so on.
+  </Term>
+
+  <Term name="SDK (Software Development Kit)">
+    A bundle of libraries, sample code and tools that a vendor distributes for using its chips or features.
+  </Term>
+
+  <Term name="Upstream">
+    The original creator of a component. For OSS, the original development project; for an SDK, the chip vendor.
+  </Term>
+</Terms>
+
+## What differs by type of component?
+
+Even among "outside components", who fixes them and where vulnerability information comes from differ greatly.
+
+<Compare caption="Differences by type of third-party component">
+
+| Type | Examples | Who fixes it | Where information comes from | Common pitfalls |
+| --- | --- | --- | --- | --- |
+| OSS | Linux, BusyBox, OpenSSL | Upstream developers | CVEs, upstream announcements | If you have modified the version, fixes may not apply as is |
+| Chip vendor SDKs and BSPs | Development kits for Wi-Fi chips or SoCs | Chip vendor | Vendor advisories (sometimes members only) | They bundle old OSS. Fixed versions arrive late |
+| Commercial libraries | Communication or imaging components | The supplying company | Contact point defined in the contract | You cannot see inside and rely on the supplier to judge impact |
+| Module firmware | Communication modules, wireless components | Module manufacturer | Manufacturer advisories | It may not be updatable through your own update mechanism |
+
+</Compare>
+
+Many of the major past cases happened in the second row and below. [Ripple20](/guides/ripple20/) and [AMNESIA:33](/guides/amnesia33/), found in embedded networking components, and the [Realtek SDK vulnerabilities](/guides/realtek-sdk-vulnerability/), found in a Wi-Fi chip development kit, spread the same holes to products from many manufacturers that used those components.
+
+### Why are SDK components easy to miss?
+
+Chip vendor SDKs often ship with the OS and libraries frozen at specific versions, so even when an OSS component inside is fixed upstream, the fix does not arrive until a new SDK version is released. On top of that, the manufacturers that receive the SDK modify it to build their products, so upstream fixes sometimes cannot be applied as is. If you treat the SDK as a single component when building an SBOM, the old OSS inside it will not appear in the list, so break it down into its contents.
+
+## What do standards and laws require?
+
+<Compare caption="Main requirements related to managing third-party components">
+
+| Document | What it requires |
+| --- | --- |
+| [CRA](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng) Article 13(5) | Exercise due diligence so that components sourced from third parties (including OSS) do not compromise the product's security |
+| CRA Article 13(6) | When you identify a vulnerability in a component, report it to the person or entity maintaining the component. If you fix it yourself, share the fix |
+| [NIST SSDF (SP 800-218)](https://csrc.nist.gov/pubs/sp/800/218/final) PW.4.1 | Evaluate outside components against their intended use before bringing them in, and keep maintaining them |
+| NIST SSDF PW.4.4 | Verify that outside components meet requirements throughout their use. Regularly check for known vulnerabilities that have not yet been fixed |
+| [NIST SP 800-161 Rev. 1](https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final) (May 2022, updated November 2024) | Identify and reduce, across the whole supply chain, the risks of products and services that may contain malicious functionality, be counterfeit, or be poorly built |
+
+</Compare>
+
+In Europe, ENISA's [guidelines for securing the IoT supply chain](https://www.enisa.europa.eu/publications/guidelines-for-securing-the-internet-of-things) (November 2020) also summarize measures for each stage, from requirements and design through use, maintenance and disposal. Because how the CRA's provisions apply can differ by product, this explanation is not legal advice.
+
+## What to check when selecting components
+
+Components are hard to replace once built in, so checking at selection time is the most effective.
+
+- Whether upstream is still maintained. Whether there is a point of contact that accepts vulnerability reports and a record of releasing fixed versions
+- How the supplier delivers vulnerability notices. If they are members only, whether your contract lets you receive them
+- Whether they will provide an SBOM for the component, and whether you can see the OSS and versions inside an SDK
+- Whether they will keep releasing fixes beyond the end of your product's support period
+- Whether you need to modify it yourselves. The more you modify it, the harder it is to apply upstream fixes
+
+Put the requirements in your procurement documents. What to write is summarized in "[Defining product security requirements](/guides/security-requirements-spec/)".
+
+## How to manage components while they are in use
+
+<Steps>
+  <Step title="Keep a register">
+    For each product and version, maintain the components and versions included, their suppliers and contact points, together with the SBOM.
+  </Step>
+
+  <Step title="Track information">
+    Match new [CVE](/guides/cve/) entries, upstream and supplier advisories, and the catalog of vulnerabilities confirmed to be exploited ([KEV](/guides/kev/)) against the components in the register.
+  </Step>
+
+  <Step title="Judge the impact">
+    Check whether your product uses the vulnerable functionality of that component, and record whether it is affected with [VEX](/guides/vex/).
+  </Step>
+
+  <Step title="Fix and ship">
+    Pull in the upstream fix or apply a fix yourselves, and ship a new version. Confirm whether the fix went in between versions with [diff analysis](/guides/firmware-sbom-diff/).
+  </Step>
+
+  <Step title="Give back upstream">
+    Report vulnerabilities you found and fixes you applied to upstream and share them.
+  </Step>
+</Steps>
+
+How to ship fixes is covered in "[Getting IoT vulnerability fixes shipped](/guides/iot-patch-management/)".
+
+<KeyPoints title="Summary" items={["Much of a device's contents is outside components. Who fixes them and how information arrives differs by type","The CRA requires due diligence on outside components, reporting to upstream and sharing fixes","When selecting, check maintenance status, how notices are delivered, SBOMs and how long fixes will be provided","While in use, keep running the register, information tracking, impact judgment, shipping and giving back upstream"]} />

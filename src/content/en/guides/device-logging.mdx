@@ -1,0 +1,112 @@
+---
+title: "Device logging security: what to record, and how to protect and send it off the device"
+description: >-
+  How to design logging for embedded and IoT devices from a security perspective. This guide covers which events to record, secrets that must not be written, how to keep time, protection against tampering, and how to send logs off the device, based on NIST, ETSI and OWASP documents.
+definition: >-
+  Device logging security is the design and operation that records security-related events on a device in a form that can be investigated later, and protects those records from leakage, tampering and loss.
+keyPoints:
+  - "Logs are material for investigating intrusions, detecting misuse and isolating faults. They are also a way for a device to report its state externally"
+  - "Record login successes and failures, configuration changes, update successes and failures, privilege changes and so on. Do not write passwords, keys or more personal data than needed"
+  - "Device clocks drift easily, so decide how to set the time and how to handle drift"
+  - "Logs inside the device can be deleted by whoever compromises it. Send them off the device early, over encrypted communication"
+faq:
+  - q: "Do IoT devices need logs too?"
+    a: >-
+      Yes. NIST's NISTIR 8259A lists "cybersecurity state awareness" as one of the baseline capabilities for IoT devices, including the ability to pass state information to something outside the device, such as a logging server. ETSI EN 303 645 also recommends that, if usage data including logs is collected, it be examined for anomalies (5.10-1).
+  - q: "What must not be written to logs?"
+    a: >-
+      Secrets such as passwords, session identifiers, access tokens and encryption keys, and more personal data than needed. OWASP's Logging Cheat Sheet recommends removing these from logs or protecting them. On devices, watch for cases where a Wi-Fi password or a token for connecting to the cloud appears in the boot log.
+  - q: "Is it enough to keep device logs on the device?"
+    a: >-
+      No. Someone who compromises a device may delete the logs first. Flash memory also has limits on capacity and on the number of writes. Send important logs off the device early, over encrypted communication.
+  - q: "Can device logs be users' personal data?"
+    a: >-
+      They can. ETSI EN 303 645 includes records created as a result of user actions (such as event logs) in the user data that users should be able to delete. Decide what to record and how long to keep it, and explain this to users.
+keywords:
+  - "device logging security"
+  - "IoT logging design"
+  - "embedded audit log"
+---
+
+When you notice something is wrong with a device, the first thing you look at is the log (the record of events the device has written down). On embedded devices, however, it is common for there to be no log, for the timestamps to be nonsense, for the log to disappear on reboot, or for passwords to be written in it as is. This article explains the decisions to make when designing device logging from a security perspective. Systems that monitor collected logs are covered in "[IoT device monitoring](/guides/iot-security-monitoring/)," the response after an incident in "[IoT incident response](/guides/iot-incident-response/)," and the procedure for examining devices in "[Embedded device forensics](/guides/embedded-forensics/)."
+
+## What are device logs for?
+
+NIST's [NISTIR 8259A](https://csrc.nist.gov/pubs/ir/8259/a/final) (May 2020) lists six baseline capabilities for IoT devices: device identification, device configuration, data protection, logical access to interfaces, software update, and **cybersecurity state awareness**. The last capability includes the following.
+
+- Being able to report the device's cybersecurity state
+- Being able to distinguish between normal operation and a degraded cybersecurity state
+- Restricting access to state information so that only authorized parties can view it and no one other than designated parties can change it
+- Being able to pass state information to another device's service, such as a logging server
+
+The same document explains that this capability helps with investigating intrusions, detecting misuse and isolating faults, and also notes that logs may need to be stored off the device.
+
+Standards and laws also require logging. [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), the European standard for consumer IoT, recommends that if usage data (telemetry) is collected, it be examined for security anomalies (5.10-1). As examples, it gives a sudden rise in failed logins and signature verification of updates failing on many devices. The EU [CRA](/guides/cra-overview/) also requires, in Annex I, Part I, point (2)(l), that relevant internal activity be recorded and monitored (see "[CRA Annex I requirements](/guides/cra-annex-i-firmware/)").
+
+## What should be recorded?
+
+Choose the events to record so that you can later answer "who did what, when and from where." The table below applies the list in [OWASP's Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) to devices.
+
+<Compare caption="Events to record on a device (OWASP Logging Cheat Sheet organized for devices)">
+
+| Event | Device example | What it reveals later |
+| --- | --- | --- |
+| Authentication successes and failures | Logins from the admin interface, SSH or an app | Password brute forcing, compromised accounts |
+| Authorization failures | Calls to APIs without permission | Activity probing for entry points |
+| Configuration changes | Enabling remote access, toggling [debug port](/guides/jtag-swd/) functions | Changes that remove protections |
+| Update successes and failures | Signature verification failures in [OTA updates](/guides/ota-update-security/) | Attempts at fake updates |
+| Startup and shutdown | Unexpected reboots, logging being stopped | Traces of tampering or malfunction |
+| Key use and rotation | Certificate renewal, key regeneration | Anomalies in key handling |
+| Input validation failures | Rejection of malformed communication | Fuzzing or attack attempts |
+
+</Compare>
+
+Each record should include when (timestamp), where (device identifier and [firmware](/guides/what-is-firmware/) version), who (source address and user) and what (event type and severity). Including the firmware version lets you trace what happened on devices running which version when a vulnerability is found.
+
+## What must not be written to logs?
+
+OWASP's Logging Cheat Sheet recommends removing passwords, session identifiers, access tokens, encryption keys, connection strings, personal data and similar items from logs, or protecting them. On devices, the following gaps are common.
+
+- A Wi-Fi password or a token for connecting to the cloud appears in the boot log
+- Settings for detailed debug logging remain enabled in the product
+- Error logs include communication content (user data) as is
+
+On a device where debug logs still flow out over [UART](/guides/uart-shell/), secrets can be read just by connecting wires to the board. In product builds, lower the log detail and mask secrets.
+
+ETSI [EN 303 645](/guides/etsi-en-303-645/) includes records created as a result of user actions (such as event logs) in the user data that users should be able to delete (note to 5.11-1). Decide what to keep and for how long, and make sure it can be deleted at disposal (see "[Device decommissioning and data erasure](/guides/device-decommissioning/)").
+
+## How should time and storage location be decided?
+
+### Keeping time
+
+Embedded devices often have no battery-backed clock, so right after power-on, the time may start from 1970. OWASP recommends synchronizing time across all devices and, where that is not possible, recording the time offset or confidence. On devices, you can mark records written before time is synchronized over the network as "time not yet established," and also keep the time elapsed since boot and the boot count.
+
+### Sending logs off the device
+
+Logs kept only on the device can be deleted by whoever compromises it. Flash memory also has limits on capacity and on the number of writes, and writing logs frequently shortens the component's life. So send important logs off the device.
+
+<Steps>
+  <Step title="Decide how to send them">
+    If you use syslog ([RFC 5424](https://www.rfc-editor.org/rfc/rfc5424)), use the TLS transport ([RFC 5425](https://www.rfc-editor.org/rfc/rfc5425)). If you send them to a cloud API, authenticate with the device certificate ([mTLS](/guides/mtls-iot/)).
+  </Step>
+
+  <Step title="Prepare for when they cannot be sent">
+    While communication is down, buffer a small amount on the device and send it once connected. Decide whether to discard the oldest records or keep the important ones when the buffer overflows.
+  </Step>
+
+  <Step title="Protect them on the receiving side">
+    Store received logs in a form that cannot be altered, and restrict who can read them. Also record who read the logs.
+  </Step>
+</Steps>
+
+## Which operational documents should you read?
+
+For organizational log management, NIST's [SP 800-92](https://csrc.nist.gov/pubs/sp/800/92/final) (September 2006) has long been used. The initial public draft of the revision, [SP 800-92 Rev.1](https://csrc.nist.gov/pubs/sp/800/92/r1/ipd), was released in October 2023 and invited comments as a guide to planning log generation, transmission, storage, access and disposal (it was still a draft at the time of writing). In August 2024, Australia's ASD's ACSC led the publication of "[Best Practices for Event Logging and Threat Detection](https://www.cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection)," jointly with agencies from several countries, including the US CISA and Japan.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading device logs from the board or from communications to check them should be done only on your own products or devices you have permission for.
+</Callout>
+
+Log design is also covered as one item in the "[IoT security checklist](/guides/iot-security-checklist/)."
+
+<KeyPoints title="Summary" items={["NISTIR 8259A includes recording state information and passing it off the device among the baseline capabilities of IoT devices","Record events such as authentication, authorization, configuration, updates and startup. Include when, where, who and what","Do not write passwords, tokens, keys or more personal data than needed. Limit debug logging in products","Decide in the design how to keep time and how to send logs off the device with encryption"]} />

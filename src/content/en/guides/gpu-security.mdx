@@ -1,0 +1,122 @@
+---
+title: "GPU security vulnerabilities: a map of drivers, firmware and memory"
+description: >-
+  An overall map of where GPU vulnerabilities occur and what problems they cause. Covers weaknesses at each layer (driver, firmware, GPU memory and virtualization), the trends visible in NVIDIA's official security bulletins and CVE records, and how device manufacturers can protect their products.
+definition: >-
+  GPU security is the effort to protect GPUs, which handle AI computation and screen rendering, together with the drivers, firmware and memory that run them, from takeover, information leaks and being stopped. Most publicly disclosed GPU vulnerabilities are found not in the GPU itself but in drivers running inside the OS.
+keyPoints:
+  - "GPU weaknesses are easier to grasp when split into five layers: driver, firmware, GPU memory, virtualization (vGPU) and surrounding tools"
+  - "NVIDIA's September 2026 GPU driver security bulletin covered 114 CVEs, almost all of a type exploited by a user already on the device"
+  - "For GPU drivers in smartphones and embedded devices, vulnerabilities that were actually exploited are listed in the US CISA catalog"
+  - "The basics of protection are making drivers and firmware updatable, limiting the users and apps that can touch the GPU, and receiving the manufacturer's notices"
+faq:
+  - q: "Are GPU vulnerabilities exploited from outside over the network?"
+    a: >-
+      Most of those disclosed are of a type exploited by apps or users already running on the device. In NVIDIA's September 2026 GPU driver security bulletin, 112 of 114 had a CVSS attack vector of "Local". However, they are used as a foothold to escalate privileges after an attacker gets in through another weakness.
+  - q: "Why are GPU driver updates important?"
+    a: >-
+      Because drivers run close to the core of the OS (the kernel) with high privileges. If a driver bug is exploited, an attacker can go from ordinary user privileges to control of the whole device. Keep track of the driver versions included in your products and make sure you can replace them with fixed versions.
+  - q: "Where should I check information on GPU vulnerabilities?"
+    a: >-
+      In the GPU manufacturer's official security bulletins and CVE records. NVIDIA states that from 1 October 2026 it publishes security bulletins in a GitHub repository in Markdown and machine-readable formats. Email notification sign-up is also available.
+  - q: "When putting a GPU in our product, what should we check first?"
+    a: >-
+      First, list which GPU and which driver and firmware versions you use, and who updates them. Next, check whether you have limited the apps and users that can touch the GPU. Then receive the manufacturer's notices and decide the process for delivering fixed versions to your products.
+keywords:
+  - "GPU security vulnerabilities"
+  - "GPU driver vulnerability"
+  - "NVIDIA security bulletin"
+  - "GPU vulnerability mitigation"
+---
+GPUs (graphics processors, which are now also the main engine of AI computation) are found not only in data center servers but also in "AI-equipped devices" such as robots, cameras and cars. This article maps where GPU vulnerabilities occur, layer by layer, and summarizes the trends visible in official security bulletins and how device manufacturers can protect their products. Details of individual attacks are handed off via links to their own articles. The overall picture of AI-equipped devices is covered in "[Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="GPU driver">
+    Software that lets the OS and apps use the GPU. Part of it runs in the core of the OS (the kernel) with high privileges.
+  </Term>
+
+  <Term name="vGPU (virtual GPU)">
+    A mechanism for sharing one GPU among multiple virtual machines. It has a driver on the virtual machine side (guest) and a management part on the host side.
+  </Term>
+
+  <Term name="VBIOS (Video BIOS)">
+    [Firmware](/guides/what-is-firmware/) written to the GPU board for startup and configuration.
+  </Term>
+</Terms>
+
+## Where do GPU vulnerabilities occur?
+
+GPU weaknesses are easier to organize when split into the following five layers.
+
+<Compare caption="Layers of GPU weaknesses (overview map)">
+
+| Layer | What can happen | Detailed article |
+| --- | --- | --- |
+| Driver (in the kernel) | Privilege escalation, device crash, information leaks | This article |
+| Firmware (VBIOS, etc.) | Dangerous settings or debug functions left enabled, modification | This article, [Secure boot](/guides/secure-boot/) |
+| GPU memory | Data from another process remains and is read, bits are flipped | [LeftoverLocals](/guides/leftoverlocals/), [GPUHammer](/guides/gpu-rowhammer/) |
+| Virtualization and sharing (vGPU, containers) | Virtual machine or container boundaries are crossed | [NVIDIA Container Toolkit](/guides/nvidia-container-toolkit/), [Confidential computing on GPUs](/guides/confidential-computing-gpu/) |
+| Physical (power, electromagnetic emissions) | Models or keys are inferred from how computation behaves | [AI accelerator side channels](/guides/ai-accelerator-side-channel/) |
+
+</Compare>
+
+Of these, drivers account for by far the largest number of disclosures. The next section looks at the details from official information.
+
+## What do official security bulletins tell us?
+
+NVIDIA publishes GPU driver security bulletins several times a year. Looking at the official repository ([NVIDIA/product-security](https://github.com/NVIDIA/product-security)), GPU driver bulletins came out in January, April, July and October in 2025, and in January, May, September and December in 2026. The description in the same repository says that from 1 October 2026, security bulletins are published on GitHub in Markdown, CSAF (a machine-readable advisory format) and CVE formats.
+
+Counting the "[GPU Display Driver - September 2026](https://github.com/NVIDIA/product-security/blob/main/2026/5861/5861.md)" bulletin, first published on 30 September 2026, gave the following (counted on the revision of 7 December).
+
+- 114 [CVEs](/guides/cve/). By [CVSS](/guides/cvss/) severity, 77 were "High" and 37 were "Medium"
+- By attack vector, 112 were "Local (from inside the device)" and 2 were "Physical". None were directly from the network
+- The most common weakness types ([CWE](/guides/cwe/)) were out-of-bounds write (CWE-787), out-of-bounds read (CWE-125) and use after free (CWE-416)
+- 17 were in the vGPU management component (Virtual GPU Manager)
+
+In other words, the typical pattern is "an ordinary user or app running on the device exploits a driver bug to escalate privileges, crash the device or read information". For example, [CVE-2026-47594](https://www.cve.org/CVERecord?id=CVE-2026-47594) is recorded as allowing an unprivileged user to trigger a use after free through a sequence of commands to the driver.
+
+## Does this also happen on smartphone and embedded GPUs?
+
+Yes. And there are cases of actual exploitation. The "[Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)" ([KEV](/guides/kev/)) published by the US CISA (Cybersecurity and Infrastructure Security Agency) lists, as of the 11 December 2026 version, eight vulnerabilities in Arm's Mali GPU (mainly the kernel driver). For example, [CVE-2023-4211](https://www.cve.org/CVERecord?id=CVE-2023-4211) allows an unprivileged user to access already freed memory through GPU memory processing.
+
+For Qualcomm's Adreno GPU as well, bugs in the handling of commands inside the GPU ([CVE-2025-21479](https://www.cve.org/CVERecord?id=CVE-2025-21479) and others) were added to this catalog on 3 June 2025. Chips from the same lines as those for smartphones are also used in embedded devices and edge AI boxes, so this concerns device manufacturers too.
+
+## What happens in firmware and GPU memory?
+
+Besides drivers, there are other places to watch.
+
+- **Firmware configuration**: In September 2025, NVIDIA disclosed a vulnerability ([CVE-2025-23301](https://github.com/NVIDIA/product-security/blob/main/2025/5674/5674.md)) in which a VBIOS misconfiguration in HGX and DGX allowed a dangerous debug level to be set. The board assessment basic of closing debug functions at shipment applies to GPUs too
+- **Residual memory**: There is a problem where data from a previous process remains in GPU memory and can be read by another process. [CVE-2023-4969](https://www.cve.org/CVERecord?id=CVE-2023-4969) (LeftoverLocals) is an example where data from another user or app could be read on GPUs from multiple manufacturers
+- **Bit flips**: A GPU version of the attack that intensely reads and writes the same memory location to change adjacent bits has also been reported
+
+These problems matter especially when one device is shared by multiple users or apps. Details are covered at the links in the table.
+
+## How should device manufacturers protect GPUs?
+
+Here are the things manufacturers should check in products with GPUs, as steps.
+
+<Steps>
+  <Step title="List the GPU-related components and versions">
+    Put the GPU model and the versions of the driver, firmware (VBIOS, etc.) and tools in use (container tools, inference runtimes) into the [SBOM](/guides/sbom/) (software bill of materials).
+  </Step>
+
+  <Step title="Limit what can touch the GPU">
+    Restrict the users and apps that can access the GPU device files to only those that need it. Most driver vulnerabilities are exploited "from inside the device", so reducing entry points is itself a defense. The approach is the same as in "[Hardening embedded Linux](/guides/embedded-linux-hardening/)".
+  </Step>
+
+  <Step title="Receive the manufacturer's notices">
+    Subscribe to the GPU manufacturer's security bulletins, and when new information comes out, check whether it applies to your products. The intake and decision process is covered in the "[PSIRT](/guides/psirt/)" article.
+  </Step>
+
+  <Step title="Deliver fixed versions to products">
+    Design products so that drivers and firmware can be safely replaced on devices in the field. Combine this with signature verification in [OTA updates](/guides/ota-update-security/).
+  </Step>
+</Steps>
+
+Embedded boards with GPUs, such as NVIDIA's Jetson, have their own specific points to watch. See "[Jetson security](/guides/jetson-security/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Even for publicly disclosed vulnerabilities, testing on other people's devices may violate laws or contracts. When verifying, do so only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Think of GPU weaknesses in layers: driver, firmware, memory, virtualization and physical","Drivers account for most disclosures, and the typical pattern is privilege escalation from inside the device","For smartphone and embedded GPU drivers, there are cases of actual exploitation","Protect with a list of components and versions, limits on what can touch the GPU, receiving notices, and a way to deliver updates"]} />

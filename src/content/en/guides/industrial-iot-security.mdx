@@ -1,0 +1,124 @@
+---
+title: "Industrial IoT security: the entry points when connecting factory equipment to the cloud"
+description: >-
+  Industrial IoT security explained from the entry points created when connecting factory and facility sensors, gateways and industrial routers to the cloud or remote sites. Covers cases and mitigations published by CISA, and what makers and operators should check.
+definition: >-
+  Industrial IoT security means protecting the connections made when sensors, gateways and industrial routers in factories and in facilities such as power and water are linked to networks or the cloud, so that those connections do not become entry points into the control environment. Alongside the control equipment itself, the focus is on protecting the equipment used to connect.
+keyPoints:
+  - "Industrial IoT connects previously closed control environments to the cloud and remote sites. Those connection points become entry points"
+  - "The likely targets are gateways, industrial routers, remote maintenance mechanisms and old communication protocols"
+  - "CISA lists five measures: remove from the internet, change default passwords, secure remote access, segment the networks, and keep the ability to operate manually"
+  - "Makers should check the management interfaces and updates of connecting equipment, and operators should check the inventory of connected equipment and segmentation"
+faq:
+  - q: "How does industrial IoT security differ from PLC security?"
+    a: >-
+      PLC security is the protection of the control equipment itself that directly drives machines. Industrial IoT security is the protection needed when that environment is connected to the cloud or remote sites through sensors and gateways. The environment is protected only when both are in place.
+  - q: "What is the danger if an industrial router is visible from the internet?"
+    a: >-
+      If there is a gap in the management interface or the remote maintenance entry point, attackers may get into the factory network through it. CISA lists making control equipment invisible from the internet as the first measure.
+  - q: "Which standards should I look at?"
+    a: >-
+      IEC 62443, the international standard for control systems, is central. For product makers, there is IEC 62443-4-2, which sets requirements for components. For equipment sold in the EU, the CRA also applies.
+keywords:
+  - "industrial IoT security"
+  - "IIoT security"
+  - "industrial router vulnerability"
+---
+
+Factory machines and facilities such as power and water have long run on closed networks with no outside connection. Industrial IoT (IIoT) is the effort to place sensors and gateways there, collect facility data in the cloud, and maintain equipment from remote sites. While it makes things more convenient, it creates a path to the outside from a previously closed environment. This article explains the likely entry points and how to protect them, focusing on the equipment on that path, that is, "the equipment used to connect".
+
+The protection of control equipment that directly drives machines is covered in "[PLC security](/guides/plc-security/)", and control system standards as a whole in "[What is IEC 62443](/guides/iec-62443/)", so they are not covered in depth here.
+
+<Terms>
+  <Term name="OT (Operational Technology)">
+    The technology and networks for operating and monitoring the machines in factories and facilities. Referred to separately from office IT.
+  </Term>
+
+  <Term name="Gateway">
+    A device that receives communication from field sensors and equipment and passes it on to the cloud or another network.
+  </Term>
+
+  <Term name="Industrial router">
+    A router used in factories and outdoor facilities to connect to remote locations over cellular lines and similar links.
+  </Term>
+</Terms>
+
+## Where are the entry points in industrial IoT?
+
+Laying out an industrial IoT setup in order from the field to the cloud shows where the entry points are.
+
+<Compare caption="Industrial IoT setup and likely targets">
+
+| Location | Main equipment | Likely targets | Detailed article |
+| --- | --- | --- | --- |
+| Field | Sensors, PLCs | Old communication protocols without authentication | [Modbus](/guides/modbus-security/), [PLC](/guides/plc-security/) |
+| Connection point | Gateways, industrial routers | Management interfaces, default passwords, ports left open | [IoT gateways](/guides/iot-gateway-security/) |
+| Link | Cellular lines, VPN | Remote maintenance entry points | [Cellular IoT](/guides/cellular-iot-security/) |
+| Cloud | Data collection systems | Device authentication, configuration of messaging protocols | [MQTT](/guides/mqtt-security/), [OPC UA](/guides/opc-ua-security/) |
+
+</Compare>
+
+The most important is the equipment at the connection point. From the field side it is the network's exit, and from outside it is the entrance to the field. If one unit is breached, attackers can reach the old control equipment behind it, which was never designed with protection in mind.
+
+## What do published cases tell us?
+
+Let us look at examples of connecting equipment from CISA advisories and NVD records. This is not to blame any particular company, but to learn which kinds of weaknesses tend to appear.
+
+### Rewriting a gateway's startup procedure
+
+CISA advisory [ICSA-25-126-02](https://www.cisa.gov/news-events/ics-advisories/icsa-25-126-02) (May 2025) concerns Milesight's UG65-868M-EA industrial gateway. It states that a user with administrator privileges could write to a file run at startup (/etc/rc.local) and potentially insert arbitrary commands (CVE-2025-4043). The advisory describes the device as used worldwide in the energy sector. The mitigation is to update to [firmware](/guides/what-is-firmware/) 60.0.0.46 or later.
+
+With a design in which administrator privileges allow anything, if that administrator password leaks, the device can be rewritten deep inside. It is an example of why what can be done from the management interface should be kept separate from the important files inside the device.
+
+### Information leakage in industrial routers
+
+[CVE-2023-43261](https://nvd.nist.gov/vuln/detail/CVE-2023-43261) is a record of an information disclosure gap in the same company's industrial routers (UR5X, UR32 and others) in versions before 35.3.0.7, through which important parts of the router could be reached from outside. Industrial routers are often placed directly between the field and the internet, so a gap in the management interface becomes a direct entry point into the field.
+
+## What do public agencies recommend?
+
+In May 2025, CISA, together with the FBI, the US Environmental Protection Agency and the US Department of Energy, published "[Primary Mitigations to Reduce Cyber Threats to Operational Technology](https://www.cisa.gov/resources-tools/resources/primary-mitigations-reduce-cyber-threats-operational-technology)", which lists the following five measures.
+
+1. Remove OT connections to the internet
+2. Change default passwords immediately, and use strong, unique passwords
+3. Secure remote access to OT networks
+4. Segment IT and OT networks
+5. Practice and maintain the ability to operate OT systems manually
+
+The fifth is a measure specific to industrial IoT. Even if connecting equipment is stopped or taken over, damage can be limited if the field can keep being operated by hand.
+
+## What should makers check?
+
+<Steps>
+  <Step title="Reduce and separate management interfaces">
+    Check whether the management interfaces and remote maintenance entry points of gateways and routers have authentication and separation of privileges. Make it impossible to rewrite the startup procedure or important files from the management interface.
+  </Step>
+
+  <Step title="Make default passwords unique per device">
+    Make the [default password](/guides/iot-default-password/) at shipment different for each device, and design it so users change it on first use as well.
+  </Step>
+
+  <Step title="Keep old communication protocols inside">
+    Do not expose field communication protocols without authentication outside the gateway. Connect to the outside with communication that has encryption and device authentication.
+  </Step>
+
+  <Step title="Provide an update mechanism and a reporting contact">
+    Provide signed [updates](/guides/ota-update-security/) and a contact point for vulnerability reports ([PSIRT](/guides/psirt/)). Field sites often cannot update right away, so also communicate measures to take until the update is applied.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own company's devices or devices you are permitted to test">
+  Examining another company's facilities or equipment at a running site without permission may breach the law or contracts, and may also stop the facility. Do any checking on your own company's products or devices you have permission to test, in a test environment isolated from running sites.
+</Callout>
+
+## What should operators watch out for?
+
+- Make an inventory of connected equipment, and check which items are visible from the internet
+- Update the firmware of gateways and routers according to a plan
+- Open remote maintenance entry points only when in use, and keep a record of who used them and when
+- Decide on procedures for operating the field manually when connecting equipment stops, and practice them
+
+## Which regulations and standards apply?
+
+[IEC 62443](/guides/iec-62443/) is the central standard for control systems, and requirements for product components are set in [IEC 62443-4-2](/guides/iec-62443-4-2/). Equipment sold in the EU is subject to the [CRA](/guides/cra-overview/), and operators in critical sectors in the EU are subject to [NIS2](/guides/nis2-manufacturers/).
+
+<KeyPoints title="Summary" items={["Industrial IoT connects previously closed sites to the outside. Those connection points become entry points","The management interfaces of gateways and industrial routers tend to become entry points into the field","CISA lists five measures: removing from the internet, default passwords, remote access, segmentation and the ability to operate manually","Control equipment itself is covered in the PLC article, and standards in the IEC 62443 article"]} />

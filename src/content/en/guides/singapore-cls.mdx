@@ -1,0 +1,98 @@
+---
+title: "What is Singapore's CLS: the 4 levels of the IoT label and how to obtain one"
+description: >-
+  Singapore's CLS is a labelling scheme that shows the security level of IoT devices by a number of stars. This guide sets out what is submitted and tested at each of the four levels, how long a label is valid, and mutual recognition with schemes such as Japan's JC-STAR.
+definition: >-
+  Singapore's CLS (Cybersecurity Labelling Scheme for IoT) is a labelling scheme for IoT devices launched in October 2020 by the Cyber Security Agency of Singapore (CSA). It shows a device's security level with 1 to 4 stars.
+keyPoints:
+  - "There are four levels. Level 1 is the first three provisions of ETSI EN 303 645, Level 2 is all of its mandatory requirements, Level 3 adds binary analysis, and Level 4 adds penetration testing"
+  - "The scheme started as voluntary, but home Wi-Fi routers were required to have Level 1 or higher by 2 May 2022"
+  - "A label is valid for the period during which security updates are provided, up to 3 years"
+  - "Japan's JC-STAR ★1 is recognized as CLS Level 1 from 1 June 2026"
+faq:
+  - q: "Is the CLS mandatory?"
+    a: >-
+      The scheme started as voluntary. However, home Wi-Fi routers sold in Singapore must meet the technical specification of IMDA (the infocomm regulator) and, since 2 May 2022, must have CLS Level 1 or higher.
+  - q: "Can Level 1 be obtained just by self-declaration?"
+    a: >-
+      According to CSA's overview document (version 1.4), even for Level 1, an approved test lab checks the declaration of conformity and evidence written by the manufacturer, and the application is submitted with that assessment attached.
+  - q: "If we have JC-STAR, can we get the CLS too?"
+    a: >-
+      According to CSA, under a memorandum of cooperation signed in March 2026, from 1 June 2026 JC-STAR ★1 is recognized as CLS Level 1 through a simplified procedure. Level 2 and above require separate checks.
+keywords:
+  - "Singapore CLS"
+  - "Cybersecurity Labelling Scheme"
+  - "CLS JC-STAR mutual recognition"
+---
+Singapore's CLS (Cybersecurity Labelling Scheme for IoT) is a labelling scheme launched by the Cyber Security Agency of Singapore (CSA) that shows the security level of IoT devices by a number of stars. Its aim is to let buyers compare the level of protection of devices in the store.
+
+This article is based on CSA's [scheme page](https://www.csa.gov.sg/our-programmes/certification-and-labelling-schemes/cybersecurity-labelling-scheme), its [page for manufacturers](https://www.csa.gov.sg/our-programmes/certification-and-labelling-schemes/cybersecurity-labelling-scheme/for-manufacturers/) and the [scheme overview document CCC SP-151-1 (version 1.4)](https://isomer-user-content.by.gov.sg/36/fac2a768-44f1-4e0d-bf07-604e8dde7b23/CCC%20SP-151-1%20CLS%28IoT%29%20Overview%20of%20the%20scheme%20v1.4.pdf). This article is not legal advice.
+
+## What kind of scheme is Singapore's CLS?
+
+According to the revision history of the overview document, the first version was released in October 2020. The scheme is run by the Cybersecurity Certification Centre (CCC) within CSA. Section 4.1.1 of the document describes the CLS as "a voluntary scheme initially".
+
+The first products covered were Wi-Fi routers and smart home hubs, which are widely used and have a large impact if compromised. It now extends to all types of consumer IoT devices, including IP cameras, smart locks, lighting and printers.
+
+Only home Wi-Fi routers are mandatory. According to CSA's application page, routers sold in Singapore were required to meet IMDA's (Infocomm Media Development Authority) technical specification for the security of residential gateways (IMDA TS RG-SEC) and to have **CLS Level 1 or higher by 2 May 2022**.
+
+## How do the four levels differ?
+
+The levels run from 1 to 4 and are shown by the number of stars on the label. A higher level is obtained on top of meeting all lower levels (for Level 3, the device passes test tiers 1, 2 and 3 in order).
+
+<Compare caption="The four CLS levels (based on CSA's overview document and page for manufacturers)">
+
+| Level | What it covers | What is submitted with the application |
+| --- | --- | --- |
+| 1 | The first three provisions of ETSI EN 303 645 (no universal default passwords, receive vulnerability reports, software can be updated) | Declaration of conformity and evidence, test lab assessment |
+| 2 | All mandatory requirements of ETSI EN 303 645 | Same as 1 |
+| 3 | Design following IMDA's IoT security guidelines, and analysis of software binaries by a test lab | In addition to 1, binaries of the device firmware and companion app |
+| 4 | Penetration testing by a test lab | In addition to 3, a penetration test report |
+
+</Compare>
+
+Level 1 corresponds to 5.1 to 5.3 of [ETSI EN 303 645](/guides/etsi-en-303-645/). For residential gateways (routers), the requirements of ETSI TS 103 848 (security requirements for residential gateways) are also added at Level 1 (note in the overview document). The binary analysis at Level 3 uses automated analysis tools to check that there are no known serious weaknesses, vulnerabilities or malware ([Static and dynamic firmware analysis](/guides/firmware-static-dynamic/)). The idea behind the penetration testing at Level 4 is explained in "[Penetration testing vs vulnerability assessment](/guides/pentest-vs-vulnerability-assessment/)".
+
+## How does the application proceed?
+
+<Steps>
+  <Step title="Choose the level and write the declaration">
+    For each requirement of the level you want, state in the declaration whether it is met, and gather supporting evidence.
+  </Step>
+
+  <Step title="Have an approved test lab check it">
+    A test lab approved by CSA checks the declaration and evidence. For Levels 3 and 4, the test lab performs the binary analysis and penetration testing.
+  </Step>
+
+  <Step title="Apply to CSA">
+    Apply through the government portal (GoBusiness) with the test lab's assessment attached, and the CCC reviews it.
+  </Step>
+
+  <Step title="Affix the label and publish the update period">
+    The label shows the level and registration number. The minimum period during which security updates are provided (the support period) must be published, at least on the manufacturer's website (overview document 8.2.2).
+  </Step>
+</Steps>
+
+From the buyer's point of view, one star means a device with basic protections such as [default passwords](/guides/iot-default-password/) that are not shared across all units and updates, and four stars means a device that has passed even a test lab's penetration test (CSA's page for consumers).
+
+A label is valid for **the period during which the manufacturer supports the device with security updates, up to 3 years** (13.2.1). When it expires, you apply again. If the conditions are no longer met, it can also be revoked.
+
+## How does it connect with other countries' schemes?
+
+CSA has concluded arrangements for mutual recognition with other countries' labels and laws.
+
+<Compare caption="Mutual recognition between the CLS and other schemes (based on CSA's scheme page, as of December 2026)">
+
+| Counterpart | Level recognized |
+| --- | --- |
+| Japan (JC-STAR) | ★1 recognized as CLS Level 1 (memorandum in March 2026, from 1 June) |
+| United Kingdom (PSTI Act) | Products compliant with the PSTI Act are recognized as Level 1. CLS labels are deemed to comply with the PSTI Act |
+| Germany (IT Security Label) | The German label is recognized as Level 2 |
+| South Korea (KISA's CIC) | The basic level of CIC is recognized as Level 3 |
+| Finland | Arrangement ended on 1 August 2025 (because the Finnish scheme ended) |
+
+</Compare>
+
+The page for manufacturers states that a CLS label obtained through mutual recognition cannot be used to apply further to other schemes. Japan's scheme is covered in "[What is JC-STAR](/guides/jc-star-overview/)", the UK in "[What is the UK PSTI Act](/guides/uk-psti/)", and the US label in "[The US Cyber Trust Mark](/guides/us-cyber-trust-mark/)".
+
+<KeyPoints title="Summary" items={["Singapore's CLS is a voluntary label that shows IoT device security with 1 to 4 stars. Home Wi-Fi routers must have Level 1 or higher","Levels 1 and 2 are ETSI EN 303 645, Level 3 adds binary analysis, and Level 4 adds penetration testing","From Level 1, applications are submitted with an approved test lab's assessment","A label is valid for the period during which updates are provided, up to 3 years","JC-STAR ★1 is recognized as Level 1 from 1 June 2026"]} />

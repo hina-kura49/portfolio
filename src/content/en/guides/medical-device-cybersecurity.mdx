@@ -1,0 +1,138 @@
+---
+title: "Medical device cybersecurity requirements: comparing the rules in Japan, the US and the EU"
+description: >-
+  This guide compares medical device cybersecurity requirements under Japan's Essential Principles Article 12(3) and JIS T 81001-5-1, US FD&C Act section 524B and the EU MDR Annex I, and summarises what manufacturers need to prepare.
+definition: >-
+  Medical device cybersecurity requirements are the rules that national regulators impose on medical devices that connect to networks or other devices, so that the risk of cyberattacks is identified, assessed and kept reduced throughout the product's life. In Japan, Article 12(3) of the Essential Principles has applied since 1 April 2023.
+keyPoints:
+  - "In Japan, Article 12(3) of the Essential Principles has applied since 1 April 2023, and applications for approval or certification from 1 April 2024 need documents showing conformity with JIS T 81001-5-1 or a similar standard"
+  - "In the US, FD&C Act section 524B took effect on 29 March 2023 and requires submissions for \"cyber devices\" to include a plan for monitoring vulnerabilities, update procedures and an SBOM"
+  - "In the EU, sections 17.2, 17.4, 18.8 and others of MDR Annex I are the cybersecurity requirements, and MDCG 2019-16 explains how to interpret them"
+  - "Every jurisdiction builds on the IMDRF guidance (N60) and requires a continuous approach from design through to post-market vulnerability handling"
+faq:
+  - q: "When did medical device cybersecurity requirements become mandatory?"
+    a: >-
+      In Japan, Article 12(3) of the Essential Principles has applied since 1 April 2023. A transitional period ran until 31 March 2024, and medical devices for which approval or certification is applied for on or after 1 April 2024 must be accompanied by documents showing conformity. In the US, FD&C Act section 524B took effect on 29 March 2023.
+  - q: "Can a medical device be sold in Japan without conforming to JIS T 81001-5-1?"
+    a: >-
+      The Ministry of Health, Labour and Welfare notification (PSEHB/MDED Notification No. 0331-8) states that confirming conformity with JIS T 81001-5-1, or with another appropriate internationally used standard such as IEC 81001-5-1, may be treated as confirming conformity with Article 12(3). In that case, the applicant explains why using that standard is appropriate at the time of application.
+  - q: "Do cybersecurity requirements apply to general medical devices (Class I)?"
+    a: >-
+      According to the same notification, conformity must also be confirmed for general medical devices, but no documents need to be attached to the notification filing. For specially controlled and controlled medical devices, documents are attached to the application.
+  - q: "Are medical devices covered by the EU Cyber Resilience Act (CRA)?"
+    a: >-
+      Medical devices covered by the MDR or IVDR are excluded from the CRA (CRA Article 2(2)). Medical device cybersecurity is required under Annex I of the MDR and IVDR. However, health-related devices that are not medical devices can fall within the scope of the CRA.
+keywords:
+  - "medical device cybersecurity requirements"
+  - "Essential Principles Article 12(3)"
+  - "JIS T 81001-5-1"
+  - "MDCG 2019-16"
+---
+Medical device cybersecurity requirements are the rules that national regulators impose on medical devices that connect to networks or other devices, so that the risk of cyberattacks is identified, assessed and kept reduced throughout the product's life. Japan, the US and the EU have all spelled out these requirements explicitly since the start of the 2020s.
+
+This article sets the requirements of Japan, the US and the EU side by side and gives an overview of what manufacturers need to prepare. The details of US section 524B and the technical weaknesses of devices inside hospitals will be covered in separate articles. This is not legal advice, so check product-specific decisions with regulatory experts or the review authority.
+
+## Why do medical devices have their own rules?
+
+Medical devices are products whose safety and effectiveness are reviewed by the state in the first place. If a cyberattack stops a device or rewrites its settings, patients may be directly harmed. For this reason, medical device cybersecurity is treated not only as a matter of protecting information but also **as part of risk management to protect patient safety**.
+
+The international foundation is "Principles and Practices for Medical Device Cybersecurity" (N60), published in 2020 by the IMDRF (International Medical Device Regulators Forum, a group of national medical device regulators). Japan's Ministry of Health, Labour and Welfare also explains that it revised the Essential Principles based on this document. In 2023, the IMDRF also issued guidance on legacy medical devices and on SBOMs (the originals and translations are available on the [Ministry of Health, Labour and Welfare's medical device cybersecurity page](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000179749_00009.html)).
+
+Requirements in this field follow a separate path from the EU [Cyber Resilience Act (CRA)](/guides/cra-overview/). This is because products covered by the MDR and IVDR (the EU regulations on medical devices and in vitro diagnostic medical devices) are excluded from the scope of the CRA.
+
+## What is required in Japan?
+
+The core in Japan is Article 12(3) of the "Essential Principles" based on the Act on Pharmaceuticals and Medical Devices. It was added by the amendment of 9 March 2023 (MHLW Notice No. 67 of 2023) and **has applied since 1 April 2023**.
+
+The Ministry of Health, Labour and Welfare notification "[On the application of Article 12(3) of the Essential Principles for medical devices](https://www.pmda.go.jp/files/000269637.pdf)" (PSEHB/MDED Notification No. 0331-8, 31 March 2023) summarises the requirements from three perspectives.
+
+1. Have a plan to ensure cybersecurity throughout the entire product lifecycle
+2. Design and manufacture the product to reduce cyber risk
+3. Define the minimum requirements for the hardware, networks and IT security measures needed to operate it
+
+The scope includes "medical devices using programs that connect to other devices or networks". As things a device may "connect" to, the notification lists other medical devices and IoT devices, external storage media such as USB drives and SD cards, electronic medical records, personally brought-in PCs, and networks inside and outside the hospital.
+
+As a way to confirm conformity, the notification names **JIS T 81001-5-1** (a standard defining security activities across the product lifecycle of health software, corresponding to the international standard IEC 81001-5-1). It is positioned as adding security activities to JIS T 2304, which defines how medical device software is developed. Conformity may also be confirmed with an internationally used standard such as IEC 81001-5-1, in which case the applicant explains its appropriateness at the time of application.
+
+<Compare caption="How to show conformity with Article 12(3) (compiled from PSEHB/MDED Notification No. 0331-8)">
+
+| Category | At application or notification filing | Ongoing |
+| --- | --- | --- |
+| Specially controlled and controlled medical devices | Attach documents showing conformity with JIS T 81001-5-1 or similar | Keep records of the confirmation and present them when requested in an inspection |
+| General medical devices | No documents attached to the notification filing (conformity confirmation is still required) | Same as above |
+| Products approved, certified or notified on or before 31 March 2024 | No new application needed. Attach documents to partial change applications made on or after 1 April 2024 | For products sold on or after 1 April 2024, be ready to present documents on request |
+
+</Compare>
+
+Notifications and Q&As have continued after the requirements started to apply. The Ministry of Health, Labour and Welfare page lists points to note when confirming conformity (23 May 2023), vulnerability management (28 March 2024), measures for VPN devices and other equipment connected to medical devices (19 March 2026), and the "SBOM Introduction and Operation Guidelines (1st edition)" (25 August 2026). For [SBOMs](/guides/sbom/) (software bills of materials), Japan has now reached the stage where concrete guidance for medical devices has been issued.
+
+## What is required in the US?
+
+In the US, section 524B was added to the FD&C Act (Federal Food, Drug, and Cosmetic Act) in 2022, giving the FDA (US Food and Drug Administration) explicit authority to require cybersecurity. According to [the FDA's explanation](https://www.fda.gov/medical-devices/medical-device-cybersecurity/cybersecurity-resources-medical-device-manufacturers-guidance-resources-and-faqs), this authority took effect on **29 March 2023**.
+
+A "cyber device" subject to section 524B is a device that includes software validated, installed or authorized by the sponsor, has the ability to connect to the internet, and has technological characteristics that could be vulnerable to cybersecurity threats. Submissions include a plan to identify and address post-market vulnerabilities, procedures for releasing updates and patches, and an SBOM covering commercial, open-source and off-the-shelf software, among other items.
+
+The FDA's approach is set out in the guidance "[Cybersecurity in Medical Devices: Quality Management System Considerations and Content of Premarket Submissions](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cybersecurity-medical-devices-quality-management-system-considerations-and-content-premarket)". According to the FDA page, the current version is the final version of February 2026, which supersedes the version of 27 June 2025.
+
+## What is required in the EU?
+
+In the EU, [Annex I](/guides/cra-annex-i-firmware/) (general safety and performance requirements) of the MDR (Medical Devices Regulation (EU) 2017/745) and the IVDR (In Vitro Diagnostic Medical Devices Regulation (EU) 2017/746) contains items related to cybersecurity. Guidance on how to read them is "[MDCG 2019-16 Rev.1](https://health.ec.europa.eu/document/download/b23b362f-8a56-434c-922a-5b3ca4d0a7a1_en)" (December 2019, revised July 2020) from the MDCG (Medical Device Coordination Group), made up of national authorities. The document states at the outset that it is not legally binding.
+
+<Compare caption="Items in MDR Annex I that deal directly with cybersecurity (compiled from MDCG 2019-16 Rev.1)">
+
+| MDR Annex I | IVDR Annex I | Content |
+| --- | --- | --- |
+| 17.2 | 16.2 | Develop software in accordance with the state of the art, taking into account the principles of development lifecycle, risk management including information security, verification and validation |
+| 17.4 | 16.4 | Set out minimum requirements for the hardware, IT networks and IT security measures needed to run the software |
+| 18.8 | (none) | Protect against unauthorised access that could hamper the device from functioning as intended |
+| 23.4 (ab) | 20.4.1 (ah) | State the minimum IT requirements in the instructions for use |
+
+</Compare>
+
+MDCG 2019-16 also lists as relevant the items on risk reduction (1-4 and 8) and on connections with other devices (14.1, 14.2 d and 14.5).
+
+## Where are the requirements of Japan, the US and the EU the same, and where do they differ?
+
+Although the wording and formats differ, what they require is very similar. The differences show up in what must be attached to submissions and in how post-market obligations are written.
+
+<Compare caption="Medical device cybersecurity requirements in Japan, the US and the EU (compiled from each jurisdiction's primary sources)">
+
+| Aspect | Japan | US | EU |
+| --- | --- | --- | --- |
+| Legal basis | Essential Principles Article 12(3) | FD&C Act section 524B | MDR and IVDR Annex I |
+| Start | 1 April 2023 (transitional period until 31 March 2024) | 29 March 2023 | MDR applies from May 2021 |
+| Main standards and guidance | JIS T 81001-5-1, MHLW guidance and Q&As | FDA premarket guidance (February 2026 version) | MDCG 2019-16 Rev.1 |
+| SBOM | Guidelines (1st edition) in August 2026 | Included in submissions (stated in law) | Not stated in the legal text. Covered by MDCG guidance and similar |
+| Post-market | Notification on vulnerability management (March 2024) and others | A plan for vulnerability monitoring and response is included in submissions | Handled as part of post-market surveillance |
+
+</Compare>
+
+Wherever you sell, the underlying work is the same.
+
+<Steps>
+  <Step title="List how the device connects and where it is used">
+    List the device's "entry points", such as networks, USB, wireless and companion apps. The assumptions change depending on where it is used, such as a hospital or the home.
+  </Step>
+
+  <Step title="Identify threats and assess them by their impact on patients">
+    List the attacks possible at each entry point, assess the risk by its impact on patient safety, and link it to safety risk management.
+  </Step>
+
+  <Step title="Reduce risk through design and verify it through testing">
+    Reduce risk with authentication, encryption and update mechanisms, and verify it with penetration testing and similar tests. Compile the list of components into an SBOM.
+  </Step>
+
+  <Step title="Run post-market vulnerability handling">
+    Decide on a process to track vulnerabilities in components, release updates and inform healthcare providers.
+  </Step>
+</Steps>
+
+## Where should manufacturers start?
+
+First, determine which jurisdictions and which categories your devices fall into. Then compare the activities of JIS T 81001-5-1 (IEC 81001-5-1) against your current development process to see where it falls short, which gives you a foundation that works for Japan, the US and the EU alike.
+
+Post-market preparation tends to be put off, but both Japan and the US require it. For a vulnerability intake point and response structure, see the [PSIRT article](/guides/psirt/); for tracking vulnerabilities in components, see the [CVE article](/guides/cve/) and the [SBOM article](/guides/sbom/).
+
+Attacks that take the device apart and go after the board or the [firmware](/guides/what-is-firmware/) also belong in the risk assessment. Whether the firmware can be extracted, or whether debug ports are left open, cannot be confirmed from documents alone.
+
+<KeyPoints title="Summary" items={["Japan: Essential Principles Article 12(3) has applied since 1 April 2023, and conformity is confirmed with JIS T 81001-5-1 or similar","US: FD&C Act section 524B has been in effect since 29 March 2023, and submissions include an SBOM and a vulnerability response plan","EU: required by sections 17.2, 17.4, 18.8 and others of MDR Annex I, with MDCG 2019-16 explaining how to read them","Everywhere, a continuous approach from design through to post-market vulnerability handling is required"]} />

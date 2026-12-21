@@ -1,0 +1,97 @@
+---
+title: "What is a hardware CTF? Places to practise without real hardware, and how to progress"
+description: >-
+  Explains what a hardware CTF is, by challenge format. Covers the differences between simulated challenges solved in a browser, challenges you flash onto your own board, and glitching and side-channel challenges, plus how beginners can progress step by step and the rules to keep.
+definition: >-
+  A hardware CTF is a set of challenges, for competition or practice, in which you analyse a device's board, chips and firmware to extract hidden strings called "flags", competing on speed or number. They range from challenges solved in a simulated environment in the browser to challenges you flash onto your own board and solve.
+keyPoints:
+  - "A hardware CTF is a place to safely practise UART, flash, debug ports, glitching and side channels within a defined scope"
+  - "Challenges solved in a simulated environment need no real hardware or tools. Start here"
+  - "With challenges you flash onto your own board, you can work with real signals and real malfunctions"
+  - "Use the techniques you learn from challenges only on your own devices or authorised devices"
+faq:
+  - q: "Can I take part in a hardware CTF as a complete beginner?"
+    a: >-
+      Yes. If you start with challenges solved in a simulated environment, or past challenges published for practice, you can progress without real hardware or tools. Choosing challenges with published solutions (write-ups) lets you learn when you get stuck.
+  - q: "What do I need for challenges that use real hardware?"
+    a: >-
+      It depends on the challenge. For example, Riscure's RHme (2016) was solved by flashing the challenges onto a standard Arduino Nano or Uno (with the ATmega328P chip). Glitching and side-channel challenges sometimes need dedicated tools.
+  - q: "Can I try techniques I learned in a CTF on devices around me?"
+    a: >-
+      Only on devices you own or devices whose owner has given permission. In a CTF, you can solve the challenges because they are defined as fair game. Analysing other people's devices without permission may violate laws or contracts.
+keywords:
+  - "hardware CTF"
+  - "embedded CTF"
+  - "IoT CTF practice"
+---
+
+A CTF (Capture The Flag) is a format of security challenge in which you score points by finding hidden strings. In a hardware CTF, the stage becomes boards, chips and [firmware](/guides/what-is-firmware/). This article covers the formats hardware CTFs take and how beginners can make good use of them. The overall learning order is explained in "[How to learn hardware security](/guides/learn-hardware-security/)".
+
+<Callout kind="warning" title="Use techniques learned from challenges only on your own devices or authorised devices">
+  You can solve CTF challenges because they are defined as fair game. Using the same techniques on other people's devices without permission may violate laws or contracts.
+</Callout>
+
+## What do you compete on in a hardware CTF?
+
+You compete to extract flags hidden inside devices. The method differs by challenge, and uses techniques such as the following.
+
+- Read the [UART](/guides/uart-shell/) log, interrupt boot and get a shell
+- Read out the contents of [SPI flash](/guides/spi-flash/), unpack the firmware and look for secrets
+- Halt the chip over [JTAG and SWD](/guides/jtag-swd/) and read memory
+- Skip verification code with [fault injection](/guides/fault-injection/) (briefly disturbing power or the clock to cause a malfunction)
+- Recover keys with a [side-channel attack](/guides/side-channel-attack/) (inferring secrets from power consumption and similar)
+
+All of these are the same points you check when assessing real devices. The advantage is that you can practise safely within the defined scope of a challenge.
+
+## What formats do hardware CTFs take?
+
+They fall broadly into three types.
+
+<Compare caption="Main formats of hardware CTFs">
+
+| Format | What you use | Real hardware | Suitable stage |
+| --- | --- | --- | --- |
+| Solve in a simulated environment | A simulated device on your computer or in the browser | Not needed | The very first step |
+| Flash the challenge onto your own board | Distributed challenge files and a commercial development board | Needed | After getting used to UART and firmware |
+| Glitching and side-channel challenges | A challenge board and tools for measurement or inducing faults | Needed | When going a step deeper |
+
+</Compare>
+
+### Solving in a simulated environment
+
+No real hardware or tools are needed, so this suits beginners. The Learn challenges (`hwn learn`) in [hwntools](/guides/hwntools/), which I develop, work against a simulated router on your computer: you read UART, interrupt [U-Boot](/guides/uboot-secure-boot/), read out the flash and get a shell in order, finishing with a challenge to capture the flag. No board, soldering iron or USB-UART adapter is needed.
+
+[Microcorruption](https://microcorruption.com/) is a well-known embedded CTF solved in the browser.
+
+### Flashing the challenge onto your own board
+
+In this format, you flash distributed challenge files onto a commercial development board and solve them. For example, Riscure's RHme (2016) is described in its [public repository](https://github.com/Keysight/Rhme-2016) as a "low-level hardware CTF" covering side channels, fault injection, cryptanalysis and software exploitation. It runs on a standard Arduino Nano or Uno (with the ATmega328P chip), and the challenge files and flashing commands are in the repository. Challenges from past competitions can be used for practice in this way.
+
+### Glitching and side-channel challenges
+
+Challenges dealing with malfunctions and power consumption need tools for measurement or inducing faults. [ChipWhisperer](/guides/chipwhisperer/) comes with Jupyter notebook tutorials for learning and can also be used as practice before a CTF.
+
+## How should beginners progress?
+
+<Steps>
+  <Step title="Learn the workflow in a simulated environment">
+    Using challenges that need no real hardware, work through the whole flow of UART, U-Boot, reading out flash and unpacking firmware.
+  </Step>
+  <Step title="For challenges you could not solve, read the write-up and solve them again">
+    For challenges from past competitions, participants have often published their solutions (write-ups). After reading one, solve the challenge again without looking at anything.
+  </Step>
+  <Step title="Work with real signals on your own board">
+    Flash a distributed challenge onto a board and solve it while checking real signals with a multimeter or [logic analyser](/guides/logic-analyzer/). Use "[Starter kit](/guides/hardware-hacking-starter-kit/)" as a reference for assembling tools.
+  </Step>
+  <Step title="Check the same techniques on your own devices">
+    On devices you do not mind breaking, such as second-hand devices you bought yourself, check how the techniques you learned from challenges look on real products.
+  </Step>
+</Steps>
+
+## Rules to keep when taking part
+
+- Attack only within the scope allowed by the competition rules. Do not touch the venue network or other participants' equipment
+- When powering or soldering challenge boards, watch out for burns, static electricity and short circuits. Precautions are summarised in "[Soldering basics](/guides/soldering-basics/)"
+- Use the techniques you learn only on your own devices or authorised devices
+
+<KeyPoints title="Summary" items={["A hardware CTF is a place to practise the same techniques used in assessments within a defined scope","Start with a simulated environment that needs no real hardware","Master techniques by re-solving past challenges with write-ups","Use what you learn only on your own devices or authorised devices"]} />

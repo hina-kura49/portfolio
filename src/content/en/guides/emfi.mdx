@@ -1,0 +1,129 @@
+---
+title: "What is electromagnetic fault injection (EMFI): how a coil targets a chip, and how it differs from voltage glitching"
+description: >-
+  What electromagnetic fault injection (EMFI) is, explained through how a coil and a pulse corrupt instructions, how it differs from voltage glitching, and how attackers think about finding the right location and timing. Also covers a published ESP32 case and the protections manufacturers can use, based on primary sources.
+definition: >-
+  Electromagnetic fault injection (EMFI) is an attack that drives a strong, short current through a small coil placed directly above a chip, using the resulting electromagnetic pulse to disturb signals inside the chip for an instant and corrupt instructions or loaded values. Its distinguishing feature is that it can cause faults at a chosen location and time without touching the power lines.
+keyPoints:
+  - "EMFI uses a short electromagnetic pulse from a coil to induce voltages inside a chip, corrupting instruction fetches and value loads"
+  - "Unlike voltage glitching, it can target both a \"location\" on the chip and a \"time\" without tampering with the power lines"
+  - "On the other hand, the space of locations and times is large, and finding a hit can take hundreds of thousands of attempts"
+  - "For ESP32 (revisions v3.0 and v3.1), it was disclosed that EMFI can enter the ROM download mode even with secure boot and flash encryption enabled (CVE-2023-35818)"
+  - "Protection combines choosing chips whose ROM has fault injection countermeasures, per-device keys and double checks in software"
+faq:
+  - q: "Which is more dangerous, EMFI or voltage glitching?"
+    a: >-
+      Neither is clearly worse. Voltage glitching uses cheap tools and is a likely attack on devices where the board's power supply can be accessed. EMFI takes more effort to prepare and search, but it does not require touching the power lines and can target just part of a chip, so it can sometimes avoid voltage monitoring circuits. Designs should take both into account.
+  - q: "Does EMFI require opening up the chip package?"
+    a: >-
+      Not always. Espressif's advisory AR2023-005 explains that in EMFI the probe is placed on the chip surface, and in some cases the chip's metal shield is removed to make it more effective. Unlike voltage glitching, there is usually no need to disconnect the power lines.
+  - q: "If there is a power glitch detection circuit, does it also prevent EMFI?"
+    a: >-
+      Not necessarily. The detection circuit watches the supply voltage, while EMFI causes local disturbances in part of the chip. How effective a detection circuit is against EMFI needs to be checked in the chip manufacturer's documentation.
+  - q: "How can we check whether our own device is vulnerable to EMFI?"
+    a: >-
+      First, check the manufacturer's advisories and CVEs for the chip and revision you use. Then identify where there is "processing where a single decision determines whether to pass", such as secure boot verification or readout protection, and estimate the damage if it were broken. Decide whether to test on real hardware based on that estimate.
+keywords:
+  - "electromagnetic fault injection EMFI"
+  - "what is EMFI"
+  - "EM fault injection"
+  - "EMFI countermeasures"
+  - "Electromagnetic Fault Injection"
+---
+
+Among [fault injection](/guides/fault-injection/) techniques, EMFI is the one that uses electromagnetic waves instead of the power supply. The fault injection article focused on voltage glitching. This article focuses on EMFI and goes deeper into what happens, how it differs from voltage glitching, and what defenders need to consider.
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  EMFI involves high-voltage pulses and can damage devices. Doing it on someone else's device may violate laws or contracts. Test only your own products or devices for which you have written permission from the owner. This article stays at the level of detail defenders need to understand the mechanism.
+</Callout>
+
+## What is EMFI (electromagnetic fault injection)?
+
+EMFI (Electromagnetic Fault Injection) is an attack that passes a very short, strong current through a coil placed near a chip to emit an electromagnetic pulse, disturbing the chip's internal operation for an instant. The aims of the disturbance are the same as in other fault injection: skipping the check of "whether the signature is valid", corrupting loaded values, and so on.
+
+<Terms>
+  <Term name="EM probe">
+    A small coil used to emit the pulse. It is brought close to the chip, directly above it.
+  </Term>
+
+  <Term name="Pulse generator">
+    A device that sends short, high-voltage pulses of tens to hundreds of nanoseconds into the coil.
+  </Term>
+
+  <Term name="Fault model">
+    The pattern of "how" instructions or values change when a fault is injected, such as an instruction being replaced by another instruction, or the bits of a value being biased towards 1.
+  </Term>
+</Terms>
+
+### Why do electromagnetic waves corrupt instructions?
+
+When the current in a coil changes suddenly, voltages are induced in the wiring of nearby circuits (electromagnetic induction). The paper by Moro et al., "[Electromagnetic fault injection: towards a fault model on a 32-bit microcontroller](https://arxiv.org/abs/1402.6421)" (FDTC 2013), concludes that the coupling between the probe and the chip occurs mainly through the power distribution network, and results in "timing faults" where signals do not arrive in time.
+
+The paper showed that on a Cortex-M3 microcontroller, the transfers that fetch instructions and values from flash memory are particularly easy to corrupt. Faults where an instruction is replaced by another instruction, and faults where the bits of a loaded value are biased towards 1, were observed. The higher the pulse voltage, the larger the corruption of loaded values.
+
+## How is EMFI different from voltage glitching?
+
+The biggest difference is that **it can target not only a time, but also a location on the chip**. Voltage glitching shakes the power supply of the whole chip at once, but EMFI disturbs only the part directly beneath the coil. Moro et al. write that, depending on the probe position, they could find positions that corrupted only data transfers without affecting instruction transfers.
+
+<Compare caption="EMFI compared with voltage glitching (general tendencies; varies by chip and tools)">
+
+| Aspect | Voltage glitching | EMFI |
+| --- | --- | --- |
+| What it disturbs | The supply voltage of the whole chip | Part of the chip directly beneath the coil |
+| How the board is modified | Often disconnecting power lines, removing capacitors, etc. | No need to touch the power lines. The shield is sometimes removed |
+| How the target is set | The time (when to glitch) and the glitch shape | The time, plus the position on the chip and the pulse strength and width |
+| Search effort | Relatively small | Larger, because position combinations are added |
+| Power monitoring circuits | Likely to be triggered | May be bypassed because the disturbance is local |
+
+</Compare>
+
+In the conclusion of their paper, Moro et al. state that EMFI causes faults similar to voltage and clock glitches, so countermeasures against those may be bypassed with EMFI. Techniques that disturb the clock are covered in "[What is a clock glitch](/guides/clock-glitch/)".
+
+## How do attackers find the location and time to target with EMFI?
+
+They try combinations in order, within bounded ranges, to find a hit. The approach has four stages.
+
+<Steps>
+  <Step title="Determine when the target processing happens">
+    Estimate how long after power-on, or after some trigger, signature verification or the loading of protection settings runs. Methods for reading processing boundaries from power consumption waveforms are introduced in "[What is a side-channel attack](/guides/side-channel-attack/)".
+  </Step>
+
+  <Step title="Scan the chip surface on a fine grid">
+    Using a stage that moves the probe, shift it across the chip surface a little at a time. Moro et al. built maps of results by covering a 3 mm square in 200 µm steps, and a 20 ns time window in 200 ps steps.
+  </Step>
+
+  <Step title="Vary the pulse strength and width">
+    Too strong, and the device simply stops; too weak, and nothing happens. Look for the range in between where only the intended fault occurs.
+  </Step>
+
+  <Step title="Classify and record the results">
+    Classify results as "no change", "stopped", "entered exception handling" and "the targeted value or branch changed". Investigate the locations and times that produced the last result in finer detail.
+  </Step>
+</Steps>
+
+Hits are narrow and take time to find. Espressif's advisory AR2023-005 also says that an attacker needs hundreds of thousands of attempts to find the location on the chip surface.
+
+## What published EMFI cases are there?
+
+A representative example is [CVE-2023-35818](https://www.cve.org/CVERecord?id=CVE-2023-35818) in Espressif's [ESP32](/guides/esp32-security/). According to Espressif's advisory "[AR2023-005](https://documentation.espressif.com/AR2023-005%20Security%20Advisory%20Concerning%20Bypassing%20Secure%20Boot%20and%20Flash%20Encryption%20Using%20EMFI%20EN.pdf)" (11 July 2023):
+
+- It affects ESP32 revisions v3.0 and v3.1. It was reported by researchers from Raelize and the Technology Innovation Institute
+- Even with [secure boot](/guides/secure-boot/) (V2) and flash encryption enabled in production settings and the ROM [UART](/guides/uart-shell/) download mode permanently disabled, EMFI could be used to manipulate the program counter (the address of the next instruction to run) and jump into that mode
+- As a result, an attacker can run arbitrary small programs in internal memory and read the flash contents in decrypted form
+- It is a semi-invasive attack that requires skill and precision to find the location on the chip and the timing, and its success rate is low
+
+This is an example where the design of the ROM that runs at the very first stage of boot was targeted; ROM weaknesses are covered in detail in "[Boot ROM vulnerabilities](/guides/bootrom-vulnerability/)". The advisory states that ESP32-S2, ESP32-C3, ESP32-S3 and later chips have countermeasures in ROM against fault injection, including this attack.
+
+## How should manufacturers prepare for EMFI?
+
+There is no single countermeasure that fully prevents it. AR2023-005 also states that there is no immediate fix for this issue, and then lists general recommendations.
+
+- **Choose chips down to the revision.** Even within the same product family, whether the ROM has fault injection countermeasures differs by revision and generation.
+- **Use a different key for each device.** Even if one unit is broken, the attack cannot be extended to other devices of the same product. AR2023-005 notes that this makes the attack less attractive.
+- **Choose parts with the flash inside the package.** AR2023-005 states that SiPs (parts with multiple chips in one package) whose flash pins are not exposed, such as the ESP32-PICO-V3, can make this attack harder.
+- **On the software side, write code so that a single fault does not change the outcome.** Techniques such as doubling checks and defaulting to failure are summarised in "[What is fault injection](/guides/fault-injection/)".
+- **Make the enclosure hard to open, and make opening evident.** The thinking behind protections that keep the device out of reach is covered in "[What is tamper resistance](/guides/tamper-resistance/)".
+
+In its June 2026 advisory "[AR2026-005](https://documentation.espressif.com/AR2026-005_Security_Advisory_Concerning_AES_Key_Recovery_Using_Voltage_Fault_Injection_on%20ESP32-S3_EN.pdf)", Espressif writes that newer families such as ESP32-C61, ESP32-C5, ESP32-H2 (revision v1.2) and ESP32-P4 have glitch detection circuits. However, that advisory deals with voltage glitches.
+
+<KeyPoints title="Summary" items={["EMFI is fault injection that disturbs part of a chip with an electromagnetic pulse from a coil, corrupting instructions and loaded values","Unlike voltage glitching, it can target both location and time without touching the power supply. In return, the search takes much more effort","For ESP32 (v3.0 and v3.1), a weakness allowing EMFI to enter the ROM download mode was disclosed (CVE-2023-35818)","Prepare in layers: chip selection down to the revision, per-device keys, double checks in software and enclosures that are hard to open"]} />

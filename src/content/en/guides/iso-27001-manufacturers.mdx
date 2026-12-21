@@ -1,0 +1,93 @@
+---
+title: "ISO 27001 and manufactured products: ISMS certification vs. product security"
+description: >-
+  ISO/IEC 27001 certification demonstrates an organization's management system (ISMS), not that a product is secure. This guide explains how manufacturers can apply their ISMS to product development and how it differs from the CRA and IEC 62443.
+definition: >-
+  ISO/IEC 27001 is an international standard that sets out the requirements for a system through which an organization manages information security (ISMS). What is certified is the organization and its scope; it does not certify the security of the product itself.
+keyPoints:
+  - "ISO/IEC 27001 certification is certification of \"an organization's system,\" not of a product"
+  - "The current edition is ISO/IEC 27001:2022 with its amendment (Amd 1:2024); in Japan, JIS Q 27001:2023 and JIS Q 27001:2025 are used together"
+  - "Annex A contains controls that can be applied to product development, such as secure development, supplier management and technical vulnerability management"
+  - "CRA conformity and the JC-STAR label must be demonstrated per product, and ISMS certification cannot substitute for them"
+faq:
+  - q: "If we hold ISO 27001 certification, does that mean we comply with the CRA?"
+    a: >-
+      No. The CRA requires each product to meet the essential requirements, demonstrated through conformity assessment and CE marking. ISO 27001 certifies an organization's system, so it cannot substitute for product conformity. However, the vulnerability management and supplier management set up under an ISMS can be used in preparing for the CRA.
+  - q: "When a manufacturer obtains ISO 27001, is product development within scope?"
+    a: >-
+      The organization decides the scope. It can cover only internal IT or part of a factory, so whether product development and the PSIRT are included needs to be decided deliberately when obtaining certification.
+  - q: "What standards demonstrate product security?"
+    a: >-
+      It depends on the sector. For control equipment there are IEC 62443-4-1 and 4-2, for vehicles ISO/SAE 21434, and for consumer IoT devices ETSI EN 303 645, among others. There are also requirements set by regulatory schemes, such as the EU CRA and Japan's JC-STAR.
+keywords:
+  - "ISO 27001 for manufacturers"
+  - "ISMS vs product security"
+  - "ISO 27001 CRA"
+---
+
+Manufacturers sometimes ask, "We have ISO 27001, so our product security is covered too, right?" The answer is: "It provides a foundation for the system, but it does not demonstrate that the product is secure." This article confirms what ISO/IEC 27001 certifies, then sets out how it can be applied to product development and how it differs from product standards and the EU [CRA](/guides/cra-overview/).
+
+## What does ISO 27001 certify?
+
+ISO/IEC 27001 is a standard that sets out the requirements for a system through which an organization manages information security: the ISMS (Information Security Management System). It requires a cycle of identifying risks, deciding on measures, operating them and reviewing them.
+
+What is certified is **the organization and the scope the organization has defined**. A scope is defined, such as "the head office's information systems department" or "production management at Factory A," and a certification body confirms that the ISMS is operating within it. It is not a certification that checks whether each individual product is secure.
+
+According to the [certification criteria page](https://isms.jp/isms/about.html) of ISMS-AC, which accredits certification bodies in Japan, the current certification criteria are ISO/IEC 27001:2022 together with its amendment, ISO/IEC 27001:2022/Amd 1:2024. In the Japanese Industrial Standards, JIS Q 27001:2023 is used together with JIS Q 27001:2025, which corresponds to the amendment. The amendment adds consideration of climate change as an issue surrounding the organization and does not change the content of the controls.
+
+## Are there controls that can be applied to product development?
+
+Yes. Annex A lists 93 controls (security measures) in four groups: organizational, people, physical and technological, and some of them can be used directly for managing product development and supply.
+
+<Compare caption="Annex A controls closely related to device development (excerpts from Annex A of ISO/IEC 27001:2022)">
+
+| Control | Content | Use in device development |
+| --- | --- | --- |
+| 5.19-5.21 | Supplier relationships, managing the ICT supply chain | Check the security of chips, modules and contract factories |
+| 8.8 | Management of technical vulnerabilities | Connect to a system for tracking vulnerabilities in components included in products |
+| 8.25 | Secure development life cycle | Build security work into the product development process |
+| 8.27, 8.28 | Secure system architecture and engineering principles, secure coding | Create rules for firmware design and coding |
+| 8.29 | Security testing in development and acceptance | Build pre-shipment assessments into the process |
+| 8.30 | Outsourced development | Check the quality of firmware from contractors |
+
+</Compare>
+
+The controls in the table are not standalone; each is selected when the results of the risk assessment show that "our organization needs it." For a company that makes products, including product development and products after shipment in the risk assessment makes the reasons for selecting these controls clear.
+
+However, these controls define "what the organization manages," not "what the product should have." For example, 8.25 requires having rules for secure development, but whether to include [secure boot](/guides/secure-boot/) or close debug ports is decided by product standards and regulatory schemes.
+
+## How does it differ from product security standards and schemes?
+
+<Compare caption="Differences between ISO 27001 and the main standards and schemes relating to products (organized from the scope of each)">
+
+| Name | What it covers | What it demonstrates |
+| --- | --- | --- |
+| ISO/IEC 27001 | An organization's information security system | Organizational certification (with scope) |
+| [IEC 62443-4-1](/guides/secure-development-lifecycle/) | Development process for building control equipment | Assessment and certification of the development process |
+| [IEC 62443-4-2](/guides/iec-62443-4-2/) | Technical requirements for control system components | Component capability level (SL-C) |
+| [ISO/SAE 21434](/guides/iso-21434/) | Cybersecurity engineering processes for vehicles and components | Process audits, input to type approval |
+| CRA | Products with digital elements sold in the EU | Per-product conformity assessment and CE marking |
+| [JC-STAR](/guides/jc-star-overview/) | IoT products in Japan | Per-product label |
+
+</Compare>
+
+**Certification of an organization's system and product conformity are different things.** Both the CRA and [JC-STAR](/guides/jc-star-level1/) require demonstrating that each product meets the requirements, and an ISO 27001 certificate cannot be used instead. On the other hand, the CRA's manufacturer obligations overlap with ISMS controls in places, such as vulnerability handling and component management. Companies with an ISMS can speed up their preparation by extending that system to the product side.
+
+## How to connect your ISMS to product security
+
+<Steps>
+  <Step title="Include product development and the PSIRT in the scope">
+    If the scope covers only internal IT, product development falls outside the ISMS. Review the scope in time for the next renewal audit.
+  </Step>
+  <Step title="Add product threats to the risk assessment">
+    Include in the assessment not only internal information assets but also the risks of shipped products being attacked, as a [threat analysis](/guides/threat-modeling-iot/).
+  </Step>
+  <Step title="Extend 8.8 vulnerability management to product components">
+    Just as with internal PCs and servers, manage the components included in products with an [SBOM](/guides/sbom/) and track their vulnerabilities. Make receiving reports and disclosure the job of the [PSIRT](/guides/psirt/).
+  </Step>
+  <Step title="Include product assessments in 8.29 testing">
+    Make the pre-shipment assessment an acceptance criterion and keep the results as records. They can also be used for CRA technical documentation and JC-STAR evidence.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["ISO/IEC 27001 certifies an organization's system and does not prove that a product is secure","The current certification criteria are ISO/IEC 27001:2022 and Amd 1:2024 (JIS Q 27001:2023 and 2025)","The Annex A controls for secure development, supplier management and vulnerability management can be applied to product development","CRA conformity and the JC-STAR label must be demonstrated per product"]} />

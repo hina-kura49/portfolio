@@ -1,0 +1,91 @@
+---
+title: "What is dm-verity: checking for tampering on every read"
+description: >-
+  dm-verity is a mechanism in which the Linux kernel checks contents against a hash tree on every read. Based on the kernel documentation, this guide covers how to protect the root hash, what happens when corruption is detected, differences in signature verification across versions, how to track vulnerabilities, and common gaps.
+definition: >-
+  dm-verity is a Linux kernel feature that checks each block of a read-only area against a hash tree whenever it is read, to confirm that it has not been modified.
+keyPoints:
+  - "It protects only read-only areas. Keep writable settings and logs elsewhere"
+  - "Security depends on the root hash. Protect the root hash with secure boot or a signature"
+  - "You can choose what happens when corruption is detected (log only, restart, or halt), and log-only is no protection"
+  - "Root hash signature verification is available from 5.4. A setting that makes signatures mandatory was added in the 7.4 release candidate"
+faq:
+  - q: "What is the difference between dm-verity and secure boot?"
+    a: >-
+      Secure boot is a mechanism that verifies the signatures of the bootloader and kernel at boot time. dm-verity checks the large file system beyond that on every read. The division of labour is that the kernel and configuration protected by secure boot protect dm-verity's root hash.
+  - q: "Does using dm-verity slow down boot?"
+    a: >-
+      According to the kernel documentation, hashes are verified only as needed when data is read, so the whole device does not have to be read first. For resource-constrained devices there is also a setting that verifies each block only the first time, but then modifications made while running can no longer be detected.
+  - q: "Can settings be written to a dm-verity area?"
+    a: >-
+      No. dm-verity is read-only. Keep settings, logs and user data in a separate writable area.
+keywords:
+  - "what is dm-verity"
+  - "dm-verity signature"
+  - "veritysetup"
+---
+
+dm-verity is one of the features of the Linux kernel's device-mapper (a mechanism that presents block storage in a different form). It checks a read-only area with hashes on every read, and fails the read if the contents have been modified. It is used to protect the root file system of Android devices and embedded Linux devices.
+
+Based on the kernel documentation "[dm-verity](https://docs.kernel.org/admin-guide/device-mapper/verity.html)", this article covers how the protection works, how to think about the build you ship, how to track vulnerabilities, and common gaps. The boot chain itself is covered in [secure boot](/guides/secure-boot/), and how Android uses it in [Android Verified Boot](/guides/android-verified-boot/).
+
+## How does dm-verity work?
+
+dm-verity splits the contents of an area into blocks of a fixed size (for example 4096 bytes) and computes a hash for each block. It groups several of those hashes and hashes them again, repeating this to build a "hash tree" that ends in a single **root hash**.
+
+On a read, it checks the hash of the block read all the way up to the root, and fails the read if they do not match. It can detect modification not only of the data blocks but also of the hash tree itself.
+
+The important point is that **dm-verity's security relies on the root hash being correct**. The kernel documentation also states that the caller who sets up dm-verity is assumed to have been verified in some way, such as by a signature. There are two broad ways to protect the root hash.
+
+<Compare caption="Ways to protect the root hash (compiled from the kernel documentation)">
+
+| Method | Details | Suited to |
+| --- | --- | --- |
+| Include it in the boot chain | Put the root hash in the kernel command line or initramfs (a small file system used at the very start of boot) of a signature-verified kernel | [U-Boot secure boot](/guides/uboot-secure-boot/) or Android vbmeta |
+| Sign the root hash | Verify a PKCS#7 signature against the kernel keyring (`DM_VERITY_VERIFY_ROOTHASH_SIG`) | Designs that add or replace areas later |
+
+</Compare>
+
+The hash tree and root hash can be created with [veritysetup](https://gitlab.com/cryptsetup/cryptsetup), a tool bundled with cryptsetup. It is common to build them into build systems such as Yocto and create them together with the image.
+
+## What do you decide for the build you ship?
+
+There are three main things to decide in the configuration.
+
+**The first is what happens when corruption is detected.** Here are the options from the kernel documentation.
+
+<Compare caption="What happens when corruption is detected (compiled from the kernel documentation)">
+
+| Setting | Behaviour | Suitability for products |
+| --- | --- | --- |
+| (none specified) | The read fails | The default |
+| `ignore_corruption` | Logs the error and continues reading | No protection. Development only |
+| `restart_on_corruption` | Restarts | Needs a mechanism to avoid restart loops |
+| `panic_on_corruption` | Halts the kernel | Devices that are allowed to stop |
+
+</Compare>
+
+**The second is how often blocks are verified.** With `check_at_most_once`, each block is verified only the first time it is read. The documentation warns that this is intended for resource-constrained devices, and that it detects only modifications made while the power is off, not modifications made while running.
+
+**The third is how signatures are handled.** Root hash signature verification is available from kernel 5.4. Whether signatures are mandatory is determined by the `dm_verity.require_signatures` parameter, which is disabled by default. The `DM_VERITY_VERIFY_ROOTHASH_SIG_FORCE` setting, which makes this impossible to switch off once enabled, is in the 7.4 release candidate (rc) as of December 2026, and is not in earlier versions.
+
+The documentation also states that adding FEC (a mechanism that repairs corrupted blocks) does not change the strength of protection, because repaired blocks are also verified against the hashes.
+
+## How do you track vulnerability information?
+
+dm-verity is part of the kernel, so track it as kernel fixes. According to the [kernel CVE documentation](https://docs.kernel.org/process/cve.html), the kernel developers' team can assign [CVE](/guides/cve/) numbers itself, assigns them to stable fixes that may be security-relevant, and publishes them on the linux-cve-announce mailing list. The documentation also states that because almost any bug in the kernel can be exploited, it is cautious and assigns numbers to the fixes it finds.
+
+As a result, **there are a very large number of kernel CVEs**. The realistic approach is to filter by the kernel version you use and the features you have enabled (including dm-verity), and keep taking in stable updates. Filtering tools are also mentioned in [Yocto security](/guides/yocto-security/).
+
+## What are the common gaps?
+
+- **The root hash is not protected.** If the root hash is in an unsigned kernel command line, the root hash can be replaced along with the area
+- **`ignore_corruption` is left in.** Shipping with the development setting means corruption is only logged
+- **There is no design for where to write.** Unable to write settings or logs, a writable area is added later, and important settings end up being read from it. Verify separately anything read from a writable area
+- **The kernel command line can be changed.** If the command line can be changed from the bootloader console or environment variables, the device can be booted with dm-verity removed. For protecting the bootloader see [U-Boot secure boot](/guides/uboot-secure-boot/), and for general Linux settings see [Embedded Linux hardening](/guides/embedded-linux-hardening/)
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Only try modifying areas or changing the kernel command line on your company's own devices or devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["dm-verity checks a read-only area against a hash tree on every read","Security depends on the root hash; protect it with secure boot or a signature","Decide the behaviour on corruption and how often blocks are verified to suit the product","Signature verification is available from 5.4, and the setting that makes signatures mandatory from the 7.4 release candidate","There are many kernel CVEs, so filter by version and enabled features when tracking them"]} />

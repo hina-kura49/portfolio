@@ -1,0 +1,126 @@
+---
+title: "Thread security: protecting the network key and the joining procedure"
+description: >-
+  Explains how Thread security works, in the order of the network key shared across the mesh, radio encryption, and the procedure for new devices to join (DTLS). Also covers gaps in where keys are stored and Border Router CVEs.
+definition: >-
+  Thread security is the set of mechanisms in Thread, a low-power wireless mesh network standard, that restrict which devices can join the network and protect their communication. Radio frames are encrypted with a network key shared across the whole network, and new devices receive the key through a DTLS procedure that uses a passphrase.
+keyPoints:
+  - "Thread network protection rests on a single network key shared by every device. If it leaks from one device, it affects the whole network"
+  - "Radio frames are protected with IEEE 802.15.4 security level 5 (encryption and tamper detection)"
+  - "A new device (Joiner) receives the network key through a DTLS procedure that uses a per-device passphrase (PSKd)"
+  - "Common gaps are storing keys in plaintext, weak passphrases, and the home network side of the Border Router"
+  - "The Border Router is the boundary between Thread and the home network, and many of the published CVEs are found there"
+faq:
+  - q: "Is Thread communication encrypted?"
+    a: >-
+      Yes. Devices on the network encrypt radio frames and detect tampering using keys derived from the shared network key. However, because every device on the network holds the key, if one device on the network is taken over, that network's communication can no longer be protected.
+  - q: "How do Thread and Matter differ?"
+    a: >-
+      Thread is a standard for the wireless network that connects devices (a path that speaks IPv6), while Matter is a standard for the language home appliances use to talk to each other on top of it and the procedure for adding devices. When a Matter device is added to a Thread network, the Thread network information is passed during the Matter procedure.
+  - q: "Does the network key change periodically?"
+    a: >-
+      There is a mechanism that advances the key sequence number to switch the key in use. By default, OpenThread switches every 672 hours (28 days). However, if the underlying network key has leaked, the switched keys can also be derived.
+  - q: "Why do Border Router weaknesses matter?"
+    a: >-
+      Because the Border Router is the boundary connecting the Thread network to the home network and the internet. If checks are missing there, traffic that should not get through can reach Thread devices from the outside, or reach the home network from the Thread network.
+keywords:
+  - "Thread security"
+  - "Thread network key"
+  - "OpenThread vulnerability"
+  - "Thread commissioning security"
+---
+
+Thread is a low-power wireless mesh network (a network where devices relay for each other) standard for small devices such as battery-powered sensors and lights. It is developed by the Thread Group and uses IPv6 over IEEE 802.15.4 radio. It is also widely used as the transport for the smart home standard [Matter](/guides/matter-security/). This article explains how Thread protects the network, where gaps tend to occur, and what weaknesses have been published.
+
+<Terms>
+  <Term name="Network Key">
+    A 128-bit key shared by every device on the Thread network. It is the source of the keys that protect radio frames and network management exchanges.
+  </Term>
+
+  <Term name="Commissioner">
+    The role that approves new devices joining and hands over network information. It is handled by a smartphone app or a function inside the Border Router.
+  </Term>
+
+  <Term name="Joiner">
+    A new device that is about to join the network.
+  </Term>
+
+  <Term name="Border Router">
+    A device that connects the Thread network to the Wi-Fi or Ethernet home network. Smart speakers and hubs often double as one.
+  </Term>
+</Terms>
+
+## How does Thread protect the network?
+
+The foundation of Thread's protection is a single network key held by every device on the network. According to Silicon Labs' Thread documentation ([Thread Fundamentals: Security](https://docs.silabs.com/openthread/2.7.3/thread-fundamentals/09-security)), Thread uses the network-wide key for encryption at the MAC layer (the layer that exchanges radio frames), and with IEEE 802.15.4-2006 security level 5 it encrypts the payload and detects tampering. Devices also exchange frame counters with neighbors through MLE (network management exchanges) to prevent attacks that resend old frames (replay).
+
+In the open-source implementation [OpenThread](https://github.com/openthread/openthread), the keys actually used are derived with HMAC-SHA256 from the network key and the "key sequence" (`src/core/thread/key_manager.hpp`). Advancing the key sequence switches the key in use, and the default interval is 672 hours (28 days).
+
+<Compare caption="Secrets used on a Thread network (organized from OpenThread documentation and implementation)">
+
+| Secret | Who holds it | What it is used for | Spread if leaked |
+| --- | --- | --- | --- |
+| Network key | Every device on the network | Protecting radio frames and network management exchanges | Network traffic can be read, fake devices can be added |
+| PSKc (Commissioner key) | The person who created the network and the Border Router | Authorizing a Commissioner as the network's manager | Someone can impersonate the network's manager |
+| PSKd (joining passphrase) | Each new device individually | That device's joining procedure | The joining procedure can be hijacked |
+
+</Compare>
+
+### How does a new device receive the key?
+
+A new device does not have the network key before joining. Through the joining procedure (MeshCoP, Mesh Commissioning Protocol), it receives the key in the following two stages.
+
+<Steps>
+  <Step title="The Commissioner is authorized as the network's manager">
+    The Commissioner uses the PSKc, derived from the passphrase chosen when the network was created, to set up an encrypted DTLS (TLS over UDP) channel with the Border Router. In OpenThread, the PSKc is derived by adding the string "Thread", the extended PAN ID and the network name to the passphrase as a salt and running PBKDF2 for 16,384 iterations (`src/core/meshcop/meshcop.cpp`).
+  </Step>
+  <Step title="The Joiner is verified with its passphrase and receives the key">
+    The new device uses its per-device passphrase (PSKd) to set up a DTLS channel with the Commissioner. In OpenThread, this DTLS uses EC-JPAKE (a method for deriving keys from a passphrase) combined with AES-128-CCM-8 (`src/core/meshcop/secure_transport.cpp`). Once verification is complete, the network information and network key are handed over.
+  </Step>
+</Steps>
+
+The OpenThread documentation ([Prepare the Thread Network and Joiner Device](https://openthread.io/guides/border-router/external-commissioning/prepare)) specifies the PSKd as 6 to 32 uppercase letters and digits (excluding I, O, Q and Z, which are easy to misread). For Matter devices, Thread network information is often handed over during Matter commissioning, and some designs do not use this MeshCoP joining procedure.
+
+## What configuration gaps are common in Thread devices?
+
+<Compare caption="Common gaps and what to check">
+
+| Gap | What happens | What to check |
+| --- | --- | --- |
+| Network key stored in plaintext | Someone with the device reads the key from a component and joins the network | Whether the key is stored in a protected location |
+| Same PSKd on all units | The label of one unit can be used to hijack other devices' joining | Whether the passphrase differs per device |
+| Shipping with test network information | A network with the same key as the development example is created | Whether the keys for creating a network are generated randomly |
+| Home network side of the Border Router | Thread devices can be reached from the outside or the home network | Checks at the boundary, and protection of management interfaces |
+| Leaving joining open | Creates an opening for unknown devices to join the network | The conditions and duration for opening joining |
+
+</Compare>
+
+The biggest issue is that the network key is shared by every device on the network. If the key is read from one cheap battery-powered sensor, it affects the communication of every device on that network. Do not store it in plaintext in external [flash](/guides/spi-flash/); store it in a protected location inside the chip or in an encrypted area. Key handling as a whole is covered in "[IoT key management](/guides/device-key-management/)".
+
+The keys and PSKc for creating a network must be generated from random numbers. If the randomness is of low quality, the keys can be guessed (see "[Randomness in embedded devices](/guides/embedded-randomness/)").
+
+## What weaknesses have been published?
+
+Here are three from published [CVE](/guides/cve/) records. Issues related to the Border Router and key storage stand out.
+
+- [CVE-2023-2626](https://www.cve.org/CVERecord?id=CVE-2023-2626) (published July 2023, registered by Google): a weakness in the OpenThread Border Router where an unauthenticated device could bypass checks by crafting frames in a special mode that uses a fixed key (Key ID Mode 2), and send arbitrary IP packets into the Thread network. The record states that this could become a path to devices on the home network that the home router's NAT would otherwise have protected. Affected Nest devices were fixed through automatic updates.
+- [CVE-2023-41095](https://www.cve.org/CVERecord?id=CVE-2023-41095) (published October 2023, registered by Silicon Labs): a weakness in the Silicon Labs OpenThread SDK (2.3.1 and earlier) where network credentials stored in flash were not encrypted, creating a risk of extraction or modification. This is an example of a gap in where keys are stored.
+- [CVE-2026-8369](https://www.cve.org/CVERecord?id=CVE-2026-8369) (published May 2026, registered by Google): a weakness in the NAT64 (IPv4 to IPv6 translation) part of OpenThread where insufficient input validation allowed crafted packets from an adjacent IPv4 network to inject malformed IPv6 packets into the Thread network or bypass checks.
+
+None of these are in the cryptographic schemes themselves; they are errors in boundary processing and key storage.
+
+There is also research that verified Thread's joining procedure (MeshCoP) with formal methods (ProVerif) ([Upadhyay et al., arXiv:2312.12958](https://arxiv.org/abs/2312.12958), 2023). Protection in a similar 802.15.4 network standard is covered in "[Zigbee security](/guides/zigbee-security/)", and a lightweight protocol often used on top of Thread in "[CoAP security](/guides/coap-security/)".
+
+## What should device makers check?
+
+1. **Where keys are stored**: whether the network key and PSKc are stored in plaintext in flash, and whether they show up when a component is read out.
+2. **How passphrases are generated**: whether the PSKd and network keys are randomly generated per device and per network, and whether any test values remain.
+3. **How joining is opened**: whether joining is opened only on user action and only for a short time.
+4. **The Border Router boundary**: handling of traffic from the home network side, NAT64 and management interfaces, and special frames that bypass checks. If you build a Border Router, put it at the center of the assessment scope.
+5. **Stack updates**: whether you record the versions of OpenThread and the chip vendor's SDK, and can distribute updates when a CVE is published.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Attempting to join someone else's network without permission or transmitting crafted frames over the air may be against the law. Only verify on your own products, or on devices and networks you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Thread protection rests on a network key shared by every device on the network","New devices receive the key through a per-device passphrase (PSKd) and a DTLS procedure","If the key leaks from one device it affects the whole network, so where the key is stored matters most","The Border Router is the boundary, and many published CVEs are found there","Set up a process to keep taking in stack updates"]} />

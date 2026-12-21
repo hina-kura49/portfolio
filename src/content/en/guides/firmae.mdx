@@ -1,0 +1,129 @@
+---
+title: "How to use FirmAE: running router firmware automatically"
+description: >-
+  How to use FirmAE, based on the official repository's README and configuration file. Covers installation, the 5 modes of run.sh, toggling the 5 arbitrations, parallel runs with Docker, and how to read and interpret the results.
+definition: >-
+  FirmAE is an open-source tool that automatically boots Linux firmware from routers and network cameras on QEMU, so that web management pages and other services can be examined dynamically. It was built by a lab at KAIST in South Korea and presented at the international conference ACSAC in 2020.
+keyPoints:
+  - "FirmAE builds on Firmadyne and raises the success rate by working around the causes that prevent boot (arbitration)"
+  - "The official README says it was tested on Ubuntu 20.04, and the supported CPU types are armel, mipseb and mipsel"
+  - "Use run.sh with -c to check whether it runs, -a to analyze, -r to investigate by hand, and -d and -b to debug failures"
+  - "Arbitrations can be toggled one by one in firmae.config, but the README excerpt and the current configuration file differ"
+  - "Running does not mean it behaves the same as the real device, so confirm any weaknesses you find on real hardware"
+faq:
+  - q: "What OS does FirmAE run on?"
+    a: >-
+      The official README says it was tested on Ubuntu 20.04. The June 2026 update also explains that Python library versions were chosen to match Ubuntu 20.04. To run it on another OS, a way to run it with Docker is also provided.
+  - q: "Can it run firmware for microcontrollers (devices without an OS)?"
+    a: >-
+      That is out of scope. FirmAE assumes firmware for devices running Linux, and the CPUs handled by its configuration file are armel, mipseb and mipsel. To emulate a whole microcontroller, a different tool such as Renode is better suited.
+  - q: "If firmware runs in FirmAE, does that mean the real device has the same weaknesses?"
+    a: >-
+      No. To get it running, missing hardware is emulated and settings are added, so it can behave differently from the real device. Confirm any weaknesses you find on the real device or on authorized hardware before reporting them.
+  - q: "Which is the latest version?"
+    a: >-
+      The only GitHub release is v1.0 from November 2020. Fixes have continued on the master branch since then, including a dependency update in June 2026.
+keywords:
+  - "FirmAE tutorial"
+  - "FirmAE run.sh"
+  - "FirmAE install"
+---
+
+You want to boot the [firmware](/guides/what-is-firmware/) of a commercial router or network camera without the real device and poke at its management page. FirmAE is a name that comes up often in that situation. This article reads the README and configuration file in the [official repository](https://github.com/pr0v3rbs/FirmAE) and covers how to install it, run it and change its settings. The ideas behind emulation, and why it does not behave exactly like real hardware, are explained in "[Firmware emulation](/guides/firmware-emulation/)", so this article focuses on how to use the tool.
+
+<Terms>
+  <Term name="Emulation">
+    Imitating a device's CPU and hardware in software on a PC so that programs can run without the real device.
+  </Term>
+
+  <Term name="NVRAM (Non-Volatile RAM)">
+    Storage where routers and similar devices keep their settings. Emulators do not have it, so boot often stops at code that reads it.
+  </Term>
+
+  <Term name="Arbitration">
+    A term from the FirmAE paper. Techniques that work around the causes of boot failure with simple heuristics so that boot can proceed.
+  </Term>
+</Terms>
+
+## What kind of tool is FirmAE?
+
+FirmAE is a tool built by the SysSec Lab at KAIST in South Korea and presented at [ACSAC 2020](https://acsac.org/2020/program/final/s313.html) in the paper "FirmAE: Towards Large-Scale Emulation of IoT Firmware for Dynamic Analysis". It builds on the earlier Firmadyne and raised the success rate by working around boot failures through "arbitration". The research figures are tabulated in the emulation article.
+
+Here is what the official repository shows (checked in December 2026).
+
+- The license is MIT
+- The only GitHub release is v1.0 from 23 November 2020. The latest commit is from 24 June 2026
+- The README says it was tested on Ubuntu 20.04
+- The CPUs accepted by the configuration file `firmae.config` are `armel`, `mipseb` and `mipsel`
+
+Its defining feature is that it chains together everything from extracting the firmware to booting it and analyzing its web services with a single command. You can also choose [binwalk](/guides/binwalk/) or [unblob](/guides/unblob/) for extraction only, or [EMBA](/guides/emba/) for broad analysis including boot, depending on your goal.
+
+## How do you install and run it?
+
+The README procedure has the following 4 steps.
+
+<Steps>
+  <Step title="Get the repository">
+    Use `git clone --recursive` to fetch it together with its submodules.
+  </Step>
+
+  <Step title="Install the requirements">
+    Use `./download.sh` to fetch the kernels used for boot (2.6 and 4.1 for MIPS, 4.1 for ARM), busybox and so on, and `./install.sh` to install the dependencies.
+  </Step>
+
+  <Step title="Prepare">
+    Run `./init.sh` before use. It is a short script that starts the database (PostgreSQL) that records the results.
+  </Step>
+
+  <Step title="Check that it runs">
+    Use `sudo ./run.sh -c <brand> <firmware>` to check whether it boots and connects to the network.
+  </Step>
+</Steps>
+
+<CodeBlock title="README procedure (excerpt)">
+
+```sh
+git clone --recursive https://github.com/pr0v3rbs/FirmAE
+./download.sh
+./install.sh
+./init.sh
+sudo ./run.sh -c <brand> <firmware>
+```
+
+</CodeBlock>
+
+## How do you choose between the 5 modes of run.sh?
+
+The table lists the modes in the README. Use `-d` and `-b` after `-c` has finished.
+
+<Compare caption="run.sh modes (compiled from the official README)">
+
+| Mode | What it does | When to use it |
+| --- | --- | --- |
+| `-c` | Boots and checks whether the network is reachable | First, to see whether it runs |
+| `-a` | Runs FirmAE's analysis | To run predefined checks automatically |
+| `-r` | Boots into a state you can investigate by hand | To examine web pages by hand or run your own analysis |
+| `-d` | User-level debugging. Connect with `socat`, `nc` on port 31337, or `telnet` on port 31338 | To find out why the network is unreachable |
+| `-b` | Kernel boot debugging | To find out why boot stops partway |
+
+</Compare>
+
+A way to run it with Docker is also provided. Build the image with `./docker-init.sh`, then use `./docker-helper.py -ec` for the boot check only, or `-ea` to run boot and analysis. If you pass a text file listing firmware locations, you can run them in parallel in one go.
+
+## How do you toggle the 5 arbitrations?
+
+Arbitrations are toggled one by one with 5 variables in `firmae.config`. Use this when you want to know which arbitration made the firmware run, or to check whether an arbitration is causing behavior that differs from the real device.
+
+Be careful here: the README excerpt and the current configuration file do not match. In the master `firmae.config` as of December 2026, the network variable is `FIRMAE_NET`, and the wait time when `FIRMAE_ETC` is enabled is `360`. The README excerpt still shows `FIRMAE_NETWORK` and `240`. When changing settings, look at your local `firmae.config` rather than the README.
+
+## What should you watch out for once it runs?
+
+Running firmware is a starting point for looking for weaknesses in the management page. What to check is covered in "[Web management pages of IoT devices](/guides/iot-web-admin/)" and "[Router security](/guides/router-security/)".
+
+However, because arbitrations modify things to get it running, it is not necessarily the same as the real device. Confirm that any weaknesses you find occur on the real device before reporting them. Also, the shell and listening ports opened by `-d` were added for investigation. Do not mistake them for entry points that exist in the product itself.
+
+<Callout kind="warning" title="Only with your own products or firmware you are authorized to analyze">
+  Analyzing another company's firmware may violate its license or the law. Also take care not to connect running firmware to external networks.
+</Callout>
+
+<KeyPoints title="Summary" items={["FirmAE is a tool that automatically boots firmware from Linux-based routers and cameras","Install with download.sh, install.sh and init.sh, and check with run.sh -c","Toggle arbitrations in firmae.config, and look at the configuration file itself rather than the README","Results can differ from the real device, so confirm weaknesses on real hardware"]} />

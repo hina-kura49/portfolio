@@ -1,0 +1,127 @@
+---
+title: "What is an SBOM: what a software bill of materials contains, and how to make one for devices"
+description: >-
+  What an SBOM (software bill of materials) is, explained through its contents, the difference between SPDX and CycloneDX, METI's guide and the requirements of the EU Cyber Resilience Act (CRA), with the workflow for making one for device firmware.
+definition: >-
+  An SBOM (Software Bill of Materials) is a machine-readable list of the components in a product's software, such as libraries and OS packages, with their names, versions, suppliers and dependency relationships.
+keyPoints:
+  - "An SBOM is the \"list of ingredients\" of a product's software. When a vulnerability is published, it lets you quickly narrow down the affected products"
+  - "The two main formats are SPDX (ISO/IEC 5962:2021) and CycloneDX (ECMA-424)"
+  - "The EU CRA, in Annex I Part II, requires manufacturers to draw up a machine-readable SBOM"
+  - "For device firmware, it is important to cross-check the SBOM generated from build records against the contents of the image you ship"
+faq:
+  - q: "Do we have to publish our SBOM?"
+    a: >-
+      What the CRA requires is that manufacturers draw up an SBOM. The European Commission's FAQ states that there is no obligation to show technical documentation to customers or the public (apart from some exceptions for open source). Check the provisions before deciding the details of whether to publish an SBOM.
+  - q: "Should we choose SPDX or CycloneDX?"
+    a: >-
+      Both are widely used as machine-readable formats, and the CRA does not name a specific format. The realistic choice is whichever your business partners and tools support. Many tools can output both.
+  - q: "Does making an SBOM mean vulnerability handling is done?"
+    a: >-
+      No. An SBOM is a list of components, and making one does not find any vulnerabilities by itself. It only becomes useful when you run the full cycle: matching it against published vulnerabilities, assessing the impact, fixing, and distributing updates.
+  - q: "Do older products need an SBOM?"
+    a: >-
+      The CRA essential requirements apply to products placed on the market from 11 December 2027 onward. However, the reporting obligations also apply to products sold before then, so having a component list even for older products lets you judge the impact of an exploited vulnerability quickly.
+keywords:
+  - "what is an SBOM"
+  - "software bill of materials"
+  - "SBOM CRA requirements"
+  - "SPDX vs CycloneDX"
+  - "how to create SBOM for firmware"
+---
+An SBOM (Software Bill of Materials) is a list of the components in a product's software, together with their names, versions, suppliers and dependency relationships. It is easiest to think of it as the software version of the "bill of materials" used in factories.
+
+This article covers what an SBOM contains, the two main formats, its position in Japan and the EU, and the workflow for making one for device firmware.
+
+## What does an SBOM contain?
+
+For each component, an SBOM records "what it is, which version, who made it and what it depends on". The EU cybersecurity agency ENISA, in its [technical advisory on SBOMs (October 2026)](https://www.enisa.europa.eu/sites/default/files/2026-10/ENISA%20Technical%20Advisory%20-%20Software%20Bill%20of%20Materials%20-%20v1.10.pdf), gives as examples of information to collect the component's name, version, supplier, unique identifier, license, external references and dependency relationships.
+
+<Terms>
+  <Term name="Component">
+    A library, OS package, module received from another company, or similar built into a product. Code you write yourselves is also treated as a component.
+  </Term>
+
+  <Term name="Dependency">
+    One component using another. There are direct dependencies and ones used by the components you use (transitive dependencies).
+  </Term>
+
+  <Term name="VEX (Vulnerability Exploitability eXchange)">
+    Information that communicates "can this vulnerability be exploited in this product?". It is used together with an SBOM.
+  </Term>
+</Terms>
+
+The ENISA advisory also shows that the contents of an SBOM change depending on when it is made. The ones most relevant to device manufacturers are picked out below.
+
+<Compare caption="When an SBOM is made and how its contents differ (based on ENISA's technical advisory on SBOMs)">
+
+| Type | When it is made | Main contents |
+| --- | --- | --- |
+| Design | Before building | Libraries planned for use, planned versions |
+| Source | During development | Source code and direct dependencies, exact versions |
+| Build | At build time | Direct and transitive dependencies, linked libraries, hash values |
+| Analysed | After the build | Components found by analyzing the finished executables or images |
+
+</Compare>
+
+## What is the difference between SPDX and CycloneDX?
+
+Both are machine-readable SBOM formats, and according to the ENISA advisory, about 73% of organizations use one of the two. They differ in origin and strengths.
+
+<Compare caption="SPDX and CycloneDX (based on each official site and the ENISA advisory)">
+
+| Aspect | SPDX | CycloneDX |
+| --- | --- | --- |
+| Run by | A Linux Foundation project | OWASP Foundation and Ecma International (TC54) |
+| Standardization | SPDX 2.2.1 is ISO/IEC 5962:2021 | ECMA-424 |
+| Latest version | 3.0 series (3.0.0 in April 2024) | 1.7 (October 2025) |
+| Origin | Grew out of license management | Grew out of security use cases |
+| Serializations | JSON, XML, YAML, Tag-Value and others | JSON, XML, Protobuf |
+
+</Compare>
+
+Sources are the [SPDX overview](https://spdx.dev/about/overview/) and the [CycloneDX specification overview](https://cyclonedx.org/specification/overview/). CycloneDX also supports [VEX](/guides/vex/) use cases and hardware bills of materials (HBOM). Whichever you choose, what matters is being able to output it in a form your business partners can read.
+
+## Why does an SBOM matter?
+
+The main reason is that when a vulnerability is published, you can answer right away "which versions of which of our products are affected". Without a component list, you end up opening firmware images one by one to search, which can take days.
+
+CVEs (numbers for published vulnerabilities; see [What is a CVE](/guides/cve/)) are described by component name and version, so with an SBOM they can be matched automatically. This speed also helps in meeting the CRA obligation to report exploited vulnerabilities within 24 hours ([CRA vulnerability reporting](/guides/cra-vulnerability-reporting/)).
+
+## What does METI's guide set out?
+
+In Japan, the Ministry of Economy, Trade and Industry (METI) has published the "Guide on Introduction of Software Bill of Materials (SBOM) for Software Management". The [overview of ver2.0](https://www.meti.go.jp/policy/netsecurity/wg1/SBOMv2gaiyou.pdf) was published on 29 August 2024. It is a guide that sets out what companies introducing SBOMs should do, from setting up the organization through to creation and operation.
+
+## What does the CRA require about SBOMs?
+
+The EU Cyber Resilience Act (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)), in Annex I Part II point 1, requires manufacturers to identify and document vulnerabilities and components contained in products, including by drawing up a software bill of materials in a commonly used and machine-readable format. It applies in full from 11 December 2027. The CRA as a whole is covered in the [CRA compliance article](/guides/cra-overview/), and how to check each Annex I requirement is covered in the [article on checking Annex I against firmware](/guides/cra-annex-i-firmware/).
+
+The [European Commission's CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (4.4.2) gives, as examples of due diligence when integrating components from third parties, reading the component's SBOM if available and performing software composition analysis (SCA, analysis that identifies components and versions). In other words, you not only make your own SBOM but also become a reader of the SBOMs of the components you receive.
+
+## How do you make one for device firmware?
+
+Device firmware is harder to make an SBOM for than web applications in some ways. Many components do not pass through package management tools: the Linux kernel, the bootloader ([What is a bootloader](/guides/bootloader/)), the chip vendor's SDK, C libraries imported as source, and so on. So you combine two SBOMs: one generated from the build and one from analyzing the finished image.
+
+<Steps>
+  <Step title="Generate an SBOM from the build system">
+    If your build system has a feature to output an SBOM, use it. The ENISA advisory names Yocto and [Zephyr](/guides/zephyr-security/)'s `west spdx`, among others, as tools that can output SPDX. The basic approach is to generate it at the same time as the build, for each product and version.
+  </Step>
+
+  <Step title="Add components the tools miss">
+    SDKs and binary-only components received from the chip vendor, and libraries imported as source, may not be picked up by tools. Record the version and origin at the time you received them, and add them to the SBOM.
+  </Step>
+
+  <Step title="Cross-check against the image you ship">
+    Unpack the update file you ship ([What is firmware](/guides/what-is-firmware/)), identify the components and versions inside, and compare them with the build SBOM. If anything is missing or versions differ, fix the SBOM or the build process.
+  </Step>
+
+  <Step title="Keep matching against vulnerabilities">
+    Regularly match the SBOM against vulnerability information, and if there is an impact, fix it and distribute an update. Continue this throughout the support period.
+  </Step>
+</Steps>
+
+## Summary
+
+- An SBOM is a machine-readable list of the components and versions in a product's software.
+- The main formats are SPDX and CycloneDX, and the CRA also requires a machine-readable SBOM.
+- For devices, it is important to cross-check the SBOM generated from the build against the results of analyzing the image you ship, and to keep using it for vulnerability handling ([What is a PSIRT](/guides/psirt/)).

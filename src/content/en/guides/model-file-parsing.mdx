@@ -1,0 +1,97 @@
+---
+title: "ONNX and TFLite vulnerabilities: what can happen just by loading a model file"
+description: >-
+  Simply loading an ONNX or TFLite model file can let an attacker read files on the device or corrupt memory. Based on published CVEs, this guide explains where model loading is weak and how to protect edge AI devices.
+definition: >-
+  A model file parsing vulnerability is a flaw in the component that loads AI model files such as ONNX or TFLite, where just loading a crafted model can let an attacker read files on the device, corrupt memory, or stop it.
+keyPoints:
+  - "A model file is not just \"data\": to the loading component it is external input, and it can be crafted"
+  - "In ONNX, a flaw that let the external data location read files outside the model was published twice"
+  - "In TFLite, flaws such as integer overflows in how numbers inside the model are handled have been published"
+  - "Protection means verifying where the model comes from (signatures), updating the loading component, and restricting the privileges of the loading process"
+faq:
+  - q: "I have heard ONNX and TFLite are safer than pickle. Are they still risky?"
+    a: >-
+      ONNX (Protobuf) and TFLite (FlatBuffers) have no mechanism, like pickle's, that runs arbitrary code by design when loaded. In that respect they are safer. However, bugs in the loading component are a separate matter, and flaws such as the ONNX path traversals (CVE-2022-25882, CVE-2024-27318) and the TFLite integer overflow (CVE-2022-23558) have been published.
+  - q: "If we only load models we built ourselves, do we need to worry?"
+    a: >-
+      On devices where the model can be replaced through updates, a crafted model can arrive if the update path is hijacked. Signing models and having the device verify them before loading reduces this concern.
+  - q: "How should we track the versions of the loading components?"
+    a: >-
+      List the versions of onnx, onnxruntime, TensorFlow Lite and similar in your SBOM (a list of the components in a product) and check them against CVEs. Inference components are often embedded in device firmware, which makes them easy to overlook.
+keywords:
+  - "ONNX TFLite vulnerabilities"
+  - "AI model file vulnerability"
+  - "ONNX external data path traversal"
+---
+
+Edge AI devices run inference by loading model files in formats such as ONNX or TFLite. Here, **from the point of view of the loading component, a model file is "input from outside"**. Like images or network data, if it is crafted, it can exploit bugs in the loading component.
+
+Based on published CVEs (numbers assigned to publicly disclosed vulnerabilities; see the [CVE article](/guides/cve/)), this article explains where model file loading is weak and how device manufacturers can protect against it. Formats such as pickle, where loading runs code, are covered in "[AI model supply chain](/guides/ai-model-supply-chain/)".
+
+## Why are model files an attack entry point?
+
+Besides the weights (the arrays of numbers determined by training), a model file contains the computation steps (the graph), the shapes of tensors (multidimensional arrays of numbers), references to external files and more. The loading component trusts this, allocates memory, opens files and builds the computation.
+
+TensorFlow's [security policy (SECURITY.md)](https://github.com/tensorflow/tensorflow/blob/master/SECURITY.md) states that "TensorFlow models are programs", and says that running an untrusted model is equivalent to running untrusted code. It also asks that untrusted models be run inside a sandbox (an isolated environment).
+
+<Compare caption="Model formats and what can happen during loading (compiled from each project's documentation and CVE records)">
+
+| Format | How the contents are written | What can happen during loading |
+| --- | --- | --- |
+| pickle (PyTorch default) | Python's object serialization format | Arbitrary code runs just by loading |
+| ONNX | Protobuf (Google's data serialization format) | Files outside the model can be read through external data references |
+| TFLite | FlatBuffers (a data format readable without copying) | Integer overflows and out-of-bounds reads and writes through shape and size values |
+| Keras (.keras, H5) | Layer configuration and weights | Specified code runs through Lambda layers (older versions) |
+
+</Compare>
+
+The [safetensors documentation](https://github.com/huggingface/safetensors) also classifies pickle as "unsafe, runs arbitrary code" and ONNX (Protobuf) as "safe". "Safe" here means that the format does not run code by design. **It does not mean that the loading component has no bugs.**
+
+## What vulnerabilities have been published in ONNX?
+
+ONNX has an "external data" mechanism that lets the weights of large models be stored in separate files. The model records the location of the file holding the weights.
+
+[CVE-2022-25882](https://www.cve.org/CVERecord?id=CVE-2022-25882) is a flaw where writing a path that climbs above the model's directory (path traversal), such as `../../../etc/passwd`, into this location made it possible to read files outside the model. onnx versions before 1.13.0 are affected.
+
+That fix was incomplete. [CVE-2024-27318](https://www.cve.org/CVERecord?id=CVE-2024-27318) records that the same thing happened in versions up to and including 1.15.0, by working around the fix for CVE-2022-25882. Both have a CVSS score (a severity score; see the [CVSS article](/guides/cvss/)) of 7.5.
+
+On a device, this means that loading a crafted model could pull the device's settings, keys, other model files and so on in as weights and send them out.
+
+## What vulnerabilities have been published in TFLite?
+
+TFLite is TensorFlow's inference component for small devices such as microcontrollers and smartphones.
+
+[CVE-2022-23558](https://www.cve.org/CVERecord?id=CVE-2022-23558) is a flaw where a crafted TFLite model causes an integer overflow in the function that computes array sizes. Because the size was returned as `int` instead of `size_t`, large values made the calculation wrap around. It is fixed in TensorFlow 2.8.0 and others.
+
+Flaws of this kind arise because **the loading component trusts the "shape" and "size" values inside the model as they are**. Inference components on small devices often have weak memory protection, so an overflow easily leads directly to [memory corruption](/guides/memory-safety-embedded/).
+
+Keras [CVE-2024-3660](https://www.cve.org/CVERecord?id=CVE-2024-3660) is a flaw in versions before 2.13 where a Lambda layer in the model runs arbitrary code. Treat formats that can carry code by design the same way as pickle.
+
+## How should device manufacturers protect their devices?
+
+<Steps>
+  <Step title="Verify where the model comes from">
+    Sign models, and have the device verify the signature before loading. The same applies to models delivered through updates. The mechanism can be built on the same idea as "[firmware signing](/guides/firmware-signing/)".
+  </Step>
+
+  <Step title="Track the versions of the loading components">
+    List the versions of onnx, onnxruntime, TFLite and similar in your [SBOM](/guides/sbom/) and check them against CVEs. Inference components embedded in [firmware](/guides/what-is-firmware/) are not fixed by OS updates.
+  </Step>
+
+  <Step title="Restrict the privileges of the loading process">
+    Run the inference process as a user that cannot read key or configuration files. Restricting the folders it can read reduces what can be taken out even if path traversal occurs.
+  </Step>
+
+  <Step title="Design the device not to accept models from outside">
+    Review whether you need a feature that lets users install arbitrary models. If you do, load them in a separate process or an isolated environment.
+  </Step>
+</Steps>
+
+Concerns about the model's contents being extracted are covered in "[Edge AI model extraction](/guides/edge-ai-model-extraction/)", and encryption and where to keep keys in "[AI model encryption and on-device protection](/guides/on-device-model-protection/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Only test loading components with crafted models on your company's own devices or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A model file is external input to the loading component","Path traversal through ONNX external data references was published twice","In TFLite, shape and size values can cause integer overflows","Protect with signatures, version tracking and restricted privileges"]} />

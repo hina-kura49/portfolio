@@ -1,0 +1,142 @@
+---
+title: "On-device LLM security: what to protect when AI runs inside the device"
+description: >-
+  On-device LLM security from a device manufacturer's point of view: what changes compared with the cloud, published vulnerabilities in model loading, inference endpoints, prompts and memory, and what to check at design time, based on OWASP and CVE records.
+definition: >-
+  On-device LLM security means protecting the model files, the inference endpoint, the inputs and outputs, and memory when a large language model (LLM) runs inside a device, so that the device itself cannot be taken over. It layers embedded-device protection on top of cloud LLM protection.
+keyPoints:
+  - "When an LLM runs inside a device, both the model and the inference stack end up in the attacker's hands. The cloud assumption that they sit somewhere out of sight no longer holds"
+  - "A model file is not just \"data\" but \"input interpreted by the loader\". An out-of-bounds write vulnerability has been published even in llama.cpp's GGUF loading"
+  - "Exposing the inference endpoint (a local API) to an external network easily turns it into an unauthenticated entry point"
+  - "Prompt injection also happens inside devices. If LLM output drives the device, restrict its permissions and check the output before using it"
+faq:
+  - q: "If we run the LLM inside the device instead of using the cloud, does it become secure?"
+    a: >-
+      Only what you need to protect changes; it does not necessarily become secure. Data is less likely to leave the device, which is a benefit, but the model files, the inference stack and the keys are now inside the device, within reach of anyone who has it in hand.
+  - q: "What should we check first for an on-device LLM?"
+    a: >-
+      Three things: where the model files come from and whether their signatures are verified, which networks the inference endpoint is exposed to, and what the LLM's output is used to control. The OWASP Top 10 for LLM Applications (2025 edition) is also a useful source of items to check.
+  - q: "Can model files have vulnerabilities?"
+    a: >-
+      The component that loads the file can have vulnerabilities. For example, llama.cpp has a published vulnerability (CVE-2025-53630) in which an integer overflow in GGUF loading causes out-of-bounds reads and writes. Design the device so it does not load untrusted models.
+  - q: "Can prompt injection happen to an LLM inside a device?"
+    a: >-
+      Yes. Prompt injection is caused not by where the model runs, but by putting untrusted text in the same place as instructions. Be aware that devices add their own entry points, such as voice, text seen by a camera and imported documents.
+keywords:
+  - "on-device LLM security"
+  - "local LLM vulnerabilities"
+  - "edge LLM attacks"
+---
+More and more products run LLMs (large language models: AI that reads text and returns text) inside smartphones, PCs, robots, cars and home appliances. They need no network connection, respond quickly and keep data from leaving the device. On the other hand, because the model and the inference stack are inside the device, the way to protect them differs from a cloud LLM.
+
+This article sets out, from a device manufacturer's point of view, what on-device LLM security protects, what published vulnerabilities tell us, and what to check at design time. The broader topic of AI in robots and devices is left to the planned overview article "[Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="LLM (Large Language Model)">
+    An AI model trained on large amounts of text that reads text and returns text.
+  </Term>
+
+  <Term name="On-device">
+    Doing computation inside the user's own device rather than on a cloud server.
+  </Term>
+
+  <Term name="Inference">
+    Giving input to a trained model and having it produce an answer.
+  </Term>
+
+  <Term name="GGUF">
+    A file format used by llama.cpp and others that bundles an LLM's weights (the numbers fixed by training) and its settings.
+  </Term>
+</Terms>
+
+## How does on-device LLM security differ from the cloud?
+
+The biggest difference is that **the model and the inference stack end up in the attacker's hands**. With a cloud LLM, the model weights and the inference servers are inside the provider, and from outside only the API (an endpoint for exchanging data in a fixed format) is visible. When the model runs inside a device, the following move to places that anyone holding the device can reach.
+
+<Compare caption="Where the things to protect are located: cloud LLM vs on-device LLM">
+
+| What to protect | Cloud LLM | On-device LLM |
+| --- | --- | --- |
+| Model weights | Inside the provider's servers | Inside the device's storage chips. Can be extracted |
+| Inference stack | Updated by the provider | Part of the device firmware. Stays old until an update arrives |
+| Inference endpoint | Often an authenticated API | A process or local API inside the device. Sometimes unauthenticated |
+| Input | The user's text | The user's text, plus voice, camera, sensors and imported documents |
+| Where output goes | Text on a screen | Can lead to device actions (robot movement, appliance settings, etc.) |
+
+</Compare>
+
+The [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/), which summarises the risks of LLM applications, lists prompt injection (LLM01), sensitive information disclosure (LLM02), supply chain (LLM03), improper output handling (LLM05), excessive agency (LLM06), unbounded consumption (LLM10) and others. All of them also occur on-device, but in devices they are compounded by embedded-device risks such as "the model is extracted" and "the whole device is taken over".
+
+## What risks do on-device LLMs face?
+
+The risks of an LLM inside a device fall broadly into five groups.
+
+<Compare caption="Main risks of on-device LLMs and example protections">
+
+| Risk | What happens | Example protections |
+| --- | --- | --- |
+| Crafted model files | A vulnerability in the loader is exploited and code is run inside the device | Load only signed models, keep the loader updated |
+| Inference endpoint exposed externally | It is used through an unauthenticated API, or its vulnerabilities are exploited | Do not expose it outside the device; if you must, require authentication |
+| Prompt injection | Instructions in imported text or voice make the device act on its own | Restrict the actions output can trigger; have a person confirm important actions |
+| Model or conversation contents leak | Model weights, system instructions or conversation logs are extracted | Encrypt storage; do not keep more conversation logs than needed |
+| Excessive computation | Long inputs exhaust battery, heat or processing, and other functions stop | Limits on input length and time; priority design |
+
+</Compare>
+
+### Why are model files dangerous?
+
+A model file looks like nothing more than a sequence of numbers, but from the loader's point of view it is "input from outside". If the loader trusts the count and size fields as it reads, the same kinds of memory vulnerabilities occur as in [firmware](/guides/what-is-firmware/) parsing.
+
+llama.cpp has a published vulnerability in which an integer overflow during GGUF loading causes reads and writes outside the allocated region ([CVE-2025-53630](https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-vgg9-87g3-85w8), severity High). The official advisory explains that loading a crafted GGUF can leak information or crash the program. The same repository's [list of security advisories](https://github.com/ggml-org/llama.cpp/security/advisories) also includes other overruns in vocabulary (token dictionary) loading and model loading.
+
+Loading risks for each model format are covered in "[Vulnerabilities in AI model file parsing](/guides/model-file-parsing/)", and the risk of models being swapped during distribution in "[AI model supply chain](/guides/ai-model-supply-chain/)".
+
+### What happens if the inference endpoint is exposed?
+
+An HTTP or similar endpoint is sometimes opened so that other apps on the same device, or other devices, can use the LLM inside the device. If this endpoint is exposed to an external network without authentication, it becomes an entry point anyone can use.
+
+For example, the official [FAQ](https://docs.ollama.com/faq) for Ollama, which runs LLMs on PCs and other machines, explains that by default it listens on port 11434 at 127.0.0.1 (only inside that machine), and that this can be changed with `OLLAMA_HOST`. If you configure it to listen externally, the endpoint becomes reachable from outside the machine. Ollama also had a published vulnerability in which insufficient file name validation when pulling models allowed access outside the designated folder ([CVE-2024-37032](https://www.cve.org/CVERecord?id=CVE-2024-37032), fixed in 0.1.34).
+
+The same applies to mechanisms that share computation across several machines. llama.cpp's RPC (a mechanism for asking another machine to do computation) server had a published vulnerability allowing writes to arbitrary locations ([CVE-2024-42479](https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-wcr5-566p-9cwj), severity Critical). The official [RPC documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/rpc/README.md) warns against running the RPC server on open networks or in sensitive environments. The approach to listing a device's open endpoints is summarised in "[Open ports on IoT devices](/guides/iot-open-ports/)".
+
+### Does prompt injection happen inside devices too?
+
+Yes. Prompt injection happens when untrusted text ends up in the same place as the developer's instructions, and it has nothing to do with where the model runs. Devices add more entry points, such as text read from paper, received messages and recognised speech. If LLM output drives robots or home appliances, improper output handling (LLM05) and excessive agency (LLM06) become risks to device operation as they are. Examples with robots are covered in "[Prompt injection against robots](/guides/llm-robot-prompt-injection/)".
+
+### Can conversations leak from memory inside the device?
+
+Yes. One example of a vulnerability in which memory inside a compute component such as a GPU can be read by another app is [CVE-2023-4969](https://www.cve.org/CVERecord?id=CVE-2023-4969) (LeftoverLocals), published by CERT/CC. The [report](https://blog.trailofbits.com/2024/01/16/leftoverlocals-listening-to-llm-responses-through-leaked-gpu-local-memory/) by Trail of Bits, who found it, showed that another process using the same GPU could reconstruct llama.cpp's conversation responses from the leaked memory. Details are covered in "[LeftoverLocals](/guides/leftoverlocals/)".
+
+## Where should you start checking on-device LLM security?
+
+We recommend checking the following, in this order, at design time and before shipping.
+
+<Steps>
+  <Step title="Decide where the model and inference components come from">
+    Decide and record where the model comes from, and which inference component (a library such as llama.cpp) and which version you use. Put the component list in an [SBOM](/guides/sbom/) so you can track advisories and [CVEs](/guides/cve/).
+  </Step>
+
+  <Step title="Prevent the model from being modified">
+    Verify the model file's signature before loading it. Treat it the same as firmware, as an extension of the device's boot protection ([secure boot](/guides/secure-boot/)).
+  </Step>
+
+  <Step title="List the endpoints and close them">
+    Check which networks the inference endpoint, computation-sharing mechanisms and debug functions are exposed to. Close what is not needed externally, and require authentication for what is.
+  </Step>
+
+  <Step title="Restrict what output can trigger">
+    Write down what the LLM's output can control, and limit the actions to only those that are needed. Irreversible actions and movements that could endanger people should only happen after a person confirms them.
+  </Step>
+
+  <Step title="Prepare an update path">
+    Vulnerabilities in inference components will keep being found. Make it possible to fix the model and components through [OTA updates](/guides/ota-update-security/), and decide in advance how long fixes may take.
+  </Step>
+</Steps>
+
+Protections for when you do not want the model itself extracted (encryption, inference in a protected execution environment) are covered in "[Protecting AI models inside devices](/guides/on-device-model-protection/)", and extraction techniques in "[Edge AI model extraction](/guides/edge-ai-model-extraction/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Sending input to the inference endpoint of another company's device, or extracting its model, may violate laws or contracts. Only test your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["With on-device LLMs, the model and the inference stack end up in the attacker's hands","A model file is input to the loader. Vulnerabilities have been published even in GGUF loading","Do not expose inference endpoints or computation-sharing mechanisms to external networks","Restrict the actions output can trigger, and make components updatable"]} />

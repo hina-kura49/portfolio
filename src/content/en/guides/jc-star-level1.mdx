@@ -1,0 +1,189 @@
+---
+title: "How to get JC-STAR ★1: steps and costs for backing the checklist with technical evidence"
+description: >-
+  The JC-STAR ★1 application process, the JPY 198,000 (tax included) fee, the validity period and the 16 checklist items, compiled from IPA documents, with how to back each item with device testing and documentation.
+definition: >-
+  JC-STAR ★1 is a scheme in which a product vendor self-assesses and declares that an IoT product meets 16 minimum security requirements common to IoT products, and receives a label from IPA. The application fee is JPY 198,000 (tax included) per application; the cost of the assessment is separate.
+keyPoints:
+  - "★1 is a self-declaration of conformity. You assess the 16 items in-house, compile them in the checklist (Excel) and apply to IPA"
+  - "The application fee is JPY 198,000 (tax included) per application. It must be paid within 60 days of the notice of acceptance and is not refunded once paid"
+  - "The label is valid for up to 2 years from the date of issue. An extension application can extend it by up to 2 more years"
+  - "7 of the 16 items require device testing, checking things such as port scans and vulnerability scans, limits on brute force, and the state after power is cut"
+  - "Evidence is not submitted with the application, but it must be kept during the validity period, and you may be asked to explain it in an IPA investigation"
+faq:
+  - q: "How much does JC-STAR ★1 cost?"
+    a: >-
+      The application fee paid to IPA is JPY 198,000 (tax included) per application. Applications received by 30 September 2025 were JPY 110,000 (tax included). The effort of assessing in-house, or the cost of having the assessment done externally, is not included in this fee.
+  - q: "How long does it take from a ★1 application until the label arrives?"
+    a: >-
+      According to IPA documents, if the review goes smoothly, the notice of acceptance comes about 2 weeks after the notice of receipt, and the label is issued about 2 weeks after payment of the fee is confirmed. On 31 July 2026, IPA announced that a sudden increase in applications was making reviews take longer than usual.
+  - q: "Does the ★1 checklist need to be assessed by an external company?"
+    a: >-
+      No. ★1 is a self-declaration of conformity, so you may assess it in-house. You can also ask a JC-STAR evaluation body or a JC-STAR verification provider to carry out the assessment.
+  - q: "If a product has the Japanese radio and telecom certification mark, can some ★1 items be skipped?"
+    a: >-
+      Some items can. Products that have received technical conformity certification that includes the terminal equipment security standards under the Telecommunications Business Act (the T mark or A mark) are deemed to conform to S1.1-01 (access control), S1.1-06 (update function) and S1.1-14 (state after a power outage). The other items still need to be assessed.
+  - q: "Can we write \"JC-STAR conformity planned\" on a product while the application is in progress?"
+    a: >-
+      No. Displaying "label compliant", "JC-STAR conformity planned", "application in progress" or similar before IPA sends the acceptance number is not permitted. After the acceptance number, applying for a provisional registration number lets you make announcements before the label is obtained.
+keywords:
+  - "JC-STAR ★1 application"
+  - "JC-STAR cost"
+  - "JC-STAR checklist"
+  - "JC-STAR application fee"
+  - "JC-STAR validity period"
+---
+JC-STAR is a Japanese labelling scheme that shows the security of IoT products by a number of stars, run by IPA (Information-technology Promotion Agency, Japan). It began operating on 25 March 2025, and ★1 was the first level open for applications ([IPA press release](https://www.ipa.go.jp/pressrelease/2024/nl10bi0000003f1x-att/press20250325.pdf)). This article covers the ★1 application process, costs and validity period, and how to back the 16 checklist items with technical evidence.
+
+The sources used are IPA's [application procedure page](https://www.ipa.go.jp/security/jc-star/shinsei/index.html), the [★1 new application page](https://www.ipa.go.jp/security/jc-star/shinsei/shinki-1-2/index.html), the "Overview of how to apply for ★1 and ★2 conformity labels (2025.08.03 edition)", the [★1 conformity criteria and assessment methods (version 1.1) and assessment guide](https://www.ipa.go.jp/security/jc-star/tekigou-kizyun-guide/label1/index.html), and the checklist (2025.05.05 edition, corrected 2026.09.06).
+
+## What kind of label is JC-STAR ★1?
+
+★1 is a label for which the product vendor self-assesses and declares that the product meets 16 minimum items common to IoT products. IPA issues the label based on the checklist, but it does not verify that the contents are correct when it issues the label. Instead, if there are doubts, IPA carries out an investigation (surveillance) and may revoke the label.
+
+<Compare caption="Differences between JC-STAR star levels (from IPA's scheme page)">
+
+| Level | Contents | Assessment method |
+| --- | --- | --- |
+| ★1 | Minimum requirements common to IoT products | Self-declaration of conformity |
+| ★2 | ★1 plus basic requirements for each product type | Self-declaration of conformity |
+| ★3 | Requirements for important systems such as government agencies and critical infrastructure | Assessment by a third-party evaluation body |
+| ★4 | A higher level than ★3 | Assessment by a third-party evaluation body |
+
+</Compare>
+
+Because you assess yourself, what matters is **whether you can later explain each "conforms" in the checklist with evidence**.
+
+## How much does ★1 cost?
+
+The application fee paid to IPA is JPY 198,000 (tax included) per application. On top of that come the effort of assessing in-house, or the cost of external assessment if you commission one.
+
+<Compare caption="Breakdown of ★1 costs">
+
+| Cost | Amount and rules | Source |
+| --- | --- | --- |
+| Application fee | JPY 198,000 (tax included) per application. JPY 110,000 (tax included) for applications received by 30 September 2025 | Application overview |
+| Payment deadline | Within 60 days of the notice of acceptance. If not paid, the application is treated as withdrawn | Application overview |
+| Refunds | Fees once paid are not refunded for any reason | Application overview |
+| Assessment cost | Not included in the fee. Assess in-house or commission an evaluation body or verification provider | Application procedure page |
+| Cost of fixes | Reworking the design or documents when the assessment finds gaps | ― |
+
+</Compare>
+
+Because the fee is not refunded, apply only after the assessment is finished and every item is "conforms". The checklist is built so that "YES" appears on the "Assessment results" sheet only when all items are filled in and none is "does not conform", and you cannot apply unless it shows "YES".
+
+## How many years is ★1 valid?
+
+A ★1 label is valid for up to 2 years from the date of issue. An extension application can extend it by up to 2 more years. During the validity period, you are obliged, in principle, to provide updates that fix defects and vulnerabilities found, free of charge.
+
+<Callout kind="info" title="Firmware versions and the label">
+  The application form states the version of the [firmware](/guides/what-is-firmware/) that was assessed. For how changes to the product or firmware during the validity period are handled, check the latest guidance on IPA's pages.
+</Callout>
+
+## What is the ★1 application process?
+
+The process is: in-house assessment → obtaining an application number → application → review by IPA and the Ministry of Economy, Trade and Industry → payment of the fee → issue of the label.
+
+<Steps>
+  <Step title="Assess the 16 items in-house and prepare the checklist">
+    Assess according to the ★1 conformity criteria and assessment guide, and fill in sheets "#1 to #16" of the checklist. The checklist must have been prepared within 90 days before the application date.
+  </Step>
+
+  <Step title="Obtain an application number">
+    Request an application number through IPA's form. The procedure changed on 22 April 2026, so check the latest steps.
+  </Step>
+
+  <Step title="Send the application documents">
+    Send an email with the application number in the body and the full set of application documents attached. Do not encrypt the documents. When they arrive, you are notified of a "receipt number", but at this point the application has not yet been accepted.
+  </Step>
+
+  <Step title="Wait for the review by IPA and the Ministry of Economy, Trade and Industry">
+    If there are deficiencies, the application is returned, and you correct and resubmit it within 2 weeks. If all goes well, an acceptance and fee notice containing the "acceptance number" arrives about 2 weeks after receipt.
+  </Step>
+
+  <Step title="Pay the fee">
+    Pay within 60 days of the notice. Submit a "transfer notice" (Form 2-5) at least 2 business days before the planned transfer date.
+  </Step>
+
+  <Step title="Receive the label">
+    The label is issued about 2 weeks after payment is confirmed, and the information marked "public" in the application form is listed on IPA's product information page.
+  </Step>
+</Steps>
+
+The documents required for an application are the conformity label application confirmation form (Form 2-1), the ★1 application form (Excel) and the checklist (Excel). If someone applies on your behalf, a power of attorney (Form 2-3) is also needed, and if you do not enter a corporate number, documents showing that you are a legal entity are needed.
+
+## What do the 16 checklist items require?
+
+The 16 items are divided into authentication, vulnerability intake, updates, storage, communication, attack surface, resilience to power outages, data deletion, and information for users. For each item, the assessment method is fixed as either "document assessment" (checked with technical documents and internal rules) or "device testing" (checked on the actual product).
+
+<Compare caption="The 16 ★1 items and assessment methods (from the ★1 conformity criteria and assessment methods, version 1.1)">
+
+| Number | Requirement | Device testing |
+| --- | --- | --- |
+| S1.1-01 | Access to information to be protected over IP communication has authentication and access control | No |
+| S1.1-02 | The initial password is unique per device with at least 6 characters, or a change to at least 8 characters is forced at first use | No |
+| S1.1-03 | Values used for authentication (such as passwords) can be changed | No |
+| S1.1-04 | Brute force is made difficult for authentication over the network | Yes |
+| S1.1-05 | A policy for receiving vulnerability reports (contact and procedure) is published | No |
+| S1.1-06 | Firmware can be updated, its version can be checked, and the version does not revert when power is cut | Yes |
+| S1.1-07 | Users can update using a procedure that is easy to understand | No |
+| S1.1-08 | For updates over the network, integrity is verified before updating | No |
+| S1.1-09 | The policy for deciding the priority of security updates is documented | No |
+| S1.1-10 | Users can check the product's model number | Yes |
+| S1.1-11 | Information to be protected that is stored on the device is stored securely | No |
+| S1.1-12 | Information to be protected that is sent over the network is protected from eavesdropping | No |
+| S1.1-13 | Unneeded ports, Bluetooth and USB are closed, and vulnerability scans show no problems | Yes |
+| S1.1-14 | After a power outage or network outage, settings and updated software do not revert to the initial state | Yes |
+| S1.1-15 | Users can delete their own data, settings and authentication values | Yes |
+| S1.1-16 | Users are informed of secure use, updates, the end of support and how to dispose of the product | No |
+
+</Compare>
+
+Even for items with "Device testing: No", whether what the documents say is true may be questioned in an IPA investigation. Checking the documented statements on the device once means you will not struggle to explain them.
+
+## How do you back each "conforms" in the checklist with technical evidence?
+
+Backing is easier if you decide for each item "what to look at and what to keep". Following the assessment guide, here are the items that are most often checked on the device.
+
+### Attack surface (S1.1-13) is backed by port scans and vulnerability scans
+
+In the assessment guide, you first document the ports that may be open, then use a port scan to confirm that all others are closed. After that, use a vulnerability scanning tool to confirm both of the following.
+
+- No vulnerabilities with a CVSSv3 score (a scale from 0 to 10 for the severity of a vulnerability) of 7.0 or higher are found on open TCP and UDP ports
+- If there are web functions, no known vulnerabilities of the OS command injection, SQL injection, CSRF or path traversal types are found
+
+For Bluetooth and USB, there are no recommended scanning tools, so the method given is to confirm that only the documented profiles and device classes can be used. The guide also describes a path to passing even when vulnerabilities are found, if you can analyse them and show that "they are not a problem in the way this product is used".
+
+### Brute-force limits (S1.1-04) are checked by actually failing repeatedly
+
+For logins over the network, deliberately fail repeatedly and check whether a limit kicks in, such as being blocked or made to wait. Check the same thing not only on the management screen but on every entry point with authentication, such as Telnet, SSH and APIs. Designs where protection differs between entry points are not uncommon.
+
+### Updates and power outages (S1.1-06, 08, 14) are checked by updating and unplugging the power
+
+After updating, unplug the power and plug it back in, and check that the version and settings do not revert. S1.1-08, "verify integrity before updating", is assessed by document assessment, but trying to install a modified update file on the device and seeing whether it is rejected strengthens the backing for the documents.
+
+### Storage and communication (S1.1-11, 12) are checked by reading the firmware and the traffic
+
+These two are document assessments, but they are the items where technical evidence is most effective. Read the firmware to see whether passwords or keys are written in it as they are, and whether settings are stored in plaintext. Record the traffic and check that information to be protected is not sent unencrypted. How to extract firmware is covered in the research article "Extracting and reading the firmware of commercial IoT devices".
+
+### Evidence: not submitted, but kept
+
+Evidence is not needed when submitting the checklist. However, during the validity period, you are obliged to keep documents, assessment reports, device test results and other material that back the contents of the checklist. Evidence must be prepared in Japanese or English, and photos, videos, screenshots and logs can be used. Test results from development, or evidence prepared for other certifications, can also be reused.
+
+## Where do people tend to stumble with the checklist?
+
+Before applying, review the following points.
+
+- **Mistaking the "security requirements" for the conditions for conformity.** In an advance notice on 26 February 2026, IPA pointed out that there are quite a few cases of the checklist being written to match the wording of the "security requirements". The basis for judgement is the wording of the "conformity criteria", and IPA says it will sort out the terminology in the next revision (the content will not change)
+- **Not enough reasons for "not applicable (NA)".** To mark an item NA, you must meet the conditions set for each item and enter the grounds for it
+- **Using an old version of the checklist.** Use the latest version. Old versions may not be accepted
+- **More than 90 days have passed since it was prepared.** The checklist must have been prepared within 90 days before the application date
+- **Writing "support planned" on the product or website before obtaining the label.** Displays before the acceptance number are not permitted
+
+## After ★1, should you consider ★3?
+
+If you supply products to government agencies and similar organisations, it is worth thinking beyond ★1. With the September 2025 revision of the national "Guidelines for formulating countermeasure standards for government agencies", JC-STAR registration status is to be included in the criteria when selecting IoT devices ([IPA summary](https://www.ipa.go.jp/security/jc-star/leverage.html)). For high-importance systems, higher functionality is required in addition to ★1 or above.
+
+For ★3, requirements for network cameras and communication equipment have been published. They include requirements that ★1 does not have, such as disabling debug ports and [secure boot](/guides/secure-boot/), and a third-party evaluation body checks them on the device. The details are covered in "[Reading the JC-STAR ★3 network camera requirements from a technical perspective](/guides/jc-star-level3-camera/)".
+
+<KeyPoints title="Summary" items={["★1 is a self-declaration of conformity. You assess the 16 items in-house and record them in the checklist","The application fee is JPY 198,000 (tax included) per application and is not refunded. The assessment cost is separate","The validity period is up to 2 years, and an extension adds up to 2 more years","7 items require device testing. Checking the other items on the device too makes your explanation stronger","Evidence is not submitted, but must be kept during the validity period"]} />

@@ -1,0 +1,125 @@
+---
+title: "What is AI model watermarking: how to identify a stolen model, and its limits"
+description: >-
+  AI model watermarking embeds a marker in a trained model so you can show that a copy taken elsewhere is yours. Based on the original papers, this guide covers watermarks embedded in weights and in outputs, how they differ from fingerprints, and research on how easily they are removed.
+definition: >-
+  AI model watermarking is a mechanism that embeds a marker known only to the owner in a trained model, so that you can later show whether a model in circulation is a copy of yours. It does not prevent theft; it is for proving ownership after a model has been stolen.
+keyPoints:
+  - "A model watermark is not for \"preventing extraction\" but for \"showing a model is yours after it has been extracted\""
+  - "There are methods that embed a marker in the weights (verified by inspecting the contents) and methods that embed it in the outputs for chosen inputs (verified from outputs alone)"
+  - "There is also the idea of a \"fingerprint\", which records the shape of the decision boundary without changing the model"
+  - "Research has repeatedly shown that watermarks can be removed by fine-tuning or distillation, so they are no substitute for encryption or key protection"
+faq:
+  - q: "Are model watermarks the same as watermarks for generative AI text and images?"
+    a: >-
+      No. This article covers markers embedded in the model itself, which show who owns the model. Markers embedded in text or images created by generative AI show that the output was made by AI; their purpose and how they are verified are different.
+  - q: "If we add a watermark, does that stop the model from being extracted from the device?"
+    a: >-
+      No. A watermark does not stop extraction. It only provides material for showing "this is our model" after extraction. Making extraction harder requires separate design work on model encryption and where keys are kept.
+  - q: "Does adding a watermark reduce model accuracy?"
+    a: >-
+      Papers often report a small impact on the main task. However, the size of the impact depends on the method and the model, so you need to measure accuracy on your own model before and after adding it.
+  - q: "Can an adversary remove a watermark?"
+    a: >-
+      Yes, it can happen. A paper surveying watermarks for image classification models concludes that none of the methods examined can be called robust against realistic attacks. It is safest to use a watermark as one piece of evidence and not rely on it entirely.
+keywords:
+  - "AI model watermarking"
+  - "model watermark"
+  - "DNN watermarking fingerprinting"
+---
+
+AI model watermarking is a mechanism that embeds a marker known only to the owner in a trained model, so that you can later show whether a model in circulation is a copy of yours.
+
+When a model is deployed on a device such as a camera or robot, the model file sits inside the device. It is quite possible for someone who gets hold of the device to extract the file (the ways this happens are covered in the [edge AI model extraction](/guides/edge-ai-model-extraction/) article). A watermark is **a mechanism for showing "this is our model" after it has been extracted**, not a mechanism for stopping extraction. This article summarises, from the original papers, the types of watermarks, the related idea of "fingerprints", and the limits of watermarking.
+
+## How do model watermarks differ from generative AI watermarks?
+
+The term "AI watermark" is used for two different things.
+
+<Compare caption="Differences between the two kinds of “AI watermark”">
+
+| Aspect | Model watermark (this article) | Watermark on generated content |
+| --- | --- | --- |
+| Where the marker goes | The model's weights, or its outputs for chosen inputs | Text, images and audio created by AI |
+| What it shows | Who owns this model | Whether this output was created by AI |
+| Who verifies it | The model owner | The person receiving the output, or a platform operator |
+| Main concern | Model extraction and unauthorised reuse | Circulation of fake images and text |
+
+</Compare>
+
+When device manufacturers talk about protecting their own models, it is the left-hand column. Mixing it with the right-hand column blurs what is being protected, so keep them separate.
+
+## What types of watermarks are there?
+
+There are two broad approaches.
+
+<Terms>
+  <Term name="White-box watermark">
+    A method that embeds a marker in the model's weights (the arrays of numbers determined by training) themselves. Verifying it requires obtaining the contents (the weights) of the suspect model.
+  </Term>
+
+  <Term name="Black-box watermark">
+    A method that prepares special inputs known only to the owner and trains the model to return set outputs for them. It can be verified just by sending the inputs to the suspect model and looking at the outputs.
+  </Term>
+</Terms>
+
+An early example of embedding in weights is Uchida et al., "[Embedding Watermarks into Deep Neural Networks](https://arxiv.org/abs/1701.04082)" (ICMR 2017). It added a term that puts a marker into the weights during training (a regularisation term, a rule added to the training objective), and presented a framework for embedding the marker without reducing performance.
+
+A representative example of embedding in outputs is Adi et al., "[Turning Your Weakness Into a Strength](https://www.usenix.org/conference/usenixsecurity18/presentation/adi)" (USENIX Security 2018). The idea is to **use a backdoor (an implant that reacts in a set way only to specific inputs) as the owner's marker**, and it reports a small impact on the main task. Backdoors are normally an attack technique (an article on [backdoors in image recognition](/guides/vision-model-backdoor/) is planned), but here you plant one in your own model yourself.
+
+When a model extracted from a device is used in another company's product or cloud API, you can almost never see its contents. For this reason, black-box methods that can be verified from outputs alone are usable in more situations.
+
+## How do watermarks differ from "fingerprints"?
+
+A watermark modifies the model during training. In contrast, the idea of a fingerprint is to **record the characteristics of a model without changing it**.
+
+Cao et al.'s [IPGuard](https://arxiv.org/abs/1910.12903) (accepted at AsiaCCS 2021) collects inputs near the classification boundary (where the output switches) of a trained model as a fingerprint. If a suspect model returns the same outputs for most of those inputs, it is judged to be a copy. Because training is not modified, there is no impact on accuracy.
+
+<Compare caption="Comparing watermarks and fingerprints">
+
+| Aspect | Watermark | Fingerprint |
+| --- | --- | --- |
+| Is the model modified? | Yes (embedded during training) | No (recorded afterwards) |
+| Impact on accuracy | Often reported as small, but needs checking | None |
+| How it is verified | Check whether the embedded marker appears | Check whether outputs for the recorded inputs match |
+| Weakness | Can be removed by fine-tuning and similar | Needs checking that similar models are not wrongly judged to be copies |
+
+</Compare>
+
+## Can watermarks be removed?
+
+This is the biggest weakness of watermarks.
+
+Jia et al., "[Entangled Watermarks as a Defense against Model Extraction](https://www.usenix.org/conference/usenixsecurity21/presentation/jia)" (USENIX Security 2021), pointed out that because output-based watermarks use inputs outside the distribution of the real task's data, they are **easily removed by compression or knowledge transfer (distillation, training another model using one model's outputs as a teacher)**. It then proposed a method that makes the watermark and the real task use the same features, so that removing the watermark also reduces the real performance.
+
+Meanwhile, Lukas et al.'s survey of watermarks for image classification models, "[SoK: How Robust is Image Classification Deep Neural Network Watermarking?](https://arxiv.org/abs/2108.04974)", concluded that none of the methods examined can be called **robust against attacks by an adversary who knows about the watermark and sets out to remove it**.
+
+In other words, watermarks should be used on the assumption that **they can be removed if an adversary is determined to remove them**.
+
+## How should device manufacturers use watermarks?
+
+A watermark is not a protection on its own. Thought through in order, it looks like this.
+
+<Steps>
+  <Step title="First, make extraction harder">
+    Firm up the protections that make extraction harder first, such as encrypting the model file, designing keys to be kept in a secure place, and closing debug ports. Details are in the [on-device AI model protection](/guides/on-device-model-protection/) article.
+  </Step>
+
+  <Step title="Next, prepare proof for after extraction">
+    Prepare a watermark or fingerprint, and keep the inputs used for verification and the expected outputs somewhere that does not leave the company. If the marker inputs themselves leak, an adversary can remove the watermark more easily.
+  </Step>
+
+  <Step title="Measure accuracy before and after">
+    Compare accuracy before and after adding the watermark, using your own model and data. Results from papers do not necessarily carry over as they are.
+  </Step>
+
+  <Step title="Test how easily it is removed yourself">
+    Check on your own model whether the marker survives fine-tuning, quantisation (rounding the weights to fewer digits to make the model lighter), distillation and so on. It may even be weakened just by the quantisation done when deploying to the device.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Test on your own models">
+  Removing or investigating watermarks in other companies' models may break contracts or laws. Check how easily watermarks are removed only on your own models or models you are permitted to use.
+</Callout>
+
+<KeyPoints title="Summary" items={["A model watermark is for showing a model is yours after it has been extracted","Watermarks can be embedded in the weights or in the outputs for chosen inputs","There is also the idea of a fingerprint, which does not change the model","They can be removed by fine-tuning or distillation, so they are no substitute for encryption or key protection"]} />

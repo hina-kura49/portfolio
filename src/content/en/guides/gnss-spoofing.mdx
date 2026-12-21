@@ -1,0 +1,113 @@
+---
+title: "What is GPS spoofing: how robots and drones get their position wrong"
+description: >-
+  What GPS spoofing is, explained through how satellite positioning is protected, Galileo's signal authentication (OSNMA), and the gaps that tend to appear in robot and drone design. Based on materials from public bodies, this guide covers what makers of devices that rely on GNSS for position and time should check.
+definition: >-
+  GPS spoofing is an attack that transmits satellite positioning signals imitating the real ones to make a receiver believe a false position or time. In robots and drones, a wrong position leads directly to errors in the direction of travel, where to stop, and judging where flying is not allowed.
+keyPoints:
+  - "The civil signals of satellite positioning systems (GNSS) such as GPS long had no way to verify whether they are genuine"
+  - "Galileo began initial service of OSNMA, which signs navigation data, on 24 July 2025. However, it does not protect the ranging itself"
+  - "In robot design, common gaps are deciding position from GNSS alone, also relying on GNSS for time, and not checking for impossible movement"
+  - "The US NIST IR 8323 sets out an approach for identifying systems that rely on position and time and for noticing disruption or manipulation"
+faq:
+  - q: "What is the difference between GPS spoofing and jamming?"
+    a: >-
+      Jamming is an attack that stops signals from being received, so the device can notice that it "cannot measure." Spoofing makes the device measure a plausible but false position, and the difference is that it is hard to notice. How the two compare is covered in the article on sensor spoofing attacks.
+  - q: "Can a receiver that supports OSNMA prevent spoofing?"
+    a: >-
+      It is one layer of protection, but it cannot prevent everything. According to EUSPA, OSNMA verifies Galileo's navigation data (satellite orbit and time data), and protection of the signals used for ranging is planned for a separate future service. It does not prevent jamming either.
+  - q: "Do devices that do not use position need to worry about GPS spoofing?"
+    a: >-
+      Devices that take their time from GNSS are affected. Devices that use GNSS for time synchronization in base stations, power and finance, for example, will have their records and control disrupted if the time is shifted. NIST IR 8323 covers dependence on time as well as position in what it asks you to identify.
+keywords:
+  - "GPS spoofing"
+  - "GNSS spoofing countermeasures"
+  - "Galileo OSNMA"
+  - "robot position spoofing"
+---
+
+Delivery robots running outdoors, agricultural machinery, drones, construction machinery. Many of these devices learn their position from satellite positioning (GNSS) and decide how to move by comparing it with a map. **No matter how smart the AI is, if it gets its own position wrong, it cannot make the right decisions.** This article covers how GNSS is protected, the gaps that tend to appear in robot and drone design, materials from public bodies, and what makers should check. Sensor spoofing as a whole, with examples from published research, is covered in "[Sensor spoofing attacks](/guides/sensor-spoofing/)," and the attack surface of drones in "[Drone security](/guides/drone-security/)," so rather than repeat them, this article focuses on design that avoids getting position wrong.
+
+<Terms>
+  <Term name="GNSS (Global Navigation Satellite System)">
+    The general term for systems that determine position and time from satellite signals, such as GPS (US), Galileo (Europe) and QZSS (Japan).
+  </Term>
+
+  <Term name="PNT (Positioning, Navigation, and Timing)">
+    The general term for position, movement and time information. A term often used in US government documents.
+  </Term>
+
+  <Term name="OSNMA (Open Service Navigation Message Authentication)">
+    A mechanism that signs Galileo's civil navigation data so that receivers can verify it is genuine.
+  </Term>
+
+  <Term name="IMU (Inertial Measurement Unit)">
+    A set of sensors that measure acceleration and rotation. It can track movement for a short time even without satellite signals.
+  </Term>
+</Terms>
+
+## How is GNSS protected?
+
+A GNSS receiver calculates position and time from the differences in arrival time of signals from several satellites and the navigation data (orbits and time) the satellites send. Satellite signals are very weak at ground level, and the specifications of the civil signals are public so that anyone can receive them. That is why the root of spoofing is that **if a signal of the same form is transmitted nearby at slightly higher power, the receiver will believe it.**
+
+In response to this weakness, Europe's Galileo added authentication to its signals. According to EUSPA's [OSNMA overview](https://www.euspa.europa.eu/galileo-osnma), OSNMA signs the navigation data sent on the E1-B signal, and receivers use a public key to verify that it is genuine. Initial Service began on 24 July 2025.
+
+<Compare caption="GNSS safeguards and their scope">
+
+| Safeguard | What it prevents | What it does not prevent |
+| --- | --- | --- |
+| A receiver that supports OSNMA | Fake navigation data | Manipulation of the ranging signals, jamming |
+| Multiple constellations and multiple frequencies | Some spoofing with simple equipment | Attacks that imitate every system |
+| Cross-checking with the IMU, wheel rotation and cameras | Impossible jumps in position and some slow drift | Drift that stays within the sensors' margin of error |
+| Holdover timing (a clock that keeps time even without GNSS) | Sudden shifts in time | Drift over a long period |
+
+</Compare>
+
+OSNMA does not protect the signals used for ranging themselves. EUSPA states that this protection will be handled by a separate future service (Galileo's signal authentication service).
+
+## Where are the common gaps in robot and drone design?
+
+- **Deciding position from GNSS alone.** If localization trusts the GNSS value more than other sensors, a spoofed value becomes the position on the map as is.
+- **Not checking for jumps in position or impossible speeds.** Without rejecting movement at speeds the vehicle cannot reach, or sudden jumps in position, attacks go unnoticed.
+- **Leaving safety decisions to GNSS.** If deciding where flying or entering is not allowed, and returning to a set location in an emergency, depend only on the GNSS position, spoofing can steer the vehicle.
+- **Also relying on GNSS for time.** If GNSS time is used for log timestamps or to judge certificate validity, a time shift undermines other protections.
+- **Not recording the receiver's state.** If signal strength, the number of satellites in use and so on are not recorded, you cannot check afterwards what happened.
+
+In AI-driven devices, getting position wrong derails the AI's planning itself. The approach to protecting the device as a whole is covered in "[Physical AI security](/guides/physical-ai-security/)" and "[Robot security](/guides/robot-security/)."
+
+## What do public bodies recommend?
+
+In the US, following Executive Order 13905 of 12 February 2020, NIST published "[NIST IR 8323 Rev. 1: Foundational PNT Profile](https://csrc.nist.gov/publications/detail/nistir/8323/rev-1/final)" (January 2023). It applies the NIST Cybersecurity Framework to position and time, and sets out the following approach.
+
+- Identify the systems that rely on position and time
+- Choose sources of position and time to use, and do not rely entirely on one
+- Have mechanisms that can notice disruption or manipulation
+- Decide in advance how to respond when it is noticed and how to recover
+
+On jamming devices, the US government's GPS information ([GPS.gov archive](https://archive.gps.gov/spectrum/jamming/)) explains that using or selling jamming devices that interfere with authorized radio communications is prohibited by federal law.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="List the decisions that rely on position and time">
+    Write down the decisions determined by GNSS values, such as direction of travel, where to stop, where not to enter, where to return, and log timestamps. Safety decisions determined by a single value are the first to review.
+  </Step>
+
+  <Step title="Cross-check against other cues">
+    Compare GNSS with the IMU, wheel rotation, and map matching with cameras or LiDAR, and when the discrepancy is large, lower the weight given to GNSS or design the device to stop on the safe side.
+  </Step>
+
+  <Step title="Review receiver selection and settings">
+    Check whether you can choose a receiver that supports OSNMA and multiple frequencies, and receive and record the anomaly alerts the receiver produces (such as sudden changes in signal strength).
+  </Step>
+
+  <Step title="Test in a closed environment">
+    Use test equipment that generates GNSS signals connected by cable, or in a room that does not let signals out, and check how the vehicle behaves when its position is shifted slowly.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="In an environment that does not let signals out">
+  Transmitting signals that imitate GNSS affects nearby devices and aviation safety, and may break the law. Test only on your own devices or devices you have permission for, connected by cable or in a shielded room.
+</Callout>
+
+<KeyPoints title="Summary" items={["GPS spoofing is an attack that uses satellite signals imitating the real ones to make a receiver believe a false position or time","Galileo's OSNMA signs navigation data; it does not protect the ranging signals or prevent jamming","Do not decide position and safety from GNSS alone; notice discrepancies by cross-checking with the IMU and maps","NIST IR 8323 sets out an approach for identifying dependence on position and time and noticing disruption"]} />

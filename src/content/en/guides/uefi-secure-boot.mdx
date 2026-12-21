@@ -1,0 +1,110 @@
+---
+title: "What is UEFI Secure Boot: how the PK, KEK, db and dbx keys work"
+description: >-
+  What UEFI Secure Boot is, explained through the four keys and lists PK, KEK, db and dbx, and through setup mode and user mode. How device manufacturers hold the keys and update the revocation list, based on official documents that follow the UEFI specification.
+definition: >-
+  UEFI Secure Boot is a mechanism in which the firmware (UEFI) of PCs, servers and some embedded devices checks the signatures of the bootloaders and drivers it loads during boot, and runs only those that are in the allowed list and not in the forbidden list.
+keyPoints:
+  - "The keys are defined in four tiers: PK (the device owner), KEK (who may modify the lists), db (what may run) and dbx (what must not run)"
+  - "At boot, an image is first checked against dbx and is not run if it matches. It is then checked against db"
+  - "In setup mode, with no PK installed, the protection is not in effect. Installing a PK switches to user mode"
+  - "Being able to keep updating the revocation list dbx is a precondition for Secure Boot's protection"
+faq:
+  - q: "What is the difference between UEFI Secure Boot and secure boot on embedded devices?"
+    a: >-
+      The idea (verify the signature before running) is the same. UEFI Secure Boot is characterized by the format of keys and lists and the update procedure being defined in the UEFI specification, so keys from OS vendors and other companies can be lined up in the same mechanism. Secure boot on embedded devices is built differently for each chip.
+  - q: "Should the PK be different for each device?"
+    a: >-
+      Microsoft's guidance lists four options, per device, per model, per product line, or one per manufacturer, and explains that the more you consolidate, the more devices are affected if a key leaks (it recommends per model for desktop PCs). At a minimum, development keys and sample keys must not be left in shipped products.
+  - q: "What happens if dbx is not updated?"
+    a: >-
+      An attacker can bring in a bootloader that is correctly signed but has a vulnerability, and run it. As with BlackLotus, there have been cases where old versions were used even after a fix was released.
+  - q: "If Secure Boot is turned off, can any OS run?"
+    a: >-
+      On many PCs it can be turned off in the setup screen, but doing so also removes the protection during boot. Device manufacturers should ideally make it visible when a user has turned it off, or define the conditions under which it can be turned off.
+keywords:
+  - "UEFI Secure Boot"
+  - "PK KEK db dbx"
+  - "Secure Boot key management"
+---
+
+UEFI (the specification for the [firmware](/guides/what-is-firmware/) that handles everything from power-on until the OS starts on PCs and servers) has a mechanism that checks the signatures of what is loaded during boot. That is UEFI Secure Boot. The idea is the same as [secure boot](/guides/secure-boot/) in general, but the format of keys and lists and the update procedure are defined in the specification. This article explains how those keys work and what manufacturers need to watch out for.
+
+<Terms>
+  <Term name="UEFI (Unified Extensible Firmware Interface)">
+    The interface between the OS and firmware. The UEFI Forum publishes the specification.
+  </Term>
+
+  <Term name="Authenticated variable">
+    A UEFI setting value that requires a signature to modify. Keys and lists are stored in this form.
+  </Term>
+
+  <Term name="Option ROM">
+    A program on an expansion card (graphics or network) that runs at boot.
+  </Term>
+</Terms>
+
+## How are the UEFI Secure Boot keys arranged?
+
+Keys and lists are arranged in four tiers. The table follows the explanation in Microsoft's guidance for device manufacturers ([Windows Secure Boot Key Creation and Management Guidance](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-secure-boot-key-creation-and-management-guidance)).
+
+<Compare caption="UEFI Secure Boot keys and lists">
+
+| Name | What it does | What is needed to modify it |
+| --- | --- | --- |
+| PK (Platform Key) | Establishes trust between the platform owner and the firmware. There is only one | A signature with the current PK's private key |
+| KEK (Key Exchange Key) | Keys used by the OS and others to communicate with the firmware. Determine who may modify db and dbx | A PK signature |
+| db (allowed list) | List of what may run (certificates, keys, hashes) | A signature from any KEK |
+| dbx (forbidden list) | List of what must not run (vulnerable images, leaked keys) | A signature from any KEK |
+
+</Compare>
+
+The same guidance states that when verifying what is loaded at boot, it is first checked against dbx and must be stopped if it matches, and then checked against db. What is verified includes firmware drivers, option ROMs, UEFI drivers and applications on disk, and the OS [bootloader](/guides/bootloader/).
+
+## What is the difference between setup mode and user mode?
+
+The state with no PK installed is called "setup mode", and the state with one installed is "user mode". The guidance explains the following.
+
+- Installing the PK's public key switches from setup mode to user mode
+- Changing the owner requires returning to setup mode, and doing so disables Secure Boot
+- In setup mode, writing keys and lists does not require a signature
+- It strongly recommends not creating a signature to delete the PK with the production PK private key (doing so would allow Secure Boot to be turned off programmatically from outside)
+
+In other words, **on a device with no PK installed, or whose PK private key has leaked, the protection does not hold.** Cases where sample keys shipped in products are covered in "[PKfail](/guides/pkfail/)".
+
+## How do manufacturers hold the keys?
+
+<Steps>
+  <Step title="Create the PK">
+    The guidance recommends creating the PK as an X.509 certificate with RSA 2048-bit and SHA-256 signatures. The private key is kept in an [HSM](/guides/hsm/) (a dedicated machine that protects keys), and only the public key is put on the device. For Windows devices, there is also the option of using a PK managed by Microsoft.
+  </Step>
+  <Step title="Line up KEK and db">
+    In addition to your own KEK, put the OS vendor's KEK, and the certificates needed to boot the OS, into db. What you include determines what can run on that device.
+  </Step>
+  <Step title="Prepare default values">
+    Also put in the firmware the default values (KEKDefault, dbDefault, etc.) used when restoring settings to their initial state.
+  </Step>
+  <Step title="Make sure dbx can be updated">
+    So that dbx can continue to be updated after shipping, prepare a path to deliver updates and a KEK that can sign them.
+  </Step>
+</Steps>
+
+### Watch certificate expiry too
+
+The same guidance notes that Microsoft's 2011 KEK certificate (Microsoft Corporation KEK CA 2011) expires in 2026, and asks device manufacturers to create an update to the new 2023 certificate and submit it to Microsoft. Without the update, devices already shipped may become unable to receive db and dbx updates.
+
+## Where has UEFI Secure Boot been broken?
+
+Even when the mechanism itself is correct, there are published cases of it being broken through surrounding gaps. To avoid overlap, each is covered in detail in its own article.
+
+- Exploiting vulnerabilities in old, correctly signed bootloaders: [BootHole](/guides/boothole/), [BlackLotus](/guides/blacklotus/)
+- Exploiting vulnerabilities in parts that run before verification: [LogoFAIL](/guides/logofail/) (parsing of boot logo images)
+- Gaps in key handling: [PKfail](/guides/pkfail/) (shipping with a sample PK)
+
+In every case, dbx updates and updates to the firmware itself are central to the defense. Firmware signing and how updates are delivered are explained in "[Firmware signing](/guides/firmware-signing/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Modifying keys or lists can leave a device unable to boot. Trying this on another company's device can also violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["UEFI Secure Boot determines what may run through four tiers: PK, KEK, db and dbx","An image matching dbx is always stopped; it is then checked against db","On a device with no PK or a leaked PK, the protection does not hold","Manufacturers' work extends to dbx updates and preparing for certificate expiry"]} />

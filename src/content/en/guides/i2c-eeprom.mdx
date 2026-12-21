@@ -1,0 +1,108 @@
+---
+title: "Reading I2C EEPROM: protecting settings and secrets left in a small chip"
+description: >-
+  How I2C EEPROM readout works, explained from the two I2C lines and the chip address. Covers what tends to be stored inside, what write protection can and cannot protect, and designs that keep secrets out, checked against the specification and datasheets.
+definition: >-
+  An I2C EEPROM is a small memory chip connected by two signal lines (I2C) that keeps its contents when power is off. It holds device settings, serial numbers, calibration values and similar data, and because its contents come out simply by following a fixed procedure, it is not a suitable place for secret values.
+keyPoints:
+  - "An I2C EEPROM is a small rewritable memory chip connected by two lines: data and clock"
+  - "The chip address and the read procedure are fixed, and no key is needed to read it"
+  - "The write-protect pin only stops writes. It does not stop reads"
+  - "Do not store secret values, and add a mechanism to detect tampering to any settings you store"
+faq:
+  - q: "What is stored in an I2C EEPROM?"
+    a: >-
+      It depends on the device, but settings, serial numbers, network identifiers and sensor calibration values are common. Occasionally passwords or keys are stored there too, which makes it a point to check in an assessment.
+  - q: "If I enable the WP (write-protect) pin, can it still be read?"
+    a: >-
+      Yes, it can. The datasheet for Microchip's 24LC256 explains that connecting WP to the supply stops writes but does not affect reads.
+  - q: "Can it be read while still mounted on the device?"
+    a: >-
+      Often, yes. However, the device's main chip uses the same lines, so take care with things like how power is applied so that it does not clash with the reading tool.
+  - q: "How is it different from SPI flash?"
+    a: >-
+      Both are the same in that no key is needed to read them. An I2C EEPROM has two lines and a small capacity, and is meant for small data such as settings. SPI flash has a larger capacity and often holds the firmware itself.
+keywords:
+  - "I2C EEPROM read"
+  - "what is I2C EEPROM"
+  - "24C EEPROM dump"
+  - "EEPROM write protection"
+---
+
+A board sometimes carries a memory chip even smaller than [SPI flash](/guides/spi-flash/), with about eight pins. Most of these are I2C EEPROMs. They are used not for the [firmware](/guides/what-is-firmware/) itself but as a place for settings and per-device values. This article explains how I2C EEPROM readout works, what tends to be stored inside, and how manufacturers can protect it.
+
+<Terms>
+  <Term name="I2C (Inter-Integrated Circuit)">
+    A communication scheme that connects multiple chips with two lines: data (SDA) and clock (SCL).
+  </Term>
+
+  <Term name="EEPROM (Electrically Erasable Programmable Read-Only Memory)">
+    A memory chip that can be rewritten electrically and keeps its contents when power is off. Suited to rewriting small amounts at a time.
+  </Term>
+
+  <Term name="Address">
+    A number indicating which of the chips connected to the same lines to talk to.
+  </Term>
+</Terms>
+
+## What kind of communication is I2C?
+
+I2C is a way of connecting chips to each other with two lines. NXP's "[I2C-bus specification and user manual](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)" (UM10204, Rev. 7.0, 1 October 2021), which defines the specification, explains that only two lines are needed, a data line (SDA) and a clock line (SCL), and that speeds go up to 100 kbit/s in Standard-mode, up to 400 kbit/s in Fast-mode, up to 1 Mbit/s in Fast-mode Plus, and so on.
+
+Multiple chips can be connected to the same two lines. Which chip to talk to is decided by an address (usually 7 bits).
+
+## What kind of chip is an I2C EEPROM?
+
+As an example, let us look at the datasheet for Microchip's 24LC256 ([DS20001203W](https://ww1.microchip.com/downloads/en/DeviceDoc/24AA256-24LC256-24FC256-Data-Sheet-20001203W.pdf)).
+
+- The memory size is 256 Kbit (32 KB). Up to 64 bytes can be written at once
+- It supports more than 1 million rewrites and retains data for more than 200 years
+- It supports I2C speeds of 100 kHz, 400 kHz and 1 MHz (depending on the part and voltage)
+- Up to 8 can be connected to the same lines
+
+It is too small to hold the entire firmware, so it becomes a place for settings and per-device values.
+
+## How is an I2C EEPROM read?
+
+Its contents come out simply by talking to it with a fixed procedure. In the 24LC256 datasheet, the chip responds when the upper 4 bits of the first byte sent (the control byte) are "1010" and the following 3 bits match the settings of the A2, A1 and A0 pins on the board. No password or key is needed to read it.
+
+<Compare caption="24LC256 pins involved in reading (compiled from the datasheet)">
+
+| Pin | Role | Effect on reading |
+| --- | --- | --- |
+| SDA, SCL | Data and clock | Connecting to these two lines lets you talk to it |
+| A0, A1, A2 | Number for selecting the chip | Set by the board wiring. Trying the 8 combinations in turn will find it |
+| WP | Write protection | Only stops writes. Reads are not stopped |
+
+</Compare>
+
+**The WP pin does not stop reads.** The datasheet states that connecting WP to the supply stops writes but does not affect read operations.
+
+When reading it while it is mounted on the device, the device's main chip is also using the same lines. If the reading tool and the main chip talk at the same time, it may not read correctly.
+
+## What is stored inside, and what goes wrong?
+
+Here is what tends to be stored, and what goes wrong.
+
+- Device settings (whether debugging is enabled, how it boots, and so on): rewriting them may change the device's behavior
+- Serial numbers and network identifiers: rewriting them may allow impersonating another device
+- Passwords and keys: if in plaintext, they can be used as-is. If shared across all devices, the impact spreads to other devices of the same product
+
+Storing secret values here leads to weaknesses such as [CWE-798](https://cwe.mitre.org/data/definitions/798.html) ([hard-coded](/guides/hardcoded-credentials/) credentials).
+
+## How should manufacturers protect an I2C EEPROM?
+
+Assume that anyone who can connect wires to the chip can read and write it.
+
+- Do not store passwords or keys. If you must, move them to a protected place inside the main chip (such as an area protected by [eFuse or readout protection](/guides/efuse-readout-protection/))
+- Add a mechanism to detect tampering to settings (such as a keyed verification value), and verify it on the main chip side
+- Check settings that would cause problems if rewritten on every boot, and revert to safe defaults if something is wrong
+- Use the WP pin as a means of preventing accidental writes, not as a pillar of protection
+
+<Callout kind="warning" title="Only on your own company's devices or devices you are permitted to test">
+  Reading or rewriting the EEPROM of another company's device may breach contracts or the law. Rewriting may also leave the device unable to operate. Do this only on your own company's products or devices whose owner has given permission.
+</Callout>
+
+How to extract data from other memory chips is covered in "[Firmware extraction methods](/guides/firmware-extraction/)".
+
+<KeyPoints title="Summary" items={["An I2C EEPROM is a small rewritable memory chip connected by two lines","Its contents can be read without a key simply by talking to it with a fixed procedure","The WP pin only stops writes. It does not stop reads","Do not store secret values, and add a mechanism to detect tampering to settings"]} />

@@ -1,0 +1,113 @@
+---
+title: "EV charger security: targeted entry points and UK and EU rules"
+description: >-
+  EV chargers connect the power grid, vehicles, payments and management clouds. This guide covers the entry points attackers target, cases published by CISA, OCPP security features, what manufacturers and users should check, and the UK rules and EU regulations.
+definition: >-
+  EV charger security means protecting electric vehicle chargers, and the clouds and payment systems that manage them, from takeover, disruption of charging, billing fraud and data leaks. Because chargers connect to both the power grid and vehicles, operating many chargers at once could also affect the balance of electricity supply and demand.
+keyPoints:
+  - "EV chargers connect to four things: the power grid, vehicles, payments and the management cloud"
+  - "CISA has published weaknesses in chargers whose default credentials were shared across all units, and in chargers with a Modbus port open by default"
+  - "OCPP 2.0.1, the protocol between chargers and management systems, has three security profiles, signed updates and security event logging"
+  - "In the UK, security requirements have applied to smart chargers for homes and workplaces since 30 December 2022"
+faq:
+  - q: "What happens if an EV charger is taken over?"
+    a: >-
+      Charging can be stopped, charging can happen without payment, and payment or user information can leak. In cases published by CISA, the risks listed include making the charger inoperable, bypassing payment and accessing payment information.
+  - q: "What is OCPP?"
+    a: >-
+      It is the protocol for communication between chargers and the system that manages them (CSMS), developed by the Open Charge Alliance. Version 2.0.1 defined three security profiles and added charger-side certificate management, signed firmware updates and security event logging.
+  - q: "What is required to sell chargers in the UK?"
+    a: >-
+      The UK Electric Vehicles (Smart Charge Points) Regulations 2021 impose requirements on smart chargers for homes and workplaces. The security requirements are in Schedule 1 and have applied since 30 December 2022. UK government guidance explains that the requirements are aligned with ETSI EN 303 645.
+  - q: "What should users do with a home charger?"
+    a: >-
+      The basics are four things: change the default password, keep the firmware up to date, enable two-factor authentication on the app account, and separate the charger from other devices on your home Wi-Fi if you can.
+keywords:
+  - "EV charger security"
+  - "EV charger vulnerability"
+  - "OCPP security"
+---
+
+EV chargers (electric vehicle chargers) are devices that connect the power grid, vehicles, payments and management clouds. A weakness in one unit can do more than stop charging: if many chargers built the same way are operated at once, it could also affect the balance of electricity supply and demand. This article goes through the entry points attackers target, published cases, what manufacturers should check, what users should watch out for, and the rules.
+
+## What is an EV charger connected to?
+
+<Compare caption="What EV chargers connect to, and what needs protecting">
+
+| Connected to | Example communication | What needs protecting |
+| --- | --- | --- |
+| Management system (CSMS) | OCPP (the protocol between chargers and management systems) | Remote operation, configuration and updates |
+| Vehicle | Communication over the charging cable (ISO 15118 and others) | Charging control, safety on the vehicle side |
+| Payments | Cards, apps, member authentication | Payment information, correct billing |
+| On-site equipment | Control protocols such as Modbus, maintenance ports | Charger configuration and behaviour |
+| User app | Cloud API | User information, operation of other people's chargers |
+
+</Compare>
+
+For public chargers, the payment and operator systems are the main entry points; for home chargers, it is the home Wi-Fi and the user's app.
+
+## What cases have been published?
+
+The US CISA (Cybersecurity and Infrastructure Security Agency) publishes charger weaknesses as industrial control system advisories (ICS Advisories).
+
+- [ICSA-24-130-02](https://www.cisa.gov/news-events/ics-advisories/icsa-24-130-02) (9 May 2024): A weakness in a DC fast charger allowing use of default credentials (ID and password) (CVE-2024-4622, CWE-1392). If exploited, it was said to risk making the charger inoperable, bypassing payment and accessing payment information
+- [CVE-2025-31930](https://nvd.nist.gov/vuln/detail/CVE-2025-31930) (CISA [ICSA-25-135-08](https://www.cisa.gov/news-events/ics-advisories/icsa-25-135-08)): A weakness in a series of AC chargers where the [Modbus](/guides/modbus-security/) port (an unauthenticated protocol widely used in control equipment) was enabled by default. An attacker on the same network could potentially operate the charger remotely
+
+Both are weaknesses in the shipped default configuration. Default passwords are covered in detail in "[Hard-coded passwords](/guides/hardcoded-credentials/)", and ports open by default in "[Open ports and telnet on IoT devices](/guides/iot-open-ports/)".
+
+## What security features does OCPP have?
+
+The Open Charge Alliance document "[New in OCPP 2.0.1](https://www.openchargealliance.org/wp-content/uploads/2024/01/new_in_ocpp_201-v10.pdf)" lists the following as features added to strengthen protection against attacks.
+
+- Three strictly defined security profiles for authentication between the charger and the management system
+- Key management for charger-side certificates (client certificates)
+- Secure updates with signed [firmware](/guides/what-is-firmware/)
+- Security event logging
+
+Even if a feature exists in the specification, protection does not work if the security profile in use is left low or the same certificate is used on every unit. Which profile to run and how to install certificates are decisions for the manufacturer and the operator.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Check ports open by default and credentials">
+    In the as-shipped state, check that no maintenance or control ports (Modbus, web admin interface, SSH and so on) are open, and that credentials are not the same on every unit.
+  </Step>
+  <Step title="Check communication with the management system">
+    Check the OCPP security profile, whether certificates are per device, and whether certificates can be renewed and revoked.
+  </Step>
+  <Step title="Check updates">
+    Check that the charger verifies the signature of update files, and that it cannot be rolled back to an older version. The concept is explained in "[OTA update security](/guides/ota-update-security/)".
+  </Step>
+  <Step title="Check the unit and on-site protection">
+    These devices are installed outdoors, so check tamper detection when the enclosure is opened, debug pins on the board, and the connection to the payment components.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Probing public chargers or intercepting their communication can break laws and contracts, and also affects vehicle and electrical safety. Only test your own products or test units you have permission to use.
+</Callout>
+
+## What should users watch out for?
+
+- For a home charger, change the default password and keep the firmware up to date
+- Enable two-factor authentication on the charger app account
+- If your router allows it, put the charger on a separate network from other home devices (such as a guest network)
+- At public chargers, watch out for unfamiliar card readers and QR codes on stuck-on notices, and pay through the operator's official app
+
+## Which rules apply to EV chargers?
+
+<Compare caption="Main rules relevant to EV chargers">
+
+| Rule | How it applies | Related article |
+| --- | --- | --- |
+| UK Electric Vehicles (Smart Charge Points) Regulations 2021 | Smart chargers sold in the UK for homes and workplaces (public and rapid chargers are excluded). Security requirements are in Schedule 1, from 30 December 2022 | This article |
+| EU RED delegated regulation | Devices that connect to the internet wirelessly, from 1 August 2025 | [RED delegated act](/guides/red-delegated-act/) |
+| EU CRA | Full application from 11 December 2027. Connected chargers can be in scope | [CRA compliance](/guides/cra-overview/) |
+| ETSI EN 303 645 | The baseline standard for consumer IoT. The UK charger requirements are aligned with it | [What is ETSI EN 303 645?](/guides/etsi-en-303-645/) |
+| IEC 62443 | A series of international standards for the security of control systems and components | [What is IEC 62443?](/guides/iec-62443/) |
+
+</Compare>
+
+According to the UK government's [guidance page](https://www.gov.uk/guidance/regulations-electric-vehicle-smart-charge-points), the regulations came into force on 30 June 2022, with only the Schedule 1 security requirements applying from 30 December 2022. The requirements are described as aligned with ETSI EN 303 645. The text can be read on [legislation.gov.uk](https://www.legislation.gov.uk/uksi/2021/1467/contents/made). This is not legal advice, so check the rules of the countries where you sell with a specialist.
+
+<KeyPoints title="Summary" items={["EV chargers connect the power grid, vehicles, payments and the management cloud","Many published cases are weaknesses in default settings, such as credentials shared across all units or ports open by default","OCPP 2.0.1 has security profiles, certificate management, signed updates and logging, but it depends on how they are used","The UK imposes security requirements on smart chargers. In the EU, RED and the CRA apply"]} />

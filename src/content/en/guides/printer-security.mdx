@@ -1,0 +1,99 @@
+---
+title: "Printer security and vulnerabilities: the entry points attackers target in multifunction printers"
+description: >-
+  An overview of printer and multifunction printer security and vulnerabilities: the entry points most often targeted, a default password case disclosed in 2025, what manufacturers should check, user settings, and the applicable regulations.
+definition: >-
+  Printer security means protecting devices with printing, scanning and fax functions so that they do not leak documents or become an entry point into the internal network. A multifunction printer should be treated as a small server, protecting its admin interface, print communications, and stored documents and credentials together.
+keyPoints:
+  - "A multifunction printer is a small server that exposes many services, such as a web admin interface, print protocols (IPP and others) and SNMP"
+  - "In a case disclosed in 2025, a problem allowing the default administrator password to be generated from the serial number affected devices from five vendors"
+  - "Weak default passwords determined at manufacturing time sometimes cannot be fully fixed by firmware updates alone"
+  - "The device holds passwords for scan-to-email and file server destinations, so a compromise can spread into the internal network"
+faq:
+  - q: "Is a printer placed inside the internal network also at risk?"
+    a: >-
+      If it cannot be reached directly from outside, the risk is lower, but when another PC on the internal network is compromised, the printer can be used as the next foothold. Changing the admin interface password and applying updates are still needed for internal devices.
+  - q: "Is a default password safe if it is a unique value printed on the device label?"
+    a: >-
+      Even a unique value is not safe if the design allows it to be calculated from information visible from outside, such as the serial number. The reliable approach is to change it to a strong password of your own choosing at installation.
+  - q: "What should I watch for when disposing of an old multifunction printer?"
+    a: >-
+      Scanned documents, address books and destination passwords can remain on the storage inside the device. Erase the data following the manufacturer's procedure before letting it go.
+keywords:
+  - "printer security vulnerabilities"
+  - "multifunction printer security"
+  - "multifunction printer default password"
+---
+
+An office multifunction printer handles printing, copying, scanning and faxing in a single unit. Inside it runs an OS such as Linux, with a web admin interface, a service that accepts print jobs, [SNMP](/guides/snmp-security/) (a mechanism for checking the status of network devices) for monitoring, and more, all listening. In other words, **it is a small server inside.** On top of that, it holds scanned documents and the passwords for destination email and file servers. Home printers have the same design, just on a smaller scale.
+
+## Where are printers most often targeted?
+
+<Compare caption="Entry points most often targeted on printers and multifunction printers">
+
+| Entry point | Common problems | What goes wrong if it happens |
+| --- | --- | --- |
+| Web admin interface | Default password left unchanged, authentication bypass | Settings can be changed and destinations swapped |
+| Print protocols (IPP, PJL) | Device information and settings readable without authentication | Material for the next attack (model, serial number) leaks |
+| SNMP | Default read community string left unchanged | Device information and network layout leak |
+| Stored secrets | Destination passwords stored with weak protection | Attackers get into email or file servers |
+| Storage | Data remains at disposal | Previously scanned documents leak |
+
+</Compare>
+
+IPP (Internet Printing Protocol, the protocol for exchanging print commands) and PJL (a command language for controlling print jobs) are protocols for printing. Depending on the design, they return device information without authentication. How to narrow down open services is covered in "[IoT open ports](/guides/iot-open-ports/)", and how to check admin interfaces in "[IoT web admin vulnerabilities](/guides/iot-web-admin/)".
+
+## What public cases are there?
+
+In June 2025, JPCERT/CC disclosed vulnerabilities in multiple multifunction printers and printers in [JVNVU#90043828](https://jvn.jp/vu/JVNVU90043828/). Five vendors were listed as having affected products, and all of them have released responses. Here, we pick out the points that can be learned as mechanisms.
+
+- **Device information could be read without authentication** ([CVE-2024-51977](https://www.cve.org/CVERecord?id=CVE-2024-51977)). The model, [firmware](/guides/what-is-firmware/) version, serial number and more could be retrieved from the HTTP, HTTPS and IPP listeners.
+- **The default administrator password could be generated from the serial number** ([CVE-2024-51978](https://www.cve.org/CVERecord?id=CVE-2024-51978)). According to the [CVE](/guides/cve/) record, the serial number could be obtained not only by the method above but also through PJL or SNMP queries. Combining the two, devices whose password had not been changed could be accessed remotely as administrator.
+- **Destination passwords could leak** (CVE-2024-51984). This is a problem where someone with administrator privileges could change external service settings and extract passwords.
+
+According to the [disclosure](https://www.rapid7.com/blog/post/multiple-brother-devices-multiple-vulnerabilities-fixed/) by the researcher who reported it, the impact extended to 748 models from five vendors, and the [default password](/guides/iot-default-password/) problem **could not be fully fixed by firmware updates and was fixed by changing the manufacturing process**. Devices already shipped remain affected until users change the password. This example shows that how default passwords are generated is "a design decision that cannot be fixed after shipping". See also "[Hardcoded credentials](/guides/hardcoded-credentials/)" for details.
+
+## What should manufacturers check before shipping?
+
+<Steps>
+  <Step title="Do not derive default passwords from values visible from outside">
+    Check that they cannot be calculated from values readable over the network or printed on the device, such as the serial number or MAC address. Generating them randomly and forcing a change during initial setup is the safe design.
+  </Step>
+
+  <Step title="Identify information returned without authentication">
+    List the responses from web, IPP, PJL, SNMP and mDNS (a mechanism for discovering devices on the network), and check that the model or serial number is not exposed where it is not needed.
+  </Step>
+
+  <Step title="Decide how stored secrets are protected">
+    Make destination passwords and certificate keys impossible to read back from the admin interface, and store them encrypted inside the device.
+  </Step>
+
+  <Step title="Provide data erasure and updates">
+    Provide a procedure for erasing storage at disposal and a signed update mechanism.
+  </Step>
+</Steps>
+
+## What should users watch for?
+
+- **Always change the administrator password at installation.** As in the case above, the weakness of a default password can remain even after updates are applied.
+- **Make it unreachable directly from the internet.** Turn off port forwarding on the router and unused remote management features.
+- **Turn off unused services.** If you do not use SNMP, turn it off; if you do, change the default community string.
+- **Update the firmware.** Check the manufacturer's security notices regularly.
+- **Erase data before disposal.** Erase the contents of the storage following the manufacturer's procedure.
+
+## What regulations apply?
+
+Printers are not specifically named in national regulations, but general rules apply to them as connected products. This is not legal advice, so confirm detailed judgments in each article and the original texts.
+
+<Compare caption="Main regulations relevant to printers and multifunction printers">
+
+| Regulation | How it applies |
+| --- | --- |
+| EU CRA | Annex I requirements apply as a product with digital elements. The category is determined by the core functionality ([product categories](/guides/cra-product-classes/)) |
+| EU RED delegated regulation | Covers models with radio such as Wi-Fi that connect to the internet (repealed on 11 December 2027 and replaced by the CRA; see the [CRA overview](/guides/cra-overview/)) |
+| UK PSTI Act | Consumer models need default password rules, a vulnerability reporting channel and a stated support period ([PSTI Act](/guides/uk-psti/)) |
+| Japan's JC-STAR | A labeling scheme for IoT products. Start by checking conformity with ★1 ([JC-STAR ★1](/guides/jc-star-level1/)) |
+
+</Compare>
+
+<KeyPoints title="Summary" items={["Protect a multifunction printer as a small server that exposes many services","Leaked device information combined with a guessable default password allows remote access","How default passwords are generated is a design decision that is hard to fix after shipping","Users should change the password at installation and keep the device unreachable from outside"]} />

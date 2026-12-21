@@ -1,0 +1,104 @@
+---
+title: "Comparing J-Link, ST-LINK and CMSIS-DAP debuggers: what each is good for"
+description: >-
+  A comparison of debuggers such as J-Link, ST-LINK, CMSIS-DAP and Black Magic Probe, based on the vendors' official documentation. It sets out the supported interfaces and chips, voltages and companion software, and summarizes how to choose by assessment or development goal.
+definition: >-
+  A debugger (debug probe) is a tool that sits between a PC and a chip's JTAG or SWD interface and relays operations such as halting the chip, reading memory and programming it. Supported chips, interfaces and companion software differ from product to product.
+keyPoints:
+  - "A debugger relays between a PC and a chip's debug interface. Choose it by the target chip, the voltage and the software you will use"
+  - "J-Link is a SEGGER product line that supports chips from many vendors and 1.2 to 5 V"
+  - "ST-LINK is a tool for ST's STM32 and STM8"
+  - "CMSIS-DAP is a protocol defined by Arm, supported by many on-board debuggers and by OpenOCD and pyOCD"
+faq:
+  - q: "Which debugger is the best?"
+    a: >-
+      It depends on the goal, so there is no single answer. First decide the vendor of the target chip, the board voltage and the software you want to use (the vendor's tools or OpenOCD), then choose one that fits.
+  - q: "Can J-Link be used from OpenOCD?"
+    a: >-
+      Yes. However, SEGGER's official page explains that use from OpenOCD is an implementation outside SEGGER and is not supported, and that J-Link's own features, such as fast flash programming, are not available.
+  - q: "Can the debugger on a development board be used for assessments?"
+    a: >-
+      Sometimes. Many evaluation boards carry a debugger such as ST-LINK, CMSIS-DAP or J-Link OB. Check the board's manual to see whether it is designed to connect to external devices and whether the voltage matches.
+keywords:
+  - "J-Link vs ST-LINK"
+  - "debugger comparison"
+  - "what is CMSIS-DAP"
+  - "how to choose a debug probe"
+  - "Black Magic Probe"
+---
+
+Once you have found the [JTAG or SWD](/guides/jtag-swd/) pins, you need a debugger to actually talk to the chip. Names like J-Link, ST-LINK and CMSIS-DAP come up often, but it is hard to tell how they differ and which one to choose. This article sets out what each is good for, based on the vendors' official documentation. It compares them by fit for purpose, not by which is better.
+
+<Terms>
+  <Term name="Debugger (debug probe)">
+    A tool that sits between a PC and a chip's debug interface and relays operations.
+  </Term>
+
+  <Term name="SWO (Serial Wire Output)">
+    A mechanism by which Arm Cortex-M chips output trace information over a single wire.
+  </Term>
+
+  <Term name="GDB server">
+    A program that receives commands from GDB (widely used debugger software) and translates them into operations on the chip.
+  </Term>
+</Terms>
+
+## What should you base the choice of debugger on?
+
+First, decide these three things.
+
+1. **Target chip**: Arm Cortex-M or something else (such as RISC-V), and which vendor
+2. **Board voltage**: a 1.8 V board, 3.3 V or 5 V
+3. **Software**: the vendor's tools (programming tools or an integrated development environment) or a common tool such as [OpenOCD](/guides/openocd/)
+
+If these three match, any debugger can do the basic operations (halting the chip, reading memory, programming). The differences show up in breadth of support, speed and proprietary features.
+
+## What is each of the main debuggers good for?
+
+<Compare caption="Main debuggers (compiled from official documentation; what each is good for)">
+
+| Product | Maker | Supported interfaces | Targets and voltage | Best suited for |
+| --- | --- | --- | --- | --- |
+| J-Link | SEGGER | JTAG, cJTAG, SWD (with SWO) | Many vendors, from 8051 to Cortex-M, Cortex-A, RISC-V and more. 1.2 to 5 V | Handling chips from many vendors with a single unit |
+| ST-LINK (STLINK-V3SET) | ST | SWD, JTAG, SWIM | STM32 and STM8 | Working on ST chips with ST's tools |
+| CMSIS-DAP | A protocol defined by Arm (supported by many products) | JTAG, SWD (also SWO, UART) | Arm Cortex chips | Debuggers on evaluation boards, or use with OpenOCD or pyOCD |
+| Black Magic Probe | 1BitSquared and others | JTAG, SWD | Arm Cortex-M and Cortex-A | Connecting directly from GDB without intermediate software |
+
+</Compare>
+
+### J-Link
+
+According to [SEGGER's official page](https://www.segger.com/products/debug-probes/j-link/), J-Link supports JTAG, cJTAG, SWD (with SWO) and more, and every model can connect to boards from 1.2 to 5 V. It handles chips from many vendors, including Arm, RISC-V, Microchip and Renesas, from 8051 to Cortex-M and 64-bit Cortex-A. Software such as J-Flash for programming, a GDB server and the Ozone debugger is available, and it can also program [SPI flash](/guides/spi-flash/) directly. Models range from USB-only units to ones that connect over Ethernet or Wi-Fi.
+
+### ST-LINK
+
+ST's [STLINK-V3SET user manual (UM2448)](https://www.st.com/resource/en/user_manual/um2448-stlinkv3set-debuggerprogrammer-for-stm8-and-stm32-stmicroelectronics.pdf) describes it as a standalone debugger for STM32 and STM8 that supports SWD, JTAG and SWIM. Its operating voltage is 3 to 3.6 V, which can be extended down to 1.65 V with a separately sold adapter board. It does not support daisy-chaining multiple chips over JTAG. Many of ST's evaluation boards also carry an ST-LINK.
+
+### CMSIS-DAP
+
+According to [Arm's CMSIS-DAP documentation](https://arm-software.github.io/CMSIS-DAP/latest/index.html), CMSIS-DAP is a protocol that defines communication between PC debugging tools and Arm Cortex chips, together with [firmware](/guides/what-is-firmware/) that implements it. The firmware is published under Apache 2.0. It supports JTAG and SWD, and on Cortex-M it can also handle SWO and UART bridging. Keil MDK, IAR, SEGGER Embedded Studio, pyOCD, OpenOCD and others support it, and many evaluation boards carry a debugger that uses this protocol. The documentation states that the older 1.x versions are not recommended for new designs.
+
+### Black Magic Probe
+
+According to [Black Magic Debug's official page](https://black-magic.org/index.html), it has a GDB server built into its firmware, so you can connect directly from GDB without intermediate software such as OpenOCD. Its targets are Arm Cortex-M and Cortex-A chips.
+
+## How do you choose between them in assessments?
+
+<Compare caption="Examples of choosing by goal">
+
+| Goal | Example choice |
+| --- | --- |
+| Assessing chips from many vendors | A debugger with broad support (such as J-Link), or one that can be combined with OpenOCD |
+| Checking the protection settings of ST chips | ST-LINK and ST's programming tool |
+| Recording procedures as scripts | A debugger supported by OpenOCD or pyOCD (such as CMSIS-DAP) |
+| Handling UART and SPI with a single unit as well | A multi-protocol tool such as [Tigard](/guides/tigard/) |
+
+</Compare>
+
+Assessments often involve checking whether a chip's readout protection is in effect. Vendor tools make the protection settings easy to read, while common tools make it easy to keep a record of the procedure. How to check STM32 protection is explained in "[STM32 security](/guides/stm32-security/)", and how to close off the debug interface in "[eFuse and readout protection](/guides/efuse-readout-protection/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting to the debug interface of another company's device to read or modify its contents may violate laws or contracts. Programming or changing protection settings can also leave a chip unrecoverable. Only do this on your own devices or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Choose a debugger by three things: the target chip, the board voltage and the software you will use","J-Link supports chips from many vendors and 1.2 to 5 V","ST-LINK is for STM32 and STM8; CMSIS-DAP is a common protocol defined by Arm","Choose by fit for purpose, not by which is better"]} />

@@ -1,0 +1,118 @@
+---
+title: "What are IoT device certificates: how they work, how they are issued and how to set validity periods"
+description: >-
+  What IoT device certificates are, explained based on RFCs and other standards in terms of how X.509 works, IEEE 802.1AR IDevID and LDevID, the issuance flow in the factory, validity periods and revocation, and the problem of device clocks.
+definition: >-
+  A device certificate is an electronic ID, signed by a trusted issuer (certificate authority), that binds an individual device's public key to the device's name (such as its serial number). The device proves to the other party that it is a genuine device by showing that it holds the matching private key.
+keyPoints:
+  - "Certificates can be public. What must be protected is the matching private key"
+  - "The basic approach is to issue a certificate per device, and to generate the private key inside the device and never let it out"
+  - "IEEE 802.1AR distinguishes the IDevID installed by the manufacturer from the LDevID installed where the device is used"
+  - "Decide validity periods and revocation based on the device's clock and update mechanism"
+faq:
+  - q: "How do device certificates differ from server certificates?"
+    a: >-
+      The mechanism is the same X.509 certificate. A server certificate certifies the server's name (domain), and a device certificate certifies the device's name (such as its serial number). Device certificates are often used when a device identifies itself to a server in mutual TLS.
+  - q: "If a certificate is stolen, can the device be impersonated?"
+    a: >-
+      A certificate alone is not enough to impersonate a device. A certificate is public information, and impersonation requires the matching private key. What matters is a design that never lets the private key out.
+  - q: "How many years should a device certificate be valid?"
+    a: >-
+      There is no set answer. Decide based on how many years the device will be used, whether there is a mechanism for replacing certificates, and how accurate the device's clock is. RFC 5280 also defines a way to express certificates installed by the manufacturer with no expiry, but in that case a revocation mechanism becomes important.
+  - q: "Is it acceptable to use the same certificate on every unit?"
+    a: >-
+      It is not recommended. If the private key is extracted from one unit, every unit can be impersonated, and revoking it cuts off every unit. The AWS IoT documentation also recommends using a separate certificate for each device.
+keywords:
+  - "IoT device certificate"
+  - "device client certificate"
+  - "IDevID"
+  - "IEEE 802.1AR"
+  - "X.509 device certificate provisioning"
+---
+
+As more devices connect to the cloud, identifying devices with "certificates" instead of passwords is becoming widespread. However, unless you decide when, where and how certificates are created, and what to do when they expire, you will run into trouble after shipping. This article explains how IoT device certificates work and what manufacturers should decide in advance. Handling of the keys themselves is covered in "[IoT key management](/guides/device-key-management/)".
+
+<Terms>
+  <Term name="X.509 certificate">
+    Data in a defined format that binds a public key to its owner's name and is signed by the issuer. Widely used in TLS. The format is defined in RFC 5280.
+  </Term>
+
+  <Term name="Certificate Authority (CA)">
+    The role that signs and issues certificates. A manufacturer may run its own or use an external provider.
+  </Term>
+
+  <Term name="CSR (Certificate Signing Request)">
+    Data containing a public key and a name, used to ask a certificate authority to issue a certificate. It is signed with the private key before submission, so the private key does not have to be handed over.
+  </Term>
+</Terms>
+
+## What does a device certificate certify?
+
+A device certificate is an ID in which a certificate authority guarantees that "this public key belongs to the device with this serial number". Its format is the X.509 certificate of [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html), the same as server certificates.
+
+To identify itself, the device signs a value sent by the other party with its private key and returns it. The other party checks it with the public key in the certificate, then follows the certificate's signatures to check whether they lead to a certificate authority it trusts. **The certificate is public information that does no harm if seen; what must be protected is the matching private key.**
+
+<Compare caption="Comparing ways of identifying devices">
+
+| Method | What is needed to impersonate | Weak points |
+| --- | --- | --- |
+| Password or token | The value itself | If it leaks from communication or storage, it can be used as is |
+| Shared key (PSK) | The key itself | The server side also needs the same key. Dangerous if every unit shares it |
+| Device certificate | The private key | Where the private key is stored, and how certificate expiry and revocation are managed |
+
+</Compare>
+
+## How do IDevID and LDevID differ?
+
+One standard that defines the concept of device identity is IEEE [802.1AR-2018](https://standards.ieee.org/ieee/802.1AR/6995/) (Secure Device Identity). This standard distinguishes two kinds of identity.
+
+- IDevID: the initial identity installed by the manufacturer in the factory. It shows "this device, made by this manufacturer"
+- LDevID: an identity installed later where the device is used (such as a company network). It is issued after confirming the device is genuine with the IDevID
+
+This separation is a useful reference for IoT too, because it avoids bringing the manufacturer's certificate into operations where the device is used. Some standards, such as Matter, define the format of device certificates and the issuing hierarchy on the standard's side (see "[Matter security](/guides/matter-security/)").
+
+## What is the flow for issuing certificates?
+
+<Steps>
+  <Step title="Decide the certificate authority hierarchy">
+    Keep the top-level certificate authority (root) protected and unused in normal operation, and issue device certificates from an intermediate certificate authority below it. Separating intermediates by factory or product line limits the scope if one leaks.
+  </Step>
+
+  <Step title="Generate the key pair inside the device">
+    Generate it inside a component that protects keys, such as a [secure element](/guides/secure-element/). The private key never leaves it.
+  </Step>
+
+  <Step title="Create and send a CSR">
+    Send a CSR containing the public key and serial number from the factory programming tool to the certificate authority.
+  </Step>
+
+  <Step title="Receive and write the certificate">
+    Write the issued certificate and the intermediate certificate to the device. Keep a list of the certificates written on the manufacturer's side.
+  </Step>
+
+  <Step title="Register with the cloud">
+    Register the certificate or the certificate authority with the cloud the device connects to.
+  </Step>
+</Steps>
+
+There is also a method of generating the private key in the factory and writing it to the device, but in that case keys are concentrated where the writing takes place. The factory procedure is covered in "[Key provisioning in the factory](/guides/factory-key-provisioning/)". EST ([RFC 7030](https://www.rfc-editor.org/rfc/rfc7030.html)) is defined as a mechanism for devices to obtain new certificates later.
+
+AWS's [AWS IoT Core documentation](https://docs.aws.amazon.com/iot/latest/developerguide/x509-client-certs.html) recommends giving each device its own certificate and making certificates replaceable in preparation for expiry. For key algorithms, it states that it accepts RSA of 2048 bits or more, and elliptic curve P-256, P-384 and P-521. How to choose the algorithm is compared in "[RSA vs. ECC](/guides/rsa-vs-ecc/)".
+
+### What goes in a certificate?
+
+In the certificate's name field, put a value that uniquely identifies the device (its serial number, or the device name registered with the cloud). The server identifies the device and decides its permissions by this value. Do not include personal information such as a user's name or email address, because the certificate is shown to the other party during communication. Fields that indicate the purpose (such as use for client authentication) are also decided at the time of issuance.
+
+## How should validity periods and revocation be decided?
+
+### Validity periods and device clocks
+
+A certificate states the period during which it can be used. The difficulty here is the device's clock. Devices that cannot keep their clock running on a battery do not know the current date and time immediately after booting, and cannot check expiry correctly. If the validity period is short, devices that sat in a warehouse for a long time, or that are not updated, will be unable to connect.
+
+RFC 5280 defines a fixed date (31 December 9999) that represents a certificate with no expiry. There are examples of manufacturer-installed identities using this notation. However, without expiry, a mechanism for revoking leaked certificates becomes essential.
+
+### Revocation
+
+Leaked certificates are made unusable. Checking revocation lists on the device side is a heavy task for small devices. [RFC 7925](https://www.rfc-editor.org/rfc/rfc7925.html), the TLS profile for IoT, presents the approach of not using revocation lists on the device side and instead delivering revocation information through software updates. The realistic approach is to design the cloud side so that it does not accept certificates of revoked devices.
+
+<KeyPoints title="Summary" items={["A device certificate is a per-device ID. What must be protected is the matching private key","Generate the private key inside the device and receive the certificate via a CSR","IEEE 802.1AR separates the manufacturer's IDevID from the LDevID used where the device is deployed","Decide validity periods and revocation based on the device's clock and update mechanism"]} />

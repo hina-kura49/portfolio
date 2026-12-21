@@ -1,0 +1,125 @@
+---
+title: "EU AI Act and hardware: what manufacturers of AI-enabled devices need to look at"
+description: >-
+  How the EU AI Act (Regulation 2024/1689) applies to devices with AI built in. High-risk AI as a safety component of a product, Article 15 cybersecurity, the application dates postponed by the 2026 amendment, and the relationship with the CRA, checked against primary sources.
+definition: >-
+  The EU AI Act is a regulation (Regulation (EU) 2024/1689) that imposes obligations, scaled to the level of risk, on those who place AI systems on the market or use them in the EU. For device manufacturers, the key point is that using AI as a "safety component" of a product covered by EU product legislation, such as medical devices or radio equipment, can make it high-risk AI.
+keyPoints:
+  - "For devices, the main provision is Article 6(1). Using AI as a safety component of a product that requires third-party conformity assessment under the product legislation in Annex I makes it high-risk"
+  - "Article 15 requires high-risk AI to achieve accuracy, robustness and cybersecurity, and explicitly names measures against data poisoning and adversarial examples"
+  - "The 2026 amendment (Regulation (EU) 2026/1744) postponed the application of high-risk AI embedded in products to 2 August 2028"
+  - "Products that meet the CRA essential requirements have a route to being deemed to meet the Article 15 cybersecurity requirements"
+faq:
+  - q: "Does the EU AI Act apply to every device with AI built in?"
+    a: >-
+      No. Apart from prohibited practices and transparency obligations, the heavy obligations apply to high-risk AI. For devices, the main entry point is using AI as a safety component of a product that falls under the product legislation listed in Annex I and requires third-party conformity assessment.
+  - q: "From when do the obligations for high-risk AI embedded in products apply?"
+    a: >-
+      Following the amendment by Regulation (EU) 2026/1744, from 2 August 2028 (originally 2 August 2027). High-risk AI in the areas listed in Annex III applies from 2 December 2027. This can be checked on the European Commission's AI Act page.
+  - q: "What does Article 15 of the AI Act require for cybersecurity?"
+    a: >-
+      Resilience against attempts by unauthorised third parties to alter the AI's use, outputs or performance by exploiting vulnerabilities. The AI-specific attacks listed are data poisoning, model poisoning of pre-trained components used in training, adversarial examples, confidentiality attacks and model flaws.
+  - q: "If we comply with the CRA, are we also covered for AI Act cybersecurity?"
+    a: >-
+      Partly. Article 12 of the CRA states that high-risk AI products that meet the CRA essential requirements are deemed to meet the cybersecurity requirements of Article 15 of the AI Act. However, accuracy and robustness must be checked separately.
+keywords:
+  - "EU AI Act hardware"
+  - "AI Act high-risk products"
+  - "AI Act Article 15 cybersecurity"
+  - "AI Act application date postponed"
+---
+
+Devices with AI built in are on the rise: robots that recognize people through a camera, medical devices that detect abnormalities in images, home appliances operated by voice. If you sell in the EU, the EU AI Act comes into play in addition to the [CRA (Cyber Resilience Act)](/guides/cra-overview/). This article sets out, from a device manufacturer's point of view, which parts of the EU AI Act to look at and when they take effect. Protecting AI-enabled devices as a whole is covered in "[Physical AI security](/guides/physical-ai-security/)".
+
+The provisions were checked against the European Commission's [AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6) (text reflecting the amendments), and the application dates against the [European Commission's AI Act page](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) and the [European Parliament's Legislative Train](https://www.europarl.europa.eu/legislative-train/package-digital-package/file-digital-omnibus-on-ai) (accessed 13 December 2026).
+
+<Callout kind="info" title="This article is not legal advice">
+
+It summarizes the key points of the provisions from a device development perspective. Whether your product is in scope should be confirmed against the original text and with professional advice.
+
+</Callout>
+
+## What does the EU AI Act require of device manufacturers?
+
+The EU AI Act (Regulation (EU) 2024/1689) classifies uses of AI by level of risk and sets obligations for each class.
+
+<Compare caption="EU AI Act classes and device examples (compiled from the provisions)">
+
+| Class | Main provisions | Device examples |
+| --- | --- | --- |
+| Prohibited practices | Article 5 | Emotion recognition in the workplace or in education, untargeted scraping of facial images, and so on |
+| High-risk AI | Article 6, Annex I, Annex III | AI as a safety component of medical devices, radio equipment and so on; remote biometric identification |
+| Transparency obligations | Article 50 | Informing people that they are interacting with AI; marking generated content |
+| Everything else | - | No major obligations (there are obligations such as AI literacy) |
+
+</Compare>
+
+For device manufacturers, the most likely entry point among high-risk AI is the "safety component of a product" in Article 6(1).
+
+## When does an AI-enabled device become high-risk?
+
+Article 6(1) states that AI is high-risk when both of the following conditions are met.
+
+1. The AI is used as a safety component of a product covered by the EU product legislation listed in Annex I (or the AI is itself such a product)
+2. That product is required to undergo third-party [conformity assessment](/guides/cra-conformity-assessment/) (checking by a certification body) under that legislation
+
+Annex I lists toys (Directive 2009/48/EC), radio equipment (Directive 2014/53/EU), medical devices (Regulation (EU) 2017/745), in vitro diagnostic medical devices (Regulation (EU) 2017/746), motor vehicle type approval (Regulations (EU) 2018/858 and 2019/2144) and others. For example, if AI makes diagnostic decisions in a class of medical device that requires third-party assessment, it may be treated as high-risk AI. The rules on the medical device side are covered in "[Medical device cybersecurity](/guides/medical-device-cybersecurity/)".
+
+The 2026 amendment moved machinery (Regulation (EU) 2023/1230) from Section A to Section B of Annex I. According to the European Parliament's record, machinery with AI built in will not be directly subject to the AI Act's high-risk rules; instead, safety requirements for AI will be added on the Machinery Regulation side.
+
+## What does Article 15 cybersecurity require?
+
+Article 15 requires high-risk AI to achieve "accuracy, robustness and cybersecurity". Paragraph 5 overlaps most with device assessment.
+
+- Be resilient against attempts by unauthorised third parties to alter its use, outputs or performance by exploiting vulnerabilities
+- As measures against AI-specific vulnerabilities, have means to prevent, detect, respond to, resolve and control for attacks
+- The attacks named are manipulation of the training data set (data poisoning), manipulation of pre-trained components used in training (model poisoning), inputs designed to cause mistakes ([adversarial examples](/guides/adversarial-examples-physical/)), confidentiality attacks and model flaws
+
+Restated from a hardware perspective, this means the **model cannot be extracted** from the device, the model and settings cannot be rewritten, and tampering with cameras or sensors does not easily throw off its decisions. The foundation for preventing the model from being rewritten is [secure boot](/guides/secure-boot/) and signed updates, the same as protecting the device's [firmware](/guides/what-is-firmware/).
+
+Article 42(2) states that where a system has been certified under a cybersecurity certification scheme (Regulation (EU) 2019/881) and the references have been published in the Official Journal, it is presumed to meet the Article 15 cybersecurity requirements insofar as the certificate covers them.
+
+## How does it overlap with the CRA?
+
+Many AI-enabled devices are also "products with digital elements" under the CRA. Article 12 of the CRA ([Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)) states that products classified as high-risk AI that meet the essential requirements in Annex I of the CRA are deemed to meet the cybersecurity requirements of Article 15 of the AI Act. However, only the cybersecurity part is deemed met; accuracy and robustness are checked on the AI Act side.
+
+The CRA essential requirements that concern firmware are explained in "[CRA Annex I and firmware](/guides/cra-annex-i-firmware/)", and the mechanism by which building to a standard gives a presumption of conformity is explained in "[Harmonised standards](/guides/harmonised-standards/)".
+
+## When does it apply?
+
+The AI Act entered into force on 1 August 2024 and is applying in stages. On 19 November 2025, the European Commission proposed an amendment including postponement of application dates; it was published in the Official Journal on 24 July 2026 as Regulation (EU) 2026/1744 and entered into force on 27 July.
+
+<Compare caption="Main EU AI Act application dates (compiled from European Commission and European Parliament pages, as of 13 December 2026)">
+
+| What | From | Before amendment |
+| --- | --- | --- |
+| Prohibited practices, AI literacy | 2 February 2025 | Same |
+| Obligations for general-purpose AI models | 2 August 2025 | Same |
+| General application (including transparency obligations) | 2 August 2026 | Same |
+| High-risk AI in the areas listed in Annex III | 2 December 2027 | 2 August 2026 |
+| High-risk AI embedded in products (Annex I) | 2 August 2028 | 2 August 2027 |
+
+</Compare>
+
+What was postponed is the application date of the high-risk obligations; the requirements have not gone away. Product development takes years, so for a device to be released in 2028, the realistic approach is to consider Article 15 from the current design stage.
+
+Fines for violations are in Article 99: up to EUR 35 million or 7% of worldwide turnover, whichever is higher, for prohibited practices, and up to EUR 15 million or 3%, whichever is higher, for obligations such as those for high-risk AI.
+
+## Where should manufacturers start?
+
+<Steps>
+  <Step title="List your products and the role of AI">
+    Lay out which Annex I legislation each product falls under, whether the AI makes safety-related decisions, and whether third-party conformity assessment is required.
+  </Step>
+  <Step title="Proceed together with CRA compliance">
+    Threat analysis, vulnerability handling and update mechanisms overlap with the CRA. Add AI models and data to the list of assets to protect.
+  </Step>
+  <Step title="Check AI-specific vulnerabilities">
+    Check resistance to model extraction, rewriting and sensor tampering on the actual device.
+  </Step>
+  <Step title="Follow amendments and standards">
+    Some requirements, such as harmonised standards and those on the Machinery Regulation side, are still to be decided. Re-check dates on the official pages.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["The main entry point for a device becoming high-risk AI is using AI as a safety component of an Annex I product","Article 15 requires cybersecurity, including preparedness for data poisoning and adversarial examples","The 2026 amendment postponed the application of high-risk AI embedded in products to 2 August 2028","There is a route by which meeting the CRA essential requirements is deemed to satisfy Article 15 cybersecurity"]} />

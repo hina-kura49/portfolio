@@ -1,0 +1,110 @@
+---
+title: "What is Flipper Zero: a tool for testing everyday radio and ports in one device"
+description: >-
+  What Flipper Zero is, explained from the specifications in the official documentation. Covers what it can do with sub-1 GHz radio, 125 kHz, NFC, infrared, BLE and GPIO, how transmission is restricted by region, where it fits in security assessments, and what to watch for under radio law.
+definition: >-
+  Flipper Zero is a pocket-sized testing tool that combines sub-1 GHz radio, 125 kHz RFID, NFC, infrared, Bluetooth Low Energy and GPIO in a single device.
+keyPoints:
+  - "Flipper Zero is a portable tool for quickly testing everyday radio protocols and ports in one device"
+  - "According to the official specifications, sub-1 GHz radio is handled by the CC1101 chip and NFC by the ST25R3916 chip"
+  - "The firmware restricts which frequencies can be transmitted to match regional rules"
+  - "Even with transmission restricted, how you use it is not automatically legal. Use it only on your own devices or devices you are authorized to test"
+faq:
+  - q: "Can Flipper Zero open anything?"
+    a: >-
+      No. What Flipper Zero can do is communicate with radio signals and cards that use specific protocols. Devices that correctly use rolling codes or cryptographic verification will not respond to a simple record-and-replay. On the other hand, it is useful for finding devices with weak protection.
+  - q: "How are the transmittable frequencies decided?"
+    a: >-
+      According to the official documentation, the region is determined when the firmware is updated, and transmission is unlocked only on frequencies permitted for consumer use in that region. On frequencies that are not permitted, a message says that transmission is blocked.
+  - q: "Is it OK to use in Japan?"
+    a: >-
+      Because it has functions that emit radio waves, you need to check that your use complies with Japan's Radio Act. Check the treatment of technical conformity certification and the conditions under which transmission is allowed in documents from the Ministry of Internal Affairs and Communications or guidance from the seller. Do not use it against other people's devices.
+keywords:
+  - "what is Flipper Zero"
+  - "how to use Flipper Zero"
+  - "Flipper Zero legal"
+---
+
+Flipper Zero is a palm-sized tool for testing everyday radio protocols and ports in one device. Because it is so easy to use, people tend to overestimate what it can do. This article explains, from the official specifications, what it can and cannot actually do, and how it is used in security assessments.
+
+<Terms>
+  <Term name="Sub-GHz">
+    The band of frequencies below 1 GHz. Used by key fobs, sensors, garage doors and similar devices.
+  </Term>
+
+  <Term name="iButton">
+    A key in a button-shaped metal case that returns an ID over 1-Wire. Used for building access and similar purposes.
+  </Term>
+
+  <Term name="GPIO (General Purpose Input/Output)">
+    Pins that can be freely used for input and output. Used to connect to other components and boards.
+  </Term>
+</Terms>
+
+## What kind of tool is Flipper Zero?
+
+The table below summarizes the main functions from the [specifications page in the official documentation](https://docs.flipper.net/zero/development/hardware/tech-specs).
+
+<Compare caption="Main functions of Flipper Zero (compiled from the official specifications)">
+
+| Function | Details |
+| --- | --- |
+| Microcontroller | STM32WB55RG (Cortex-M4 at 64 MHz and a Cortex-M0+ at 32 MHz for radio) |
+| Sub-1 GHz radio | CC1101. 315, 433, 868 and 915 MHz bands (varies by region), transmission up to −20 dBm |
+| 125 kHz RFID | Formats such as EM4100, HID H10301 and FDX-B |
+| NFC (13.56 MHz) | ST25R3916. ISO-14443A/B, MIFARE, FeliCa, NFC Forum protocols and more |
+| Infrared | Receive at 950 nm and 38 kHz, transmit at 940 nm. Protocols such as NEC, RC5/RC6 and SIRC |
+| Bluetooth Low Energy | Version 5.4, up to 4 dBm |
+| iButton (1-Wire) | DS199x, CYFRAL, Metakom and more |
+| GPIO | 3.3 V signals (inputs are 5 V tolerant), 13 pins |
+
+</Compare>
+
+Its strength is handling many protocols in one device. On the other hand, if you want to look deeply at any one protocol, a dedicated tool lets you investigate in more detail.
+
+## How are the transmittable frequencies restricted?
+
+According to the [frequencies page in the official documentation](https://docs.flipper.net/zero/sub-ghz/frequencies), Flipper Zero can receive on several sub-1 GHz bands, and transmission is restricted to frequencies permitted for consumer use in the region. Transmission is blocked until the [firmware](/guides/what-is-firmware/) is updated; during the update the region is determined, and transmission is unlocked on the frequencies permitted in that region. If you try to transmit on a frequency that is not permitted, a message says that transmission is blocked.
+
+However, this mechanism restricts "frequencies"; it does not decide whether your use complies with the law. The same page does not explain the content of regional laws.
+
+## What is it used for in security assessments?
+
+It is well suited to getting a quick, broad first read.
+
+<Compare caption="Examples of what to check with Flipper Zero">
+
+| Target | What to check | Detailed article |
+| --- | --- | --- |
+| Key fobs and sensors | Whether the same signal is sent on every operation | [SDR security analysis](/guides/sdr-security/) |
+| Access cards | Whether the protocol is outdated, and whether the decision is based on the ID alone | [NFC and RFID security](/guides/nfc-rfid-security/) |
+| Infrared remotes | Whether important settings can be changed by operations without authentication | — |
+| BLE devices | Whether advertisements contain information that should not be exposed | [BLE security](/guides/ble-security/) |
+| Board pins | Whether you can connect to UART and similar interfaces through GPIO | [Getting a shell from UART](/guides/uart-shell/) |
+
+</Compare>
+
+If Flipper Zero reveals a weakness, investigate in depth with dedicated tools such as [SDR](/guides/sdr-security/) or [Proxmark](/guides/proxmark/), and confirm the cause and the fix. On the maker's side, the fixes are to introduce codes that change every time (rolling codes) or cryptographic verification, and not to identify a person from the card ID alone. Protection for lock devices is covered in "[Smart lock security](/guides/smart-lock-security/)".
+
+## What should makers prepare for?
+
+The fact that tools like Flipper Zero are easy to get also means that devices with weak protection are easier to find. Makers should check the following points before shipping.
+
+- **Key fobs and wireless sensors**: whether they use codes that change every time or cryptographic verification
+- **Access cards**: whether the person is identified from the card number alone, and whether a protocol with publicly known weaknesses has been chosen
+- **Infrared control**: whether important setting changes or operations that disable protection can be done by infrared alone
+- **BLE advertisements**: whether device serial numbers or values that can identify users are included in advertisements that anyone can receive
+
+Try the same checks on your own products, and if you find a weakness, fix it before shipping.
+
+## What should you watch for under the law?
+
+Flipper Zero has functions that emit radio waves. Japan's [Radio Act](https://laws.e-gov.go.jp/law/325AC0000000131) in principle requires anyone who opens a radio station to obtain a license from the Minister for Internal Affairs and Communications (Article 4; stations emitting extremely weak radio waves and some others are excepted). Article 59 also prohibits intercepting radio communications addressed to specific parties and divulging their existence or content, or using them without authorization.
+
+Using it against other people's car or house keys, or other people's cards, may also violate other laws, separately from the Radio Act.
+
+<Callout kind="danger" title="What you may transmit differs by country. Use it only on your own devices or devices you are authorized to test">
+  The frequencies and conditions under which you may emit radio waves differ by the laws of each country and region. Even if the firmware restricts transmission, your use is not automatically legal. Target only your own devices or devices whose owners have given you permission. This article is not legal advice.
+</Callout>
+
+<KeyPoints title="Summary" items={["Flipper Zero is a tool that combines sub-1 GHz radio, 125 kHz, NFC, infrared, BLE and GPIO","It is suited to getting a quick, broad first read; switch to dedicated tools for in-depth investigation","The firmware restricts which frequencies can be transmitted to match regional rules","Even when restricted, the legality of your use is a separate question. Use it only on your own devices or devices you are authorized to test"]} />

@@ -1,0 +1,119 @@
+---
+title: "Manufacturing security: threats introduced into devices at the factory and how to prevent them"
+description: >-
+  Manufacturing security explained in two parts: the threats that arise at the factory (malicious firmware programming, key leaks, debug ports left open, leaked rejects) and the protections for each step. Based on NIST and ETSI documents and chip vendors' procedures.
+definition: >-
+  Manufacturing security is the work of preventing anything malicious from getting into a device, and preventing secrets from leaking, from incoming parts inspection through firmware and key programming, testing and shipping to the disposal of rejects. It is also the stage where you confirm that the protections decided in design are actually present in every mass-produced unit.
+keyPoints:
+  - "The factory is where firmware, keys and debug privileges all come together, and anything malicious introduced there is hard to find after shipping"
+  - "Verify the firmware being programmed with a signature, and keep the secrets held on factory PCs and jigs (test fixtures) to a minimum"
+  - "Disabling debug ports and enabling secure boot should be checked unit by unit in the final production step"
+  - "Do not let rejects, prototypes or surplus boards leave the site while they still hold keys or firmware"
+faq:
+  - q: "If we outsource manufacturing to a contract factory, is the factory responsible for security?"
+    a: >-
+      You keep your responsibility as the product manufacturer. NIST SP 800-161 Rev.1 asks organisations to build supply chain risks from externally sourced products and services into the acquirer's own risk management. Define in the contract which work the factory does, which secrets you hand over and how you will verify them.
+  - q: "Does malicious software really get into firmware at the factory?"
+    a: >-
+      There are published cases. In a June 2025 public service announcement, the US FBI warned that devices such as TV streaming devices may have malicious software installed before they are purchased.
+  - q: "When should debug ports be closed?"
+    a: >-
+      The basic approach is to close them in the final step after production testing, and to confirm unit by unit that they are closed. ETSI EN 303 645 makes it mandatory to disable debug interfaces or protect them with authentication or access control (5.6-4A).
+  - q: "How should rejects be disposed of?"
+    a: >-
+      If they contain keys or device-specific certificates, make them unusable before disposal and keep a record. SR-12 in NIST SP 800-53 lists defining and applying methods for component disposal as a control.
+keywords:
+  - "manufacturing process security"
+  - "factory firmware programming security"
+  - "disable debug port in production"
+---
+
+However carefully protections are designed, they mean nothing unless they are correctly put into every unit at the factory. The factory is where [firmware](/guides/what-is-firmware/), keys and debug privileges all come together in one place. This article sets out what can happen during manufacturing and what to do at each step. The broader topic, including parts sourcing, is covered in "[Hardware supply chain attacks](/guides/hardware-supply-chain/)".
+
+<Terms>
+  <Term name="EMS / ODM (Electronics Manufacturing Services / Original Design Manufacturer)">
+    Contract factories that take on manufacturing. EMS mainly do assembly, while ODM also take on design.
+  </Term>
+
+  <Term name="Jig / Test fixture">
+    A dedicated tool used in mass production to program and test boards. It is often connected to a programming PC.
+  </Term>
+
+  <Term name="Golden image">
+    The master version of the firmware, designated as correct, that is programmed at the factory.
+  </Term>
+</Terms>
+
+## What threats exist in the manufacturing process?
+
+Threats at the factory fall broadly into two groups: something malicious gets in, or secrets get out.
+
+<Compare caption="Main threats in the manufacturing process and example protections">
+
+| Threat | What happens | Example protections |
+| --- | --- | --- |
+| Substitution of the firmware being programmed | Units ship with malicious code inside | Verify the golden image's signature, secure boot |
+| Leakage of keys or certificates | Keys are taken from factory PCs and used to make counterfeit devices | Generate keys inside the device, keep them in an HSM, erase them after use |
+| Debug ports left open | Contents can be read or modified after shipping | Close them in the final step and check unit by unit |
+| Leftover test firmware or settings | Test passwords or hidden features remain | Keep production and test builds separate and swap them at the end |
+| Leakage of rejects or surplus boards | Boards containing keys or unfinished devices circulate outside | Count and record them, make them unusable, then dispose of them |
+
+</Compare>
+
+Malicious insertion is not just a hypothetical. In a public service announcement on 5 June 2025 ([I-060525-PSA](https://www.ic3.gov/PSA/2025/PSA250605)), the US FBI warned that TV streaming devices, projectors, aftermarket in-vehicle infotainment systems and similar products may have malicious software installed before users buy them. The stage at which it got in differs from product to product, but what they have in common is that users find it hard to tell.
+
+## What do the foundational documents require?
+
+NIST (the US National Institute of Standards and Technology) [SP 800-161 Rev.1](https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final) (May 2022, updated November 2024) lists supply chain risks such as products with malicious functionality, counterfeits and vulnerabilities caused by poor manufacturing practices, and asks acquirers to build them into their risk management. The specific controls are in the SR (Supply Chain Risk Management) family of NIST [SP 800-53 Rev.5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final).
+
+- SR-4 (Provenance): record and maintain where components and related data came from and how they were handled
+- SR-9 ([Tamper resistance](/guides/tamper-resistance/)) and SR-9(1): use anti-tamper protections at multiple stages of the development life cycle
+- SR-10 (Inspection): inspect designated components and devices for signs of tampering
+- SR-11 (Component authenticity): have policies and procedures to keep [counterfeit components](/guides/counterfeit-chips/) out
+- SR-12 (Component disposal): define and apply methods for disposing of components
+
+On the device side, the European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) makes it mandatory that critical security parameters used for update verification and communication security are unique per device (5.4-4), that secrets are not hard-coded in source code (5.4-3), and that debug interfaces are disabled or protected (5.6-4A). All of these requirements can only be met if the factory process works correctly.
+
+## What should be done at each step?
+
+<Steps>
+  <Step title="Agree with the contract factory on what is handed over and how it is verified">
+    List the files, keys and tools handed to the factory, and define in the contract who handles them and where. Have the factory report the number of units built, rejected and scrapped, and reconcile these with the number shipped.
+  </Step>
+
+  <Step title="Verify the firmware being programmed">
+    Sign the golden image and verify it at the factory before programming. If the device also verifies it with [secure boot](/guides/secure-boot/), a malicious build will not run even if a factory PC is compromised.
+  </Step>
+
+  <Step title="Install keys and certificates">
+    Use a different key for each device and, if possible, generate it inside the device. Keep the secrets held on the factory side to a minimum. The procedure is explained in "[Factory key provisioning](/guides/factory-key-provisioning/)".
+  </Step>
+
+  <Step title="Enable the protection settings and check unit by unit">
+    Apply debug port disabling, readout protection and secure boot enablement in the final step, and check each unit during testing. For how to close them, see "[JTAG and SWD](/guides/jtag-swd/)" and "[eFuses and readout protection](/guides/efuse-readout-protection/)".
+  </Step>
+
+  <Step title="Keep records and dispose of surplus and rejects">
+    Record the mapping between device serial numbers, the firmware version installed and certificates. Reconcile the counts of rejects and surplus boards, and dispose of them after making their keys unusable.
+  </Step>
+</Steps>
+
+Chip vendors also publish procedures for mass production. For example, Espressif's official documentation for the [ESP32](/guides/esp32-security/) ([Security Features Enablement Workflows](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security-features-enablement-workflows.html)) recommends generating a unique flash encryption key per device in mass production, deleting that key immediately after programming, keeping the secure boot signing key in a secure place such as an [HSM](/guides/hsm/) (a dedicated device for protecting keys), and burning the eFuse that disables JTAG in mass production.
+
+## What should be checked before shipping?
+
+Process protections are confirmed by sample inspection. Take a few units from production and check the following.
+
+- Whether the contents can be read or modified through the debug ports
+- Whether the version and hash of the programmed firmware match the golden image
+- Whether keys and certificates differ from unit to unit
+- Whether any test accounts, passwords or hidden features remain
+- Whether tamper-evident measures (seals, labels and so on) are in place
+
+The full list of items to check is in the "[IoT security checklist](/guides/iot-security-checklist/)". Handling devices that come back after shipping is covered next in "[RMA security](/guides/rma-security/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting to the debug ports of another company's device or reading out its contents may violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["The factory is where firmware, keys and debug privileges come together, so protections are easily missed","Verify the build being programmed with a signature, and keep secrets held at the factory to a minimum","Apply protection settings in the final step and check them unit by unit","Reconcile the counts of rejects and surplus boards, make them unusable, then dispose of them"]} />

@@ -1,0 +1,128 @@
+---
+title: "LTE-M and NB-IoT security: what to protect in cellular devices"
+description: >-
+  LTE-M and NB-IoT security explained in order: authentication with the SIM's key, encryption over the radio link, and protection beyond the network. Based on 3GPP specifications and published advisories, this guide covers module weaknesses, the SMS entry point, and what device makers should check.
+definition: >-
+  LTE-M and NB-IoT security is the set of mechanisms on low-power IoT connections over the mobile network that authenticate the device and the network with a key in the SIM, and encrypt and detect tampering on the radio link. What is protected is mainly the link between the device and the network; protection from there to the server has to be provided by the device and the service.
+keyPoints:
+  - "LTE-M and NB-IoT use LTE's security mechanisms, with the device and network verifying each other using the key in the SIM"
+  - "Encryption and tampering detection on the radio link partly depend on settings on the network side"
+  - "Mobile network security is not end-to-end protection all the way to the server. Use TLS or similar on the application side"
+  - "Weaknesses in the cellular module itself, and unused entry points such as SMS, are targeted"
+faq:
+  - q: "Is LTE-M and NB-IoT communication encrypted?"
+    a: >-
+      The radio link is encrypted in most cases. However, 3GPP's TS 33.401 leaves signaling encryption to the operator's choice. In addition, protection only extends to the link between the device and the network, so content up to the server is protected on the application side with TLS or similar.
+  - q: "What happens if the SIM is removed?"
+    a: >-
+      The SIM holds the key for joining the network, so if it is removed, the connection may be used in another device. Consider a SIM soldered to the board, or network features that check the pairing of device and SIM.
+  - q: "Can device makers fix vulnerabilities in cellular modules?"
+    a: >-
+      In most cases the module maker fixes them, and the device maker distributes the update to devices. List the module's model number and version in your component list so you can track advisories.
+  - q: "Should unused SMS also be disabled?"
+    a: >-
+      Consider disabling it. In a vulnerability in Telit Cinterion modules published in 2023, a crafted SMS was said to allow remote code execution, and the advisory recommends asking the operator to stop delivering SMS.
+keywords:
+  - "LTE-M NB-IoT security"
+  - "cellular IoT security"
+  - "cellular module vulnerability"
+  - "IoT SIM security"
+---
+
+LTE-M and NB-IoT are low-power connections for IoT that use the mobile network. They are used in battery-powered meters, monitoring devices, trackers, vending machines and the like. In Release 13 of 3GPP (the body that sets mobile phone standards), keys and procedures for NB-IoT were added to the security specifications. This article explains what the mobile network protects for you, and what has to be protected by the device and the service.
+
+<Terms>
+  <Term name="SIM (UICC) (Subscriber Identity Module)">
+    A component holding information that identifies the subscriber and the key for joining the network. Besides the card form, there are forms soldered to the board and eSIMs whose contents can be rewritten.
+  </Term>
+
+  <Term name="AKA (Authentication and Key Agreement)">
+    The procedure by which the device and the network verify each other and create the keys for communication.
+  </Term>
+
+  <Term name="Cellular module">
+    The component that communicates with the mobile network. It is a small computer separate from the device's main chip and has its own [firmware](/guides/what-is-firmware/).
+  </Term>
+
+  <Term name="APN (Access Point Name)">
+    A name that determines which network beyond the mobile network the device connects to. It can also connect to a closed (private) network.
+  </Term>
+</Terms>
+
+## What does the mobile network protect, and how?
+
+LTE-M and NB-IoT run on LTE's security mechanisms. The security is described in 3GPP's [TS 33.401](https://www.etsi.org/deliver/etsi_ts/133400_133499/133401/19.02.00_60/ts_133401v190200p.pdf) (the LTE security specification, freely available from ETSI).
+
+- **Authentication and key agreement (EPS AKA)**: The long-term key K is held only by the USIM in the SIM and the network's authentication center (AuC). On each connection, keys for communication are derived from K, and the device and the network verify each other.
+- **Encryption**: There are algorithms 0 to 3. 1 uses SNOW 3G, 2 uses [AES](/guides/aes-embedded/), and 3 uses ZUC. 0 is the "no encryption" algorithm.
+- **Tampering detection**: Likewise, there are algorithms 1 to 3. 0 (the algorithm that does no detection) is specified for use only in unauthenticated emergency calls.
+
+<Compare caption="Security rules in TS 33.401 (key points)">
+
+| Link or content | Rule |
+| --- | --- |
+| Tampering detection for radio control signaling | Mandatory, except for certain specified messages. The no-detection algorithm is only for unauthenticated emergency calls (clause 5.1.4.1) |
+| Encryption of radio control signaling | Operator's choice. The specification recommends using it |
+| Encryption of user data | The device and base station implement the no-encryption algorithm and algorithms 1 and 2 |
+| Tampering detection for user data | Treated as optional ("may") for ordinary devices |
+
+</Compare>
+
+What matters here is that **protection only extends to the link between the device and the network.** The path from beyond the network, over the internet or a closed network, to the server is outside the mobile network's protection. Protect communication with the server on the device side using TLS or similar. TLS on small microcontrollers is covered in "[TLS on microcontrollers](/guides/tls-on-microcontrollers/)."
+
+## What are the common configuration gaps?
+
+<Compare caption="Gaps commonly found in cellular devices">
+
+| Gap | What happens |
+| --- | --- |
+| Communication with the server is in plaintext | Content can be read or altered on the link beyond the network |
+| The device is reachable directly from the internet | The device's listening services can be found from anywhere in the world ([open ports on IoT devices](/guides/iot-open-ports/)) |
+| Unused SMS or data entry points are left open | They become an entry point for exploiting module weaknesses remotely |
+| The command lines to the module are exposed on the board | Someone who opens the device can change module settings or snoop on communication |
+| The SIM can be removed and used in another device | The connection is misused, running up charges or attacking other devices |
+| The module version is not tracked | When an advisory is issued, you cannot tell which products are affected |
+
+</Compare>
+
+The command line to the module is often a UART (a port for exchanging text) between the main chip and the module, and it is easy to find on the board. The approach to debug ports is explained in "[Getting a shell through UART](/guides/uart-shell/)."
+
+## What publicly known weaknesses are there?
+
+In November 2023, Kaspersky ICS CERT published an [advisory](https://ics-cert.kaspersky.com/advisories/2023/11/08/klcert-23-018-telit-cinterion-thales-gemalto-modules-buffer-copy-without-checking-size-of-input-vulnerability/) on [CVE-2023-47610](https://www.cve.org/CVERecord?id=CVE-2023-47610), a vulnerability in the Telit Cinterion EHS5, EHS6 and EHS8 cellular modules. The key points are as follows.
+
+- Sending a crafted SMS overflows a routine in the module that copies data without checking its length, which could allow remote code execution without authentication
+- The CVE record rates the severity at 8.1 under [CVSS](/guides/cvss/) 3.1
+- The advisory recommends asking the operator to disable SMS delivery and using a private APN with reviewed security settings
+
+What this example shows is that **even module firmware the device maker did not write has entry points reachable remotely.** List the module's model number and version in your component list ([SBOM](/guides/sbom/)) so you can track advisories.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Protect the path to the server on the application side">
+    Do not rely on the mobile network's encryption; use TLS or similar so that the device and server verify each other. Per-device certificates are covered in "[Device certificates](/guides/device-certificates/)."
+  </Step>
+
+  <Step title="Disable unused entry points">
+    Disable SMS, voice and unused data entry points in both the module settings and the connection contract. If you use a private APN, also check the security of the network beyond it.
+  </Step>
+
+  <Step title="Track module versions and be able to distribute updates">
+    Record the model number and version, and prepare a procedure for updating the module's firmware ([OTA update security](/guides/ota-update-security/)).
+  </Step>
+
+  <Step title="Protect the lines on the board and the SIM">
+    Make the command lines to the module unusable at shipment, and consider a SIM soldered to the board.
+  </Step>
+
+  <Step title="Confirm network-side settings with the operator">
+    Check with the operator the settings determined on the network side, such as whether encryption is used and whether the pairing of device and SIM is checked.
+  </Step>
+</Steps>
+
+Test only on your own devices or devices you have permission for. Tests that use radio, such as setting up a fake base station, require a radio licence or approved test facilities. The approach to radio testing is covered in "[SDR security](/guides/sdr-security/)."
+
+In-vehicle communication units are covered in "[Telematics security](/guides/telematics-security/)," and devices that connect field equipment to the network as a group in "[IoT gateway security](/guides/iot-gateway-security/)."
+
+<KeyPoints title="Summary" items={["With LTE-M and NB-IoT, the device and network verify each other with the key in the SIM, and the radio link is protected","Signaling encryption is the operator's choice, and protection only extends to the link between the device and the network","Protect content up to the server on the application side with TLS or similar","Manage the cellular module's firmware and the SMS entry point as targets too"]} />

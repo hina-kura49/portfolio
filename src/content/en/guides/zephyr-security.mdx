@@ -1,0 +1,82 @@
+---
+title: "Zephyr security: hardenconfig and how to track vulnerability advisories"
+description: >-
+  Protecting devices built with the Zephyr RTOS, organized from the official documentation and repository. Covers hardenconfig for checking configuration, its overhaul in 4.5, vulnerability reporting and the 90-day embargo, how fixes reach LTS, and common gaps.
+definition: >-
+  Zephyr security means, with Zephyr, an RTOS (real-time operating system) for microcontrollers, enabling security features in the product configuration, removing risky settings with the checking tool, and continuing to pull in fixes by following official advisories.
+keyPoints:
+  - "west build -t hardenconfig compares security-related settings against recommended values"
+  - "From 4.5, check levels (base and strict), displayed reasons, and use as a CI gate were added"
+  - "Vulnerabilities are published after an embargo of up to 90 days, of which about 60 days is the period for product makers to distribute fixes"
+  - "Fixes are pulled into the current LTS and the two most recent releases. They do not reach older releases"
+faq:
+  - q: "Which version of Zephyr should I use for a product?"
+    a: >-
+      For products maintained over a long period, base them on an LTS. According to the official documentation, vulnerability fixes are pulled into the current LTS and the two most recent releases. An LTS is released every 2.5 to 3 years and maintained for about 5 years. As of December 2026, the LTS is 3.7.
+  - q: "If hardenconfig reports nothing, is it safe?"
+    a: >-
+      No. hardenconfig is a tool that compares Kconfig (Zephyr's configuration system) values against a recommended list. It does not look at application bugs or hardware protections (readout protection, secure boot).
+  - q: "How do I find out about vulnerabilities in components included in Zephyr, such as Mbed TLS?"
+    a: >-
+      Zephyr's vulnerability list sometimes also includes CVEs in imported components. On top of that, also follow the original advisories for the components you use.
+keywords:
+  - "Zephyr security"
+  - "Zephyr hardenconfig"
+  - "Zephyr vulnerability"
+---
+Zephyr is an RTOS for microcontrollers (a small operating system that prioritizes finishing processing within a set time). Many chip vendors support it, so it is used in [BLE](/guides/ble-security/) and Wi-Fi devices, sensors and more.
+
+This article covers security features, the approach to production builds, how to track vulnerabilities, and common gaps, based on the [official Zephyr documentation](https://docs.zephyrproject.org/latest/security/index.html) and repository. Security for RTOSes in general (partitioning with the MPU) is covered in [RTOS security](/guides/rtos-security/), and how to generate an [SBOM](/guides/sbom/) (`west spdx`) in [SBOM tools](/guides/sbom-tools/).
+
+## What security features does Zephyr have?
+
+<Compare caption="Zephyr's main security features (compiled from the official documentation)">
+
+| Protection | Content | Details |
+| --- | --- | --- |
+| User mode | Uses the MPU (memory protection unit) to partition the memory a thread can access | [RTOS security](/guides/rtos-security/) |
+| Cryptography | Mbed TLS provides the implementation through PSA Crypto (a cryptography API defined by Arm) | [PSA Certified](/guides/arm-psa-certified/) |
+| Configuration check | `hardenconfig` compares security-related settings against recommended values | This article |
+| Component list | `west spdx` generates an SPDX SBOM | [SBOM tools](/guides/sbom-tools/) |
+
+</Compare>
+
+Tamper checks at boot are built in with MCUboot, a bootloader commonly used with Zephyr. The concept is explained in [Secure boot](/guides/secure-boot/).
+
+## How should production builds be configured?
+
+According to the [hardenconfig documentation](https://docs.zephyrproject.org/latest/security/hardening-tool.html), running `west build -t hardenconfig` after configuring the build outputs a table showing the current value, recommended value, result and reason for each security-related setting.
+
+This tool has existed since 2019, but **it was substantially overhauled in 4.5 in October 2026**. According to the [4.5 release notes](https://github.com/zephyrproject-rtos/zephyr/blob/v4.5.0/doc/releases/release-notes-4.5.rst), the recommended list moved to YAML format, each item gained a reason, and items can now reference CWE (a classification of weakness types) and [CVE](/guides/cve/).
+
+<Compare caption="hardenconfig check levels (compiled from the official 4.5 documentation)">
+
+| Level | Content |
+| --- | --- |
+| base | Basic protections that every product build should meet |
+| strict (default) | In addition to base, removes debug, tracing and observability features |
+
+</Compare>
+
+A straightforward way to use it is to check only the basics with `-DHARDENCONFIG_PROFILE=base` during prototyping and pass strict for product builds. Adding `HARDENCONFIG_STRICT` makes the build fail when the check fails, so it can be stopped in CI (a system that checks automatically on every change). `HARDENCONFIG_JSON` writes the results to JSON so they can be kept as a record of the shipped version. To add your own rules, layer additional lists with `HARDENCONFIG_EXTRA_SOURCES`.
+
+The check also covers whether settings marked "experimental", "deprecated" or "insecure" are enabled.
+
+## How do you track vulnerability information?
+
+According to the [vulnerability reporting policy](https://docs.zephyrproject.org/latest/security/reporting.html), reports are accepted through GitHub private security advisory drafts or at vulnerabilities@zephyrproject.org, and receipt is acknowledged within one week.
+
+- **The embargo period is up to 90 days.** Zephyr fixes the issue in about 30 days, and about 60 days are set aside for people building products on Zephyr to pull in and distribute the fix
+- **Vulnerabilities get CVEs.** When the embargo ends, details are added to the [vulnerability list](https://docs.zephyrproject.org/latest/security/vulnerabilities.html) in the documentation. The release notes for each version also list the CVEs fixed
+- **Fixes reach the current LTS and the two most recent releases.** An LTS is released every 2.5 to 3 years and maintained for about 5 years
+
+The list includes, for example, CVE-2026-0849 (in the driver for the ATAES132A crypto chip, a crafted response length causes a stack overflow). Vulnerabilities in imported components are also sometimes listed together with their original CVE numbers.
+
+## What are the common gaps?
+
+- **Staying on an unmaintained version.** Fixes are not pulled into versions that are neither LTS nor among the most recent releases
+- **Leaving debug features in.** Shell, logging and tracing features are typical of what fails the strict check
+- **Not checking the version of the chip vendor's SDK.** If the Zephyr base version distributed by the vendor is old, Zephyr's fixes do not reach you
+- **Not configuring hardware protections separately.** Apart from Zephyr's configuration, decide on the chip's [readout protection](/guides/efuse-readout-protection/) and how to close debug ports
+
+<KeyPoints title="Summary" items={["Protection combines user mode, PSA Crypto, hardenconfig and SBOM","hardenconfig was overhauled in 4.5, adding levels and use in CI","The embargo is up to 90 days, of which about 60 days is for product makers to pull in fixes","Fixes reach only the current LTS and the two most recent releases"]} />

@@ -1,0 +1,148 @@
+---
+title: "What is a secure element: how a dedicated key-protecting chip works and how to choose one"
+description: >-
+  What a secure element is, explained by how it differs from a TPM, the protections inside a microcontroller, and TrustZone. How to store keys for cloud connections, provisioning keys at the factory, protecting communication with the main chip, and how to read certifications and their limits, based on standards and manufacturer documents.
+definition: >-
+  A secure element is a dedicated chip, built to resist being opened up or measured, that stores important data such as private keys and performs the cryptographic operations that use those keys entirely inside the chip. Keys never leave the chip; the main chip only asks it to "sign this with that key".
+keyPoints:
+  - "A secure element combines a place to store keys and the computations that use them in a single protected chip. Keys never leave the chip"
+  - "It has stronger defenses than a general-purpose microcontroller against physical attacks such as power measurement and fault injection. How far those defenses go should be checked in the details of its certification"
+  - "Used to store the private key that connects a device to the cloud, it makes the key hard to clone even if one unit is taken apart"
+  - "Design on the assumption that the lines between it and the main chip can be observed and rewired. Encrypted communication and restricting the allowed commands are needed"
+  - "Flaws can be found even in certified chips. Choose with updatability and key replacement in mind"
+faq:
+  - q: "What is the difference between a secure element and a TPM?"
+    a: >-
+      Both are dedicated components that protect keys, but a TPM follows a common specification set by an organization called the TCG (commands and a measured boot mechanism), and is mainly used to record and attest the boot state of PCs, servers and Linux devices. Secure elements often have manufacturer-specific interfaces and are used according to the use case, such as authenticating IoT devices and storing keys.
+  - q: "If a microcontroller has built-in cryptographic features, is a secure element unnecessary?"
+    a: >-
+      If people who get hold of the device are not part of your threat model, the protections inside the microcontroller may be enough. However, general-purpose microcontrollers often have weak defenses against power measurement and fault injection, so consider placing keys that matter across all units, or keys whose theft would cause major damage, in a secure element.
+  - q: "Is a device secure once it has a secure element?"
+    a: >-
+      No. Even if the key is protected, if the main chip is taken over, it can be made to sign using that key. It only becomes meaningful when combined with secure boot on the main chip and sealing the debug interfaces.
+  - q: "Does a higher EAL number in a certification mean it is stronger?"
+    a: >-
+      The number indicates the depth of the evaluation, and what it was evaluated to protect is defined in documents such as the protection profile. To judge strength, check whether it includes AVA_VAN.5 (vulnerability analysis assuming attackers with high attack potential) and whether the target of evaluation is only the hardware or also includes the OS and the applications inside.
+keywords:
+  - "what is a secure element"
+  - "secure element IoT"
+  - "embedded secure element"
+  - "secure element vs TPM"
+  - "device authentication private key storage"
+---
+
+Riding the train or unlocking a car with a smartphone works because a secure element inside the phone protects the keys. The same mechanism is also used as the place to store keys when IoT devices connect to the cloud. This article explains what a secure element is, how it differs from other protection mechanisms, and what to watch out for when putting one in a device.
+
+<Terms>
+  <Term name="Private key">
+    A key used for signing and cryptographic computations that only its owner should hold. If it leaks, someone can impersonate the owner.
+  </Term>
+
+  <Term name="Tamper resistance">
+    The property of being resistant to physical attacks such as opening, grinding or measuring a chip, making the secrets inside hard to extract.
+  </Term>
+
+  <Term name="Host">
+    The device's main chip (microcontroller or SoC) that sends commands to the secure element.
+  </Term>
+</Terms>
+
+## What does a secure element do?
+
+It is a component that stores keys and performs the computations that use them entirely inside the chip. The specification body GlobalPlatform's document "[Introduction to Secure Elements](https://globalplatform.org/wp-content/uploads/2018/05/Introduction-to-Secure-Element-15May2018.pdf)" (May 2018) describes a secure element as a [tamper-resistant](/guides/tamper-resistance/) platform (usually a secure microcontroller on a single chip) that can securely host applications and their confidential data and cryptographic keys. Form factors include embedded chips, SIMs, microSD cards and smart cards.
+
+It is used like this: the host asks it to "sign this data", and the secure element returns only the result signed with the key inside. **The key itself never leaves the chip.** Even if the host's [firmware](/guides/what-is-firmware/) is read, the key cannot be obtained.
+
+As an example, here is what kind of component NXP's EdgeLock SE050 is, according to its [data sheet](https://www.nxp.com/docs/en/data-sheet/SE050-DATASHEET.pdf) (Rev. 3.8, October 18, 2023).
+
+- It connects to the host over I2C (a communication method that links chips with few wires)
+- It performs RSA, elliptic curve cryptography, [AES](/guides/aes-embedded/) and other computations inside the chip. Up to 50 KB is available for storing keys and data
+- The internal memory is stated to be accessible only through defined functions and isolated from the host
+- It is stated to have defenses against power measurement attacks and various fault injection attacks, a metal shield, memory encryption, and tamper detection
+
+## How is it different from other protection mechanisms?
+
+There are several mechanisms for protecting keys, and they differ in which attackers they protect against and where they sit.
+
+<Compare caption="Comparing mechanisms that protect keys (general tendencies)">
+
+| Mechanism | Where it is | Main uses | Defense against physical attacks |
+| --- | --- | --- | --- |
+| Secure element | A dedicated chip outside the main chip (integrated types also exist) | Device authentication, key storage, payments and car keys | Strong. Many products hold high-level certifications |
+| [TPM](/guides/tpm/) | A dedicated chip, or a feature inside the CPU | Recording and attesting boot state, key storage | Depends on the product |
+| Protections inside the microcontroller ([eFuse and readout protection](/guides/efuse-readout-protection/), key storage areas) | Inside the main chip | Hash of the boot key, flash encryption key | Often weak |
+| TEEs such as [TrustZone](/guides/trustzone/) | Inside the main chip, separating software worlds | Isolating key-using processing from the normal OS | Centered on software isolation; physical attacks are considered separately |
+
+</Compare>
+
+Rather than one being better than another, their roles differ. ST's [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) also says that defenses against physical attacks such as measurement are found in secure elements and usually not in general-purpose microcontrollers. Which component to use as the starting point of trust is covered in "[What is a Root of Trust](/guides/root-of-trust/)".
+
+## How is it used for device authentication?
+
+The most common use is as the place to store the private key a device uses to connect to the cloud. Each device is given its own private key and certificate, and during a TLS (the protocol for encrypting communication) connection, that key is used to show that "this is a genuine device".
+
+If the key is stored as a file in flash, reading one unit after taking it apart is enough to build a fake that impersonates that device. AWS IoT Greengrass [documentation](https://docs.aws.amazon.com/greengrass/v2/developerguide/hardware-security.html) explains that placing the private key and certificate in a component such as an [HSM](/guides/hsm/) or TPM keeps them from being exposed to software or copied, and recommends the following approach.
+
+<Steps>
+  <Step title="Generate the key inside the component">
+    Generate the private key with the random number generator inside the component. This is safer than generating it outside and importing it, because the key never leaves the component even once.
+  </Step>
+
+  <Step title="Make the key non-extractable">
+    Configure the key so that it cannot be modified or exported.
+  </Step>
+
+  <Step title="Have a certificate issued">
+    Create a certificate signing request (CSR) with the key inside the component, have the certificate issued on the cloud side, and put it into the component.
+  </Step>
+</Steps>
+
+### How are keys written at the factory?
+
+Decide who puts the keys in, and where. If keys are generated and written by the factory's programming equipment, they may leak from that equipment or from work records. Options include generating keys inside the component, or using parts into which the chip manufacturer has put keys and certificates before shipping. The SE050 data sheet states that parts are available with the keys needed for cloud connections and similar uses already installed.
+
+Some keys installed by the chip manufacturer come with a mechanism (attestation) that shows "this key was generated inside a genuine SE050". For the SE050, it is explained that keys generated inside can be attested using a root key installed before shipping.
+
+## How is communication with the main chip protected?
+
+The lines between the host and the secure element are exposed on the board. Anyone who opens the device can watch the commands and responses flowing over them, or insert another device in between. There are three things to consider.
+
+- **Eavesdropping**: Even if the key itself never flows over the lines, decrypted results or keys being installed may
+- **Impersonation**: Rewiring the secure element to another board and making it sign without authorization
+- **Substitution**: Removing the genuine secure element and replacing it with a fake that returns "OK" as instructed
+
+The SE050 data sheet states that it can encrypt communication with a protocol called SCP03, import keys while they remain encrypted, and bind the host and the secure element together. Also consider design measures such as restricting the allowed commands to what the host needs, and not deciding the outcome of signature verification based solely on the secure element's response.
+
+## How should certifications be read?
+
+Many secure elements hold Common Criteria (CC, the evaluation scheme for security products under the international standard ISO/IEC 15408) certification. When reading one, look at the following, not just the number.
+
+<Compare caption="What to check in certification documents">
+
+| Aspect | What it tells you | Example |
+| --- | --- | --- |
+| Evaluation depth (EAL) | How thoroughly it was examined | The SE050 data sheet states "EAL 6+ up to the OS" |
+| Vulnerability analysis level (AVA_VAN) | How capable an attacker was assumed | AVA_VAN.5 assumes attackers with high attack potential |
+| Target of evaluation | Only the hardware, or also the OS and applications inside | The hardware may be certified while the software above it is not |
+| Protection profile | What it was evaluated to protect | GlobalPlatform's [Secure Element Protection Profile](https://www.commoncriteriaportal.org/nfs/ccpfiles/files/ppfiles/2024-50_SE_PP_CC2022_v2.0.pdf) v2.0 (July 2025) requires EAL4 augmented with AVA_VAN.5 and others |
+
+</Compare>
+
+Under the EU Cyber Resilience Act (CRA), secure elements are among the products of higher importance. The categories and required assessments are explained in "[What is the CRA](/guides/cra-overview/)".
+
+## Are flaws found even in certified chips?
+
+Yes. [EUCLEAK](/guides/eucleak/) ([NinjaLab's disclosure](https://ninjalab.io/eucleak/), CVE-2024-45678), made public in 2024, showed that the ECDSA private key could be extracted from chips using Infineon's cryptographic library by measuring electromagnetic emissions. According to the disclosure, the attack requires physical access to the secure element as well as expensive equipment, dedicated software and expertise, but the measurement itself takes only minutes. The mechanism and countermeasures are covered in "[What is a side-channel attack](/guides/side-channel-attack/)".
+
+What this shows is that **choosing the chip is not the end**. Also decide the following.
+
+- Use a different key per device, so that a key taken from one unit does not spread to others
+- Prepare a procedure on the cloud side for revoking and replacing keys
+- Decide whether the software inside the chip can be updated, and if not, what to do when a flaw is found
+- Layer protections on the host side ([secure boot](/guides/secure-boot/), sealing debug interfaces, defenses against [fault injection](/guides/fault-injection/))
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Measuring board-level communication or removing chips from another company's device can violate laws or contracts. Measuring chips can also damage the device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A secure element is a dedicated component that stores keys and performs key operations entirely inside the chip","Its role differs from TPMs, protections inside the microcontroller, and TrustZone, and it has stronger defenses against physical attacks","Generate keys for cloud connections inside the component and configure them to be non-extractable","Assume communication with the host can be observed, and use encryption and restrict commands","Read the details of the certification, and decide in advance how keys will be replaced if a flaw is found"]} />

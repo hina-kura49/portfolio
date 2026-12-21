@@ -1,0 +1,106 @@
+---
+title: "UWB security: protecting distance-measuring radio, and attacks that shorten distance"
+description: >-
+  The key points of UWB security, explained through how "distance measurement" used in digital car keys and smart locks is protected, the STS in IEEE 802.15.4z, and research on distance reduction attacks. What device makers should check in design and testing.
+definition: >-
+  UWB security means protecting the judgment of whether the other party is really nearby, in a radio technology (UWB) that uses a very wide frequency band to measure distance from signal travel time, so that it cannot be fooled by spoofing or relaying. Both cryptographic protection of the distance measurement and the way the receiver performs its checks are key.
+keyPoints:
+  - "UWB can measure distance precisely from signal travel time, so it is used for deciding whether someone is nearby, as in digital car keys"
+  - "IEEE 802.15.4z added a cryptographically generated sequence (STS) to distance measurement, making it harder to match with fake signals from outside"
+  - "Even so, an attack that exploits receiver design to make the distance appear shorter (Ghost Peak) was presented at an academic conference in 2022"
+  - "Makers should choose configurations that use STS, include receiver checks, and combine the distance judgment with other factors"
+faq:
+  - q: "Does UWB prevent relay attacks on cars?"
+    a: >-
+      It makes them much easier to prevent than methods that judge proximity by signal strength. UWB measures distance from signal travel time, so the delay introduced by a relay shows up as added distance. However, attacks that exploit receiver design to make the distance look shorter have also been demonstrated, so design so as not to rely on UWB alone.
+  - q: "What is STS?"
+    a: >-
+      A sequence of signals used for distance measurement, introduced in IEEE 802.15.4z. It is generated with AES from a shared key, so people who do not know the key cannot produce the same sequence in advance. It makes it harder to use fake signals to appear to arrive earlier.
+  - q: "Who defines the UWB specifications?"
+    a: >-
+      The basics of the radio waveform and distance measurement are defined by IEEE 802.15.4 (including the 802.15.4z amendment of 2020). Interoperability and certification between devices are specified by the FiRa Consortium, and digital car keys by the Car Connectivity Consortium (CCC).
+keywords:
+  - "UWB security"
+  - "UWB relay attack"
+  - "IEEE 802.15.4z STS"
+  - "UWB digital key"
+---
+
+A car unlocks as you approach with your smartphone, a lock opens when you stand at the front door. A radio technology called UWB is starting to be used for features that act on "whether you are nearby". UWB is chosen because it can measure distance precisely from signal travel time. However, **the distance judgment itself becomes a target of attack**. This article covers how UWB's protection works, common design gaps, published research, and what makers should check.
+
+<Terms>
+  <Term name="UWB (Ultra-Wideband)">
+    Radio that emits short pulses across a very wide frequency band. It can measure signal travel time precisely, so it is suited to measuring distance.
+  </Term>
+
+  <Term name="ToF (Time of Flight)">
+    The time it takes a signal to reach the other side. Multiplied by the speed of light, it gives distance.
+  </Term>
+
+  <Term name="STS (Scrambled Timestamp Sequence)">
+    A sequence of signals used for distance measurement, introduced in IEEE 802.15.4z. It is generated from a shared key, so outsiders cannot produce it in advance.
+  </Term>
+
+  <Term name="Relay attack">
+    An attack that relays communication between two devices, such as a key and a car, from a distance, making them appear to be close.
+  </Term>
+</Terms>
+
+## How does UWB protect "proximity"?
+
+Many earlier car smart keys and smart locks judged proximity by whether a signal could be received and how strong it was. That is easy to fool with a relay. UWB calculates distance from the time a signal takes to go and come back. Relaying always takes time, so the basic idea is that it uses **a value that relaying cannot shorten**.
+
+Time-based measurement also has weaknesses, though. If an attacker sends a "plausible" signal earlier than the real one, the receiver may mistakenly think it arrived earlier, and the distance may appear shorter. To prevent this, IEEE 802.15.4z (2020) added a sequence called STS to distance measurement. According to the paper by Apple researchers, "[Secure Ranging with IEEE 802.15.4z HRP UWB](https://arxiv.org/abs/2312.03964)", STS is a very long sequence of pulses generated from a 128-bit key using [AES](/guides/aes-embedded/) in counter mode, and people who do not know the key cannot produce the same sequence in advance.
+
+The mechanisms that run on top of UWB are divided by industry.
+
+<Compare caption="Specifications related to UWB and the bodies that define them">
+
+| Scope | Defining body | Content |
+| --- | --- | --- |
+| Radio waveform, distance measurement, STS | IEEE (802.15.4 / 802.15.4z) | The physical layer and the distance measurement procedure |
+| Interoperability and certification testing between devices | FiRa Consortium | How distance measurement is performed and interoperability certification |
+| Digital car keys | Car Connectivity Consortium | A mechanism that authenticates over BLE and measures distance with UWB |
+
+</Compare>
+
+Note that the CCC digital key specification is available only to members, which makes its contents hard to verify from outside.
+
+## Where are the common design gaps?
+
+- **Measuring distance in a configuration that does not use STS.** 802.15.4z still includes signal formats (packet configurations) that do not contain STS. If distance is used to unlock something, use a format that includes STS.
+- **Reusing keys.** If the key from which STS is derived is reused across devices or measurement sessions, the sequence becomes easier to predict.
+- **Weak receiver checks.** Even with STS, depending on how the receiver decides which pulse "arrived first", it may accept fake early signals. The paper above also argues that receiver design determines security.
+- **Falling back to an older method when UWB is unavailable.** If a design falls back to judging proximity by signal strength alone when UWB measurement fails, an attacker only needs to jam UWB.
+
+## What research has been published?
+
+"[Ghost Peak: Practical Distance Reduction Attacks Against HRP UWB Ranging](https://www.usenix.org/conference/usenixsecurity22/presentation/leu)" (USENIX Security 2022), by a research team from ETH Zurich and others, was the first to demonstrate an over-the-air attack that makes distance appear shorter in 802.15.4z HRP UWB ranging. Targeting combinations involving the Apple U1 chip in iPhones and AirTags and chips from NXP and Qorvo, it reports making a 12 m distance appear as 0 m with an overall success rate of about 4%. It states that no cryptographic keys were needed and that it was done with off-the-shelf equipment costing about 65 US dollars.
+
+4% may look low, but an unlock decision can be tried any number of times. The authors conclude that the results call into question the use of HRP UWB for security-critical applications. Since then, research exploiting clock offsets in devices ([Time for Change](https://arxiv.org/abs/2305.09433), 2023) and research on jamming commercial chips ([UWBAD](https://arxiv.org/abs/2407.00682), 2024) have also appeared.
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Write down what the distance judgment decides">
+    List the decisions, such as unlocking, paying or starting the engine, that are made by UWB distance alone. The ideas behind relaying and how to prevent it are also touched on in "[NFC and RFID security](/guides/nfc-rfid-security/)".
+  </Step>
+
+  <Step title="Check the STS configuration and key handling">
+    Check that distance measurement uses a format that includes STS, and that the STS key is fresh for each measurement session and never leaves the device.
+  </Step>
+
+  <Step title="Decide what happens on failure">
+    Check that the device does not fall back to judging by signal strength alone when UWB is unavailable, and that if it does fall back, it requires an action from the user.
+  </Step>
+
+  <Step title="Combine with other factors">
+    In addition to the distance judgment, combine authentication over BLE, unlocking the smartphone screen, rejecting impossibly fast movement, and so on. BLE protection is covered in "[BLE security](/guides/ble-security/)".
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Relaying signals from someone else's car or lock, or transmitting fake signals, can be against the law (such as radio regulations). Do your checks on your own products or devices you have permission to test, in an environment where signals do not leak outside.
+</Callout>
+
+<KeyPoints title="Summary" items={["UWB measures distance from signal travel time and judges proximity using a value that relaying cannot shorten","STS in IEEE 802.15.4z makes fake early signals harder to match by using a sequence generated from a key","Ghost Peak demonstrated in 2022 an attack that makes distance appear shorter without keys","Check the STS configuration, key handling, failure fallback, and combination with other factors"]} />

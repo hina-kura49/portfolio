@@ -1,0 +1,89 @@
+---
+title: "What is TPM-FAIL: a case where certified TPMs leaked keys through signing time"
+description: >-
+  TPM-FAIL is a 2019 case in which ECDSA private keys could be extracted from differences in a TPM's signing time. This guide uses primary sources to summarize what was weak in the Intel and STMicroelectronics TPMs and the lessons for device makers.
+definition: >-
+  TPM-FAIL is the name of research published in 2019, and of the vulnerabilities it found (CVE-2019-11090 and CVE-2019-16863), showing that the private key inside a TPM could be extracted from differences in processing time when the TPM creates elliptic curve signatures.
+keyPoints:
+  - "In Intel's fTPM and STMicroelectronics' discrete TPM, the time taken to create a signature depended on secret values"
+  - "By collecting thousands to tens of thousands of signatures and combining the timing differences with a mathematical tool (lattices), the ECDSA private key could be recovered"
+  - "It was found even in products with international evaluations (Common Criteria EAL4+) and FIPS 140-2"
+  - "The fix is a TPM firmware update, and keys that may have leaked should be considered for regeneration"
+faq:
+  - q: "Could TPM-FAIL be exploited without touching the device?"
+    a: >-
+      The research also demonstrated a network example. Against a VPN server that signs with a TPM, the researchers measured the timing of 45,000 connections over the network and extracted the server's authentication key. However, far fewer measurements are needed when a program can run on the device itself.
+  - q: "Were RSA keys also affected?"
+    a: >-
+      The research targeted ECDSA and ECSchnorr signatures, which use elliptic curves. The CVE records also state that ECDSA private keys can be extracted. No primary source has been found that states an impact on RSA keys.
+  - q: "Is a certified TPM safe, then?"
+    a: >-
+      No. The STMicroelectronics TPM from which TPM-FAIL extracted keys held Common Criteria EAL4+ and FIPS 140-2. Certification is an important indicator, but it does not guarantee the absence of implementation weaknesses such as timing differences.
+keywords:
+  - "TPM-FAIL"
+  - "CVE-2019-16863"
+  - "CVE-2019-11090"
+  - "TPM timing attack"
+---
+TPM-FAIL is the name of research published in 2019, and of the vulnerabilities it found, showing that the private key inside a [TPM](/guides/tpm/) (a component that protects keys and records the boot state) could be extracted from differences in signing time. As an example of a key leaking from the very component meant to protect keys, it holds many lessons for embedded device makers too.
+
+This article summarizes what has been confirmed from the researchers' [official page](https://tpm.fail/) and [paper](https://arxiv.org/abs/1911.05673), Intel's advisory and the [CVE](/guides/cve/) records. The broader topic of attacks that read secrets from time or power is covered in "[What is a side-channel attack?](/guides/side-channel-attack/)".
+
+## What happened?
+
+The researchers were Daniel Moghimi and Berk Sunar of Worcester Polytechnic Institute, Thomas Eisenbarth of the University of Lübeck, and Nadia Heninger of the University of California San Diego. Intel published advisory [INTEL-SA-00241](https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00241.html) on 12 November 2019, and the paper appeared on arXiv the next day. It was later presented at USENIX Security 2020.
+
+<Compare caption="The two TPM-FAIL CVEs (compiled from the CVE records and the researchers' disclosure)">
+
+| CVE | Target | Content | Scale shown in the research |
+| --- | --- | --- | --- |
+| CVE-2019-11090 | Intel's fTPM (Intel PTT, a TPM running on the management engine inside the CPU) | Timing differences in signature processing | The key was recovered in under 2 minutes from about 1,300 observations |
+| CVE-2019-16863 | STMicroelectronics ST33TPHF2ESPI (a discrete TPM chip) | Timing differences in handling the ECDSA computation | The key was recovered from fewer than 40,000 observations |
+
+</Compare>
+
+According to the researchers' page, the Intel fTPM key could be extracted in 4 to 20 minutes depending on the local privilege level. As a network example, they extracted the authentication key from a VPN (StrongSwan) server that signs with a TPM by measuring the timing of 45,000 connections. It took about 5 hours on a fast network.
+
+## What was weak?
+
+ECDSA (a digital signature scheme using elliptic curves) picks a single-use random value (nonce) for each signature and uses it in the computation. It was known that this nonce is dangerous if even one bit of bias is known, and that by gathering small hints from many signatures, the private key can be solved with a mathematical tool (lattices).
+
+In TPM-FAIL, **the time to create a signature depended on the value of the nonce.** According to the [USENIX presentation abstract](https://www.usenix.org/conference/usenixsecurity20/presentation/moghimi-tpm), the researchers used the timing differences as hints and extracted a 256-bit private key with lattice techniques. The timing differences arose because the code was not written to take the same time regardless of secret values ([constant-time implementation](/guides/constant-time-code/)).
+
+The key point is that **this was an implementation weakness, not a design weakness**. ECDSA and the TPM specification were not at fault; with the same specification, keys leaked depending on how it was implemented. That is why the fix was a TPM [firmware](/guides/what-is-firmware/) update. Concrete exploitation steps are not covered here.
+
+## How far did the impact spread?
+
+According to the researchers' page, Intel's fTPM has been used since the Haswell generation in 2013, and affected products could include PCs from Dell, Lenovo, HP and others. The STMicroelectronics TPM held Common Criteria EAL4+ (an international security evaluation level) and FIPS 140-2 Level 2, and the researchers wrote that this certification did not prevent the attack.
+
+STMicroelectronics released new firmware for the same chip, and the researchers confirmed that it resists the attack. Intel also updated the fTPM firmware.
+
+## What can device makers learn?
+
+- **Certification does not guarantee the absence of implementation weaknesses.** Use it as a guide when selecting components, but check separately whether keys can leak in your own use.
+- **Key components also contain firmware.** When selecting components, check whether TPM updates can be included in product updates ([IoT patch management](/guides/iot-patch-management/)).
+- **Updating does not bring back leaked keys.** If keys created with a weak version may already have leaked, you need a process to regenerate keys and reissue certificates after the update ([Device key management](/guides/device-key-management/)).
+- **A design that lets outsiders trigger many signatures hands out hints.** Designs that reduce the number of observations, such as not signing before authentication or limiting the number of attempts, also act as protection.
+
+## What should be checked on current devices?
+
+<Steps>
+  <Step title="Identify the TPM on board">
+    Check from the bill of materials and the actual unit whether it is a discrete TPM or an fTPM inside the CPU, along with the manufacturer, part number and firmware version.
+  </Step>
+  <Step title="Compare the version against advisories">
+    Use the manufacturer's documentation to check whether it is affected by CVE-2019-11090, CVE-2019-16863, or later TPM advisories.
+  </Step>
+  <Step title="List the signature schemes used with the TPM">
+    Check whether ECDSA keys are generated in the TPM and whether those keys are used for authentication over the network.
+  </Step>
+  <Step title="Confirm the paths for updates and key regeneration">
+    Check whether the TPM firmware can be updated after shipping, and whether keys can be regenerated and certificates reissued.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Only attempt to probe keys by measuring signing time on your own products or devices for which you have permission. Doing so against other people's devices or servers may violate laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["TPM-FAIL is a case where ECDSA private keys leaked from differences in a TPM's signing time","The weakness was not in the specification but in an implementation that was not constant-time","It was found even in certified TPMs, and a network example was also demonstrated","Give products a way to check the TPM version, a path for updates and a process for regenerating keys"]} />

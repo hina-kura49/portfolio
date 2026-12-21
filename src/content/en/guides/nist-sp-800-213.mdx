@@ -1,0 +1,97 @@
+---
+title: "What is NIST SP 800-213: how the US government sets IoT device requirements"
+description: >-
+  NIST SP 800-213 is guidance on how US federal agencies decide the requirements for IoT devices they buy and use. This guide covers the process, the SP 800-213A catalog of requirements, the four decisions when a device falls short, and the impact on manufacturers.
+definition: >-
+  NIST SP 800-213 is NIST guidance for US federal agencies on deciding, from a risk assessment, the security requirements to place on IoT devices and their manufacturers when incorporating those devices into their systems. It was published in November 2021.
+keyPoints:
+  - "Guidance published in November 2021 for information security staff at federal agencies"
+  - "Requirements are derived by including IoT devices in the risk assessment of the whole system"
+  - "The catalog of requirements is in SP 800-213A, divided into seven technical categories and four non-technical categories"
+  - "When a device does not meet the requirements, its handling is decided by one of four decisions"
+  - "The background is the IoT Cybersecurity Improvement Act of 2020 and its prohibition on procuring devices that do not comply"
+faq:
+  - q: "Is SP 800-213 a standard manufacturers must follow?"
+    a: >-
+      No. The intended readers are staff at federal agencies who assess and maintain system security. However, for manufacturers that want to sell to the government, it is a clue to what buyers will check.
+  - q: "What is the difference between SP 800-213 and SP 800-213A?"
+    a: >-
+      SP 800-213 is the approach and process for deciding requirements, while SP 800-213A is a list (catalog) of candidate requirements. Appendix A of 800-213A contains a minimal set of requirements for government use (the federal profile).
+  - q: "Can IoT devices that do not meet the requirements not be sold to the US government?"
+    a: >-
+      Section 7 of the IoT Cybersecurity Improvement Act prohibits the procurement or use of devices that an agency CIO determines would prevent compliance with NIST guidance. On the other hand, it also provides exceptions (waivers), for example when necessary for national security or research, or when the device is secured by other means. Confirm individual decisions with experts.
+keywords:
+  - "NIST SP 800-213"
+  - "NIST SP 800-213A"
+  - "IoT Cybersecurity Improvement Act"
+  - "US government procurement IoT"
+---
+NIST SP 800-213 is guidance for deciding what US federal agencies require of IoT devices when they buy them and incorporate them into their systems. Its title is "IoT Device Cybersecurity Guidance for the Federal Government: Establishing IoT Device Cybersecurity Requirements", and according to [NIST's publication page](https://csrc.nist.gov/pubs/sp/800/213/final), the final version was published on 29 November 2021. As of 13 December 2026, no draft revision has been released.
+
+This article covers the guidance's approach and process, its companion SP 800-213A, and what it means for manufacturers. The foundational document for manufacturers is covered in "[NISTIR 8259](/guides/nist-ir-8259/)".
+
+## Why was there IoT guidance for the government?
+
+The background is the **IoT Cybersecurity Improvement Act** (Public Law 116-207), enacted on 4 December 2020. The [text of the law](https://www.govinfo.gov/content/pkg/PLAW-116publ207/html/PLAW-116publ207.htm) mainly provides for the following.
+
+<Compare caption="Main provisions of the IoT Cybersecurity Improvement Act (compiled from the text of the law)">
+
+| Section | What it provides |
+| --- | --- |
+| Section 4 | NIST develops standards and guidelines for federal agencies' use and management of IoT devices, and reviews them at least every 5 years |
+| Section 5 | NIST develops guidelines for reporting, coordinating and publishing vulnerabilities in government systems (including IoT devices), aligned as far as practicable with ISO/IEC 29147 and 30111 |
+| Section 7 | Prohibits procuring, renewing contracts for or using IoT devices that an agency CIO determines would prevent compliance with the guidelines. Takes effect 2 years after enactment |
+
+</Compare>
+
+Section 7 also provides a path to waivers: when necessary for national security or research, or when the device is secured using other effective means appropriate to its function. NIST classifies SP 800-213 on its publication page as a document related to this law.
+
+## How does SP 800-213 decide requirements?
+
+The distinguishing feature of this guidance is that **it derives requirements from the risk of the whole system, rather than applying a fixed list of requirements to devices**. It builds on NIST's Risk Management Framework (RMF) and SP 800-53 (the catalog of controls for government systems).
+
+<Steps>
+  <Step title="Consider what is specific to IoT devices">
+    Answer questions such as the benefits and use of introducing the device, the data it collects (personal data, organizational secrets, data about the surrounding environment), and where the data is stored and sent (including the cloud and apps) (Section 3.1).
+  </Step>
+
+  <Step title="Reassess risk after adding the device">
+    Look at how adding the device changes threat sources, vulnerabilities, likelihood and the size of the impact, and update the system's risk assessment (Section 3.2).
+  </Step>
+
+  <Step title="Decide the requirements for the device">
+    From the assessment, decide the technical capabilities the device should have and the non-technical support required of the manufacturer. Candidates are chosen from SP 800-213A (Section 3.3).
+  </Step>
+
+  <Step title="Decide how to handle gaps">
+    When devices on the market do not meet the requirements, decide whether they may be used (Chapter 4).
+  </Step>
+</Steps>
+
+## What is in SP 800-213A?
+
+[SP 800-213A](https://csrc.nist.gov/pubs/sp/800/213/a/final) is a catalog listing candidate requirements. Its categories are the core capabilities of [NISTIR 8259A and 8259B](/guides/nist-ir-8259/) with "device security" added.
+
+- **Technical capabilities (7 categories)**: device identification, device configuration, data protection, logical access to interfaces, software update, cybersecurity state awareness, device security
+- **Non-technical support (4 categories)**: documentation, information and query reception, information dissemination, education and awareness
+
+Appendix A contains a "federal profile" aimed at minimal securability for all federal use cases. It is limited to requirements supporting the SP 800-53 low-impact baseline controls, and is recommended as the starting point when introducing IoT devices into low-impact systems.
+
+## What happens when a device does not meet the requirements?
+
+Chapter 4 lists four decisions an agency can make when a device lacks a capability.
+
+1. Document and accept the gap as justified (it is irrelevant to the use case, other controls can compensate, or the remaining risk is acceptable)
+2. It can be supported by another capability, and controls do not need to change
+3. It can be supported by another capability, but controls need to change
+4. The gap is not acceptable
+
+The guidance explains that in three of the four, there is a prospect of using the device even with gaps. It also notes that non-technical support, such as the manufacturer adding documentation, is easier to change.
+
+## What does it mean for manufacturers?
+
+When selling IoT devices to the US government or to companies that supply the government, buyers may decide requirements using this process and ask questions in the terms of 800-213A. Preparing material that explains your device's capabilities in terms of the six in 8259A and the categories in 800-213A speeds up the conversation.
+
+For consumer products, the [Cyber Trust Mark](/guides/us-cyber-trust-mark/), which uses criteria from the same series, is a closely related topic. IoT requirements in Japanese government procurement will be covered in "[IoT security requirements in government procurement](/guides/economic-security-procurement/)".
+
+<KeyPoints title="Summary" items={["SP 800-213 is guidance for US federal agencies on deciding IoT device requirements (November 2021)","Requirements are derived from the risk assessment of the whole system","The catalog of candidates is SP 800-213A, with 7 technical and 4 non-technical categories","When a device falls short, its handling is decided by one of four decisions","The background is the IoT Cybersecurity Improvement Act of 2020 and its procurement prohibition"]} />

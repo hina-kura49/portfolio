@@ -1,0 +1,89 @@
+---
+title: "IoT Security Guidelines: 5 guidelines and 21 key points"
+description: >-
+  The IoT Security Guidelines ver 1.0 were compiled in 2016 by the IoT Acceleration Consortium, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry. This guide sets out what the 5 guidelines and 21 key points say, and how they relate to current law and JC-STAR.
+definition: >-
+  The IoT Security Guidelines are a document compiled in July 2016 by the IoT Acceleration Consortium, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry. They set out the basic measures that those involved in IoT devices and services should take, as 5 guidelines and 21 key points covering policy, analysis, design, construction and connection, and operation and maintenance.
+keyPoints:
+  - "Version 1.0 was published on 5 July 2016 by the IoT Acceleration Consortium, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry"
+  - "It lays out 5 guidelines and 21 key points along the lifecycle of devices and services"
+  - "It also sets 4 rules for general users"
+  - "It is not mandatory, and it is not a document that decides where legal liability lies"
+  - "Today it is best used alongside concrete requirements such as the Terminal Equipment Rules, JC-STAR and the CRA"
+faq:
+  - q: "Is there an obligation to follow the IoT Security Guidelines?"
+    a: >-
+      No. The guidelines state that they do not uniformly require specific measures from those they address, and that they expect measures to be considered according to what needs protecting and the size of the risk. Legal obligations are set separately, for example in the Terminal Equipment Rules.
+  - q: "Are these guidelines from the Ministry of Economy, Trade and Industry or the Ministry of Internal Affairs and Communications?"
+    a: >-
+      Both. The cover of ver 1.0 lists three parties: the IoT Acceleration Consortium, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry. The full text and the summary can also be read from the Ministry of Internal Affairs and Communications press release.
+  - q: "It is a 2016 document. Is it still worth reading?"
+    a: >-
+      Yes. Ideas such as thinking across the whole lifecycle, not causing harm to what a device connects to, and keeping devices secure after shipment carry through to the requirements of JC-STAR and the EU CRA today. To check concrete requirements, however, use the documents of the current schemes.
+keywords:
+  - "IoT Security Guidelines"
+  - "IoT Security Guidelines 21 key points"
+  - "METI MIC IoT security guidelines"
+---
+The IoT Security Guidelines are a document that summarises the basic security measures that those involved in IoT devices, systems and services should take. The formal title is "IoT Security Guidelines ver 1.0", published on 5 July 2016 by the IoT Acceleration Consortium, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry ([Ministry of Internal Affairs and Communications press release](https://www.soumu.go.jp/menu_news/s-news/01ryutsu03_02000108.html)).
+
+This article reads the [full text](https://www.soumu.go.jp/main_content/000428393.pdf) and the [summary](https://www.soumu.go.jp/main_content/000428394.pdf) and sets out what the guidelines and key points say, the nature of the document, and how it relates to current rules.
+
+## What was it created for?
+
+According to the summary, the purpose is to clarify, in light of the characteristics specific to IoT, the basic efforts required of those involved, with **security by design** (the idea of building security in from the planning and design stages; see [the explainer](/guides/security-by-design/)) as the basic principle.
+
+On the nature of the document, the guidelines state two things clearly.
+
+- They **do not uniformly decide where legal liability lies** among those involved when damage occurs
+- They do not uniformly require specific measures from those they address. They expect each party to consider measures according to its role and position, depending on what needs protecting and the size of the risk
+
+In other words, this is not a rule with penalties for non-compliance, but a map of how to think. Requirements set by law exist separately, such as the [Terminal Equipment Rules](/guides/japan-terminal-equipment-rules/).
+
+## What do the 5 guidelines and 21 key points say?
+
+The guidelines place 5 guidelines along the life of a device or service (policy, analysis, design, construction and connection, operation and maintenance), and list 21 concrete measures under them as "key points". The main key points, taken from the table in the summary, are below.
+
+<Compare caption="The 5 guidelines and main key points (compiled from the summary of the IoT Security Guidelines ver 1.0)">
+
+| Guideline | What it covers | Main key points |
+| --- | --- | --- |
+| Policy | Set a basic policy that takes the nature of IoT into account | Executives commit to IoT security / Prepare for internal fraud and mistakes |
+| Analysis | Understand IoT risks | Identify what needs protecting / Anticipate risks that arise from being connected |
+| Design | Consider designs that protect what needs protecting | Design that does not cause harm to connected parties / Design that stays secure even when connecting to unspecified parties / Evaluate and verify the design |
+| Construction and connection | Consider measures on the network | Connect according to function and use / Pay attention to initial settings / Include authentication functions |
+| Operation and maintenance | Keep a secure state, and communicate and share information | Stay secure after shipment / Keep understanding risks after shipment and inform those involved / Understand the roles of those involved / Identify vulnerable devices and issue alerts |
+
+</Compare>
+
+From a device maker's point of view, the most important parts are initial settings and authentication under "construction and connection", and post-shipment response under "operation and maintenance". For initial settings, there have also been legal standards since April 2020 ([article on default passwords](/guides/iot-default-password/)). Post-shipment response corresponds to the work of a [PSIRT](/guides/psirt/), which receives and fixes vulnerabilities.
+
+## What does it ask of general users?
+
+Chapter 3 of the guidelines sets 4 rules for general users.
+
+1. Avoid buying or using devices and services that have no contact point or support
+2. Pay attention to initial settings
+3. Turn off devices you no longer use
+4. Erase data when you dispose of a device
+
+For makers, this turns around into homework: "provide a contact point and support", "make initial settings secure", and "make data erasable".
+
+## How should it be used under current rules?
+
+Since 2016, more concrete rules have been introduced both in Japan and abroad. Set side by side with the guidelines, they relate as follows.
+
+<Compare caption="The guidelines and the main current rules (compiled from the content of each article)">
+
+| Name | Nature | Level of detail |
+| --- | --- | --- |
+| IoT Security Guidelines | Voluntary guidelines | Ways of thinking and direction of measures |
+| Terminal Equipment Rules, Article 34-10 | Statutory technical standard | Access control, initial passwords, updates, etc. |
+| JC-STAR | Voluntary label | Conformity criteria for each star level |
+| EU Cyber Resilience Act (CRA) | EU law | Annex I requirements and vulnerability reporting |
+
+</Compare>
+
+The recommended use is as a foundation for explaining internally "why we do this". Executive involvement and thinking across the whole lifecycle are things that current requirement documents rarely spell out. On top of that, check concrete requirements in the [JC-STAR](/guides/jc-star-overview/) and [CRA](/guides/cra-overview/) documents, and build them into the development process ([secure development lifecycle](/guides/secure-development-lifecycle/)).
+
+<KeyPoints title="Summary" items={["Published in July 2016 by the IoT Acceleration Consortium, the Ministry of Internal Affairs and Communications and the Ministry of Economy, Trade and Industry","Sets out measures across the whole lifecycle in 5 guidelines and 21 key points","It is neither mandatory nor a document that decides legal liability","The 4 rules for users can be read as homework for makers","Check concrete requirements in the Terminal Equipment Rules, JC-STAR and the CRA"]} />

@@ -1,0 +1,84 @@
+---
+title: "What is URGENT/11: flaws in VxWorks' IPnet and their lessons"
+description: >-
+  URGENT/11 is a set of 11 vulnerabilities disclosed in 2019 in IPnet, the TCP/IP component used by the VxWorks RTOS and others. This guide covers what happened, what was weak, why it spread even to other operating systems, and the lessons for device makers.
+definition: >-
+  URGENT/11 is the collective name for 11 vulnerabilities in IPnet, the TCP/IP component used by Wind River's RTOS (real-time operating system) VxWorks and others, disclosed by Armis in July 2019. Three of them are rated CVSS 9.8 and could allow a device to be taken over by incoming network traffic alone.
+keyPoints:
+  - "CISA issued advisory ICSA-19-211-01 on 30 July 2019. There are 11 CVEs, CVE-2019-12255 to CVE-2019-12265"
+  - "Three are CVSS 9.8, including a mishandling of TCP's \"urgent\" marker (Urgent Pointer)"
+  - "Because IPnet code was also included in other companies' products, the flaws remained in other RTOSes such as those from ENEA and Green Hills"
+  - "Many companies issued their own advisories, covering medical devices, control equipment, network equipment and more"
+faq:
+  - q: "Is URGENT/11 still a concern today?"
+    a: >-
+      Yes. Control equipment and medical devices that use VxWorks and similar systems are often used for more than 10 years, so devices without the fixed version may still be in service. Manufacturers with older devices should check versions and deployment locations again.
+  - q: "If I don't use VxWorks, am I unaffected?"
+    a: >-
+      No. Another CISA advisory, ICSA-19-274-01, states that ENEA's OSE, some versions of Green Hills' INTEGRITY, ITRON and others that use IPnet are also affected. You need to check the origin of the networking component in the RTOS you use.
+  - q: "How do I fix it?"
+    a: >-
+      Wind River provides fixed versions and guidance on rebuilding the component. Device manufacturers rebuild their firmware with the fixed component and distribute it. Devices that cannot be fixed immediately should be isolated from external networks and placed behind a firewall.
+keywords:
+  - "URGENT/11"
+  - "VxWorks vulnerability"
+  - "IPnet vulnerability"
+---
+URGENT/11 is the collective name for 11 vulnerabilities in the TCP/IP component IPnet, disclosed in July 2019 by the US security company Armis. IPnet is the component that handles networking in Wind River's [RTOS](/guides/rtos-security/) (real-time operating system: an OS for small devices that prioritizes finishing processing within a fixed time) VxWorks. VxWorks has long been used in factory control equipment, medical devices, network equipment and more.
+
+This article covers what happened, what was weak, why the impact spread even to other operating systems, and the lessons for device makers. Similar cases include [Ripple20](/guides/ripple20/) and [AMNESIA:33](/guides/amnesia33/).
+
+## What happened with URGENT/11?
+
+On 30 July 2019, CISA issued advisory [ICSA-19-211-01 "Wind River VxWorks"](https://www.cisa.gov/news-events/ics-advisories/icsa-19-211-01). The flaws were found by Gregory Vishnepolsky, Dor Zusman and Ben Seri of Armis, who reported them to CISA together with Wind River. The affected versions are VxWorks 6.9.4.11, Vx7 SR540, Vx7 SR610, and end-of-support versions from 6.5 onwards.
+
+<Compare caption="The three CVSS 9.8 vulnerabilities in URGENT/11 (compiled from CISA's ICSA-19-211-01 and the CVE records)">
+
+| CVE | CVSS v3 | Description |
+| --- | --- | --- |
+| CVE-2019-12255 | 9.8 | An integer underflow when the TCP Urgent Pointer is 0 leads to an overflow |
+| CVE-2019-12256 | 9.8 | A stack overflow occurs when parsing IPv4 options |
+| CVE-2019-12260 | 9.8 | Receive processing writes outside the allocated area |
+
+</Compare>
+
+The remaining 8 include an overflow in the DHCP client (CVE-2019-12257, 8.8), one that lets crafted traffic tear down TCP connections (CVE-2019-12258, 7.5), and ones that let ARP or DHCP responses change the device's address. How to read CVSS is covered in the [CVSS article](/guides/cvss/).
+
+## What was weak?
+
+The [official record](https://www.cve.org/CVERecord?id=CVE-2019-12255) for CVE-2019-12255 states that a TCP "Urgent Pointer = 0" causes an integer underflow. The Urgent Pointer is an old, rarely used feature for marking "urgent data up to here" within a TCP stream. The error is of the kind where, when that value is an unexpected 0, the length calculation wraps around and is treated as a large value.
+
+Two weaknesses can be read from this.
+
+- **The more rarely a feature is used, the thinner its checking.** Values that never appear in normal traffic remained untested.
+- **Networking components run before authentication.** Without logging in to the device, the flaws can be reached by incoming traffic alone.
+
+## Why did the impact spread even to other operating systems?
+
+On 1 October 2019, CISA issued another advisory, [ICSA-19-274-01 "Interpeak IPnet TCP/IP Stack"](https://www.cisa.gov/news-events/ics-advisories/icsa-19-274-01). As the title of this advisory indicates, IPnet was originally a component called Interpeak, and the same code was included in other companies' products. The advisory states that the same flaws remained in the following products as well.
+
+- ENEA's OSE4 and OSE5
+- Green Hills' INTEGRITY RTOS (versions from 2003 to 2006)
+- ITRON, IP Infusion (ZebOS)
+
+In addition, many companies, including ABB, Rockwell Automation, Schneider Electric, Siemens and Xerox, issued advisories about their own products. This is a case where affected products cannot be found without tracing the history of the components.
+
+## What should device makers learn?
+
+1. **Know the origin of the networking component in the RTOS you use.** Even if the OS name differs, the component inside may be the same. Record component origins in the [SBOM](/guides/sbom/).
+2. **Test even rarely used features.** Check fine details of old standards and unexpected values with [fuzzing](/guides/fuzzing-embedded/) (a method that tries large numbers of malformed inputs).
+3. **The longer a device is used, the more it needs a path for fixes.** Control equipment and [medical devices](/guides/medical-device-cybersecurity/) are used for more than 10 years, and are fields where fixed versions are hard to deliver.
+4. **Design so that devices that cannot be fixed immediately can be isolated from the outside.** CISA recommends making them unreachable directly from the internet and placing them behind a firewall.
+
+## What should be checked on current devices?
+
+| Point to check | Where to look |
+| --- | --- |
+| OS and networking component | Whether the OS uses VxWorks or IPnet, and whether the version is covered by the advisories |
+| Component history | Whether the networking component inside purchased modules derives from IPnet |
+| Incorporating fixed versions | Whether fixes from Wind River and others have been incorporated into your firmware |
+| Deployment location | Whether devices that cannot be fixed are directly reachable from the internet |
+
+Only perform network-based checks on your own devices or devices for which you have permission, on an isolated network.
+
+<KeyPoints title="Summary" items={["URGENT/11 is a set of 11 vulnerabilities in IPnet disclosed in 2019","Three are CVSS 9.8, and devices could be taken over by incoming traffic alone","They include a mishandling of TCP's rarely used Urgent Pointer","Because IPnet code was also included in other companies' products, the flaws remained in other RTOSes","Check impact by the origin and version of the networking component, not by the OS name"]} />

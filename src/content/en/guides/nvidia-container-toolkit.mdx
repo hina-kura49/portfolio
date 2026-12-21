@@ -1,0 +1,97 @@
+---
+title: "NVIDIA Container Toolkit vulnerabilities: container escape on GPU hosts"
+description: >-
+  Vulnerabilities in the NVIDIA Container Toolkit that let a crafted container image reach host files and privileges have been disclosed repeatedly. Based on the CVE records and NVIDIA's bulletins, this guide covers what was weak, the fixed versions and how to check.
+definition: >-
+  NVIDIA Container Toolkit vulnerabilities are flaws in the NVIDIA component that makes GPUs available to containers, where simply running a crafted container image can reach files on the host or run code with high privileges.
+keyPoints:
+  - "The Container Toolkit is the component that exposes the host's GPU drivers and libraries to a container when the container starts"
+  - "CVE-2024-0132 in September 2024 was a time-of-check time-of-use (TOCTOU) gap that reached files on the host"
+  - "CVE-2025-23359, which bypassed that fix, followed in February 2025, and CVE-2025-23266, a hole in the initialization mechanism, in July"
+  - "Protection means updating to fixed versions and not running untrusted images with GPU access"
+faq:
+  - q: "Our products are edge boxes, not GPU servers. Does this affect us?"
+    a: >-
+      Even on an edge box, if inference apps run in containers such as Docker and are given GPU access, the Container Toolkit or a similar component may be included. Start by checking in the firmware whether it is present and which version it is.
+  - q: "If we only run trusted images, can this wait?"
+    a: >-
+      These holes assume a crafted image is run. Restricting where images come from lowers the risk. However, if there is an image distribution path or a feature that lets users add apps, that assumption breaks down, so updating is recommended.
+  - q: "Is the CDI mode unaffected?"
+    a: >-
+      It depends on the CVE. CVE-2024-0132 is recorded as not affecting use with CDI, but CVE-2025-23266 is recorded as affecting only the CDI mode in versions before 1.17.5. Decide by version, not by mode.
+keywords:
+  - "NVIDIA Container Toolkit vulnerability"
+  - "CVE-2024-0132"
+  - "CVE-2025-23266"
+  - "GPU container escape"
+---
+
+AI inference and training are increasingly run in containers (a mechanism that runs apps isolated from the OS). What makes GPUs available from inside those containers is NVIDIA's **Container Toolkit**.
+
+This component sits on the boundary between the container and the host, so a hole in it breaks the container isolation itself. Between 2024 and 2026, vulnerabilities that let a crafted container image (the set of files a container is built from) reach the host were disclosed repeatedly. An overview of GPU vulnerabilities as a whole is covered in "[GPU security](/guides/gpu-security/)".
+
+## What does the Container Toolkit do?
+
+A container normally cannot see the host's devices or libraries. When a container starts, the Container Toolkit exposes the host's GPU driver libraries and device files inside the container and applies the necessary settings.
+
+This preparation runs **with high privileges on the host**, before the container starts. And during it, the toolkit reads the contents of the container image (files and settings). That is, a highly privileged process reads input that can be crafted. If it reads that input the wrong way, the host-privileged process falls into a trap prepared from inside the container.
+
+## Which vulnerabilities have been disclosed so far?
+
+The main ones are listed below, from NVIDIA's [official list of security bulletins](https://github.com/NVIDIA/product-security) and the [CVE](/guides/cve/) records.
+
+<Compare caption="Main NVIDIA Container Toolkit vulnerabilities (compiled from NVIDIA bulletins and CVE records)">
+
+| CVE | Bulletin date | Description | Fixed version (Toolkit) |
+| --- | --- | --- | --- |
+| [CVE-2024-0132](https://www.cve.org/CVERecord?id=CVE-2024-0132) | 2024-09-25 | A time-of-check time-of-use (TOCTOU) gap lets a crafted image reach files on the host. CVSS 9.0 | 1.16.2 |
+| [CVE-2025-23359](https://www.cve.org/CVERecord?id=CVE-2025-23359) | 2025-02-11 | The same kind of gap remained. CVSS 8.3 | 1.17.4 |
+| [CVE-2025-23266](https://www.cve.org/CVERecord?id=CVE-2025-23266) | 2025-07-15 | A hole in the mechanism (hooks) that initializes containers lets arbitrary code run with high privileges. CVSS 9.0 | 1.17.8 |
+| [CVE-2025-23267](https://www.cve.org/CVERecord?id=CVE-2025-23267) | 2025-07-15 | The hook that builds the library list can be made to follow links | 1.17.8 |
+| [CVE-2026-24260](https://github.com/NVIDIA/product-security/blob/main/2026/5850/5850.md) | 2026-06-30 | A time-of-check time-of-use gap leading to code execution and privilege escalation. CVSS 8.5 | 1.19.1 |
+
+</Compare>
+
+TOCTOU (Time-of-check Time-of-use) is a flaw where the contents can be swapped between "the time it is checked" and "the time it is used". If a file location is replaced with a link between checking it and opening it, a host file different from the one checked gets opened.
+
+Note that **the same kind of hole keeps coming back**. CVE-2025-23359 has the same description as CVE-2024-0132, with only the versions updated. It is not over once it has been fixed; components on a boundary need their versions tracked continuously.
+
+The GPU Operator (NVIDIA's component for handling GPUs in Kubernetes) also contains the Container Toolkit, so it is affected by the same CVEs. For example, CVE-2025-23266 is fixed in GPU Operator 25.3.2 ([NVIDIA bulletin](https://github.com/NVIDIA/product-security/blob/main/2025/5659/5659.md)). The same bulletin also states that CVE-2025-23266 does not affect environments that use crun as the underlying runtime.
+
+## What goes wrong if someone escapes the container?
+
+In designs where a single GPU server or box is shared among multiple apps or users, container isolation is the core of the defence. If the isolation breaks, the following can happen.
+
+- Other users' models, data and inference results can be read
+- Host settings and keys can be read and used as a foothold into other devices or the cloud
+- The host can be stopped or modified
+
+The CVE-2024-0132 record lists code execution, denial of service, privilege escalation, information disclosure and data tampering as impacts.
+
+## What should device manufacturers and operators check?
+
+<Steps>
+  <Step title="Check whether it is included">
+    Check whether the Container Toolkit (components with names such as `nvidia-container-toolkit`) or the GPU Operator is included in the [firmware](/guides/what-is-firmware/) or OS image. If you have an [SBOM](/guides/sbom/), it should be listed there.
+  </Step>
+
+  <Step title="Compare the version with the fixed versions">
+    If it is older than the fixed version in the table above, update it. As of December 2026, the newest entry in the table is CVE-2026-24260, fixed in 1.19.1.
+  </Step>
+
+  <Step title="Restrict where the images you run come from">
+    Run only signed images, or images from a designated registry. If there is a feature that lets users add apps, restrict who can run with GPU access.
+  </Step>
+
+  <Step title="Reduce host privileges">
+    Basics such as not running containers as root and not mounting host folders writable reduce the damage if someone does escape.
+  </Step>
+</Steps>
+
+Handling containers on edge boxes is covered in "[Edge AI box security](/guides/ai-edge-box-security/)", and version management for Jetson in "[Jetson security](/guides/jetson-security/)".
+
+<Callout kind="warning" title="Only in your own or authorised environments">
+  Test whether a container can be escaped only on your own company's devices or in environments you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["The Container Toolkit exposes the GPU with host privileges while reading the container image","TOCTOU holes have come up again and again, in 2024, 2025 and 2026","The GPU Operator also contains the Toolkit, so it is affected by the same CVEs","Protect by updating to fixed versions and restricting where images come from"]} />

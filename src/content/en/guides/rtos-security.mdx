@@ -1,0 +1,130 @@
+---
+title: "RTOS security: how to protect a small OS with no isolation"
+description: >-
+  RTOS security explained through how an RTOS differs from Linux. Why a single bug spreads to the whole device without memory isolation, examples of vulnerabilities in networking components, isolation with an MPU, and update and version management, based on official documentation and CVE records.
+definition: >-
+  An RTOS is a small OS for microcontrollers that prioritizes finishing work within a fixed time. In most of them, all code runs with the same privileges in the same memory, so if a bug in one place such as network processing is exploited, the whole device is easy to take over.
+keyPoints:
+  - "In many RTOSes there is no memory isolation between tasks (units of work). A single bug spreads to the whole device"
+  - "Bugs in components that parse data arriving from outside (TCP/IP, DNS, USB and so on) easily become an entry point for remote takeover"
+  - "An MPU (a component that defines which memory can be used) and the RTOS's privilege separation features confine the damage within a boundary"
+  - "Record the versions of the RTOS and networking components so you can track published vulnerabilities and ship updates"
+faq:
+  - q: "Is an RTOS more secure than Linux?"
+    a: >-
+      Because it is small, there is less to attack, but it usually has fewer protection mechanisms too. Process isolation and privilege separation as found in Linux are not built into many RTOSes. Whether it is secure depends on whether isolation such as an MPU is used and whether the handling of data from outside is robust.
+  - q: "If a microcontroller has an MPU, is it protected automatically?"
+    a: >-
+      No. The RTOS must be configured to use the MPU, tasks must run in an unprivileged state, and the memory ranges they may use must be defined. In FreeRTOS you choose an MPU-enabled port, and in Zephyr you enable user mode.
+  - q: "How do I find out about RTOS vulnerabilities?"
+    a: >-
+      Record the names and versions of the RTOS and networking components you use as an SBOM (software bill of materials), and check them against CVEs and the developers' security advisories. If the RTOS comes inside a chip vendor's SDK, record the SDK version as well.
+  - q: "Do RTOS devices also need firmware signing?"
+    a: >-
+      Yes. If there is an update mechanism, verify signatures at boot and at update time so that fake firmware cannot be written.
+keywords:
+  - "RTOS security"
+  - "what is an RTOS"
+  - "FreeRTOS security"
+  - "Zephyr security"
+  - "MPU memory protection"
+---
+
+Microcontrollers in home appliances, sensors, vehicle components, medical devices. Inside small devices, an RTOS rather than Linux is often what runs. RTOS devices are often assumed to be "too small to be targeted", but now that they connect to networks, cases of remote takeover have been made public. This article explains where RTOSes are weak and how to protect them.
+
+<Terms>
+  <Term name="RTOS (Real-Time Operating System)">
+    A small OS that prioritizes finishing work within a fixed time. Examples include [FreeRTOS](/guides/freertos-security/), Zephyr, VxWorks and ThreadX.
+  </Term>
+
+  <Term name="Task / Thread">
+    A unit of work that the RTOS runs while switching between them.
+  </Term>
+
+  <Term name="MPU (Memory Protection Unit)">
+    A component inside a microcontroller that defines, for each piece of code, which memory ranges it can read, write or execute. It stops access outside those ranges.
+  </Term>
+</Terms>
+
+## How is an RTOS different from Linux?
+
+In Linux, each app runs in a separate process and cannot touch another process's memory. Privileges are also split between administrators and ordinary users. Many RTOSes do not have this isolation built in.
+
+<Compare caption="Protection in Linux compared with many RTOSes (typical default design)">
+
+| Aspect | Embedded Linux | Many RTOSes (default) |
+| --- | --- | --- |
+| Memory isolation between processes | Separated per process | All tasks share the same memory |
+| Privilege separation | Administrators and ordinary users | All tasks have the highest privileges |
+| Impact of a bug in one place | Tends to stay within that process's privileges | Spreads to the whole device |
+| Tools for adding protection | SELinux, containers, namespaces, etc. | MPU, RTOS user mode, TrustZone-M, etc. |
+
+</Compare>
+
+Without isolation, if for example a buffer overflow (a bug that writes beyond a set size) in network processing is exploited, an attacker can reach everything at once, including motor control and the memory that holds keys.
+
+## Where are RTOS devices taken over from?
+
+Mostly from components that parse data arriving from outside. TCP/IP, DNS, USB and wireless stacks (the components that handle communication protocols) also receive data that is not in the expected format, so parsing bugs become entry points directly. Here are three from the public [CVE](/guides/cve/) records.
+
+- **[CVE-2018-16525](https://www.cve.org/CVERecord?id=CVE-2018-16525)**: A buffer overflow when parsing DNS and LLMNR responses in TCP/IP components of FreeRTOS (up to V10.0.1, when using FreeRTOS+TCP) and others. It could allow remote code execution or information disclosure
+- **[CVE-2019-12256](https://www.cve.org/CVERecord?id=CVE-2019-12256)**: A stack overflow when parsing IP options in the IPv4 component of Wind River VxWorks 6.9 and vx7
+- **[CVE-2020-10019](https://www.cve.org/CVERecord?id=CVE-2020-10019)**: In Zephyr's USB DFU (a feature for writing [firmware](/guides/what-is-firmware/) over USB), the requested length was not compared with the buffer size. It could be exploited from a crafted USB host
+
+All of these are the same type of bug: trusting the length or format of data that arrives from outside. How weakness types are classified is explained in "[What is CWE](/guides/cwe/)". USB as an entry point is also covered in "[USB attacks and embedded devices](/guides/usb-attack-surface/)".
+
+## How should RTOS devices be protected?
+
+### Create isolation with an MPU
+
+The European standard for consumer IoT, [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), recommends having hardware-based memory control mechanisms (5.6-8), and gives examples such as an MMU or MPU and the marking of non-executable memory (the NX bit).
+
+Using this in an RTOS requires configuration on the RTOS side. The [official user mode documentation](https://docs.zephyrproject.org/latest/kernel/usermode/overview.html) for [Zephyr](/guides/zephyr-security/) states that user mode threads are treated as untrusted, and gives sandboxing code such as protocol parsing as an example use. User mode threads cannot touch memory or peripherals they are not granted, and on MPU devices they can only touch their own stack. Running out of stack is designed to stop the thread with a hardware exception.
+
+FreeRTOS also has ports that use the MPU and split tasks into privileged and unprivileged ones. In both cases, the design has to decide which tasks run with low privileges and which memory they are given.
+
+### The order of protection
+
+<Steps>
+  <Step title="List the entry points for data from outside">
+    Write down the components that receive data from outside, such as network, USB, wireless and CAN. Remove networking components you do not use.
+  </Step>
+
+  <Step title="Put entry-point processing inside a boundary">
+    Run the parsing of incoming communication in a low-privilege task so that it cannot reach the memory holding keys or control logic.
+  </Step>
+
+  <Step title="Enable compiler and chip protections">
+    Enable mechanisms that detect stack corruption and settings that prevent data regions from being executed.
+  </Step>
+
+  <Step title="Record versions and be able to ship updates">
+    Record the versions of the RTOS, networking components and SDK in an [SBOM](/guides/sbom/), and track published vulnerabilities. Protect updates with [secure boot](/guides/secure-boot/) and signatures.
+  </Step>
+</Steps>
+
+## What do assessments of RTOS devices look at?
+
+RTOS devices often have no way to log in and look inside as Linux devices do, so they are examined both from the firmware contents and from the external entry points.
+
+<Compare caption="What to look at when assessing RTOS devices">
+
+| Aspect | What to check | What it tells you |
+| --- | --- | --- |
+| Identifying the RTOS and networking components | Determine names and versions from strings and structure in the firmware | Whether published vulnerabilities apply |
+| Memory isolation | The MPU configuration and how task privileges are split | How far a bug in one place spreads |
+| External entry points | Open network ports, data received over USB, wireless and CAN | Where an attack can start |
+| Debug interfaces | Whether JTAG and SWD are closed on production units | Whether the contents can be read or modified |
+| Update mechanism | Signature verification and prevention of rollback to old versions | Whether fixed versions can be delivered reliably |
+
+</Compare>
+
+In particular, when a chip vendor's SDK includes the whole RTOS and networking components, the manufacturer may not know which versions it is using. Determining the versions is the first step of an assessment.
+
+RTOSes are also often used in components connected to CAN inside vehicles and machines. Protecting communication between components is covered in "[CAN bus security](/guides/can-bus-security/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Sending crafted data to someone else's device to check for bugs can break the law. It can also stop or damage the device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Many RTOSes have no memory isolation by default, so a bug in one place spreads to the whole device","Networking components that parse data from outside easily become the entry point for takeover","Confine entry-point processing inside a boundary using the MPU and the RTOS's user mode","Record the versions of the RTOS and networking components, and be able to fix them with signed updates"]} />

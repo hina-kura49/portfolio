@@ -1,0 +1,144 @@
+---
+title: "What is the UK PSTI Act: three obligations for IoT products, penalties and excluded products"
+description: >-
+  The UK PSTI Act sets the minimum rules for selling connected products to UK consumers. This guide sets out, from the legislation, its three obligations on passwords, vulnerability reporting contacts and update periods, the excluded products, the statement of compliance and the penalties.
+definition: >-
+  The UK PSTI Act is a UK law that imposes minimum security obligations on manufacturers, importers and distributors who make products that connect to the internet or a network available to UK consumers. Since 29 April 2024, it has required three things: passwords, a contact point for vulnerability reports, and the security update period.
+keyPoints:
+  - "It took effect on 29 April 2024. The substance of the obligations is set out not in the 2022 Act but in Schedule 1 of the 2023 Regulations (SI 2023/1007)"
+  - "It requires only three things: no universal default passwords, a published contact point for vulnerability reports, and a published security update period"
+  - "Meeting specified provisions of ETSI EN 303 645 (such as 5.1-1) is deemed to comply with the Regulations"
+  - "Computers (without cellular connectivity), medical devices, smart meters and EV chargers are excluded, and from 25 February 2025 so are motor vehicles and others"
+  - "Fines are capped at £10 million or 4% of worldwide turnover, whichever is greater, and continuing breaches can incur up to £20,000 a day on top"
+faq:
+  - q: "Are Japanese manufacturers covered by the PSTI Act?"
+    a: >-
+      They can be, if in-scope products are sold to UK consumers. Manufacturers must meet the three obligations of the Regulations and prepare a statement of compliance even if they are based outside the UK, and importers and distributors must not make available products without a statement. Check with experts whether your own products are covered.
+  - q: "Is third-party certification needed to comply with the PSTI Act?"
+    a: >-
+      Not under the law. The manufacturer assesses compliance itself, prepares a statement of compliance and has it accompany the product. However, there is an obligation to keep records so that the basis can be explained.
+  - q: "Does the statement of compliance have to be included with the product on paper?"
+    a: >-
+      It does not necessarily have to be on paper. UK government guidance says that because the law does not define "document" or "accompany", an electronic statement is possible, and that each company decides how to do it.
+  - q: "How many years should the support period be?"
+    a: >-
+      The PSTI Act does not set a number of years. What it requires is that the period be published in a clear form, such as an end date, and that the published period not be shortened later. The CRA's approach is also a useful reference for deciding the number of years.
+keywords:
+  - "UK PSTI Act"
+  - "PSTI regulations IoT"
+  - "PSTI statement of compliance"
+---
+The UK PSTI Act (Product Security and Telecommunications Infrastructure Act 2022) is a law that requires minimum security for connected products sold to consumers in the UK. It took effect on 29 April 2024.
+
+This article sets out what is covered, what is required and what happens if it is not followed, checked against [Part 1 of the PSTI Act](https://www.legislation.gov.uk/ukpga/2022/46/part/1/enacted), the [Regulations (SI 2023/1007)](https://www.legislation.gov.uk/uksi/2023/1007/contents/made) that define the substance, and the UK government's [guidance on the regime](https://www.gov.uk/government/publications/the-uk-product-security-and-telecommunications-infrastructure-product-security-regime). This is not legal advice, so make decisions about your own products together with experts. The EU rules are covered in the [CRA article](/guides/cra-overview/), and Japan's label in the [JC-STAR ★1 article](/guides/jc-star-level1/).
+
+## How is the PSTI Act structured?
+
+The PSTI Act has a two-tier structure. The Act sets out "who can be given what kinds of obligations" and the enforcement tools, and leaves the specific substance to Regulations made by the Secretary of State. Regulation 1(2) provides that they apply across the whole UK (England, Wales, Scotland and Northern Ireland) from 29 April 2024.
+
+<Compare caption="The two-tier structure of the PSTI regime (based on the contents of the Act and the Regulations)">
+
+| Document | What it mainly sets out |
+| --- | --- |
+| Part 1 of the PSTI Act 2022 | Definition of products in scope (sections 4 to 6), obligations of manufacturers, importers and distributors (sections 8 to 25), enforcement and penalties (sections 26 to 52) |
+| Regulations SI 2023/1007 | The three requirements (Schedule 1), deemed compliance through standards (Schedule 2), excluded products (Schedule 3), contents of the statement of compliance (Schedule 4) |
+
+</Compare>
+
+Enforcement is by the OPSS (Office for Product Safety and Standards) within the UK Department for Business and Trade. It enforces on behalf of the Department for Science, Innovation and Technology (DSIT).
+
+## Which products are covered?
+
+Section 4 of the Act defines products in scope (relevant connectable products) as products that "can connect to the internet or a network" and that "are not designated as excepted". UK government guidance explains this as a rule for consumer products. Many connected home appliances, such as smart TVs, network cameras, smart speakers and home routers, can fall within it.
+
+On the other hand, Schedule 3 of the Regulations excludes the following.
+
+<Compare caption="Products excluded from PSTI (Schedule 3 of the Regulations, as amended on 25 February 2025)">
+
+| Excluded | Notes |
+| --- | --- |
+| Certain products made available in Northern Ireland under EU rules | Related to the Windsor Framework |
+| EV chargers | Covered by separate regulations (the smart charge point regulations) |
+| Medical devices | Those covered by the medical devices regulations |
+| Smart meters | Those that have gone through a recognized assurance scheme |
+| Desktop computers, laptops and tablets | Those without cellular connectivity. Those designed exclusively for children under 14 are in scope |
+| Motor vehicles, two- and three-wheel vehicles, agricultural and forestry vehicles | Added on 25 February 2025 (SI 2025/211). Great Britain only |
+
+</Compare>
+
+Medical devices are handled under the medical devices regulations rather than PSTI. However, Schedule 3 does not exclude connected products that merely run software covered by the medical devices regulations.
+
+## What are the three requirements?
+
+Schedule 1 of the Regulations requires only the following three things. Compared with the broad requirements of the CRA, it is limited to an entry-level minimum.
+
+### 1. Do not use universal default passwords
+
+Passwords, when the product is not in its factory default state, must be unique per product or defined by the user. Even if passwords are unique per product, those based on incremental counters, publicly available information or identifiers such as serial numbers are not permitted unless protected by an accepted encryption method. Cryptographic keys, pairing PINs for communication that does not use the network, and API keys are not "passwords" for this purpose. The dangers of default passwords are covered in the [default password article](/guides/iot-default-password/).
+
+### 2. Publish a contact point for vulnerability reports
+
+Publish at least one contact point through which vulnerabilities (security weaknesses) can be reported, and also state when the reporter will receive an acknowledgement and when they will be given status updates until resolution. It must be in English, free of charge, accessible without having to request it, and readable without providing personal information. The organization behind the contact point that receives and fixes reports is the [PSIRT](/guides/psirt/) (the team that responds to product vulnerabilities).
+
+### 3. Publish the security update period
+
+Publish how long security updates will be provided (the defined support period). Write it so that people without technical knowledge can understand it, and when the manufacturer sells the product on its own website, show it alongside information such as the price with similar prominence. If the period is extended, republish it promptly. **Shortening a period once it has been published means the requirement is no longer met.** No number of years is specified. For how to think about the number of years, the [article on the CRA support period](/guides/cra-support-period/) is a useful reference.
+
+## Is meeting ETSI EN 303 645 enough?
+
+Schedule 2 of the Regulations provides that meeting specified provisions of standards is deemed to comply with the requirements of Schedule 1.
+
+<Compare caption="The Schedule 1 requirements and the standard provisions usable for deemed compliance (from Schedule 2 of the Regulations)">
+
+| Requirement | Provisions usable for deemed compliance |
+| --- | --- |
+| Passwords | ETSI EN 303 645 5.1-1 (and 5.1-2 where applicable) |
+| Reporting contact point | ETSI EN 303 645 5.2-1, or ISO/IEC 29147 6.2.2, 6.2.5 and 6.5 |
+| Update period | ETSI EN 303 645 5.3-13 (with conditions on how it is published) |
+
+</Compare>
+
+ETSI [EN 303 645](/guides/etsi-en-303-645/) is a standard of baseline requirements for consumer IoT issued by the European standards organization ETSI. PSTI uses only about three of its provisions, so it does not require meeting the whole standard. However, the same standard is also referenced by schemes in the EU and other countries, so building to the whole of it makes it easier to prepare for other markets too.
+
+## What do manufacturers, importers and distributors do?
+
+Sections 8 to 25 of the Act divide the obligations by role.
+
+<Steps>
+  <Step title="Manufacturers: meet the requirements and include a statement">
+    Meet the three requirements (section 8), prepare a statement of compliance and have it accompany the product (section 9), and keep a copy. On becoming aware of a possible compliance failure, investigate it (section 10), and on finding a compliance failure, remedy it and inform the enforcement authority and those it was supplied to (section 11). Keep records of investigations too (section 12).
+  </Step>
+
+  <Step title="Importers: do not make available products without a statement">
+    Products not accompanied by a statement cannot be made available (section 15). On knowing that the manufacturer has not met the requirements, do not make them available (section 16), and investigate and respond (sections 17 to 20).
+  </Step>
+
+  <Step title="Distributors: likewise check the statement">
+    Do not make available products without a statement (section 22), and on knowing of a manufacturer's failure, respond by not making them available and so on (sections 23 to 25).
+  </Step>
+</Steps>
+
+Under Schedule 4, the statement includes the product type and batch, the manufacturer's name and address, the manufacturer's opinion that the requirements or the conditions of Schedule 2 have been complied with, the support period at the time it was first supplied, the name and function of the signatory, and the place and date of issue, among other things. If you rely on a standard, also include its number, version and date. UK government guidance says the statement may be electronic.
+
+## What happens if it is not followed?
+
+The enforcement authority can issue compliance notices (section 28), stop notices (section 29) and recall notices (section 30). Failing to comply with a notice is an offence (section 32).
+
+Under section 38, the cap on penalties (section 36) is **£10 million or 4% of worldwide turnover in the most recent accounting period, whichever is greater**. In addition, while a breach continues, an additional penalty of up to £20,000 a day can be imposed (section 36(5)). The authority can also publish details of breaches (sections 45 and 46). UK government guidance states that, given the regime is still new, the OPSS will take a proportionate, risk-based approach.
+
+## How does it differ from the CRA and JC-STAR?
+
+<Compare caption="Differences between PSTI, the CRA and JC-STAR ★1 (based on each scheme's documents; see each article for details)">
+
+| Aspect | UK PSTI | EU CRA | Japan's JC-STAR ★1 |
+| --- | --- | --- | --- |
+| Nature | Legal obligation | Legal obligation | Voluntary label |
+| Breadth of requirements | Only three requirements | Broad, from design to vulnerability handling | 16 items |
+| Third-party checks | Not required (self-declaration) | Required depending on product category | Not required (self-declaration of conformity) |
+| Scope | Connected products for UK consumers | Products with digital elements sold in the EU | IoT products that apply |
+
+</Compare>
+
+The three PSTI requirements also overlap with some of the requirements of the CRA and JC-STAR. Default passwords, a reporting contact point and a support period are parts that can be reused whichever market you sell into, if you put them in place first.
+
+<KeyPoints title="Summary" items={["The UK PSTI Act, which took effect on 29 April 2024, sets minimum rules for connected consumer products","It requires three things: default passwords, a reporting contact point and the update period","Meeting specified provisions of ETSI EN 303 645 is deemed compliance","Manufacturers prepare and include a statement of compliance, and importers and distributors check for it","The cap on fines is £10 million or 4% of worldwide turnover, whichever is greater"]} />

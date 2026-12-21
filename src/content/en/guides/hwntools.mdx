@@ -1,0 +1,155 @@
+---
+title: "How to use hwntools: scripting hardware assessment work in Python"
+description: >-
+  How to use hwntools, based on the README and the official documentation (0.3.0). Covers installation, serial and U-Boot operations, unpacking and checking firmware, a simulator for practising without real hardware, and how irreversible operations are blocked.
+definition: >-
+  hwntools is an open-source tool for writing hardware assessment work (UART consoles, U-Boot, JTAG/SWD, SPI flash, firmware checks) as Python scripts. Its style is similar to pwntools, which is widely used in CTFs.
+keyPoints:
+  - "hwntools lets you run the flow UART → U-Boot → flash dump → unpacking → findings from a single script or with the hwn command"
+  - "Install it with pip install hwntools. The core has no dependencies on other packages; use hwntools[serial] for real serial ports"
+  - "It includes a simulator with a fake U-Boot and Linux shell, so you can write and test scripts before the hardware arrives"
+  - "Writing or erasing flash and saving environment variables stop unless force=True is given"
+  - "Some parts, such as automatic baud rate detection, OpenOCD and SPI flash, are experimental, and the README says they have not yet been tested on real hardware"
+faq:
+  - q: "Is hwntools free to use?"
+    a: >-
+      Yes. hwntools is released under the MIT License and can be installed from PyPI with pip install hwntools. It requires Python 3.10 or later.
+  - q: "Can I use it without knowing pwntools?"
+    a: >-
+      Yes. hwn learn is a practice feature where you solve 9 challenges in order against the simulator, so you can learn to read UART, find the baud rate, stop U-Boot, dump flash, analyse firmware and more without real hardware.
+  - q: "Is it safe to use on real hardware?"
+    a: >-
+      Irreversible operations (writing or erasing flash, U-Boot's saveenv and so on) stop unless force=True is explicitly given. However, wiring or voltage mistakes can still damage a device, so read the Safety section of the README before connecting anything. Use it only on your own devices or devices you are authorised to test.
+  - q: "What does it use to unpack firmware?"
+    a: >-
+      According to the README, it tries unblob (the local install if present, otherwise the Docker image), then binwalk, then a built-in Python unpacker, in that order. The built-in unpacker has safeguards such as never writing outside the output folder and limiting the size of what it unpacks.
+keywords:
+  - "hwntools tutorial"
+  - "what is hwntools"
+  - "U-Boot automation Python"
+  - "UART Python script"
+  - "hardware security testing automation"
+---
+
+The first day of a hardware assessment usually follows the same flow. Find the UART, stop U-Boot, dump the flash by hand, unpack it, and look for passwords. hwntools is a tool for turning this flow into Python scripts; I built it and published it. This article explains what hwntools can do and the basics of using it.
+
+The features described here are only those listed in the README (0.3.0) of the [hwntools GitHub repository](https://github.com/hina-kura49/hwntools).
+
+<Terms>
+  <Term name="pwntools">
+    A Python tool widely used in CTFs (security competitions). It lets you write send, wait and receive exchanges with a target program concisely.
+  </Term>
+
+  <Term name="U-Boot">
+    A [bootloader](/guides/bootloader/) commonly used on embedded Linux devices. Stopping it during boot can sometimes give you a console where you can type commands.
+  </Term>
+
+  <Term name="Tube">
+    The component in hwntools and pwntools that lets you handle the other end of the conversation (serial, TCP, a process) with the same code.
+  </Term>
+</Terms>
+
+## What is hwntools, and what does it do?
+
+The README introduces hwntools as "pwntools for hardware" and describes it as scripting the first day of assessing IoT, embedded Linux and edge AI devices. You can write exchanges with a device using the same style as pwntools, such as `recvuntil` (wait for a given string) and `sendline` (send one line).
+
+As of December 2026, the latest version on PyPI is 0.3.0 (5 December 2026). The table below lists the scope given in the README.
+
+<Compare caption="What hwntools can do (from the README)">
+
+| Area | What it can do | Status |
+| --- | --- | --- |
+| Serial console | Handle serial, TCP (ser2net) and processes with the same code | Core feature |
+| Automatic baud rate detection | Guess the speed on an active port | Experimental |
+| U-Boot | Stop autoboot, read and check environment variables, dump memory with `md.b` in a resumable way | Core feature |
+| Linux shell | Recognise prompts, log in, run commands and get exit codes, pull and push files | Core feature |
+| JTAG/SWD | Use OpenOCD's Tcl interface to halt and read registers, memory and flash | Experimental |
+| SPI flash | Use flashrom to read twice and compare | Experimental |
+| Firmware checks | Unpack and look for passwords, open shells and weak boot settings | Core feature |
+| Simulator | Run a fake U-Boot and Linux shell on a real pseudo-terminal | Core feature |
+
+</Compare>
+
+**The README states that the experimental parts (automatic baud rate detection, OpenOCD, [SPI flash](/guides/spi-flash/) and calls to my other tools) have so far only been tested against the simulator and recorded output, not on real hardware.** It also says their usage may change in minor version updates.
+
+## How do I install it?
+
+<CodeBlock title="Installing (from the README)">
+
+```sh
+pip install hwntools            # core (no dependencies on other packages)
+pip install "hwntools[serial]"  # for real serial ports (adds pyserial)
+```
+
+</CodeBlock>
+
+It requires Python 3.10 or later. External tools such as flashrom, OpenOCD, unblob and binwalk are used if installed. My other tools (fwsift for checking file systems, bootlint for checking boot settings, baudhound for finding UART in [logic analyzer](/guides/logic-analyzer/) captures, and so on) are installed separately as their own projects.
+
+## How do I stop U-Boot from UART and dump the flash?
+
+Following the README example, here is the flow with explanations.
+
+<CodeBlock title="Stopping U-Boot and dumping SPI flash (based on the README example, with explanations added)">
+
+```python
+from hwntools import *
+
+io = serial("/dev/ttyUSB0", 115200)   # open the serial port
+ub = UBoot(io)
+ub.interrupt()                        # get ready to stop it; power-cycle the device now
+print(ub.printenv()["bootcmd"])       # read environment variables
+ub.run("sf probe; sf read 0x82000000 0x0 0x1000000")
+ub.dump(0x82000000, 0x1000000, out="flash.bin")  # dump with md.b (resumable)
+```
+
+</CodeBlock>
+
+You can do the same from the command line. `hwn uboot env --port /dev/ttyUSB0 --interrupt --json` reads the environment variables, and `hwn uboot dump` dumps memory contents. If you want to operate by hand, `hwn console` opens an interactive console (and can also log the session to a file). How to find UART and what U-Boot is are covered in "[Getting a shell from UART](/guides/uart-shell/)", and gaps in U-Boot's protections in "[Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/)".
+
+## How do I unpack and check firmware?
+
+`hwn fw analyze` unpacks [firmware](/guides/what-is-firmware/) and lists what it finds with severity levels. According to the README, unpacking tries unblob (local or Docker), then [binwalk](/guides/binwalk/), then a built-in Python unpacker, in that order.
+
+<CodeBlock title="Checking firmware (from the README)">
+
+```sh
+hwn fw analyze firmware.bin
+hwn fw analyze firmware.bin --json --fail-on high   # for use in CI
+hwn fw unpack firmware.bin --tree
+```
+
+</CodeBlock>
+
+The README states that the built-in unpacker never writes outside the output folder and limits the size and number of extracted files to guard against "files that become huge when unpacked". For automated analysis of whole firmware images, there are also tools such as [EMBA](/guides/emba/). Choose according to your goals and environment.
+
+## Can I try it without real hardware?
+
+Yes. `hwntools.sim` includes a fake U-Boot and a fake Linux shell, which also run on a real pseudo-terminal. You can write and test scripts before the hardware arrives.
+
+Version 0.3.0 added `hwn learn`. It is a practice feature where you solve challenges in order against a practice router on the simulator: reading UART, finding the baud rate, stopping U-Boot, dumping flash, analysing firmware, getting a shell, [JTAG](/guides/jtag-swd/), and a final CTF.
+
+## How are irreversible operations blocked?
+
+The Safety section of the README sets out the following.
+
+<Steps>
+  <Step title="Destructive operations do not run unless explicitly requested">
+    `UBoot.saveenv()`, `Flashrom.write()`, `Flashrom.erase()` and `OpenOCD.flash_write_image()` stop with a `SafetyError` unless `force=True` is given.
+  </Step>
+
+  <Step title="Take a backup first">
+    Before writing, take a full, verified backup. `Flashrom.read()` reads twice and compares.
+  </Step>
+
+  <Step title="Check wiring and voltage">
+    It asks you to connect ground first, measure the voltage (1.8 V, 3.3 V, 5 V) with a multimeter before connecting, and start by connecting only the device's transmit line and listening. It says to stop if the board gets warm while reading SPI flash in-circuit.
+  </Step>
+</Steps>
+
+Operations such as `try_default_credentials()` (trying default passwords) also run only when called.
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  The README states that hwntools is for assessing your own devices or devices you have explicit permission to test. Writing flash or changing environment variables can leave a device unrecoverable.
+</Callout>
+
+<KeyPoints title="Summary" items={["hwntools is a tool for writing UART, U-Boot, flash and firmware work in Python","Install it with pip install hwntools, and try it without real hardware using the simulator and hwn learn","Destructive operations stop unless force=True is given","The baud rate detection, OpenOCD and SPI flash parts are experimental and not yet tested on real hardware"]} />

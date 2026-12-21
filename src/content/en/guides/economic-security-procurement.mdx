@@ -1,0 +1,92 @@
+---
+title: "IoT security requirements in government procurement: JC-STAR and what national standards require"
+description: >-
+  The security requirements for supplying IoT devices to government agencies and local governments, organized from what the national guidelines for countermeasure standards say about JC-STAR, the Ministry of Internal Affairs and Communications' guidelines for local governments, and the critical infrastructure system under the Economic Security Promotion Act.
+definition: >-
+  IoT security requirements in government procurement are the security conditions that government agencies, local governments and similar bodies use as selection criteria when buying IoT devices. A September 2025 revision of the national guidelines added choosing from products that have obtained a JC-STAR label to those criteria.
+keyPoints:
+  - "The September 2025 revision of the national Guidelines for Formulating Countermeasure Standards for Government Agencies added JC-STAR to the selection criteria for IoT devices"
+  - "Systems of low importance choose from products that have obtained ★1; systems of medium to high importance choose from products with ★1 or above that also have more advanced functions"
+  - "In March 2025, a JC-STAR check was also added to the Ministry of Internal Affairs and Communications' guidelines for local governments"
+  - "In critical infrastructure such as electricity, telecommunications and finance, the Economic Security Promotion Act requires prior notification and review before introducing critical equipment"
+faq:
+  - q: "Is JC-STAR mandatory for supplying IoT devices to government agencies?"
+    a: >-
+      The wording of the guidelines is that choosing from products that have obtained a JC-STAR label is to be "included in the selection criteria." What each procurement's specifications require is decided by the ordering agency, so you need to check the specifications for each project.
+  - q: "Is ★3 required for systems of high importance?"
+    a: >-
+      The current wording of the guidelines is "choose from products that have obtained ★1 or above, with more advanced functions according to the importance," and it does not name ★3 as mandatory. However, the ★3 requirements can be used as a yardstick to explain those "more advanced functions."
+  - q: "What do device manufacturers do under the critical infrastructure system?"
+    a: >-
+      The ones that notify and undergo review are infrastructure operators, not manufacturers. However, to prepare for review, operators may ask the manufacturers of the equipment they supply about the place of manufacture, components, maintenance arrangements and so on.
+keywords:
+  - "government procurement IoT security requirements"
+  - "government agency IoT device selection criteria"
+  - "critical infrastructure specified critical equipment Japan"
+---
+
+For companies that supply IoT devices to government agencies, local governments and critical infrastructure operators, "the criteria by which the customer chooses devices" directly affects how they sell. Over the past two years or so, [JC-STAR](/guides/jc-star-overview/), Japan's labeling scheme for IoT products, has been written into national standards, and economic security systems have also started to operate. This article uses public materials to set out what procuring organizations now require of device manufacturers.
+
+<Callout kind="info" title="This article is not legal advice">
+
+It summarizes the key points of public materials from a device manufacturer's perspective. Check what is required in a particular procurement against that project's specifications and the original texts.
+
+</Callout>
+
+## Who decides how government agencies choose devices?
+
+The common cybersecurity standards for government agencies are a set of documents called the "Common Standards for Cybersecurity Measures for Government Agencies and Related Agencies," and each ministry and agency writes its own rules in line with them. Among these, the guide that ministries and agencies use when writing their rules is the "Guidelines for Formulating Countermeasure Standards for Government Agencies and Related Agencies."
+
+These are the responsibility of the National Cybersecurity Office (NCO) in the Cabinet Secretariat. Since 1 July 2025, it has taken over the role of the former National center of Incident readiness and Strategy for Cybersecurity (NISC).
+
+## What do national standards require of IoT devices?
+
+According to [IPA's "Initiatives toward the use of JC-STAR"](https://www.ipa.go.jp/security/jc-star/leverage.html), the National Cybersecurity Office partially revised the "Guidelines for Formulating Countermeasure Standards for Government Agencies and Related Agencies (FY2025 edition)" in September 2025. Under compliance item 4.3.1(1)(a), which sets the selection criteria for equipment, basic measure 4.3.1(1)-2 was added, stating that JC-STAR is to be included in the selection criteria for IoT devices and similar equipment.
+
+The requirement splits into two depending on the importance of the system.
+
+<Compare caption="Selection criteria for IoT devices in government agencies (compiled from IPA's summary)">
+
+| System importance | How to choose | Relationship to JC-STAR |
+| --- | --- | --- |
+| Low | Devices that meet the ★1 criteria (for example, choosing from products that have obtained ★1) | [★1](/guides/jc-star-level1/) is the benchmark |
+| Medium to high | Devices chosen from products that have obtained ★1 or above, with more advanced functions suited to the importance | ★1 is the base, and higher requirements are asked |
+
+</Compare>
+
+The wording does not specify what the "more advanced functions" for "medium to high" are. Requirements that go as far as disabling debug ports and [secure boot](/guides/secure-boot/), such as the [★3 requirements for network cameras](/guides/jc-star-level3-camera/), serve as a yardstick for explaining what they involve.
+
+## What about local governments and critical infrastructure?
+
+According to the same IPA summary, for local governments, the Ministry of Internal Affairs and Communications revised the "Guidelines on Information Security Policies for Local Governments" on 28 March 2025, adding checking whether a JC-STAR label has been obtained as one way to confirm the measures needed for IoT devices.
+
+For critical infrastructure operators (electricity, telecommunications, finance and so on), work is said to be under way to write requirements for procured products, and checks at the time of procurement, into the national guidelines and manuals on safety standards. As of December 2026, the wording has not been confirmed.
+
+IPA also introduces the Ministry of Economy, Trade and Industry's "List of Security Requirements for the Procurement of IT Products (Version 2.1, February 2026)." It states that in 11 specified product categories, the requirements can be met by making Common Criteria (CC) certification (international security evaluation certification for IT products) a condition of procurement.
+
+## How do economic security systems affect device manufacturers?
+
+According to the [Cabinet Office's page on the critical infrastructure system](https://www.cao.go.jp/keizai_anzen_hosho/suishinhou/infra/infra.html), the critical infrastructure system under the Economic Security Promotion Act requires operators in 15 sectors, including electricity, gas, water, railways, telecommunications, broadcasting and finance, to notify in advance and undergo review when they introduce critical equipment designated by the government (specified critical equipment) or outsource its maintenance. It began operating on 17 May 2024.
+
+The ones that notify are infrastructure operators, not device manufacturers. However, to prepare for review, operators may ask the manufacturers of the equipment they supply about the place of manufacture, the origin of components, maintenance arrangements and so on. The same page also states that the amended system is scheduled to take effect on 12 January 2027.
+
+On the government information systems side, the Digital Agency has placed "Issues and Good Practices for Countermeasures against Cybersecurity Supply Chain Risks in Government Information Systems" (DS-203, 30 June 2025) among its [standard guidelines](https://www.digital.go.jp/resources/standard_guidelines). It is useful material for understanding the customer's thinking when you are asked to explain your [hardware supply chain](/guides/hardware-supply-chain/).
+
+## What should suppliers have ready?
+
+<Steps>
+  <Step title="Obtain ★1, or be ready to obtain it">
+    The base of the national standards is ★1. Checking the 16 items on real devices and in documentation and obtaining the label lets you start the conversation on projects of any importance.
+  </Step>
+  <Step title="Be able to explain more advanced functions">
+    Using the ★3 requirements as a yardstick, list how far you have gone with debug ports, boot verification, key storage and update signing.
+  </Step>
+  <Step title="Be able to answer questions about the origin of components and manufacturing">
+    Compile the [SBOM](/guides/sbom/) (component list), place of manufacture and maintenance arrangements into materials you can produce immediately.
+  </Step>
+  <Step title="Show your arrangements for receiving vulnerability reports and updating">
+    Document your [PSIRT](/guides/psirt/) contact point and your arrangements for continuing to release updates during the label's validity period.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["The September 2025 revision of the national guidelines added JC-STAR to the selection criteria for IoT devices","Systems of low importance require ★1; medium to high require ★1 or above plus more advanced functions","A JC-STAR check was also added to the Ministry of Internal Affairs and Communications' guidelines for local governments","Under the critical infrastructure system, operators may ask about the origin of components and manufacturing"]} />

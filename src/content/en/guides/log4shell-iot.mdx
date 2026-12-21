@@ -1,0 +1,97 @@
+---
+title: "Log4Shell's impact on embedded devices, and what device makers can learn"
+description: >-
+  How Log4Shell (CVE-2021-44228), disclosed in December 2021, affected devices and the software around them, covered from primary sources in the order of what happened, what was weak, how far the impact spread, and lessons for device makers.
+definition: >-
+  Log4Shell is the name for a vulnerability (CVE-2021-44228) in Apache Log4j 2, a Java logging component, disclosed in December 2021. Depending on the contents of a string being logged, it could allow a program to be loaded from outside and run on a device or server.
+keyPoints:
+  - "Apache published the CVE on 10 December 2021, and CISA added it to its catalog of vulnerabilities confirmed to be exploited (KEV) on the same day"
+  - "The weakness was a feature that interpreted special syntax inside logged strings as a query to an external location"
+  - "Because the component was deeply nested, simply finding where it was included took time"
+  - "The impact tended to appear less on devices themselves than in management servers, recording and monitoring software, and software around industrial equipment"
+faq:
+  - q: "Does Log4Shell affect small devices running on microcontrollers?"
+    a: >-
+      Devices that do not run Java Log4j 2 are not directly affected. However, the servers that manage devices, the gateways that connect them and operations software may run on Java, and those need checking.
+  - q: "Which version should we upgrade to?"
+    a: >-
+      According to Apache's advisory, CVE-2021-44228 was fixed in 2.15.0 (Java 8 and later) and other versions, but related vulnerabilities were found one after another afterwards. If you are choosing a version now, check the advisory for the latest fixed version.
+  - q: "Is Log4j 1 affected?"
+    a: >-
+      According to Apache, Log4j 1 is affected only when JNDI is used in its configuration, and it also has a separate vulnerability (CVE-2021-4104). Log4j 1 reached end of support in 2015, so continuing to use it is not recommended.
+keywords:
+  - "Log4Shell embedded impact"
+  - "CVE-2021-44228"
+  - "Log4j vulnerability devices"
+---
+Log4Shell is the name for a vulnerability (CVE-2021-44228) in Apache Log4j 2, a Java logging component, disclosed in December 2021. Depending on the contents of a string written to a log, it could allow a program to be loaded from an external location and run. Logging components are included in all kinds of software, so organizations around the world scrambled to find "where in our systems it is included".
+
+This article is for learning from a public case as a "pattern". The Log4j maintainers have already addressed it. The focus is on what device makers can learn. The facts were checked against [Apache's advisory](https://logging.apache.org/log4j/2.x/security.html), the [CVE record](https://www.cve.org/CVERecord?id=CVE-2021-44228) and [CISA's guidance](https://www.cisa.gov/news-events/news/apache-log4j-vulnerability-guidance).
+
+## What happened?
+
+Apache published CVE-2021-44228 on 10 December 2021. Its severity score was 10.0, and CISA added it to [KEV](/guides/kev/) (the catalog of vulnerabilities confirmed to be exploited) on the same day. On 17 December, it also issued an emergency directive (ED 22-02) to US federal agencies.
+
+Related vulnerabilities continued to be found after the first fix.
+
+<Compare caption="Related Log4j 2 vulnerabilities (compiled from Apache's advisory; versions are for the Java 8 and later line)">
+
+| CVE | Description | Fixed version |
+| --- | --- | --- |
+| CVE-2021-44228 | A program can be run using queries to external locations | 2.15.0 |
+| CVE-2021-45046 | The above fix was incomplete in some configurations | 2.16.0 |
+| CVE-2021-45105 | Interpretation of the special syntax recurses without end and stops | 2.17.0 |
+| CVE-2021-44832 | A program can be run when someone can modify the configuration | 2.17.1 |
+
+</Compare>
+
+The fixed versions follow the notation in Apache's current advisory. In its 28 December 2021 update, CISA recommended upgrading to 2.17.1 on Java 8. If you are choosing now, check the advisory for the latest version.
+
+## What was weak?
+
+Log4j 2 had a feature (lookups) that, when a logged string contained special syntax, replaced it with a value on the spot. One of these was JNDI (a Java mechanism for looking up settings and components from external locations), and **a logged string could lead to a query to an external location and the loading of a program from there.**
+
+Logs often contain characters that come from outside, such as user names, headers of incoming requests and input values. The essence is that characters intended "only to be logged" were interpreted as commands. Attack strings are not written here.
+
+Apache stopped this behavior by default in 2.15.0 and removed the feature itself in 2.16.0. **A convenient feature that was not being used was enabled by default**, and this is the pattern to learn from.
+
+## How were embedded devices affected?
+
+Devices that do not run Java Log4j 2 are not directly affected. Most devices running on microcontrollers and embedded Linux devices written in C fall into this group.
+
+On the other hand, many things around devices run on Java.
+
+<Compare caption="Examples of places around devices that needed checking">
+
+| Place | Examples |
+| --- | --- |
+| Servers that manage devices | Software that distributes settings and updates to many devices |
+| Connecting devices | Gateways that connect on-site equipment to the cloud ([article on IoT gateways](/guides/iot-gateway-security/)) |
+| Recording and monitoring software | Software that collects and displays camera footage |
+| Around industrial equipment | Operations software used at control sites |
+
+</Compare>
+
+CISA's guidance also lists operational technology (OT, the systems that run factories and facilities) assets as one of the priorities for remediation. CISA also created a [public list](https://github.com/cisagov/log4j-affected-db) collecting vendors' advisories (it is no longer updated and is now archived).
+
+## What device makers can learn
+
+- **Without a list of components, just searching takes time.** Log4j was often nested inside other components, and companies without an [SBOM](/guides/sbom/) (a list of the components in a product) took longer to answer. CISA also asked vendors to check whether their products use it and to inform users.
+- **Also communicate "not affected".** Just being able to say "not affected" quickly for products that do not use it reduces users' workload. [VEX](/guides/vex/) (a document stating whether a component vulnerability affects a product) is a format for this.
+- **A fix may not be a one-time thing.** When related vulnerabilities keep coming, you need a path to deliver fixes quickly any number of times ([article on distributing IoT fixes](/guides/iot-patch-management/)).
+
+## What to check in current products
+
+<Steps>
+  <Step title="List the components of the product and the software around it">
+    For each of the device, management servers, gateways and operations software, check the Java components and Log4j versions using an SBOM.
+  </Step>
+  <Step title="Check versions against the advisory">
+    Using Apache's advisory, check that the version fixes all four related vulnerabilities. If Log4j 1 remains, consider replacing it.
+  </Step>
+  <Step title="Decide in advance how to inform users">
+    Decide in advance where and in what form you will communicate "affected" or "not affected" the next time a similar scramble happens ([article on PSIRTs](/guides/psirt/)).
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Log4Shell is a vulnerability in which a logged string led to an external query and the loading of a program","A convenient feature enabled by default became the entry point","The impact tends to appear less on embedded devices themselves than in surrounding software such as management servers and gateways","With an SBOM and VEX, you can quickly answer whether you are affected"]} />

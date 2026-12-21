@@ -1,0 +1,155 @@
+---
+title: "What is a PSIRT: the role that receives and fixes product vulnerabilities, and how to set one up"
+description: >-
+  What a PSIRT is, explained through how it differs from a CSIRT that protects internal systems, the six service areas in the FIRST framework, intake channels and security.txt, and its relationship to the reporting obligations of the EU Cyber Resilience Act (CRA).
+definition: >-
+  A PSIRT (Product Security Incident Response Team) is the person or team within a manufacturer responsible for receiving, verifying, fixing and disclosing vulnerabilities in the company's own products.
+keyPoints:
+  - "A PSIRT protects \"products\". What it protects differs from a CSIRT, which protects internal computers and networks"
+  - "FIRST's PSIRT Services Framework divides the role into six service areas"
+  - "The entry point is a channel for receiving reports from outside, with contact details published through security.txt (RFC 9116)"
+  - "The EU CRA requires a contact point, a coordinated vulnerability disclosure policy and reporting of exploited vulnerabilities, and the PSIRT is what handles them"
+faq:
+  - q: "Does a small company need a PSIRT?"
+    a: >-
+      It does not have to be a dedicated team. What matters is that it is decided who receives vulnerability reports from outside, who makes the judgement, and who fixes the issue. The FIRST framework also describes a small core working together with product staff.
+  - q: "If we have a CSIRT, do we still need a PSIRT?"
+    a: >-
+      The roles differ, so a CSIRT alone is often not enough. A CSIRT handles incidents in internal systems, while a PSIRT handles vulnerabilities in products that have been sold. The same people can do both, but the contact point and procedures for products need to be defined separately.
+  - q: "What should go in security.txt?"
+    a: >-
+      RFC 9116 requires two fields: the contact (Contact) and the expiry date (Expires). It is recommended that the expiry date be set less than a year ahead. You can also include the coordinated disclosure policy (Policy) and the location of an encryption key (Encryption).
+  - q: "How does a PSIRT relate to the CRA reporting obligations?"
+    a: >-
+      The CRA reporting obligations require, among other things, an early warning within 24 hours of becoming aware of an actively exploited vulnerability. Receiving that awareness, making the judgement, and preparing the draft report is the PSIRT's job.
+keywords:
+  - "what is PSIRT"
+  - "PSIRT vs CSIRT"
+  - "how to set up a PSIRT"
+  - "security.txt"
+  - "vulnerability reporting contact"
+---
+A PSIRT (Product Security Incident Response Team) is the person or team within a manufacturer responsible for receiving, verifying, fixing and disclosing vulnerabilities in the company's own products. When a weakness is found in a product that has been sold, it stands between the inside and outside of the company and coordinates the response.
+
+This article covers how a PSIRT differs from a CSIRT, the role of a PSIRT, how to set up a contact point, and its relationship to the EU Cyber Resilience Act (CRA). The approach to PSIRTs is based on the [PSIRT Services Framework 1.1](https://www.first.org/standards/frameworks/psirts/psirt_services_framework_v1.1) from FIRST (the global forum of incident response teams).
+
+## How does a PSIRT differ from a CSIRT?
+
+The biggest difference is what they protect. The FIRST framework says that the focus on products is what sets a PSIRT apart from other response teams, and explains that a corporate CSIRT focuses on the security of the organization's computers and networks.
+
+<Compare caption="Differences between a PSIRT and a CSIRT (based on the FIRST PSIRT Services Framework 1.1)">
+
+| Aspect | PSIRT | CSIRT |
+| --- | --- | --- |
+| What it protects | Products the company has made and sold | The company's internal systems and networks |
+| Main counterparts | External researchers, customers, component makers, authorities | Internal users, business partners, police and others |
+| Main work | Receiving, verifying, fixing and disclosing vulnerabilities | Detecting, containing and recovering from incidents |
+| Output | Fix updates and security advisories | A recovered environment and incident reports |
+
+</Compare>
+
+The FIRST framework also states that a PSIRT should not operate in isolation, but as part of the organization's secure development efforts. It is a role that only works in partnership with development, quality assurance, support, public relations and legal.
+
+## What does a PSIRT do?
+
+The FIRST framework divides the role of a PSIRT into six service areas.
+
+<Compare caption="The six service areas of a PSIRT (FIRST PSIRT Services Framework 1.1)">
+
+| Area | Name | Example at a device manufacturer |
+| --- | --- | --- |
+| 1 | Stakeholder Ecosystem Management | Establish lines of contact with researchers, customers, component makers and authorities |
+| 2 | Vulnerability Discovery | Receive reports from outside, test in-house, monitor vulnerabilities in components |
+| 3 | Vulnerability Triage and Analysis | Reproduce, determine the affected products and versions, and assign severity |
+| 4 | Remediation | Have development fix the issue and release an update |
+| 5 | Vulnerability Disclosure | Publish an advisory and coordinate disclosure timing with the reporter |
+| 6 | Training and Education | Teach developers and internal stakeholders how to handle vulnerabilities |
+
+</Compare>
+
+When assigning severity, CVSS (a system that scores the severity of vulnerabilities; see [What is CVSS](/guides/cvss/)) is commonly used, and when disclosing, CVE (identifiers for published vulnerabilities; see [What is CVE](/guides/cve/)). To quickly narrow down the affected products and versions, an SBOM, a list of components ([What is an SBOM](/guides/sbom/)), is helpful.
+
+### How should it be organized?
+
+The FIRST framework presents three ways of organizing it.
+
+- **Distributed model**: a small core PSIRT works with staff for each product. The people who make fixes do not report to the PSIRT, so coordination is needed
+- **Centralized model**: a larger PSIRT, drawing people from several departments, takes responsibility. Suited to small organizations or organizations with few product types
+- **Hybrid model**: a form with features of both
+
+For device manufacturers, placing the core within the quality assurance or support department and working with the development staff for each product should be an easy way to start.
+
+## Where are reports from outside received?
+
+Without an entry point for reports, researchers have no choice but to write to the general inquiry form or on social media, and reports get buried. As the entry point, put vulnerability contact details on the product website and publish `security.txt`.
+
+`security.txt` is a document placed at `/.well-known/security.txt` on a site that gives the contact details for vulnerabilities. Its format is defined in [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html) (April 2022).
+
+<Compare caption="Main fields in security.txt (RFC 9116)">
+
+| Field | Required? | Contents |
+| --- | --- | --- |
+| Contact | Required | Contact for receiving reports (email, phone, web page). Listed in order of preference |
+| Expires | Required (only one) | The date and time after which this document is considered stale. It is recommended not to set it more than a year ahead |
+| Policy | Optional | Page for the coordinated disclosure policy |
+| Encryption | Optional | Location of a key for encrypting reports |
+| Acknowledgments | Optional | Page thanking people who have reported |
+| Preferred-Languages | Optional | Languages preferred for reports |
+
+</Compare>
+
+Serve the file over HTTPS, and make the URLs inside it start with `https://` as well. Adding an OpenPGP signature is also recommended. If it is left expired, it will be taken to mean "nobody is watching this contact point", so assign someone responsible for updating it.
+
+<CodeBlock title="Example security.txt (/.well-known/security.txt)">
+
+```text
+Contact: mailto:security@example.co.jp
+Expires: 2027-11-30T23:59:59+09:00
+Policy: https://example.co.jp/security/policy
+Preferred-Languages: ja, en
+```
+
+</CodeBlock>
+
+## How does a PSIRT relate to the CRA reporting obligations?
+
+The EU Cyber Resilience Act (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)) in places reads as if it turned the PSIRT's work directly into obligations. The [European Commission's CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (note to 5.1) explains that [Annex I](/guides/cra-annex-i-firmware/), Part II requires a single point of contact for reporting vulnerabilities, a coordinated vulnerability disclosure policy, and the sharing of information about vulnerabilities.
+
+<Compare caption="What the CRA requires and what the PSIRT handles">
+
+| What the CRA requires | Basis | What the PSIRT handles |
+| --- | --- | --- |
+| Identify a single point of contact for reporting vulnerabilities | Article 13(17), Annex I Part II | Set up the contact point and security.txt, and monitor them |
+| Put in place and enforce a coordinated vulnerability disclosure policy | Annex I Part II | Publish the policy and communicate with reporters |
+| Remediate vulnerabilities without delay and publicly disclose fixed vulnerabilities | Annex I Part II | Drive the fix and publish an advisory |
+| Report actively exploited vulnerabilities and severe incidents | Article 14 (from 11 September 2026) | Judge whether it is being exploited, and submit the 24-hour, 72-hour and final reports |
+
+</Compare>
+
+For the reporting obligations, the 24-hour clock starts from the moment you "become aware" of an actively exploited vulnerability. If nobody is watching incoming reports, that alone makes you miss the deadline. The deadlines, contents and internal procedures are covered in detail in [Internal procedures for CRA vulnerability reporting (24 hours, 72 hours, 14 days)](/guides/cra-vulnerability-reporting/). The CRA as a whole is summarized in the [CRA compliance article](/guides/cra-overview/).
+
+## Where should device manufacturers start?
+
+<Steps>
+  <Step title="Assign roles">
+    Decide who receives reports, who judges the impact, who decides on fixes, and who approves disclosure. Even if they are not dedicated, what matters is that names and backups are decided.
+  </Step>
+
+  <Step title="Create an entry point">
+    Put vulnerability contact details on the product website and publish [security.txt](/guides/security-txt/). Publish the coordinated disclosure policy as well.
+  </Step>
+
+  <Step title="Keep a list of products and components">
+    Keep an SBOM for each product and version in a place where it can be found quickly. When a report comes in, you can quickly narrow down the affected products.
+  </Step>
+
+  <Step title="Try the process once">
+    Prepare one fictional report and run through the whole process from intake to a draft disclosure. Also check how contact is passed along at night and on holidays.
+  </Step>
+</Steps>
+
+## Summary
+
+- A PSIRT receives and fixes vulnerabilities in products that have been sold, and protects something different from a CSIRT, which protects internal systems.
+- The FIRST framework divides the role into six areas, covering everything from intake to education.
+- Setting up a contact point and security.txt, and preparing SBOMs and reporting procedures, also prepares you for the CRA reporting obligations.

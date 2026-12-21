@@ -1,0 +1,144 @@
+---
+title: "What is a bootloader: why the first seconds of boot are a target, and how to protect them"
+description: >-
+  What a bootloader is, explained by splitting it into stages such as the ROM, the first-stage loader and U-Boot. Why it matters for security, risks such as replacement and programming paths, and the protections manufacturers use, based on official documentation and published CVEs.
+definition: >-
+  A bootloader is a program that runs after power-on and loads and starts the next program (the OS or application). Because it handles the very start of boot, if it is replaced, every protection that runs after it becomes meaningless.
+keyPoints:
+  - "The bootloader bridges the gap from power-on until the OS or application starts running. On many devices it is split into several stages"
+  - "The first stage lives in unmodifiable ROM inside the chip. This becomes the starting point of trust (the root of trust)"
+  - "The \"chain of trust\", in which each stage verifies the signature of the next, is what secure boot looks like. If even one stage is missing, the whole thing falls apart"
+  - "The dangers are missing signature verification, flaws in the bootloader itself, and consoles or programming modes left open"
+faq:
+  - q: "What is the difference between a bootloader and an OS?"
+    a: >-
+      A bootloader is a small program responsible for loading the OS and getting it running. Once the OS starts, the bootloader's job is done. The OS then manages the hardware and applications for as long as the device is running.
+  - q: "Do microcontrollers have bootloaders too?"
+    a: >-
+      Yes. Besides the ROM bootloader built into the chip from the start, there are bootloaders for microcontrollers, such as MCUboot, that verify signatures and switch between updates.
+  - q: "What goes wrong if the bootloader can be rewritten?"
+    a: >-
+      All signature verification of the OS and applications that run after it can be skipped. The bootloader's role is to choose and verify what runs next, so if it is replaced with a fake, it will run a fake OS as if it were genuine.
+  - q: "If secure boot is enabled, is the bootloader safe?"
+    a: >-
+      That alone is not enough. Cases have been published where flaws in the bootloader itself allowed verification to be skipped, and if a console or programming mode is open, the device can be controlled from outside the verification. Updating versions and closing unused entry points are also needed.
+keywords:
+  - "what is a bootloader"
+  - "bootloader security"
+  - "bootloader vulnerability"
+  - "embedded boot process"
+  - "chain of trust"
+---
+
+Between powering on a device and the screen appearing or communication starting, several programs run in sequence. The bootloader handles the first of these. This article explains what a bootloader is, why it is targeted by attacks, and how manufacturers protect it, using embedded devices as examples. If you want details on U-Boot signature verification, see also "[Secure boot in embedded Linux and common gaps in U-Boot signature verification](/guides/uboot-secure-boot/)".
+
+<Terms>
+  <Term name="Bootloader">
+    A program that runs after power-on and loads and starts the next program to run.
+  </Term>
+
+  <Term name="ROM (Read-Only Memory)">
+    Memory whose contents are burned in when the chip is made and cannot be rewritten afterwards.
+  </Term>
+
+  <Term name="Root of Trust">
+    The starting point of trust. The part on which every other verification relies by assuming it is correct.
+  </Term>
+
+  <Term name="Secure Boot">
+    A mechanism in which each stage of boot verifies the signature of the next program to run and runs only genuine ones.
+  </Term>
+</Terms>
+
+## What is a bootloader, and what does it do?
+
+A bootloader is a program that, after power-on, loads the next program to run from storage and runs it. Right after power-on, the chip's memory and peripherals are not yet ready for use. The bootloader prepares the hardware and hands over to the main body of the [firmware](/guides/what-is-firmware/) (the OS and applications).
+
+### What stages does boot go through?
+
+On many devices, the bootloader is split into several stages. This is because it starts from a small memory inside the chip and loads larger programs at each stage. The table shows a typical layout for embedded Linux devices.
+
+<Compare caption="Example boot stages on an embedded Linux device (names and number vary by chip and configuration)">
+
+| Stage | Example | Location | Main job |
+| --- | --- | --- | --- |
+| 1. ROM bootloader | Burned in by the chip manufacturer | ROM inside the chip | Loads the next stage. With secure boot, verifies its signature |
+| 2. First-stage loader | U-Boot SPL, Arm TF-A BL2 and so on | Flash memory | Makes external memory usable and loads the next stage |
+| 3. Main bootloader | U-Boot and so on | Flash memory | Loads the OS kernel and so on, verifies signatures and boots it |
+| 4. OS | Linux kernel | Flash memory | Manages hardware and applications while the device is running |
+
+</Compare>
+
+Trusted Firmware-A (TF-A), a boot framework for Arm chips, likewise starts from BL1 in ROM and proceeds through BL2, BL31 (firmware running in the secure world) and BL33 (firmware running in the normal world), with BL2 checking each hash against certificates ([TF-A Trusted Board Boot](https://tf-a.docs.trustedfirmware.org/en/latest/design/trusted-board-boot.html)).
+
+The same idea applies to microcontrollers. After the chip's ROM, a bootloader such as [MCUboot](https://docs.mcuboot.com/design.html) is placed, which verifies the application's signature before running it.
+
+## Why does the bootloader matter for security?
+
+Because **whoever controls the start of boot can decide everything that follows**. The bootloader's role is to choose what runs next and verify that it is genuine. If it becomes a fake, it can run a fake OS as genuine, and protections inside the OS and applications are removed before they ever take effect.
+
+For this reason, secure boot builds a "chain of trust" in which each stage verifies the next. U-Boot's official documentation calls verifying all software loaded during boot Verified Boot, and states that if the public key at its starting point is rewritten, the verification itself becomes worthless ([U-Boot Verified Boot](https://docs.u-boot.org/en/latest/usage/fit/verified-boot.html)). The TF-A documentation also builds the chain on the assumption that BL1 is in ROM and cannot be rewritten.
+
+The starting point of the chain is unmodifiable ROM and a hash of the key written once into the chip ([eFuse and similar](/guides/efuse-readout-protection/)). The whole mechanism is explained in "[What is secure boot](/guides/secure-boot/)".
+
+## What risks does a bootloader face?
+
+<Compare caption="Main bootloader risks">
+
+| Risk | What happens | Related article |
+| --- | --- | --- |
+| The next stage's signature is not verified | Even a modified OS or bootloader will run | [U-Boot signature verification](/guides/uboot-secure-boot/) |
+| Flaws in the bootloader itself | Crafted data lets verification be skipped | Below in this article |
+| The console is open | Boot can be interrupted, memory read and written, and the boot sequence changed | [Getting a shell over UART](/guides/uart-shell/) |
+| A programming mode is open | Contents can be read and written through the chip's programming mode | Below in this article |
+| The moment of verification is physically disturbed | Disturbing voltage or similar skips the verification decision | [What is fault injection](/guides/fault-injection/) |
+
+</Compare>
+
+### What happens if the bootloader itself has a flaw?
+
+If there is a flaw before or during signature verification, execution may proceed even without a valid signature. The bootloader parses data read from storage before verifying it, so that parsing code becomes the target.
+
+A published example is [CVE-2020-10713](https://www.cve.org/CVERecord?id=CVE-2020-10713) (known as [BootHole](/guides/boothole/)) in GRUB2, a bootloader used on PCs and servers. According to the [CVE](/guides/cve/) record, in GRUB2 before 2.06, a crafted string could cause a buffer overflow, leading to arbitrary code execution and bypassing secure boot protections. U-Boot, used in embedded devices, has also had several published flaws around signature verification of FIT images (U-Boot's bundled boot format). These are covered in "[Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/)".
+
+Bootloader flaws can occur before signatures are verified, so simply enabling secure boot does not prevent them. You need to update versions to pick up fixes.
+
+### What happens if a programming mode is left open?
+
+Many chip ROMs have a mode for writing programs at the factory. If this mode can still be entered after shipping, contents may be read and written from outside.
+
+For example, Espressif's official documentation for [ESP32](/guides/esp32-security/) warns that, depending on the flash encryption settings, someone with physical access to the device can use the ROM's UART download mode to read the flash contents, rendering encryption meaningless ([ESP32 Flash Encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html)). The same set of documents recommends, as part of secure boot, closing unneeded boot paths (such as UART download mode) ([ESP32 Security Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html)).
+
+## How do manufacturers protect the bootloader?
+
+Layer the protections at each stage. Hardening only one stage is meaningless if the stages before or after it have gaps.
+
+<Steps>
+  <Step title="Secure the starting point">
+    Enable the chip's secure boot and write the hash of the public key to a write-once location such as eFuse. Do not ship with development keys. The TF-A documentation also states that development keys are for development only.
+  </Step>
+
+  <Step title="Verify the next stage at every stage">
+    Make every stage verify the signature of the next: ROM → first-stage loader → main bootloader → OS. The U-Boot documentation recommends using a separate key for each stage so that one leaked key does not bring down the whole chain.
+  </Step>
+
+  <Step title="Prevent rollback to older versions">
+    Old versions that were correctly signed still carry their flaws. Compare version numbers and reject older versions. MCUboot has a setting that accepts only newer versions (downgrade prevention).
+  </Step>
+
+  <Step title="Close unused entry points">
+    Close the bootloader console, the ROM programming mode and debug ports such as [JTAG and SWD](/guides/jtag-swd/) in the shipping configuration.
+  </Step>
+
+  <Step title="Make the bootloader updatable too">
+    Be ready to deliver a fixed version when a bootloader flaw is published. Design it so that the device can fall back to the previous version and still boot if an update is interrupted.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Rewriting the bootloader of another company's device or bypassing its verification may break the law. Only carry out the checks described here on your own products or on devices you have permission to test.
+</Callout>
+
+Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["The bootloader bridges the gap from power-on until the OS runs, and is usually split into several stages","The starting point is unmodifiable ROM and the key hash written into the chip","In the chain where each stage verifies the next stage's signature, a gap in even one stage brings the whole thing down","In addition to signature verification, layer version updates, rollback prevention and closing unused entry points"]} />

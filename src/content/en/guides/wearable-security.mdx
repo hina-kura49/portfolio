@@ -1,0 +1,105 @@
+---
+title: "Wearable security: protecting BLE and health data"
+description: >-
+  Security of wearable devices such as smartwatches and fitness trackers: the entry points most likely to be targeted, public cases such as BLE vulnerabilities, what makers should check, what users should watch out for, and how the EU RED and CRA treat them.
+definition: >-
+  Wearable security means protecting devices worn on the body (smartwatches, fitness trackers, children's tracking watches, etc.), along with the personal data their apps and cloud services handle, such as heart rate, location and conversations, from eavesdropping and takeover.
+keyPoints:
+  - "The main entry points are three: BLE connecting to the smartphone, the companion app, and the cloud"
+  - "Vulnerabilities in the development components of BLE chips affect many devices using the same chip at once"
+  - "In Germany in 2017, children's watches with a \"listening\" feature were banned from sale as illegal transmitters"
+  - "In the EU, wireless devices worn on the body are subject to the personal data requirements of the RED delegated regulation, and under the CRA, health-monitoring devices and devices for children are Class I"
+faq:
+  - q: "Are wearables subject to the same rules as medical devices?"
+    a: >-
+      Devices approved or certified as medical devices follow the rules for medical devices. In the EU, it is specified that the security requirements of the RED delegated regulation do not apply to devices covered by the medical device regulations. Devices that measure health but are not medical devices are subject to general product rules and the CRA.
+  - q: "Can devices connected over BLE be taken over by people nearby?"
+    a: >-
+      It depends on how they are built. If the pairing method is weak, operations after connecting require no authentication, or vulnerabilities remain in the chip's components, the device may be controlled or eavesdropped on from within radio range.
+  - q: "What should users do first?"
+    a: >-
+      Update the device and the app, turn off sharing settings they do not use (making location or activity public), and when giving the device away, remove the pairing and the account link and reset it.
+keywords:
+  - "wearable security"
+  - "smartwatch security"
+  - "wearable vulnerability"
+---
+
+Wearables are devices worn on the wrist, chest, ears, clothing and so on. Most run on small batteries, connect to a smartphone over [BLE](/guides/ble-security/) (Bluetooth Low Energy, a low-power short-range radio), and send data to the cloud through an app. What they handle is **data tied to the owner's body and daily life**, such as heart rate, sleep, location and conversations. Some types, such as children's tracking watches, have their own cellular connection.
+
+## Where are wearables most likely to be targeted?
+
+<Compare caption="Entry points most likely to be targeted on wearables">
+
+| Entry point | Common problems | What goes wrong |
+| --- | --- | --- |
+| BLE | Weak pairing, no authentication for operations after connecting, vulnerabilities in chip components | The device can be stopped, data read, or settings changed from nearby |
+| Companion app | Embedded keys, flaws in encrypting communication | Access to accounts and other people's data |
+| Cloud | Data can be retrieved using another person's device ID | Location and health data of many users leak |
+| Hidden features | Remote operations the user is unaware of | Sound around the owner can be listened to |
+| Update mechanism | No signature verification | Modified firmware can be installed |
+
+</Compare>
+
+BLE pairing methods and how to protect them are covered in "[BLE security vulnerabilities](/guides/ble-security/)", and how to check the app side in "[Assessing IoT companion apps](/guides/iot-companion-app/)".
+
+## What public cases are there?
+
+All of these were published by public authorities. They are listed not to blame particular companies but to learn from them as patterns.
+
+- **Vulnerabilities in BLE chip components (2020).** The U.S. CISA issued an [alert](https://www.cisa.gov/news-events/ics-alerts/ics-alert-20-063-01) that the development components of BLE chips from at least seven vendors had a total of 12 vulnerabilities (the researchers named them [SweynTooth](/guides/sweyntooth/)). From within radio range, devices could be crashed or made to hang, and some allowed bypassing pairing protection to read and write functions. The U.S. FDA also [announced the impact on medical devices](https://www.fda.gov/news-events/press-announcements/fda-informs-patients-providers-and-manufacturers-about-potential-cybersecurity-vulnerabilities-0) on the same day, noting that BLE is also used in consumer wearables and IoT devices.
+- **The "listening" feature of children's watches (2017).** Germany's Federal Network Agency [banned the sale](https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2017/17112017_Verbraucherschutz.html) of children's watches with a feature that, when operated from an app, made the watch place a call without the child wearing it noticing, so that the surroundings could be listened to. Rather than a vulnerability, this is a case where **a feature the maker deliberately included was itself deemed an eavesdropping device prohibited by law**.
+
+As the first case shows, **vulnerabilities in chip components affect many devices using the same chip at once.** Makers need to be able to track, through an [SBOM](/guides/sbom/) (a list of components), which version of which chip's components their devices use.
+
+## What should makers check before shipping?
+
+<Steps>
+  <Step title="Check the pairing method and authorization after connecting">
+    Check whether the method used prevents eavesdropping and impersonation, and whether writes and setting changes after connecting require the device to be paired.
+  </Step>
+
+  <Step title="Track chip component versions and the chip vendor's advisories">
+    Record the versions of the development components of BLE and radio chips, and set up a way to receive the chip vendor's advisories.
+  </Step>
+
+  <Step title="Test whether the app and cloud can reach other people's data">
+    Change device IDs or account IDs and check whether another person's data can be retrieved.
+  </Step>
+
+  <Step title="Review the feature list from the user's point of view">
+    Check that features such as remotely listening to sound or sending location work in a way the owner can see, and that they do not violate the laws of each country.
+  </Step>
+
+  <Step title="Provide signed updates and a reset for when the device is given away">
+    Add signature verification to [firmware](/guides/what-is-firmware/) updates ([Firmware signing](/guides/firmware-signing/)), and check that a reset erases data and account links.
+  </Step>
+</Steps>
+
+Do these checks only on your own products or on devices you have permission to test.
+
+## What should users watch out for?
+
+- **Update the device and the app.** BLE vulnerabilities are often fixed only by updates.
+- **Review sharing settings.** Check that you are not unintentionally making activity records or location public.
+- **Check the features before choosing devices for children.** Also check that features such as remote listening do not violate the laws of the country you live in.
+- **Reset the device before giving it away.** Remove the pairing and the account link before passing it on.
+
+## Which regulations apply?
+
+Wearables are devices named in EU rules. This is not legal advice, so check the details in each article and in the original texts.
+
+<Compare caption="Main regulations relevant to wearables">
+
+| Regulation | How it applies |
+| --- | --- |
+| EU RED Delegated Regulation (EU) 2022/30 | Article 1(2)(d) lists wireless devices worn on the body or clothing as subject to the requirements for protecting personal data. Devices covered by the medical device regulations are excluded (Article 2) |
+| EU CRA | Health-monitoring devices not covered by the medical device regulations, and devices worn by children, are Class I ([product categories](/guides/cra-product-classes/)) |
+| Medical device rules | Types that qualify as medical devices follow each country's medical device rules ([Medical device cybersecurity](/guides/medical-device-cybersecurity/)) |
+| UK PSTI Act, Japan's JC-STAR | As consumer connectable products, they require default passwords, vulnerability reporting, updates and so on ([PSTI Act](/guides/uk-psti/), [JC-STAR ★1](/guides/jc-star-level1/)) |
+
+</Compare>
+
+The text of the RED delegated regulation can be read on [EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R0030). This delegated regulation will be repealed on December 11, 2027, after which the CRA takes over ([CRA overview](/guides/cra-overview/)).
+
+<KeyPoints title="Summary" items={["Wearables handle data tied to the body and daily life","The main entry points are BLE, the companion app and the cloud","Vulnerabilities in chip components affect many devices, so track component versions","In the EU, the RED delegated regulation and the CRA name body-worn devices explicitly"]} />

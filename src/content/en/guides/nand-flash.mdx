@@ -1,0 +1,113 @@
+---
+title: "NAND flash analysis: making sense of spare areas, error correction and bad blocks"
+description: >-
+  Why analyzing NAND flash takes more work than SPI NOR flash, explained through pages and spare areas, error-correcting codes, bad blocks and how UBI is built. Confirmed against manufacturer documents and the official Linux documentation, with ways to protect devices.
+definition: >-
+  NAND flash is high-capacity flash memory that is read and written in units called pages and erased in units called blocks. Each page has a spare area holding error-correcting codes and bad block markers, so a raw dump cannot be used as is and has to be decoded before analysis.
+keyPoints:
+  - "NAND flash is organized into blocks and pages, and each page has a data area and a spare area"
+  - "The spare area holds error-correcting codes (ECC) and bad block markers. Decode what you read separately from the data"
+  - "Bad blocks exist from the factory and increase with use. Which blocks are skipped changes the layout of the contents"
+  - "Linux devices often use UBI and UBIFS, and files only become visible once you rebuild those layers"
+faq:
+  - q: "What is the difference between NAND flash and NOR flash?"
+    a: >-
+      NAND is high-capacity and cheap, and is read and written in pages. It assumes errors will occur, so it needs error-correcting codes and bad block management. NOR is easy to read from any location, is often used to store boot programs, and what you read from it can often be used as is.
+  - q: "Do I need to read the spare area when reading NAND flash?"
+    a: >-
+      It is safer to read it. The error-correcting codes and bad block markers are in the spare area; without them you cannot correct errors or know which blocks to skip.
+  - q: "Why does the NAND contents I read look corrupted?"
+    a: >-
+      Usually it is one of these: the data and spare areas are interleaved, errors have not been corrected, or bad blocks have not been skipped. Rebuild the image to match the layout and error correction the device used.
+  - q: "If a device uses eMMC, do I still need to decode NAND?"
+    a: >-
+      In most cases, no. In eMMC, the controller inside the component handles error correction and bad block management, so from outside it can be read as an ordinary storage device.
+keywords:
+  - "NAND flash analysis"
+  - "NAND flash dump"
+  - "NAND OOB ECC"
+  - "UBI analysis"
+---
+
+Routers and embedded devices running Linux sometimes use NAND flash to store their [firmware](/guides/what-is-firmware/). It is high-capacity and cheap, but what you read out often cannot be used as is, so analysis takes more work than with [SPI flash](/guides/spi-flash/) (mostly NOR). This article covers why, the approach to decoding it, and how manufacturers can protect it.
+
+<Terms>
+  <Term name="Page / Block">
+    The units of NAND flash. Reading and writing are done per page; erasing is done per block, which groups several pages.
+  </Term>
+
+  <Term name="OOB (Out-of-band) / Spare area">
+    A small area attached to each page. It holds error-correcting codes, bad block markers and so on.
+  </Term>
+
+  <Term name="ECC (Error Correction Code)">
+    A code used to detect and correct bit errors that occur on reading.
+  </Term>
+
+  <Term name="UBI (Unsorted Block Images)">
+    A management layer in Linux placed on top of raw flash. It spreads out writes and hides bad blocks.
+  </Term>
+</Terms>
+
+## How is NAND flash organized?
+
+Inside NAND flash, blocks are lined up and each block is divided into a number of pages. The Microchip document "[Booting from NAND Flash on a SAM9X60 or SAM9X7 Series MPU](https://onlinedocs.microchip.com/oxy/GUID-87101AE8-6003-4D1F-B624-895C158CCD3E-en-US-1/GUID-F3BE160C-4AEC-4F0A-92A7-39025FDDEE0B.html)" explains that each page is split into a data area and a spare area, and the spare area is used for error detection and correction, wear leveling and so on. Bad block markers are also placed in the spare area of the first or second page of a block.
+
+## Why does NAND analysis take so much work?
+
+Because NAND is a component designed on the assumption that "errors will occur" and "some blocks are unusable". The side using the component (the main chip and its software) takes on that burden. Whoever reads it out has to work through the same burden.
+
+<Compare caption="Hurdles before a NAND dump becomes usable">
+
+| Hurdle | What is happening | Approach to decoding |
+| --- | --- | --- |
+| Interleaved spare areas | Data and spare areas are read out alternating | Extract only the data using the same layout as the device |
+| Bit errors | Some bits may differ each time you read | Correct them with the same ECC scheme as the device |
+| Bad blocks | Unusable blocks are skipped | Read the markers and skip blocks with the same rules as the device |
+| Management layers | UBI or similar has reordered the blocks | Rebuild the management layer, then open the file system |
+
+</Compare>
+
+The official Linux documentation ([MTD NAND Driver Programming Interface](https://docs.kernel.org/driver-api/mtdnand.html)) also says that many NAND chips have a bad block marker at a fixed position in the spare area, and that the marker must not be erased so that it is not lost. Running without error correction is "not recommended", so ECC is essentially indispensable.
+
+On UBIFS, which is common on Linux devices, the [official Linux documentation](https://docs.kernel.org/filesystems/ubifs.html) explains that UBIFS runs on flash (MTD) rather than on ordinary block storage and sits on top of UBI, and that on NAND, blocks can become unusable and software has to deal with that.
+
+## How do you read out and rebuild NAND contents?
+
+<Steps>
+  <Step title="Identify the component">
+    Read the part number and ID, and check the page size, spare area size and number of blocks in the datasheet.
+  </Step>
+
+  <Step title="Read including the spare area">
+    Read the whole chip, including the spare area as well as the data. Read it twice or more, and record any bits that differ.
+  </Step>
+
+  <Step title="Separate data and spare areas">
+    Split the data and spare areas according to the layout the device used.
+  </Step>
+
+  <Step title="Correct errors and handle bad blocks">
+    Correct errors with the same ECC scheme as the device, and read the bad block markers to skip those blocks. Narrow down the scheme from the main chip's documentation or the [bootloader](/guides/bootloader/) settings.
+  </Step>
+
+  <Step title="Rebuild the management layer and file system">
+    Rebuild layers such as UBI, then open the file system on top.
+  </Step>
+</Steps>
+
+If the device still works and a [UART](/guides/uart-shell/) shell or the bootloader is available, it is easier to have the device read it itself. The device's software handles ECC and bad blocks for you, so you get the corrected contents. Reading by removing the component is explained in "[Chip-off reading](/guides/chip-off/)".
+
+## What can be found inside, and how to protect it
+
+Once rebuilt, the contents are an ordinary file system. As with other storage components, check whether keys, certificates, passwords or user data are stored in plain text. The effort of decoding NAND is not a protection. Design on the assumption that it can be read given enough time.
+
+- Encrypt secret values and user data, and keep the keys inside the main chip
+- Do not share keys or passwords across all units
+- Use [secure boot](/guides/secure-boot/), which verifies signatures at every boot, so that modified contents do not run
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading the NAND flash of another company's devices can violate contracts or laws. Attaching wires to components or removing them can also damage the device. Do this only on your own products or on devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["NAND is organized into blocks and pages, and each page has a spare area","Decode interleaved spare areas, bit errors, bad blocks and management layers before analysis","If the device works, it is easier to have the device read it itself","The effort of decoding is not a protection. Protect with encryption, per-device keys and secure boot"]} />

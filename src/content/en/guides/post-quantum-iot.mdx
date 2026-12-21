@@ -1,0 +1,119 @@
+---
+title: "Post-quantum cryptography and IoT: what long-lived devices should prepare for now"
+description: >-
+  What post-quantum cryptography (PQC) is and why IoT devices should prepare early. Based on public documents, this guide covers NIST's FIPS 203, 204 and 205 and the transition timeline (IR 8547), how key and signature sizes differ, and an approach that starts with firmware signing.
+definition: >-
+  Post-quantum cryptography (PQC) is a new family of public-key cryptography schemes believed to remain unbroken even once large quantum computers exist. NIST published the first standards in 2024 as replacements for today's RSA and elliptic curve cryptography.
+keyPoints:
+  - "What quantum computers put at risk is public-key cryptography such as RSA and elliptic curves. Symmetric cryptography such as AES at 128 bits or more is expected to hold for the time being"
+  - "In August 2024, NIST published three standards: ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204 and 205)"
+  - "NIST IR 8547 (October 2026) sets out a plan to deprecate today's public-key cryptography after 2030 and disallow it after 2035"
+  - "Devices used for 10 years or more should start with boot-time signature verification, which is hard to change after shipping. Keys and signatures get larger, so check storage and communication headroom first"
+faq:
+  - q: "Will quantum computers break AES too?"
+    a: >-
+      By current understanding, there is no immediate problem. NIST IR 8547 states that NIST symmetric algorithms with at least 128 bits of security are believed to meet at least category 1 of the post-quantum security strength categories. The problem is public-key cryptography such as RSA and elliptic curves.
+  - q: "Quantum computers don't exist yet, so why prepare now?"
+    a: >-
+      There are two reasons. First, there are attacks that record today's communications and decrypt them later (HNDL). Second, boot-time signature verification in devices is hard to change after shipping, and a device's service life can be longer than the time left until the transition deadline.
+  - q: "Which schemes should IoT devices start with?"
+    a: >-
+      Start with what is hardest to change. For firmware signing, there are LMS and XMSS (SP 800-208), which NIST IR 8547 says may be useful for applications such as software and firmware signing, or ML-DSA. For key exchange in communications, there is also the option of combining a current scheme with ML-KEM (hybrid), and IR 8547 states that a hybrid can receive FIPS 140 validation if one of its components is an approved scheme.
+  - q: "Can post-quantum cryptography run on small microcontrollers?"
+    a: >-
+      It depends on the scheme and the hardware. Rather than computation, the problem is often the size of keys and signatures (several KB) and whether there is enough memory to store them and enough bandwidth to send them. Measure with the cryptographic library and parts you plan to use, then decide.
+keywords:
+  - "post-quantum cryptography IoT"
+  - "PQC embedded"
+  - "ML-KEM ML-DSA"
+  - "post-quantum cryptography migration"
+---
+
+As quantum computers grow larger, much of the public-key cryptography used on today's internet and devices is expected to be broken. Nobody knows when that will happen, but IoT devices can stay in use for 10 years or more, and some of them make it hard to replace cryptography after shipping. This article explains the post-quantum cryptography standards, the transition timeline, and where devices should start preparing. An overall map of cryptography is in "[Embedded crypto basics](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="PQC (Post-Quantum Cryptography)">
+    Cryptographic schemes believed to remain unbroken even by quantum computers. They run as software or hardware on today's computers.
+  </Term>
+
+  <Term name="KEM (Key-Encapsulation Mechanism)">
+    A scheme for the two ends of a connection to securely agree on a shared key. It takes over the role of today's elliptic curve key exchange (ECDH).
+  </Term>
+
+  <Term name="HNDL (Harvest Now, Decrypt Later)">
+    The attack concept of recording communications encrypted today and decrypting them after quantum computers become available.
+  </Term>
+</Terms>
+
+## What do quantum computers put at risk?
+
+What is at risk is public-key cryptography such as RSA and elliptic curves (ECDSA, ECDH, EdDSA). In devices, this covers [firmware](/guides/what-is-firmware/) signature verification, key exchange in TLS, and device certificates.
+
+Symmetric cryptography such as [AES](/guides/aes-embedded/) is a different story. NIST's [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (final version, October 2026) states that NIST symmetric algorithms with at least 128 bits of security are believed to meet at least category 1 of the post-quantum security strength categories. On the other hand, it states that symmetric schemes with 112 bits of security will be disallowed in 2030.
+
+## What are the NIST standards and the transition timeline?
+
+On 13 August 2024, NIST published the first three standards.
+
+<Compare caption="NIST post-quantum cryptography standards (as of December 2026, compiled from NIST documents)">
+
+| Document | Scheme | Role | Status |
+| --- | --- | --- | --- |
+| [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) | ML-KEM | Key exchange | Standard since August 2024 |
+| FIPS 204 | ML-DSA | Signature | Standard since August 2024 |
+| FIPS 205 | SLH-DSA | Signature (hash-based only) | Standard since August 2024 |
+| [SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) | LMS, XMSS | Signature (stateful hash-based signatures) | Recommendation since October 2020 |
+| In development | Signature based on FALCON | Signature | "In development" per IR 8547 |
+| In development | HQC | Key exchange (backup to ML-KEM) | [Selected in March 2025](https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption) |
+
+</Compare>
+
+The transition timeline is set out in IR 8547. NIST states that quantum-vulnerable public-key cryptography will be **deprecated after 2030 and disallowed under NIST standards and guidelines after 2035**. The 2030 to 2035 range is explained as a period for lower-risk systems and those with legacy constraints to finish migrating. Earlier deadlines are given separately for critical systems of US government agencies (31 December 2030 for key exchange and 31 December 2031 for signatures).
+
+## Why should IoT devices prepare early?
+
+Because devices are used for many years, and some parts are hard to change after shipping.
+
+The hardest part to change is boot-time signature verification. The first verification in [secure boot](/guides/secure-boot/) is done by ROM inside the chip, and the hash of the public key used for verification is often burned into [eFuses](/guides/efuse-readout-protection/); neither can be rewritten later. If the ROM only knows RSA or ECDSA, that device's boot protection stays on the old schemes even after 2035.
+
+On the communications side, there is the HNDL concern. IR 8547 states that signatures are not affected by HNDL, but because migration takes time and involves many parties, signature migration should also be prioritized. If the user data and settings that a device sends need to stay secret for a long time, there is reason to migrate key exchange early.
+
+## How much larger do keys and signatures get?
+
+For devices, the bigger issue is the size of keys and signatures rather than computational cost. The numbers are the values listed in IETF documents for use in certificates ([RFC 9881](https://www.rfc-editor.org/rfc/rfc9881) for ML-DSA).
+
+<Compare caption="Approximate key and signature sizes (bytes, from IETF RFC 9881, 9909 and 9935, which cite the values in FIPS 203, 204 and 205)">
+
+| Scheme | Public key | Signature / ciphertext |
+| --- | --- | --- |
+| ECDSA (P-256, current scheme) | About 64 | About 64 |
+| ML-DSA-44 | 1,312 | 2,420 |
+| ML-DSA-65 | 1,952 | 3,309 |
+| SLH-DSA-SHA2-128s | 32 | 7,856 |
+| ML-KEM-768 (key exchange) | 1,184 | 1,088 |
+
+</Compare>
+
+When signatures reach several KB, they may not fit in the space reserved for the [bootloader](/guides/bootloader/) signature, the header of an update file, or a single small BLE or LPWA transmission. Certificate chains also grow, making the TLS handshake heavier. The cost of TLS on microcontrollers is covered in "[TLS on microcontrollers](/guides/tls-on-microcontrollers/)".
+
+## Where should device manufacturers start?
+
+<Steps>
+  <Step title="Build a cryptography inventory">
+    For devices, apps, the cloud and the factory, write down which public-key cryptography is used, for what, and in which components or libraries. Mark the parts that cannot be changed, such as ROM and eFuses.
+  </Step>
+
+  <Step title="Start with boot protection in new devices">
+    For chips and devices you are about to design, check at the component selection stage whether the boot mechanism can verify post-quantum signatures. IR 8547 states that LMS and XMSS are not intended for general use but may be useful for applications such as software and firmware signing.
+  </Step>
+
+  <Step title="Review signing key management">
+    With LMS and XMSS, signing twice with the same one-time key breaks security, so the signing side must manage state strictly. Check whether the [HSM](/guides/hsm/) holding the signing keys supports this.
+  </Step>
+
+  <Step title="Design for replaceability">
+    Do not hard-code scheme names; make it possible to change signature sizes and algorithm identifiers through updates. This kind of design is called "crypto agility". Also make sure the [OTA update](/guides/ota-update-security/) mechanism itself can be verified with new signatures.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["What is at risk is public-key cryptography. Symmetric cryptography at 128 bits or more is expected to hold for the time being","NIST published FIPS 203, 204 and 205 in 2024, and IR 8547 sets out a plan to deprecate after 2030 and disallow after 2035","In devices, start with boot-time signature verification, which is hard to change after shipping","Keys and signatures reach several KB, so check storage and communication headroom first"]} />

@@ -1,0 +1,154 @@
+---
+title: "What is PCB reverse engineering: steps for reading a board, and how to protect it"
+description: >-
+  This guide explains what PCB reverse engineering reveals, broken down into part numbers, interfaces and tracing connections. Based on ETSI EN 303 645 and OWASP material, it covers how to proceed in an assessment, and what manufacturers can protect and where that protection ends.
+definition: >-
+  PCB reverse engineering is examining the components, interfaces and traces on a device's circuit board to work out how the device is built and where it is weak, even without design documents. In hardware security assessments, it is the "mapping" step before targeting debug interfaces or memory.
+keyPoints:
+  - "Just by looking at the board, you can learn a lot about the main chips' part numbers, where the memory is, and candidates for development interfaces"
+  - "Once the part number is known, the public datasheet reveals the pin functions and protection features"
+  - "Ways to trace connections include visual inspection, continuity checks, measuring while the device runs and X-ray imaging, each with different effort and results"
+  - "Measures such as removing markings or omitting connectors only add effort; the real answer is a design where being read does no harm (disabled interfaces, encryption, signatures)"
+faq:
+  - q: "What exactly does PCB reverse engineering involve?"
+    a: >-
+      You open the enclosure, photograph both sides of the board, read the chips' part numbers, look up the pin functions in the datasheets, and trace the connections to build a map of where development interfaces and memory are connected. Based on that map, you move on to individual checks of UART, JTAG, flash memory and so on.
+  - q: "Can removing component markings prevent PCB reverse engineering?"
+    a: >-
+      No. It adds effort, but the package shape, pin count, surrounding components and traces narrow down the chip type considerably. Removing markings buys time; it cannot be the core of the protection.
+  - q: "With a multilayer board, are the inner traces unreadable?"
+    a: >-
+      They can be read in some cases. Research has shown methods that use X-ray CT (cross-sectional imaging) to image inner layers and vias without destroying the board. Routing traces internally makes them harder to follow visually, but that alone does not keep secrets safe.
+  - q: "Where should I start checking the boards of my own products?"
+    a: >-
+      Start by listing, from photos of production boards, the interfaces, test pads and memory that are visible from outside, and checking whether each is disabled in the shipped state. ETSI EN 303 645 also requires debug interfaces to be disabled or protected.
+keywords:
+  - "PCB reverse engineering"
+  - "what is PCB reverse engineering"
+  - "circuit board reverse engineering"
+  - "how to find test pads"
+  - "tracing PCB traces"
+---
+
+When you open a device's enclosure, you see small components lined up on a green or black board. This board preserves the structure of the device in physical form. This article explains what PCB reverse engineering reveals, how it proceeds in an assessment, and how far manufacturers can protect against it.
+
+<Terms>
+  <Term name="PCB (Printed Circuit Board)">
+    A board that carries components and connects them with copper traces. Traces can run not only on the top and bottom but also through inner layers of the board (multilayer boards).
+  </Term>
+
+  <Term name="Test pad / test point">
+    A small round copper area placed along a trace for factory testing or programming. Often no component is mounted on it.
+  </Term>
+
+  <Term name="Via">
+    A small hole that connects layers of the board. Vias that connect only inner layers cannot be seen from outside.
+  </Term>
+
+  <Term name="Datasheet">
+    A document published by the component manufacturer describing the pin functions, voltages and features.
+  </Term>
+</Terms>
+
+## What does PCB reverse engineering involve?
+
+PCB reverse engineering means working out from the board "which components are connected to what, and how" without having the design documents. The goal is not to make a list of components but **to build a map of where the entry points for attacks and checks are**.
+
+The OWASP [IoT Security Testing Guide (ISTG)](https://github.com/OWASP/owasp-istg/blob/main/src/02_framework/attacker_model.md) divides how close an attacker can get to a device into 4 levels. PCB reverse engineering is needed in the deepest scenario, "the enclosure can be opened and the inside reached (PA-4)". The guide explains that a device that opens just by removing screws falls into this level.
+
+## What can you learn by looking at a board?
+
+Just taking photos and looking at them reveals a lot.
+
+<Compare caption="What to look at on the board, and what it reveals">
+
+| What to look at | What it reveals | What to check next |
+| --- | --- | --- |
+| Part number of the largest chip | CPU type, and whether readout protection and secure boot features exist | The protection features in the datasheet and how they are configured |
+| Small chip with about 8 pins | Capacity and manufacturer of external flash memory | Reading out its contents ([SPI flash](/guides/spi-flash/)) |
+| A row of 3 to 4 holes or pads | Candidates for a text-based serial interface | Whether logs or a shell appear ([UART](/guides/uart-shell/)) |
+| A row of around 10 pads | Candidates for a debug interface | Whether it is left open ([JTAG and SWD](/guides/jtag-swd/)) |
+| Shield cans, resin potting | What the manufacturer tried to protect | Whether removal is detected |
+
+</Compare>
+
+### What can part numbers tell you?
+
+If you can read the part number, the manufacturer's datasheet tells you the pin functions. Once you know which pins are for debugging and which connect to external memory, you can narrow down where to look without tracing every connection on the board. The datasheet also describes protection features, giving you an idea of "how much it should be able to protect".
+
+### How do you find interfaces and test pads?
+
+The approach is to work backwards from "what the factory needed to do". In mass production, something has to be connected somewhere for programming, testing and failure analysis. So unpopulated rows of holes, evenly spaced round pads, and white printed text (silkscreen) such as "TX", "RX" and "GND" are clues. Confirm the candidates you find by comparing the datasheet pinout with the traces.
+
+## How do you trace connections?
+
+Choose a method by balancing effort against what it reveals.
+
+<Compare caption="Comparison of ways to trace connections (effort and results are general tendencies)">
+
+| Method | What you do | What it reveals | Effort and limits |
+| --- | --- | --- | --- |
+| Photos and visual inspection | Photograph both sides magnified and overlay top and bottom | Surface traces, component layout | Inner layers and areas under components are not visible |
+| Continuity checks | With power off, use a multimeter to check whether two points are connected | Correspondence between pins and pads | Takes time when there are many points |
+| Measuring while running | Power on and observe the signals on pads with measuring equipment | Type and speed of communication | Risk of damaging the device; requires measuring tools |
+| X-ray imaging | Image through the board. CT also shows cross-sections | Inner layers, vias, traces under components | Requires large equipment |
+| Delayering | Grind the board down and photograph one layer at a time | Traces on every layer | Destroys the board irreversibly |
+
+</Compare>
+
+On X-ray imaging, Asadizanjani et al., in "[Non-destructive PCB Reverse Engineering Using X-ray Micro Computed Tomography](https://studio.m-anage.com/asm/istfa15/webprogram/Paper41008.html)" (ISTFA 2015), showed with a 4-layer prototype board and a commercial evaluation board that board analysis previously considered destructive can be done non-destructively with X-ray CT.
+
+## In what order does an assessment proceed?
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Disassembling and analyzing other people's devices may violate laws or contracts. Measuring with the power on also carries a risk of damaging the device or electric shock. Only do this on your own products or devices for which the owner has given permission.
+</Callout>
+
+<Steps>
+  <Step title="Record the outside before opening">
+    Photograph the model label, screws, seal stickers, and holes or interfaces visible from outside.
+  </Step>
+
+  <Step title="Photograph both sides of the board">
+    Photograph both sides at a magnification where component markings are readable. If shield cans can be removed, photograph underneath them too.
+  </Step>
+
+  <Step title="List the main components">
+    Read the part numbers of the CPU, memory, communication chips and power components, and collect their datasheets.
+  </Step>
+
+  <Step title="Mark candidate entry points">
+    Compare the datasheet pinouts with the traces, and map candidates for debug interfaces, memory lines and test pads.
+  </Step>
+
+  <Step title="Move on to individual checks">
+    Based on the map, check one by one whether the interfaces are closed in the shipped state and whether the memory contents are protected.
+  </Step>
+</Steps>
+
+## Why should manufacturers care?
+
+Because from the moment it ships, anyone can get their hands on the board. The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) lists that hardware should not unnecessarily expose physical interfaces to attack (5.6-3, recommendation), that debug interfaces shall be disabled or protected with robust authentication (5.6-4A, mandatory), and that physical interfaces should be protected by the device's construction (5.6-4B, recommendation). The example given for 5.6-4B is an enclosure where UART cannot be reached without tools or breaking the enclosure. The same standard also notes that a disabled interface does not need to be physically protected.
+
+## How can manufacturers protect the board?
+
+PCB reverse engineering itself cannot be stopped. **The protective approach is to make it so that being read does no harm.**
+
+<Compare caption="Main measures for the board, and their limits">
+
+| Measure | Effect | Limit |
+| --- | --- | --- |
+| Remove component markings | Adds effort to identifying part numbers | Narrowed down from shape, pin count and surrounding components |
+| Remove silkscreen text, leave connectors unpopulated | Makes interface locations harder to find | Pads and traces remain, and soldering wires on connects them |
+| Route traces through inner layers | Harder to follow visually | Readable with X-ray or delayering |
+| Pot in resin or cover with shields | Adds effort to reach the parts and leaves traces | Can be removed given time. See [tamper resistance](/guides/tamper-resistance/) for details |
+| Disable interfaces through software and chip settings | Unusable even when wires are connected | Forgetting to apply the settings, bypass by fault injection |
+| Encrypt contents and verify signatures at boot | Unintelligible if read, does not run if modified | Depends on where the keys are kept |
+
+</Compare>
+
+The top four measures buy time; the bottom two are the core of the protection. How to close interfaces is explained in "[eFuse and readout protection](/guides/efuse-readout-protection/)", and protection against modification in "[What is secure boot?](/guides/secure-boot/)".
+
+How to read [firmware](/guides/what-is-firmware/) extracted from a board is introduced in "Extracting and reading the firmware of a commercial IoT device". Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["PCB reverse engineering builds a map of a device from its components, interfaces and traces, without design documents","Part numbers and datasheets reveal pin functions and protection features","Ways to trace connections range from visual inspection to X-ray, each with different effort and results","Measures such as removing markings buy time. Make the design one where being read does no harm, with disabled interfaces, encryption and signatures"]} />

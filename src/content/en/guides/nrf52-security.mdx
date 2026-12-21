@@ -1,0 +1,149 @@
+---
+title: "nRF52 security and APPROTECT: how locking changed across revisions"
+description: >-
+  This guide explains APPROTECT on the nRF52 (protection of the debug port) through the mechanisms that changed between chip revisions. It covers ACL, BPROT, CryptoCell 310, Nordic's response to CVE-2020-27211, and production pitfalls, based on Nordic's documentation.
+definition: >-
+  nRF52 security means protecting the program and keys inside Nordic Semiconductor's nRF52 series of Bluetooth chips by combining debug port protection (APPROTECT), restrictions on flash writes and reads, and signature verification at boot. APPROTECT works differently depending on the chip revision (build code), and newer revisions lock in both hardware and firmware.
+keyPoints:
+  - "APPROTECT stops reads and writes from a debugger. It can always be lifted by erasing everything with ERASEALL through CTRL-AP"
+  - "Older revisions (up to Dx0 for the nRF52840) lock with the UICR value alone, while newer revisions (from Fx0 for the nRF52840) lock in both hardware and firmware"
+  - "CVE-2020-27211, which bypasses APPROTECT with fault injection, affects every nRF52 variant. The newer revisions are a mitigating change, not a complete fix"
+  - "ACL (nRF52840, nRF52833) and BPROT (nRF52832) are restrictions that last until reset and must be configured again at every boot"
+  - "In production, watch for revision-specific programming procedures, differences between MDK versions, and devices that look locked but are not fully locked"
+faq:
+  - q: "Once APPROTECT is enabled on an nRF52, can it be undone?"
+    a: >-
+      Yes. Sending the ERASEALL command through CTRL-AP (the control port at the debug interface) erases flash, UICR and RAM and lifts the protection. Because the contents are erased, readout is prevented, but anyone can reprogram the chip and use it.
+  - q: "How can I tell whether the nRF52840 on my board is a newer revision?"
+    a: >-
+      Check the build code on the chip marking or the reel label. Nordic's information notice IN-141 explains that revision 3 of the nRF52840 has build code Fx0 and an ordering code ending in -F (such as nRF52840-QIAA-F). Dx0 and earlier use the old mechanism.
+  - q: "With a newer revision, is CVE-2020-27211 no longer a concern?"
+    a: >-
+      That cannot be said for certain. Nordic's IN-141 describes the changes in revision 3 as intended to "mitigate" the known fault injection attacks. IN-133 states that the nRF52 series is not hardened against fault injection and lists countermeasures such as preventing physical access and detecting enclosure opening.
+  - q: "Can the CryptoCell 310 in the nRF52840 store keys securely?"
+    a: >-
+      It cannot be used as long-term key storage. According to the product specification, the device root key (KDR) is a 128-bit key written at every boot and lost on reset. Long-lived secrets should be placed in a separate protected location or a dedicated key-protection component.
+keywords:
+  - "nRF52 security APPROTECT"
+  - "nRF52840 APPROTECT"
+  - "nRF52 readback protection"
+  - "nRF52 revision build code"
+---
+
+Nordic Semiconductor's nRF52 series is widely used in Bluetooth Low Energy devices. If [SWD](/guides/jtag-swd/) (the two debug wires) is left on the board, the program and keys inside can be read depending on how the chip is locked. This article lists the nRF52's protection features and summarizes how APPROTECT locking changed between revisions and where production tends to slip. It mainly covers the nRF52832, nRF52833 and nRF52840.
+
+<Terms>
+  <Term name="APPROTECT (Access port protection)">
+    Protection that stops reads and writes from a debugger to the CPU registers and memory. The core of readout protection on the nRF52.
+  </Term>
+
+  <Term name="UICR (User information configuration registers)">
+    A configuration area in flash that the user writes. The APPROTECT setting is also stored here.
+  </Term>
+
+  <Term name="CTRL-AP (Control access port)">
+    A control-only debug port that remains usable even when protection closes the other ports. It can perform a reset and ERASEALL (erase everything).
+  </Term>
+
+  <Term name="Build code">
+    A code indicating the chip revision. It is printed on the marking or label, for example Dx0 or Fx0 for the nRF52840.
+  </Term>
+</Terms>
+
+## What protection features does the nRF52 have?
+
+They fall into readout protection, flash write restrictions, verification at boot, and cryptographic hardware.
+
+<Compare caption="Main protection features of the nRF52 (compiled from Nordic's product specifications and SDK documentation)">
+
+| Feature | What it protects | Variants | Points to watch |
+| --- | --- | --- | --- |
+| APPROTECT | Stops reads and writes from a debugger | All nRF52 variants | Lifted by ERASEALL. The mechanism differs by revision |
+| ACL (access control lists) | Restricts read, write and execute per flash region. 8 regions | nRF52840, nRF52833 | Settings can be written only once and are lost on reset |
+| BPROT (block protection) | Stops erase and write per 4 KB block | nRF52832 and others | Lost on reset. By default it does not apply while a debugger is connected |
+| MPU (memory protection unit) | Permissions per memory range as seen by the CPU | Cortex-M4 variants | Limits software errors; does not stop a debugger |
+| NSIB and MCUboot | Verify the signature of the next stage at boot | Depends on SDK support | Check the supported scope for your SDK version |
+| CryptoCell 310 | Cryptographic computation and a true random number generator | nRF52840 | No long-term key storage |
+
+</Compare>
+
+The sources are [nRF52840 Debug and trace](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/dif.html) for APPROTECT and CTRL-AP, [nRF52840 ACL](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/acl.html) and [nRF52833 ACL](https://docs.nordicsemi.com/r/bundle/ps_nrf52833/page/acl.html) for ACL, [nRF52832 BPROT](https://docs.nordicsemi.com/r/bundle/ps_nrf52832/page/bprot.html) for BPROT, and [nRF52840 CryptoCell](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/cryptocell.html) for CryptoCell. A region where ACL blocks reads returns 0 when read from a debugger. However, both mechanisms must be configured again at every boot, so they are set up in the first code that runs (the [bootloader](/guides/bootloader/)).
+
+CryptoCell 310 can compute [AES](/guides/aes-embedded/) (128-bit), ChaCha20, SHA-2, elliptic curves, RSA and more. According to the product specification, the device root key (KDR) is a 128-bit key written at every boot by an immutable bootloader; software cannot read it back, and it is lost on reset. Approaches to protecting keys long term are covered in "[Secure storage in embedded devices](/guides/secure-storage-embedded/)".
+
+## How did APPROTECT change across revisions?
+
+Older revisions lock with the UICR value alone, while newer revisions lock in two stages: hardware and [firmware](/guides/what-is-firmware/). The nRF52840 product specification classifies build codes up to Dxx as the "hardware only" mechanism and Fxx onwards as the "hardware and software" mechanism.
+
+<Compare caption="Differences in APPROTECT on the nRF52840 (compiled from the product specification and IN-141)">
+
+| Aspect | Dxx and earlier (hardware only) | Fxx and later (hardware and software) |
+| --- | --- | --- |
+| As delivered from the factory | Protection disabled | Protection enabled. Cannot be programmed without ERASEALL |
+| How to lock | Write Enabled to UICR.APPROTECT and reset | Set UICR.APPROTECT to Enabled (0x00); the firmware strengthens the protection at every boot |
+| How to keep it open | Open unless you do something | Set UICR.APPROTECT to HwDisabled (0x5A); the firmware writes APPROTECT.DISABLE |
+| How to unlock | ERASEALL via CTRL-AP | ERASEALL via CTRL-AP. The unlocked state lasts until a pin or power-on reset |
+
+</Compare>
+
+On Fxx and later, unless the firmware opens it, the chip locks again at every reset. In the nRF Connect SDK, enabling `CONFIG_NRF_APPROTECT_LOCK` makes the MDK (Nordic's base code for its chips) lock the protection in `SystemInit()` at boot ([Managing access port protection](https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrf/security/ap_protect.html)). The build codes of the newer revisions per variant are Gx0 for the nRF52832, Bx0 for the nRF52833 and Fx0 for the nRF52840 ([IN-133](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_133_v2.0.pdf)).
+
+## How should the chip be locked before shipping?
+
+The procedure in Nordic's [IN-141](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_141_v1.1.pdf) (nRF52840 revision 3) is listed below, focused on the concepts. For the actual programming commands, follow the documentation of the tool you use.
+
+<Steps>
+  <Step title="Erase everything first">
+    Start with ERASEALL via CTRL-AP. Newer revisions arrive locked, so they cannot be programmed without this.
+  </Step>
+
+  <Step title="Program firmware built with the locking configuration">
+    Program firmware built with MDK 8.40.2 or later with ENABLE_APPROTECT defined. With the nRF Connect SDK, enable CONFIG_NRF_APPROTECT_LOCK.
+  </Step>
+
+  <Step title="Write Enabled to UICR.APPROTECT">
+    This is the hardware-side setting. The MDK does not rewrite UICR, so write it in the programming step.
+  </Step>
+
+  <Step title="Confirm the lock after a hardware reset">
+    Reset by pin or power so the firmware runs the code that strengthens the protection. Then include a check that the debugger cannot connect (APPROTECTSTATUS in CTRL-AP) in the shipping inspection.
+  </Step>
+</Steps>
+
+Nordic's [blog post](https://devzone.nordicsemi.com/nordic/nordic-blog/b/blog/posts/working-with-the-nrf52-series-improved-approtect) warns that skipping the firmware stage can leave the device in a state that "looks locked but is not sufficiently protected", and recommends using a recent MDK. For how to inject keys in production, see also "[Factory key provisioning](/guides/factory-key-provisioning/)".
+
+## What weaknesses of the nRF52 have been published?
+
+An attack that bypasses APPROTECT by injecting a fault during boot has been published. The mechanism is covered in "[What is fault injection?](/guides/fault-injection/)" and "[eFuse and readout protection](/guides/efuse-readout-protection/)", so this section only covers the affected revisions and the manufacturer's response.
+
+<Compare caption="APPROTECT bypass on the nRF52 and Nordic's response">
+
+| Record | Content | Affected | Nordic's response |
+| --- | --- | --- | --- |
+| [CVE-2020-27211](https://www.cve.org/CVERecord?id=CVE-2020-27211) | APPROTECT can be bypassed by fault injection at boot | The record text names the nRF52840 | Published in IN-133 |
+| [IN-133](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_133_v2.0.pdf) (v2.0, updated June 2025) | Explains that the same attack works on all nRF52 variants | nRF52840 up to Dx0, nRF52833 Ax0, nRF52832 up to Ex0 | Lists the improved revisions. Countermeasures are preventing physical access and detecting opening |
+| [IN-141](https://nrfconnectdocs.nordicsemi.com/pdf/IN/in_141_v1.1.pdf) (October 2021) | Changed APPROTECT behavior and registers in nRF52840 revision 3 (Fx0) | nRF52840-QIAA, CKAA | The change is to "mitigate" the attack. The old revision continues to be supplied under the old ordering codes |
+
+</Compare>
+
+IN-133 states that the nRF52 series, like many general-purpose microcontrollers, is not hardened against fault injection. Even when choosing a newer revision, the baseline is a design that uses a different key per device so that reading one unit does not affect others.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Removing the protection from or reading the contents of other companies' devices may violate laws or contracts. Only test your own products or devices for which you have permission.
+</Callout>
+
+## Where does production tend to slip?
+
+Differences in procedure when moving between revisions are the most common gap.
+
+- **Old and new revisions mixed**: According to IN-141, the old nRF52840 revision (Dx0) continues to be supplied under the old ordering codes, while the new revision has ordering codes ending in -F. If they are mixed in procurement, the same programming procedure may leave only one of them not fully locked.
+- **Firmware built with an old MDK**: The same IN-141 states that if code built with an MDK earlier than 8.40.2 is programmed onto revision 3, the debug port is locked but the write that strengthens the protection is not performed, and workaround code for errata may not be applied.
+- **Shipping with development settings**: If the settings that keep the chip open (HwDisabled and code that writes APPROTECT.DISABLE) remain, even the newer revisions ship open.
+- **Postponing ACL and BPROT setup**: Both are lost on reset, so they have no effect unless configured at the very start of the bootloader. On the nRF52832, BPROT does not apply while a debugger is connected by default.
+- **Inspection only checks "was it programmed"**: Without a final step that confirms the lock, none of the gaps above will be noticed.
+
+## How do the nRF53 and nRF54 differ?
+
+The nRF5340 and nRF54L have the two-stage hardware and software mechanism from the start, plus SECUREAPPROTECT, which protects the secure side of TrustZone (a mechanism that separates secure and normal worlds; see [What is TrustZone?](/guides/trustzone/)), and ERASEPROTECT, which blocks erasing itself ([Managing access port protection](https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrf/security/ap_protect.html)). The table in the same document shows that nRF52 variants do not support SECUREAPPROTECT. Since secrets cannot be separated with TrustZone, choose more carefully where to keep secrets you do not want read. Protection of BLE itself is covered in "[BLE security](/guides/ble-security/)", and the OS side in "[Zephyr security](/guides/zephyr-security/)".
+
+<KeyPoints title="Summary" items={["APPROTECT is lifted by ERASEALL; it prevents readout but not reprogramming of the chip","The nRF52840 locks differently up to Dx0 and from Fx0, and newer revisions also need the firmware stage","CVE-2020-27211 affects all nRF52 variants, and the newer revisions are a mitigating change. Use a different key per device","In production, watch for mixed revisions, old MDKs, leftover development settings and missing lock checks"]} />

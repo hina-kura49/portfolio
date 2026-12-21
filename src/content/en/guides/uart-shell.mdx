@@ -1,0 +1,187 @@
+---
+title: "Getting a shell over UART: finding the pins and the U-Boot console"
+description: >-
+  A UART header left on a board is the most accessible way into a device. How to identify the pins, match the baud rate, and what to check in the U-Boot console, for both assessors and manufacturers who want to close the port.
+definition: >-
+  UART is a communication interface used to exchange text during device development. If it is left on a product, it exposes the boot log and becomes a way into the bootloader (such as U-Boot) console or an administrator shell.
+keyPoints:
+  - "A UART port can be connected once you identify three pins: GND, TX (transmit) and RX (receive). You find them by watching voltage behavior with a multimeter"
+  - "The baud rate is usually 115200 bps, which is also the U-Boot default"
+  - "From a U-Boot console that can be interrupted during boot, it may be possible to read memory and flash and to rewrite boot arguments"
+  - "Devices that give a root shell with no password are still being published as CVEs"
+  - "Manufacturers close it by disabling UART input in the shipping configuration, blocking U-Boot interruption and environment variable changes, and combining this with signed boot"
+faq:
+  - q: "How do I identify the UART pins?"
+    a: >-
+      With the power off, find GND using the multimeter's continuity mode, then power on and measure voltages. The pin with a constant voltage is usually power (VCC), the one whose voltage fluctuates during boot is TX, and the one held at a steady high voltage is RX. Finally, confirm by connecting and checking whether you can read text.
+  - q: "Why do I get garbled text when I connect to UART?"
+    a: >-
+      In most cases the baud rate does not match. Start with 115200 bps, and if that does not work, try 57600, 38400, 9600 bps and so on. Swapped TX and RX or an unconnected GND can also cause it.
+  - q: "If I set U-Boot's bootdelay to 0, can no one get into the console?"
+    a: >-
+      0 is not enough. In the U-Boot documentation, 0 means "boot without waiting, but it can still be stopped by a key press". The value that prevents stopping is -2. In addition, if environment variables can be rewritten the value can be changed back, so close it together with environment variable protection.
+  - q: "Is it safe if I physically remove the UART?"
+    a: >-
+      Removing the header or traces raises the bar, but the signals can sometimes be tapped from the chip's pins or the board's wiring. It is more reliable to combine this with software-side measures such as not accepting input in the shipping configuration and requiring authentication for the shell.
+keywords:
+  - "UART hacking"
+  - "identify UART pins"
+  - "U-Boot console vulnerability"
+  - "UART root shell"
+  - "bootdelay"
+---
+
+The row of three or four small pads or pins on a board is often UART. It is used during development to read the boot log and type commands, and it is frequently left as is on the product. This article walks through how assessors find and connect to it, and how manufacturers close it.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting wires to a board can damage the device. Analyzing someone else's device without permission can be against the law. Do this only on your own products or on devices whose owner has given permission. This article stays at the level of detail needed by defenders to check their own devices.
+</Callout>
+
+## What happens if UART is left open?
+
+If UART is open, anyone holding the device can read the boot log and, in some cases, type commands with administrator privileges. However much you harden network-facing defenses, this entry point sits outside them.
+
+There are many public examples. On the TRENDnet TEW-827DRU router (2.08B01), for instance, connecting to UART gave a root shell with no username or password ([CVE-2021-20161](https://www.tenable.com/security/research/tra-2021-54)). MITRE's classification of hardware weaknesses also lists "improper access control for a chip's debug and test interfaces" as [CWE-1191](https://cwe.mitre.org/data/definitions/1191.html).
+
+<Terms>
+  <Term name="UART (Universal Asynchronous Receiver/Transmitter)">
+    A communication scheme that exchanges characters one bit at a time over two signal lines (transmit and receive). It has no clock line, so both sides agree on the speed in advance.
+  </Term>
+
+  <Term name="Baud rate">
+    The number of signal units sent per second. With UART, both sides must use the same value or the text is garbled.
+  </Term>
+
+  <Term name="U-Boot">
+    A [bootloader](/guides/bootloader/) (the program that runs first at power-on and loads and starts the OS) widely used on embedded Linux devices. It has its own console.
+  </Term>
+
+  <Term name="USB to UART adapter">
+    A small device that connects a PC's USB to a board's UART signals. Choose one that matches the board's voltage (3.3 V, 1.8 V, etc.).
+  </Term>
+</Terms>
+
+## How do you find the UART pins?
+
+You identify the four roles, GND, VCC, TX and RX, by watching voltage behavior with a multimeter. If the silkscreen (the printing on the board) says `TX`, `RX` or `GND`, that is a clue, but often nothing is printed.
+
+### Look for candidate pads
+
+Look along the edge of the board for three to five pads (places to [solder](/guides/soldering-basics/)) or pins in a row. They are often near the main chip (SoC), and sometimes there are only round test pads in a line.
+
+### Identify the roles with a multimeter
+
+<Compare caption="How each UART pin behaves on a multimeter (common tendencies; varies by device)">
+
+| Pin | Power off | Power on | During boot |
+| --- | --- | --- | --- |
+| GND | Continuity with metal parts of the board or the negative side of the power supply | 0 V | Stays at 0 V |
+| VCC | ― | Constant voltage (3.3 V, etc.) | Does not change |
+| TX (device transmits) | ― | Close to the high voltage | Fluctuates while sending text |
+| RX (device receives) | ― | Often held at the high voltage | Barely changes |
+
+</Compare>
+
+The "fluctuation" on TX appears while the boot log is being sent. On a multimeter the average reading drops slightly; with a [logic analyzer](/guides/logic-analyzer/) (a tool that records a signal's 0s and 1s over time), you can confirm it as a waveform.
+
+<Callout kind="danger" title="Do not connect VCC">
+  There is no need to connect the USB to UART adapter's power line to the device's VCC. Run the device on its own power and connect only three wires: GND, TX and RX. Connecting an adapter with a different voltage can damage the chip.
+</Callout>
+
+### Connect and match the speed
+
+Cross the lines: the adapter's TX to the device's RX, and the adapter's RX to the device's TX. Connect GND to GND as well.
+
+The quickest approach is to try 115200 bps first. The default in [U-Boot](/guides/uboot-secure-boot/)'s configuration (`CONFIG_BAUDRATE`) is also [115200](https://github.com/u-boot/u-boot/blob/master/drivers/serial/Kconfig). If the text is garbled, change the speed and try again. If you measure the length of one bit with a logic analyzer, you can calculate the speed.
+
+## What can you learn from the boot log?
+
+When you connect and power on, the boot log scrolls by. This alone gives many leads for an assessment.
+
+- **Bootloader type and version.** U-Boot often prints its version number, which you can check against known vulnerabilities.
+- **Kernel boot arguments.** These show where the root filesystem is and how the console is configured.
+- **Flash partitions.** They serve as a map of what is stored where.
+- **Whether it ends with a login prompt or drops straight into a shell.** If a `#` appears directly, you have a root shell.
+
+## What can you do once in the U-Boot console?
+
+Before booting, U-Boot waits a set number of seconds, and if a key is pressed during that time it stops at its own console (a prompt where you can type commands). The length of this wait is set by `bootdelay`.
+
+According to the U-Boot [documentation](https://docs.u-boot.org/en/latest/usage/environment.html), the values of `bootdelay` mean the following.
+
+<Compare caption="U-Boot bootdelay values and whether boot can be interrupted">
+
+| Value | Behavior | Can a key stop it? |
+| --- | --- | --- |
+| Positive number (default 2) | Waits that many seconds, then boots | Yes |
+| 0 | Boots without waiting | **Yes** (checks for key input) |
+| -1 | Does not boot automatically | Enters the console without booting |
+| -2 | Boots without waiting and does not check for the stop key | No |
+
+</Compare>
+
+Once in the console, depending on the configuration, you may be able to do the following.
+
+- **Display the contents of memory and flash.** By reading it out a piece at a time, you can sometimes obtain the entire [firmware](/guides/what-is-firmware/).
+- **Rewrite environment variables.** By changing the arguments passed to Linux at boot (`bootargs`) and pointing `init=` ([Linux boot arguments](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html)), which specifies the first program to run, at a shell, you can sometimes get a shell without going through login.
+- **Load and run other programs.** If the configuration allows loading a different kernel over the network or USB, you can run whatever you like on the device.
+
+In an assessment, you confirm whether these things are possible and assign a severity. Actually writing or saving anything is limited to what is authorized.
+
+### Vulnerabilities in U-Boot itself
+
+Even with the console closed, U-Boot can be broken if the verification of the images it loads is flawed. In July 2026, Binarly [published](https://www.binarly.io/blog/unfit-to-boot-breaking-u-boots-fit-signature-verification) six flaws in U-Boot's signature verification of FIT images (a format that bundles the kernel and other parts). Manufacturers need to know which U-Boot version they use and which fixes they have pulled in.
+
+## Recording the work with hwntools
+
+When UART work is typed by hand, the steps are hard to keep, and copying them into reproduction notes or reports takes effort. [hwntools](https://github.com/hina-kura49/hwntools), which I publish, is a tool for writing this kind of work as Python scripts. According to its README, it can do the following.
+
+- Handle a serial console with a style similar to pwntools (a tool widely used in CTFs). It also has automatic baud rate detection (experimental)
+- Stop U-Boot autoboot, read and check environment variables, and read out flash with `md.b` in a way that can resume partway through
+- Detect a Linux shell, log in, run commands and get their exit codes, and transfer files over UART
+- Test scripts without real hardware using a simulator that plays a fake U-Boot and Linux shell
+
+The README also states that irreversible operations such as `saveenv` and flash writes or erases are blocked unless explicitly allowed, and that it should be used only on authorized devices. It also notes that some parts, such as UART, have so far been tested only with the simulator and recorded output (not yet verified on real hardware).
+
+## How do manufacturers close it?
+
+UART is closed not only by "hiding the port" but by making sure "nothing can be done even if someone connects". The basic approach is to separate development and shipping configurations so that this does not cost convenience during development.
+
+<Steps>
+  <Step title="Make U-Boot impossible to stop in the shipping configuration">
+    Set `bootdelay` to -2 so that key input is not checked. If the console is needed for maintenance, use [`CONFIG_AUTOBOOT_KEYED` and `CONFIG_AUTOBOOT_ENCRYPTION`](https://github.com/u-boot/u-boot/blob/master/boot/Kconfig) so that it stops only when a predetermined string (stored as a hash) is entered. U-Boot's configuration help describes this as a way to build secure production devices that can still access the U-Boot console.
+  </Step>
+
+  <Step title="Prevent environment variables from being rewritten">
+    Even with `bootdelay` set to -2, it reverts if overwritten by saved environment variables. With [`CONFIG_ENV_WRITEABLE_LIST`](https://github.com/u-boot/u-boot/blob/master/env/Kconfig), only variables marked writable (`w`) can be changed. Keep boot-related values where they cannot be rewritten.
+  </Step>
+
+  <Step title="Require authentication on the Linux console too">
+    For login over UART, use a password that differs per device, or configure it not to offer a login at all. Avoid passwordless root shells and passwords shared by all units.
+  </Step>
+
+  <Step title="Combine with signed boot">
+    Use U-Boot's [signature verification](https://docs.u-boot.org/en/latest/usage/fit/signature.html) (FIT signatures) and make the verification key mandatory (`required`). Then, even if boot arguments or images are swapped, anything without a signature will not run.
+  </Step>
+
+  <Step title="Reduce entry points on the board as well">
+    On shipping boards, add measures such as not populating the UART pin header or cutting the input line. However, signals can be taken from the chip's pins, so this does not replace the software-side measures above.
+  </Step>
+</Steps>
+
+<Compare caption="Ways to close UART and the risks each leaves">
+
+| Measure | What it prevents | Risk that remains with it alone |
+| --- | --- | --- |
+| `bootdelay=-2` | Stopping U-Boot with a key | Reverted if environment variables can be rewritten |
+| Storing the stop string as a hash | Stopping by people who do not know it | If the string is shared by all units, a leak from one unit works on all |
+| Restricting environment variable writes | Rewriting the boot configuration | Flaws in U-Boot itself |
+| Per-device passwords for login | A shell over UART | Cases where boot arguments can be changed from U-Boot |
+| Signed boot (`required`) | Booting swapped images | Flaws in the verification code, skipping verification via fault injection |
+| Not populating the pin header | Easy connection | Connecting via traces or chip pins |
+
+</Compare>
+
+As the last rows of the table show, even with signed boot, fault injection, which physically skips the check itself, remains. For products that need to consider that, also read "[What is fault injection?](/guides/fault-injection/)".
+
+<KeyPoints title="Summary" items={["Identify UART's three pins, GND, TX and RX, by their voltage behavior, then connect","Try 115200 bps first for the speed","If U-Boot can be stopped, it may be possible to read out flash and rewrite boot arguments","Close it by layering bootdelay=-2, a stop string, environment variable restrictions, login authentication and signed boot","Even after signed boot, the path of fault injection remains"]} />

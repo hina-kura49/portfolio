@@ -1,0 +1,126 @@
+---
+title: "Investigating IoT apps with Frida: how it observes behavior, and how makers should prepare"
+description: >-
+  What you can see and how to work when investigating IoT companion apps with Frida, checked against the official documentation and releases. Explains the three modes of operation, the idea of watching function calls with frida-trace, the changes in Frida 17, and how makers should prepare.
+definition: >-
+  Frida is an open-source dynamic instrumentation tool that injects JavaScript code into a running program so you can observe and modify function calls, arguments and return values. In assessments of IoT companion apps, it is used to check, while the app runs, what the app exchanges with devices and the cloud.
+keyPoints:
+  - "Frida gets inside a running app and observes or modifies function calls. There is no need to modify and rebuild the app's code"
+  - "There are three modes of operation: entering from outside with frida-server, embedding the Gadget in the app, and loading a script at startup"
+  - "On Android, using frida-server requires root. On devices without root, the Gadget can be embedded instead"
+  - "From Frida 17, the Java and other bridges were removed from the core. Scripts from older articles may not work as is"
+  - "Makers should assume that checks inside the app will be seen and removed, and perform important checks on the server and device side"
+faq:
+  - q: "Can Frida be used on iPhone apps too?"
+    a: >-
+      The official documentation lists Windows, macOS, Linux, iOS, Android and others as supported environments. For iOS or Android devices that cannot be entered from outside (not jailbroken or rooted), it describes embedding the Gadget in the app.
+  - q: "Can root detection in the app prevent Frida?"
+    a: >-
+      It increases the effort of investigation, but it cannot be said to prevent it completely. The detection logic also runs inside the app, so assume it will be observed and removed with Frida. Put important decisions on the server and device side.
+  - q: "Can Frida be used on the device itself?"
+    a: >-
+      In some cases, yes. The official releases include frida-server for Linux on ARM and MIPS. If the device runs Linux and you have a shell, it can be used to observe the behavior of programs inside the device.
+  - q: "Can the traffic be seen even with certificate pinning?"
+    a: >-
+      A person running the app on their own phone can sometimes disable the pinning check with Frida and see the traffic. Pinning prevents eavesdropping in transit; it does not hide the content from the owner of the phone.
+keywords:
+  - "Frida IoT app"
+  - "what is Frida"
+  - "frida-trace"
+  - "dynamic instrumentation"
+---
+
+Many IoT devices are configured and operated from a smartphone companion app. Frida is often used to check, while the app runs, what that app exchanges with devices and the cloud. This article covers what Frida does, how it is used in companion app assessments, and how makers should prepare given that, checked against [Frida's official documentation](https://frida.re/docs/home/) and [GitHub releases](https://github.com/frida/frida/releases). The overall picture of what to check in companion app assessments is covered in "[Assessing IoT companion apps](/guides/iot-companion-app/)".
+
+<Terms>
+  <Term name="Dynamic instrumentation">
+    Injecting code for observation or modification into a running program after the fact.
+  </Term>
+
+  <Term name="Hook">
+    Intercepting a specific function so that your own code runs before (or after) it when it is called.
+  </Term>
+
+  <Term name="Root">
+    The user with the highest privileges on an Android device. Not available on ordinary devices.
+  </Term>
+</Terms>
+
+## What does Frida do?
+
+The official documentation describes Frida as a "dynamic code instrumentation toolkit". The core is written in C; it loads a JavaScript runtime into the target process (the running program) and communicates in both directions with the tools on your machine. Supported environments listed include Windows, macOS, Linux, iOS, Android, FreeBSD and QNX.
+
+Broadly, it can do the following.
+
+- See that a specific function was called, along with its arguments and return value
+- Change a function's return value or arguments to change the app's behavior
+- Read values in memory
+
+Its distinguishing feature is that you can investigate the app as it runs, without modifying and rebuilding the app's files. As of December 2026, the latest release is 17.31.1 (8 December 2026). The tools for your machine are installed with `pip install frida-tools`, which provides commands such as `frida`, `frida-ps` and `frida-trace`.
+
+## How is Frida run?
+
+"[Modes of Operation](https://frida.re/docs/modes/)" in the official documentation describes three modes.
+
+<Compare caption="Frida's three modes of operation (compiled from the official documentation)">
+
+| Mode | How it works | When it fits |
+| --- | --- | --- |
+| Injected | Run frida-server on the device and enter the target process from outside. By default it listens on port 27042 on the device | Rooted Android test devices |
+| Embedded | Embed a component called frida-gadget in the app and operate through it | Devices without root or jailbreak |
+| Preloaded | The Gadget loads and runs a script from a file at startup | When you want only fixed logic to run without connecting externally |
+
+</Compare>
+
+The official Android instructions ([Android page](https://frida.re/docs/android/)) first require rooting the device. Place a frida-server matching the device's CPU, run it as root, and if you can see the process list from your machine with `frida-ps -U`, you are ready. As ways to use it without root, it mentions methods such as embedding the Gadget in the app and rebuilding it.
+
+## What do you look at in companion app assessments?
+
+In assessments, it is used to check "decisions inside the app" that cannot be seen from outside the app. Common scenarios are the following.
+
+<Steps>
+  <Step title="Check the communication peers and content">
+    See what values the app sends to the cloud API and what commands it sends to the device over the LAN, at the stage before encryption. How to think about protecting communication is covered in "[Certificate pinning](/guides/certificate-pinning/)", and the cloud side in "[IoT cloud APIs](/guides/iot-cloud-api/)".
+  </Step>
+
+  <Step title="Check how keys and secrets are handled">
+    Check whether keys passed to cryptographic functions are fixed values shared across all units, and whether they remain in plaintext on the phone.
+  </Step>
+
+  <Step title="Check direct communication with the device">
+    Look at how commands sent to the device over BLE (a low-power radio for connecting to nearby devices) are built, and at the checks during pairing. For BLE protection, see "[BLE security](/guides/ble-security/)".
+  </Step>
+
+  <Step title="Find checks that exist only inside the app">
+    Check whether decisions about permissions, purchase status or whether the user owns the device are made only inside the app. If changing a return value lets you through, the checks on the server or device side are insufficient.
+  </Step>
+</Steps>
+
+To quickly see which functions are being called, use `frida-trace`. The example in the official instructions, `frida-trace -U -i open -N com.android.chrome`, records calls to the `open` function in Chrome on an Android device. By changing the function name, you can trace calls to cryptographic and networking functions.
+
+Frida can also be used on the device itself. The official releases include frida-server for Linux on ARM, MIPS and others. If the device runs Linux and you have a shell, you can observe what the services inside the device are doing while they run. How to read [firmware](/guides/what-is-firmware/) without running it is covered in "[Static and dynamic analysis](/guides/firmware-static-dynamic/)", and a command-line tool for reading it in "[How to use radare2](/guides/radare2/)".
+
+## What changed in Frida 17?
+
+There were major changes in the [official announcement of Frida 17.0.0](https://frida.re/news/2025/05/17/frida-17-0-0-released/) on 17 May 2025.
+
+- The Java, Objective-C and Swift bridges (components that handle functions in the app's language) are no longer bundled in the core runtime. They are included in the `frida` interactive REPL and `frida-trace` (frida-tools 14.0.0 and later), but scripts you write yourself need a build step
+- Old forms such as `Module.findExportByName` were removed; you now get the module first and then call its function
+- Functions such as `Memory.readU32` were removed; you now use functions on the pointer, such as `ptr.readU32()`
+
+Many old scripts on the web use the earlier forms, so they may not work as is.
+
+## How should makers prepare?
+
+The premise is to assume that **checks inside the app will be seen and removed on the user's phone**.
+
+- Perform checks of device operation permissions and ownership on the server and device side
+- Do not put keys shared across all units in the app. Use per-user and per-device keys
+- Root detection and tamper detection are means of increasing effort; do not make them the core of your protection
+- In assessments, assume tools like Frida can see the app, and check whether the checks on the server and device side are effective
+
+<Callout kind="warning" title="Only on your own apps or apps you are authorized to test">
+  Investigating or changing the behavior of other companies' apps or devices without permission may violate terms of use or laws. Do this only on your own products or within the scope you have permission for, using test devices.
+</Callout>
+
+<KeyPoints title="Summary" items={["Frida is a tool that injects JavaScript into a running app to observe or modify function calls","There are three modes: frida-server, embedding the Gadget, and preloading. frida-server on Android requires root","In companion app assessments, look at communication content, key handling and checks that exist only inside the app","The way scripts are written changed in Frida 17, so be careful with old scripts","Makers should assume checks inside the app will be removed, and protect on the server and device side"]} />

@@ -1,0 +1,140 @@
+---
+title: "IoT security checklist: 30 checks from design to disposal"
+description: >-
+  A checklist for verifying IoT device security stage by stage: design, board and firmware, communication and updates, and manufacturing through disposal. It also shows how the items map to ETSI EN 303 645, CRA Annex I, JC-STAR and NIST IR 8259A.
+definition: >-
+  An IoT security checklist is a list of the minimum protections a connected device should have, arranged by stage from design to disposal so each can be checked with a "yes" or "no". It is used as a starting point for checking your own devices against the requirements of standards and regulations such as ETSI EN 303 645 and the CRA.
+keyPoints:
+  - "The number of items and the angle differ between standards, regulations and schemes, but much of what they require overlaps"
+  - "Dividing the checks into four stages (design and development, board and firmware, communication and updates, manufacturing through disposal) makes gaps less likely"
+  - "For every item answered \"yes\", keep supporting evidence from the device, the firmware or documentation"
+  - "A checklist is a starting point. Re-check against the actual text of the regulations and certifications for each country where you sell"
+faq:
+  - q: "Which standard should an IoT security checklist follow?"
+    a: >-
+      It depends on where you sell. For the EU, the authoritative text is CRA Annex I; for the UK, the PSTI Act; and for a label in Japan, the JC-STAR criteria. However, much of their content overlaps with ETSI EN 303 645, so the shortcut is to check the common items first and then fill the gaps using the text for each country where you sell.
+  - q: "If every item on the checklist is \"yes\", is the device secure?"
+    a: >-
+      No. A checklist shows whether minimum protections are in place, not that the implementation has no holes. For example, even if "the firmware is signed" is "yes", a gap in how the verifying side is built lets tampering through. Combine it with checks on the actual device and firmware.
+  - q: "Does a small company need to address all 30 items?"
+    a: >-
+      Some items will not apply depending on how the device is built. For example, a device with only wireless interfaces does not need the items about a wired management interface. ETSI EN 303 645 also requires the reason to be recorded when a recommendation that does not apply is excluded. Keeping a record of why items were excluded is what matters.
+keywords:
+  - "IoT security checklist"
+  - "IoT device security checks"
+  - "IoT security measures list"
+  - "IoT security requirements checklist"
+  - "ETSI EN 303 645 checklist"
+---
+
+When you want to check "how well protected are our IoT devices?", starting with the text of standards and regulations often stalls because of the sheer number of items. This article is an overview that condenses the content of commonly used standards, regulations and schemes into 30 checks, arranged by stage of the device's life. The details of each item are left to the linked articles.
+
+<Terms>
+  <Term name="IoT device (Internet of Things device)">
+    A device that connects to a network and exchanges data, such as cameras, routers, home appliances and factory machines.
+  </Term>
+
+  <Term name="Firmware">
+    Software written to memory inside a device that makes its components work.
+  </Term>
+
+  <Term name="Baseline">
+    A list of the minimum protections every device should have.
+  </Term>
+</Terms>
+
+## What should an IoT security checklist be based on?
+
+There are many foundational documents, but much of what they require overlaps. The main ones are listed below.
+
+<Compare caption="Main foundations for IoT device security (compiled from the text of each document)">
+
+| Document | Type | How items are organized |
+| --- | --- | --- |
+| [ETSI EN 303 645](/guides/etsi-en-303-645/) (V3.1.3) | European standard | 13 groups, 5.1 to 5.13, plus data protection in clause 6 |
+| [CRA Annex I](/guides/cra-annex-i-firmware/) | EU regulation | 13 items on product properties and 8 items on vulnerability handling |
+| [JC-STAR ★1](/guides/jc-star-level1/) | Japanese labelling scheme | 16 minimum items |
+| [NIST IR 8259A](https://nvlpubs.nist.gov/nistpubs/ir/2020/NIST.IR.8259A.pdf) (May 2020) | US guidance | 6 capabilities devices should have |
+| [OWASP IoT Top 10](/guides/owasp-iot-top10/) (2018 edition) | Industry list | 10 weaknesses to avoid |
+
+</Compare>
+
+The six capabilities listed in NIST IR 8259A are Device Identification, Device Configuration, Data Protection, Logical Access to Interfaces, Software Update and Cybersecurity State Awareness. In Europe, ENISA also published basic recommendations for IoT in the context of critical infrastructure in "[Baseline Security Recommendations for IoT](https://www.enisa.europa.eu/publications/baseline-security-recommendations-for-iot)" in November 2017.
+
+The 30 items below rearrange the content these documents have in common by the stage at which it is checked.
+
+## What should be checked at the design and development stage?
+
+These are things to decide before and during development. Adding them later is expensive.
+
+1. Have you written down how the device is used and what must be protected (keys, personal data, control)? ([Threat modeling](/guides/threat-modeling-iot/))
+2. Have you written the protection requirements into the specification? ([Defining security requirements](/guides/security-requirements-spec/))
+3. Have you created a list of the components and libraries used ([SBOM](/guides/sbom/))?
+4. Have you decided the support period (the period during which updates will keep being released) and shown it to users?
+5. Have you published a contact point and policy for receiving vulnerability reports? ([PSIRT](/guides/psirt/))
+6. Have you decided who tracks vulnerabilities in purchased components and software, and how?
+
+## What should be checked on the device itself (board and firmware)?
+
+These items cannot be known without opening up the device and the [firmware](/guides/what-is-firmware/). Here, documentation alone cannot justify a firm "yes".
+
+7. Is there no initial password shared by all units? ([Default password regulations](/guides/iot-default-password/))
+8. Are no passwords or private keys hard-coded in the firmware?
+9. Are keys unique per device and stored where they cannot be read out?
+10. Are signatures verified at boot? ([Secure boot](/guides/secure-boot/))
+11. On production units, have the debug ports ([UART](/guides/uart-shell/), [JTAG](/guides/jtag-swd/)) been closed?
+12. Are the contents of external flash encrypted?
+13. Have unused services and ports been stopped? ([Ports left open](/guides/iot-open-ports/))
+14. Is it built to reject unexpected input?
+15. Does authentication for the management interface limit brute-force attempts?
+16. Does the device return to a safe state after losing power?
+
+## What should be checked for communication and updates?
+
+17. Is communication between the device and the cloud or app encrypted?
+18. Is the other party's certificate verified (and verification not left disabled)?
+19. Does the cloud API prevent users from operating other users' devices? ([Cloud APIs](/guides/iot-cloud-api/))
+20. Are update files signed and verified on the device? ([OTA updates](/guides/ota-update-security/))
+21. Is there a mechanism that prevents rollback to old versions?
+22. If an update fails partway through, does the device return to a usable state?
+23. Are users notified of available updates in a way they can understand?
+
+## What should be checked from manufacturing to disposal?
+
+The stages after production are easy to overlook.
+
+24. Are suppliers of components verified, and is there a procedure to keep counterfeits out? ([Counterfeit chips](/guides/counterfeit-chips/))
+25. Is the procedure for writing keys at the factory followed? ([Factory key provisioning](/guides/factory-key-provisioning/))
+26. Were debug settings and test accounts removed before shipment? ([Manufacturing process security](/guides/secure-manufacturing/))
+27. Are there rules for handling data and keys on devices returned for refund or repair? ([Returns and repairs](/guides/rma-security/))
+28. Does the device log security-relevant events? ([Device logging](/guides/device-logging/))
+29. Can users easily delete their personal data? (ETSI EN 303 645 5.11)
+30. Is a procedure shown for reliably erasing data at disposal? ([Device decommissioning](/guides/device-decommissioning/))
+
+## How should the checklist be used?
+
+Rather than fixing everything at once, proceed step by step while keeping supporting evidence.
+
+<Steps>
+  <Step title="Select the items that apply">
+    Exclude items that do not fit how the device is built, and write down why. ETSI EN 303 645 provision 5.0-1 also requires the reason to be recorded for each recommendation not met.
+  </Step>
+
+  <Step title="Collect evidence for each “yes”">
+    For each item, keep something you can show people later, such as design documents, results of tests on the actual device, and records of firmware checks.
+  </Step>
+
+  <Step title="Rank the “no” answers by severity">
+    Fix first those that can be exploited remotely or that spread to every unit. "[How to rate severity](/guides/severity-rating/)" is a useful reference for ranking.
+  </Step>
+
+  <Step title="Fill gaps using the text for each country where you sell">
+    Compare against the actual text of the rules in each country where you sell, such as the CRA, JC-STAR and the UK's [PSTI](/guides/uk-psti/) Act. This article does not offer an interpretation of the rules and is not legal advice.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Checks such as reading firmware or connecting to the ports on a board should only be done on your own products or on devices you have permission to test. Doing so on other companies' devices may breach laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["ETSI EN 303 645, the CRA, JC-STAR and NIST IR 8259A take different angles but overlap in much of their content","Checking in four stages (design and development, board and firmware, communication and updates, manufacturing through disposal) makes gaps less likely","Keep device or document evidence for each yes, and a reason for each excluded item","Finally, re-check against the text of the regulations in each country where you sell"]} />

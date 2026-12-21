@@ -1,0 +1,117 @@
+---
+title: "eMMC dumping and analysis: partition layout and designing for protection"
+description: >-
+  How to approach eMMC dumping and analysis, explained through the chip's structure, its internal partitions (boot, RPMB, user) and the readout paths. Checked against a datasheet and the official Linux documentation, with a design that stays safe even if the chip is read.
+definition: >-
+  eMMC is a storage device that combines NAND flash and the controller that manages it in a single component. Internally it is divided into boot partitions, a partition that verifies writes, and a partition for ordinary data, and reading it out yields the device's OS, settings and user data all at once.
+keyPoints:
+  - "eMMC is a single component combining NAND flash and a controller. From outside it can be read like an ordinary storage device"
+  - "It is divided into two boot partitions, RPMB and the user partition, and the user partition can be divided further"
+  - "Right after power-on it runs on a single data line, so it can sometimes be read with only a few wires"
+  - "Protection means encrypting the contents (with the key inside the main chip) and verifying signatures at boot"
+faq:
+  - q: "What is the difference between eMMC and NAND flash?"
+    a: >-
+      eMMC is NAND flash with a controller attached. Error correction and bad-block management are done inside the component, so from outside it can be read as an ordinary storage device. With raw NAND flash, the reading side has to do this work.
+  - q: "Do I need to remove the chip to read an eMMC?"
+    a: >-
+      Not necessarily. It may be readable from the device's OS or bootloader, or by connecting to the necessary lines on the board. The chip is removed and read when no other method works.
+  - q: "Are the boot partitions missing from an ordinary dump?"
+    a: >-
+      They may be. The boot partitions are separate from the user partition, so copying only the user partition leaves them out. On Linux they appear separately as /dev/mmcblkXboot0 and /dev/mmcblkXboot1.
+  - q: "If the eMMC contents are encrypted, is it safe even if read?"
+    a: >-
+      It depends on where the key is kept. If the key is stored in plaintext on the same eMMC, whoever reads it can decrypt the data. Keep the key in a protected area inside the main chip and make it unique per device.
+keywords:
+  - "eMMC dump analysis"
+  - "what is eMMC"
+  - "eMMC dump"
+  - "eMMC partitions"
+  - "eMMC boot partition RPMB"
+---
+
+Smartphones, automotive devices, and Linux-based cameras and appliances often use eMMC to store [firmware](/guides/what-is-firmware/) and user data. This article explains how to approach eMMC dumping and analysis through the chip's structure, its internal partitions and the readout paths, and sets out how manufacturers can protect it.
+
+<Terms>
+  <Term name="eMMC (embedded MultiMediaCard)">
+    A storage device that combines NAND flash and a controller in a single component. The standard is set by JEDEC (a semiconductor standards body).
+  </Term>
+
+  <Term name="Partition">
+    A region of storage divided off by role.
+  </Term>
+
+  <Term name="RPMB (Replay Protected Memory Block)">
+    A small partition inside an eMMC that can only be read and written through a defined procedure.
+  </Term>
+</Terms>
+
+## What kind of component is eMMC?
+
+eMMC is a component that combines [NAND flash](/guides/nand-flash/) and the controller that manages it. Error correction and wear leveling are done inside the component, so from outside it can be treated as an ordinary storage device like an SD card.
+
+As an example, let's look at what kind of component it is using the Kingston [EMMC16G-MW28-04B10 datasheet](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8856/EMMC16G-MW28-04B10.pdf).
+
+- It conforms to the eMMC 5.1 standard (JEDEC JESD84-B51). The package is a BGA with 153 balls
+- The lines are one clock, one command and eight data lines, plus an optional reset line
+- The data bus width can be 1, 4 or 8 lines, and right after power-on or reset only DAT0 is used
+
+The last point matters for readout. With clock, command, DAT0 and power, there is a chance it can be read with only a few wires.
+
+## How is the inside of an eMMC divided?
+
+The same datasheet explains that the contents are divided into two boot partitions, an RPMB partition and the user partition, and that up to four general-purpose partitions can be created from the user partition. On this part, the boot partitions and RPMB are 4,096 KB each.
+
+<Compare caption="Main eMMC partitions (compiled from the Kingston datasheet and the Linux documentation)">
+
+| Partition | What it usually holds | Caution when reading |
+| --- | --- | --- |
+| Boot 1 and Boot 2 | The first bootloader to run | Separate from the user partition. Easy to forget to copy |
+| RPMB | Write counters, anti-rollback values and similar | Can only be read and written through a defined procedure |
+| User (and general-purpose partitions) | OS, apps, settings and user data | Normally the whole of this is copied |
+
+</Compare>
+
+According to the official Linux documentation ([MMC boot partitions](https://docs.kernel.org/driver-api/mmc/mmc-dev-parts.html)), the boot partitions appear as /dev/mmcblkXboot0 and /dev/mmcblkXboot1 and are read-only by default to avoid accidentally making the device unbootable. There is also a feature that makes partitions permanently unwritable, but the documentation says it is not exposed through the Linux interface to avoid bricking devices accidentally or maliciously.
+
+## How is an eMMC read?
+
+Try the methods in order from least to most risk of damage.
+
+<Compare caption="eMMC readout paths">
+
+| Path | What you do | Risk of damage |
+| --- | --- | --- |
+| From the device's OS | If a shell is available, copy the partitions as files | None |
+| From the bootloader | Use readout commands on the [UART](/guides/uart-shell/) console | Small |
+| Connecting on the board | Attach wires to clock, command, DAT0 and power, and read with a reader | Medium |
+| Chip-off | Remove the chip and read it in a BGA socket | Large |
+
+</Compare>
+
+When connecting on the board, you need to prevent the main chip from using the same lines. The method of removing the chip is explained in "[Chip-off readout](/guides/chip-off/)".
+
+## What should you look at in the dumped contents?
+
+First, read the partition table and extract the file systems. On Linux devices these are often in formats such as ext4 that an ordinary PC can open. Copy the boot partitions as separate files and check the version and settings of the [bootloader](/guides/bootloader/).
+
+Points to look at include, for example:
+
+- Whether keys, certificates or passwords are stored in plaintext
+- Whether user data (Wi-Fi passwords, recorded video and so on) is encrypted
+- Whether the bootloader verifies signatures, and what changes if the settings partition is modified
+
+## How should manufacturers protect eMMC?
+
+Design on the assumption that anyone who has the component in hand can read it.
+
+- Encrypt user data and secret values, and keep the key in a protected area inside the main chip. Make the key unique per device
+- Use [secure boot](/guides/secure-boot/), which verifies signatures at every boot, so the device does not boot with modified contents
+- Enable write protection on the boot partitions at shipment
+- Keep anti-rollback values in a place where writes can be verified, such as RPMB
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading the eMMC of another company's device may breach contracts or laws. Attaching wires to a board or removing components can also damage the device. Only do this on your own products or on devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["eMMC is a single component combining NAND flash and a controller, and can be read like an ordinary storage device","It is divided into boot partitions, RPMB and the user partition, and the boot partitions are easy to forget to copy","Right after power-on it runs on one data line, so it can sometimes be read with only a few wires","Protection means encryption (with the key inside the main chip) and secure boot"]} />

@@ -1,0 +1,154 @@
+---
+title: "How to use unblob: recursively extract firmware and keep the parts it cannot identify"
+description: >-
+  How to use unblob, checked against the official GitHub repository and user guide. Covers installation, basic commands and main options, reading the output directory, interpreting unknown chunks and entropy, and when to use it versus binwalk.
+definition: >-
+  unblob is an open-source extraction tool that finds archive, compression and file system chunks in opaque files such as firmware, extracts them recursively, and also carves out and keeps the chunks it could not identify.
+keyPoints:
+  - "unblob determines not only where a chunk starts but also where it ends from the format's rules, and carves out unknown chunks as separate files"
+  - "The basic usage is \"unblob filename\". Use -e for the output directory, -d for the recursion depth (default 10), and --report for a JSON report"
+  - "It uses external extraction tools, so check what is missing with --show-external-dependencies. The Docker version includes the full set"
+  - "Entropy is calculated for unknown chunks, which gives a clue as to whether they are encrypted or compressed"
+faq:
+  - q: "Should I use unblob or binwalk?"
+    a: >-
+      Neither is better; choose by purpose. unblob focuses on extraction and on keeping unknown chunks. binwalk is also suited to viewing a list of the contents. Running the same file through both and comparing the results is another option.
+  - q: "Does unblob run on Windows?"
+    a: >-
+      The installation methods given in the official README are pip, Docker, Nix, Kali Linux and building from source. To use it on Windows, running it inside Docker or a Linux environment is the practical choice.
+  - q: "How should I handle chunks that could not be extracted?"
+    a: >-
+      They are kept in the output directory with names of the form "start-end.unknown". If the entropy is high, they are likely encrypted or compressed, so use them as clues for checking whether the firmware is encrypted or uses a proprietary format.
+  - q: "Is it safe to extract untrusted files?"
+    a: >-
+      The official site points out that it runs without privileges, that it is tested with fuzzing, and that path traversal issues in extraction tools (bugs that write outside the output directory) have been fixed. Even so, it is safest to handle the files you examine inside a disposable virtual machine or container.
+keywords:
+  - "unblob tutorial"
+  - "what is unblob"
+  - "firmware extraction tool"
+---
+
+Once you have obtained a device's [firmware](/guides/what-is-firmware/), the next step is to extract its contents. One of the tools for that is unblob. This article explains what unblob does, how to install and run it, and how to read what comes out, checked against the official [GitHub repository](https://github.com/onekey-sec/unblob) and the [user guide](https://unblob.org/guide/). For how to obtain the firmware itself, see "[Firmware extraction](/guides/firmware-extraction/)".
+
+<Terms>
+  <Term name="Chunk">
+    The range within a file occupied by data in a single format. For example, it is expressed as "from this offset to this offset is SquashFS".
+  </Term>
+
+  <Term name="Recursive extraction">
+    If what comes out of an extraction contains further compressed data or archives, continuing to extract those as well.
+  </Term>
+
+  <Term name="Entropy">
+    A measure of how scattered the data is. Encrypted or compressed data scores high, while plaintext and empty areas score low.
+  </Term>
+</Terms>
+
+## What kind of tool is unblob?
+
+unblob is a tool that finds archive, compression and file system chunks in opaque files (binary lumps, or blobs) and extracts them recursively. It is created and maintained by the security company ONEKEY and published under the MIT license. It is written in Python, with some parts in Rust.
+
+The official site explains its design approach as follows.
+
+- The start of a chunk is found with search rules (patterns), and the end is calculated from each format's specification
+- Ranges that do not match any format are carved out and kept as "unknown chunks". Ranges simply filled with 0x00 or 0xFF are identified automatically
+- Extracted contents are examined again (recursion)
+
+Because it determines both the start and the end, the boundary between what could be extracted and what could not is clear. Knowing "what was left over" is this tool's strength.
+
+Supported formats include SquashFS, JFFS2, UBI/UBIFS, ext, CPIO, ZIP, 7-Zip, gzip, XZ, LZMA and LZ4; the full list is on the official [formats page](https://unblob.org/formats/).
+
+## How do you install unblob?
+
+The installation methods given in the README are as follows. As of December 2026, the latest release is 26.11.26 (27 November 2026), and version numbers take the form year.month.day.
+
+<Compare caption="How to install unblob (compiled from the official README)">
+
+| Method | Example command | Things to watch out for |
+| --- | --- | --- |
+| pip | `pip install unblob` | Install the external extraction tools separately |
+| Docker | `ghcr.io/onekey-sec/unblob:latest` | Includes the full set of extraction tools. Pass in the input and output directories |
+| Nix | `nix profile install nixpkgs#unblob` | |
+| Kali Linux | `sudo apt install unblob` | |
+| From source | `uv sync --no-dev` | Requires Python 3.11 or later and the Rust toolchain |
+
+</Compare>
+
+For some formats, unblob calls external tools such as 7-Zip to extract them. When installed with pip, check for missing tools with the following command.
+
+<CodeBlock title="Check for missing external tools">
+
+```sh
+unblob --show-external-dependencies
+```
+
+</CodeBlock>
+
+## How do you run unblob?
+
+The shortest usage is just to pass a file name. Extracted contents go to a "filename_extract" directory by default.
+
+<CodeBlock title="Basic usage (from the official README)">
+
+```sh
+unblob firmware.bin
+unblob -e /tmp/output firmware.bin
+unblob --report report.json firmware.bin
+```
+
+</CodeBlock>
+
+Here are the commonly used options, taken from the `unblob --help` list in the official documentation.
+
+<Compare caption="Main unblob options (from the official user guide)">
+
+| Option | What it does |
+| --- | --- |
+| `-e`, `--extract-dir` | Sets the extraction directory |
+| `-f`, `--force` | Deletes existing output and extracts again |
+| `-d`, `--depth` | Recursion depth (default 10) |
+| `-n`, `--entropy-depth` | Depth up to which entropy is calculated for unknown chunks (default 1; 0 disables it) |
+| `-S`, `--skip-magic` | Skips files of certain types (JPEG, PNG and others are included by default) |
+| `--report` | Writes chunk offsets, sizes, entropy and so on as JSON |
+| `-k`, `--keep-extracted-chunks` | Keeps the carved-out chunk files |
+| `-v` | Verbose output (up to `-vvv`) |
+
+</Compare>
+
+When you encounter a proprietary format, you can load your own extraction handlers (plugins) with `-P`. It can also be called as a Python library.
+
+## How do you read what comes out?
+
+In the output directory, an "_extract" directory is created for each extracted container, nested inside one another. If there is a file system inside, the Linux directory layout (`etc`, `bin` and so on) is visible as-is.
+
+Ranges that did not match any format are kept with names of the form "start-end.unknown", such as `0-10485760.unknown`. This is where to look.
+
+- **High entropy**: likely encrypted or compressed. With `-vvv`, a plot of the distribution is shown. For how to think about encryption, see "[Firmware encryption](/guides/firmware-encryption/)"
+- **Low entropy**: may be plaintext settings or a format unblob does not know. Look at the strings, or read it in [Ghidra](/guides/ghidra-firmware/)
+
+The `--report` JSON contains the offset, size and entropy of each chunk, and where known, the owner, permissions and timestamps, so it can be used to pass results to other tools or to compare differences between versions.
+
+After extraction, search inside for keys, passwords and old component versions. If you want to examine everything at once, [EMBA](/guides/emba/) can be used. Running the extracted file system to check it is covered in "[Firmware emulation](/guides/firmware-emulation/)".
+
+## How does it compare with binwalk?
+
+[binwalk](/guides/binwalk/) is a tool with the same purpose. Rather than one being better, they place emphasis on different strengths.
+
+<Compare caption="How unblob and binwalk differ (from each tool's official documentation)">
+
+| Aspect | unblob | binwalk (v3) |
+| --- | --- | --- |
+| Main role | Extracts, and also keeps unknown chunks | Lists the contents, and extracts if needed |
+| End of a chunk | Calculated from the format specification | See the article "How to use binwalk" |
+| Hint of encryption | Entropy of unknown chunks | Entropy graph (`-E`) |
+| Report | JSON (`--report`) | See the article "How to use binwalk" |
+
+</Compare>
+
+If in doubt, running the same file through both and comparing what was found and what was left over reduces oversights.
+
+<Callout kind="warning" title="Only on your own company's devices or devices you are permitted to test">
+  Extracting and examining the firmware of another company's product may breach contracts or the law. Handle only the firmware of your own company's products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["unblob finds firmware chunks, extracts them recursively, and also carves out and keeps unknown chunks","The basic usage is unblob filename. -e, -d and --report are commonly used","It needs external extraction tools, so check with --show-external-dependencies","Use the entropy of leftover .unknown files to judge whether they are encrypted or a proprietary format"]} />

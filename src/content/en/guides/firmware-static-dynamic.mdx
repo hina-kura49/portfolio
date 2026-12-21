@@ -1,0 +1,127 @@
+---
+title: "Static and dynamic firmware analysis: how they differ and how to combine them"
+description: >-
+  What do static and dynamic firmware analysis look at, what do they reveal and what do they miss? This guide compares the two in a table and covers how to combine them following the OWASP methodology, plus what to hand over when commissioning an assessment.
+definition: >-
+  Static firmware analysis means looking for weaknesses by reading the files and programs inside without running them; dynamic analysis means checking how the firmware behaves in response to input while running it on real hardware or an emulator. Combining the two reduces both missed issues and false findings.
+keyPoints:
+  - "Static analysis reads without running. It covers a lot of ground quickly, but cannot tell whether an issue actually works"
+  - "Dynamic analysis checks by running. It can show what actually happens, but only sees the paths that were exercised"
+  - "In the OWASP methodology (FSTM), static reading is followed by emulation and dynamic analysis"
+  - "The basic approach is a back-and-forth: list candidates with static analysis and confirm them with dynamic analysis"
+faq:
+  - q: "Which is more important, static or dynamic analysis?"
+    a: >-
+      Neither is enough on its own. Static analysis covers a lot of ground but cannot tell whether an issue is really exploitable. Dynamic analysis produces solid results but only sees the paths that were run. Use them back and forth.
+  - q: "Can static analysis be done without the firmware source code?"
+    a: >-
+      Yes. Read the configuration and scripts in the file system, and read executables with disassembly and decompilation tools. With source code, you can look faster and deeper.
+  - q: "Can dynamic analysis be done without the real device?"
+    a: >-
+      Partly. Run parts of the firmware in an emulator to check them. However, much processing does not run without the real device's hardware, so final confirmation on the real device is the reliable approach.
+  - q: "Can automated analysis tools replace an assessment?"
+    a: >-
+      No. Tools are good at broadly listing candidates for known weaknesses and risky settings, but false findings are mixed in. Whether an issue is really exploitable, and how serious it is, is checked and judged by people.
+keywords:
+  - "firmware static vs dynamic analysis"
+  - "firmware static analysis"
+  - "firmware dynamic analysis"
+  - "firmware analysis methodology"
+  - "OWASP FSTM"
+---
+
+After [extracting firmware](/guides/firmware-extraction/), the ways of looking for weaknesses in it fall broadly into static analysis and dynamic analysis. This article explains how the two differ, what each reveals and misses, and how to combine them. It is also written to help those commissioning an assessment read quotes and reports.
+
+<Terms>
+  <Term name="Static analysis">
+    Examining a program by reading its files and code without running it.
+  </Term>
+
+  <Term name="Dynamic analysis">
+    Examining a program by running it and observing how it behaves in response to input.
+  </Term>
+
+  <Term name="Decompile">
+    Turning a machine-readable program back into a form that is easier for people to read. It cannot be fully restored.
+  </Term>
+</Terms>
+
+## What does static firmware analysis involve?
+
+It means looking for weaknesses by reading the contents without running them. You go through the configuration, scripts and executables in the extracted file system.
+
+Examples of what to look at:
+
+- Whether passwords or keys are written directly into files or programs (this corresponds to [CWE-798](https://cwe.mitre.org/data/definitions/798.html) in [CWE](/guides/cwe/))
+- Whether unnecessary services (such as telnet) are in the startup configuration
+- Whether outdated versions of components (libraries) are used and known [CVEs](/guides/cve/) apply. An [SBOM](/guides/sbom/) (software bill of materials) speeds this up
+- Whether code that receives external input is written in risky ways
+
+Executables are disassembled and decompiled with tools such as [Ghidra](https://github.com/NationalSecurityAgency/ghidra), published by the US NSA.
+
+## What does dynamic firmware analysis involve?
+
+It means running the firmware and checking how it behaves. You run the [firmware](/guides/what-is-firmware/) on the real device or on an [emulator](/guides/firmware-emulation/), send input to the management interface and network services, and see what happens.
+
+- Whether the management interface or API (the interfaces the device exposes) can be entered by skipping authentication
+- Whether crafted input can make the device crash or run unintended commands
+- Whether signature verification can be bypassed during boot or during an update
+- Whether communication is encrypted and certificates are verified
+
+## How do static and dynamic analysis differ?
+
+<Compare caption="Static and dynamic firmware analysis">
+
+| Aspect | Static analysis | Dynamic analysis |
+| --- | --- | --- |
+| Is it run? | No | Yes (real device or emulator) |
+| Coverage | Broad. Even unused code can be read | Only the paths exercised |
+| What it reveals | Candidate weaknesses and their locations | What actually happens |
+| Typical errors | False findings (not actually exploitable) creep in | Missed issues (paths not exercised) occur |
+| What it needs | The extracted contents | A working environment (device, hardware, network) |
+| Ease of automation | Easy | Setting up the environment takes effort |
+
+</Compare>
+
+**With only one of them, either missed issues or false findings remain.** That is why they are used back and forth.
+
+## How should the two be combined?
+
+OWASP's "[Firmware Security Testing Methodology](https://github.com/scriptingxss/owasp-fstm)" (FSTM) divides firmware assessment into nine stages: information gathering, obtaining the firmware, analyzing it, extracting the file system, analyzing the contents (static), emulation, dynamic analysis, runtime analysis, and exploitation. Following this order, the back-and-forth goes like this.
+
+<Steps>
+  <Step title="Read statically and list candidates">
+    Read the configuration, scripts and executables, and list places that look risky.
+  </Step>
+
+  <Step title="Set up an environment to run it">
+    Prepare the real device or run it on an emulator. For parts that do not run, record what is missing.
+  </Step>
+
+  <Step title="Run the candidates and confirm them">
+    Send input to the listed candidates and check whether the issue actually occurs. For those that do not, go back to static analysis to investigate why.
+  </Step>
+
+  <Step title="Assign severity and report">
+    For confirmed issues, assign a severity together with the conditions under which they occur and their impact. Clearly separate out anything that could not be fully confirmed.
+  </Step>
+</Steps>
+
+Automated tools also help. For example, [EMBA](https://github.com/e-m-b-a/emba) is a tool that combines extraction, static analysis, dynamic analysis through emulation and SBOM generation in one. But the lists a tool produces are candidates. Whether an issue is really exploitable is checked and judged by people.
+
+## What should you hand over when commissioning an assessment?
+
+The more you can provide, the deeper the assessment can go in a short period.
+
+- Real devices (ideally two or more, one of which may be taken apart)
+- Firmware update files and a list of versions
+- Design documents, SBOM and source code (as far as you can share them)
+- Accounts for the management interface and app
+
+How to think about cost and duration is explained in "[Cost and duration of IoT device vulnerability assessments](/guides/iot-assessment-cost/)", and the difference between assessments and penetration tests in "[Penetration testing vs. vulnerability assessment](/guides/pentest-vs-vulnerability-assessment/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Analyzing another company's devices or firmware may violate contracts or laws. Only do this on your own products or within the scope you have permission for.
+</Callout>
+
+<KeyPoints title="Summary" items={["Static analysis reads without running and lists candidates broadly","Dynamic analysis checks by running and shows what actually happens","With only one, either missed issues or false findings remain","The basic approach is a back-and-forth: list candidates statically and confirm them dynamically"]} />

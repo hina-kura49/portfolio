@@ -1,0 +1,120 @@
+---
+title: "Return and repair security: protecting data and keys in returned devices"
+description: >-
+  Devices returned for refund or repair still hold user data, keys and links to the cloud. Based on NIST and ETSI documents, this guide covers how to open debug access to investigate faults, how to erase data, and what to check before returning repaired devices or selling refurbished ones.
+definition: >-
+  Return and repair security is the work of preventing data, keys and debug privileges from leaking or being misused from the time a device comes back to the manufacturer or repair centre through a return or repair (RMA) until it is repaired and returned to the user or sold as a refurbished product.
+keyPoints:
+  - "Returned devices still hold user data, keys and links to cloud accounts"
+  - "Let users erase their data before sending, and erase it again at the repair centre on receipt. The three levels in NIST SP 800-88 are a guide to how strongly to erase"
+  - "If you open debug access to investigate faults, open it with a per-device key, and close it and confirm it is closed when you are done"
+  - "Before sending out repaired or refurbished devices, rebuild the firmware, certificates and account links"
+faq:
+  - q: "Do users need to be able to erase their data before sending a device for repair?"
+    a: >-
+      ETSI EN 303 645, the European standard for consumer IoT, makes a function that lets users easily erase their data from the device mandatory (5.11-1). It explains that this particularly has in mind a change of ownership or disposal.
+  - q: "Does resetting to factory settings erase the data?"
+    a: >-
+      How thoroughly it erases depends on the design. NIST SP 800-88 Rev.2 gives a reset menu as an example of a "Clear" technique, but Clear protects against ordinary retrieval and is distinguished from the stronger "Purge". Repair centres should decide at which level they erase.
+  - q: "Can we leave the debug port open so that we can investigate faults?"
+    a: >-
+      Do not leave it open. If it opens the same way on every unit, it can be opened outside the repair centre too. Use a mechanism that can be reopened with a per-device key, and confirm it has been closed when you are done before returning the device.
+  - q: "What should we watch for when selling refurbished products?"
+    a: >-
+      Erase the previous user's data and account links, update to the latest firmware, and confirm that no debug or test settings remain. If certificates may have leaked, revoke them and install new ones.
+keywords:
+  - "device return repair security"
+  - "RMA security"
+  - "repair data erasure device"
+  - "refurbished device security"
+---
+Devices that come back because of a fault or a defect on arrival are not the same inside as when they left the factory. They pass into the hands of repair centres and partner companies with the user's settings, video, Wi-Fi password and links to cloud accounts still inside. This article covers where the risks lie in the return and repair (RMA) process and what to do about them. The process before shipping is covered in "[Manufacturing process security](/guides/secure-manufacturing/)", and the disposal of devices at end of use in "[Device disposal and data erasure](/guides/device-decommissioning/)".
+
+<Terms>
+  <Term name="RMA (Return Merchandise Authorization)">
+    The procedure for accepting returns and repairs. A reference number is issued and used to track the device being returned.
+  </Term>
+
+  <Term name="Refurbished product">
+    A product that is sold again after a returned device has been repaired or inspected.
+  </Term>
+
+  <Term name="Sanitization">
+    Making the data in a storage component impossible to recover with a given level of effort.
+  </Term>
+</Terms>
+
+## What are the risks in returns and repairs?
+
+The risks are on both the user's side and the manufacturer's side.
+
+<Compare caption="Main risks in returns and repairs, and examples of protections">
+
+| Risk | What happens | Example protections |
+| --- | --- | --- |
+| User data remains | The repair centre or the next buyer sees the data | Erase both before sending and after receipt |
+| Account links remain | Another person's device connects to the previous owner's cloud | Remove the link on the cloud side on receipt |
+| Debug left open | A port opened for investigation ships without being closed | Open it with a per-device key and confirm it is closed before returning |
+| Shared repair passphrase | A maintenance password that works on every unit leaks | Use per-device authentication |
+| Component substitution | Non-genuine or tampered components are fitted | Decide component suppliers, and inspect after repair |
+
+</Compare>
+
+The repair work itself also needs protection. [SP 800-53 Rev.5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) from NIST (the US National Institute of Standards and Technology) requires that, when equipment is removed for repair outside the organisation, approval is obtained, data is sanitized from storage components before removal, and after maintenance the security functions are checked to confirm they are working correctly (MA-2). Controlling the configuration of components awaiting repair and of repaired components awaiting return is also listed as a control (SR-11(2)). These are rules for the organisation using the equipment, but things go faster if the repairing side also sets up its service so that customers can follow them.
+
+## Who erases user data, and when?
+
+First, let users erase it themselves before sending. [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3), the European standard for consumer IoT, makes a function that lets users easily erase their data from the device mandatory (5.11-1). User data here includes personal data, user configuration, and cryptographic material such as passwords and keys. The standard explains that this function particularly has in mind a change of ownership or disposal.
+
+However, a faulty device may not be able to perform the erase. The repair centre should also have a procedure for erasing on receipt. The three levels in NIST [SP 800-88 Rev.2](https://csrc.nist.gov/pubs/sp/800/88/r2/final) (September 2025) are a guide to how strongly to erase.
+
+<Compare caption="Three levels of data erasure (compiled from the definitions in NIST SP 800-88 Rev.2)">
+
+| Level | How | Protects against |
+| --- | --- | --- |
+| Clear | Erase with operations available to the user (overwriting, a reset menu and so on) | Recovery through ordinary operations |
+| Purge | Use physical or logical techniques to make recovery infeasible | Recovery beyond ordinary operations |
+| Destroy | Make recovery impossible even with state-of-the-art laboratory techniques; the component can no longer be used | The strongest |
+
+</Compare>
+
+Devices that are repaired and returned keep their components, so this means Clear or Purge. If the design stores data encrypted and makes the contents unreadable by erasing the key, erasing becomes easier even on faulty devices. Also keep a procedure and records for confirming the erasure.
+
+## How should debug access be opened to investigate faults?
+
+To find the cause of a fault, you will want to look inside. On the other hand, if the [debug port](/guides/jtag-swd/) was strongly closed at shipping, even the manufacturer cannot see inside. The caution that setting [STM32](/guides/stm32-security/) readout protection to its strongest level can hinder the investigation of returns is introduced in "[eFuses and readout protection](/guides/efuse-readout-protection/)".
+
+If you open it, do it in the following way.
+
+- Allow reopening only when a key unique to each device is presented. Do not use a method common to every unit
+- Only designated staff in designated places may open it, and record who opened it and when
+- A design where reopening erases the internal keys and user data makes the data easier to protect
+- When the investigation is finished, close it and confirm it is closed before passing it to the next step
+
+## How are repaired and refurbished devices sent back out?
+
+<Steps>
+  <Step title="Accept it and remove the links">
+    Tie the reference number to the device's serial number. On the cloud side, remove the link to the previous owner's account.
+  </Step>
+
+  <Step title="Store it and erase the data">
+    Keep it in a locked location and erase the data at the decided level. Keep a record of the erasure.
+  </Step>
+
+  <Step title="Investigate and repair">
+    If you open debug access, do it as described above. Use replacement components only from the decided suppliers (countermeasures against [counterfeit chips](/guides/counterfeit-chips/)).
+  </Step>
+
+  <Step title="Rebuild and verify">
+    Install the latest [firmware](/guides/what-is-firmware/), and check the security settings (debug disabled, secure boot). If certificates may have leaked, revoke them and install new ones.
+  </Step>
+</Steps>
+
+The items to check can be the same as before shipping. The full set is in the "[IoT security checklist](/guides/iot-security-checklist/)". Records of repair work are clues if something happens later, so keep them rather than deleting them, just like [device logs](/guides/device-logging/).
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to work on">
+  Opening the debug port of another company's device or extracting the data inside may violate laws or contracts. Do this only on your own products or devices you have permission to work on.
+</Callout>
+
+<KeyPoints title="Summary" items={["Returned devices still hold user data, keys and account links","Let users erase before sending, and erase again at the repair centre on receipt","Open debug with a per-device key, and confirm it is closed before returning","Before sending out repaired or refurbished devices, rebuild the firmware, certificates and links"]} />

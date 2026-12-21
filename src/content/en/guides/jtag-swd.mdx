@@ -1,0 +1,147 @@
+---
+title: "What are JTAG and SWD: what debug ports can do, and how to close them"
+description: >-
+  What JTAG and SWD are, explained through the differences in pin count and purpose. Based on standards and chip vendor documentation, this guide covers the risks of shipping with them open, how to close them on chips such as STM32, nRF52840 and ESP32, and what to watch for when choosing how to close them.
+definition: >-
+  JTAG and SWD are ports, and the protocols that run over them, used for debugging (finding and fixing faults): halting a chip to examine its internals and reading or writing its memory. JTAG uses 4 to 5 lines and SWD uses 2. Left open in a product, they become an entry point for reading out or rewriting the firmware.
+keyPoints:
+  - "JTAG was originally a standard for board testing (IEEE 1149.1) and is widely used for debugging as well. SWD is a mechanism created by Arm for debugging over two lines"
+  - "When open, CPU registers, internal flash and RAM can all be read and written. An ST application note treats closing debug as the first protection to consider"
+  - "How to close them differs by chip. Enable mechanisms such as RDP on STM32, APPROTECT on nRF52840 and eFuses on ESP32 in the shipping configuration"
+  - "The more strongly you close them, the less you can do things like investigate returned units. Some chips have a mechanism that lets you reopen them with a key"
+faq:
+  - q: "What is the difference between JTAG and SWD?"
+    a: >-
+      JTAG is a test and debug port defined in IEEE 1149.1 that uses 4 to 5 lines. Multiple chips can be daisy-chained. SWD is a mechanism created by Arm for debugging over two lines, a clock and a bidirectional data line, and is widely used on Arm chips. Some chips support both on the same pins.
+  - q: "Is it safe if we remove the port's pad pattern from the board?"
+    a: >-
+      It raises the bar, but that alone is not enough. The signals can sometimes be picked up from the chip's pins or the traces. Disabling debug in the chip's configuration is the proper approach, and ETSI EN 303 645 also requires debug interfaces to be disabled or protected by authentication.
+  - q: "If we disable debug, won't we be unable to investigate faults?"
+    a: >-
+      With strong protection, yes. ST's application note also warns that RDP level 2 on STM32 can prevent the investigation of returned devices. Some chips have a mechanism that lowers the protection only when a key (password) is presented.
+  - q: "Can debug protection be broken even when it is disabled?"
+    a: >-
+      Yes. On the nRF52840, it has been published that the readout protection can be bypassed by injecting a fault during boot (CVE-2020-27211). Check the chip revisions and advisories, and use a different key on each device so that breaking one unit does not spread.
+keywords:
+  - "what is JTAG"
+  - "what is SWD"
+  - "JTAG vs SWD"
+  - "JTAG security"
+  - "disable debug port"
+---
+
+Sometimes a board has a pattern of 5, 10 or 20 pads left on it. Many of these are debug ports used during development or production testing, and they are often JTAG or SWD. This article explains what JTAG and SWD are, what happens if they are left open when a product ships, and how manufacturers close them. UART, a port for exchanging text, is covered in "[Getting a shell from UART](/guides/uart-shell/)".
+
+<Terms>
+  <Term name="Debug">
+    The work of finding and fixing faults in a program. It involves halting a chip and viewing or changing the values inside.
+  </Term>
+
+  <Term name="JTAG (Joint Test Action Group)">
+    A port and protocol standard defined for testing chips and boards. It is widely used for debugging as well.
+  </Term>
+
+  <Term name="SWD (Serial Wire Debug)">
+    A mechanism created by Arm for debugging over two lines: a clock and a bidirectional data line.
+  </Term>
+
+  <Term name="Boundary scan">
+    A mechanism for testing board wiring by reading or setting the signals on a chip's pins from outside. It is the original purpose of JTAG.
+  </Term>
+</Terms>
+
+## What do JTAG and SWD do?
+
+JTAG and SWD are entry points for connecting to the inside of a chip from outside. Developers connect a debugger (a debugging tool) here to halt the program and view the values inside, or to write programs into the internal flash.
+
+### What is JTAG?
+
+JTAG is a standard defined as IEEE 1149.1, "Test Access Port and Boundary-Scan Architecture" ([IEEE 1149.1-2013](https://standards.ieee.org/ieee/1149.1/4484/)). It was originally created to test the wiring and components of assembled boards.
+
+A paper by Arm engineers, "[Low Pin-count Debug Interfaces for Multi-device Systems](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Low_Pin-Count_Debug_Interfaces_for_Multi-device_Systems.pdf)", describes the JTAG lines as the following 4 to 5.
+
+- TDI (data in) and TDO (data out)
+- TCK (clock)
+- TMS (the signal that switches state)
+- TRST (reset; sometimes omitted)
+
+Because multiple chips can be daisy-chained and it is easy to work with, it has been widely used not only for testing but also for debugging processors.
+
+### What is SWD?
+
+SWD is a debug-only communication mechanism created by Arm. The same paper describes SWD as replacing the four JTAG lines with "a clock and a single bidirectional data line" while covering all the normal debug functions of JTAG. In Nordic Semiconductor's nRF52840 documentation, too, the debug entry point is the two lines SWDCLK and SWDIO ([nRF52840 Debug and trace](https://docs.nordicsemi.com/bundle/ps_nrf52840/page/dif.html)).
+
+<Compare caption="Differences between JTAG and SWD">
+
+| Aspect | JTAG | SWD |
+| --- | --- | --- |
+| Defined by | IEEE (1149.1) | Arm |
+| Number of lines | 4 to 5 (TDI, TDO, TCK, TMS, TRST) | 2 (clock and bidirectional data) |
+| Original purpose | Testing boards and chips | Debugging |
+| Connecting multiple chips | Can be daisy-chained | One-to-one is the norm (there is a version for connecting several) |
+| Mainly used for | Board testing and debugging many processors | Arm microcontrollers and processors |
+| If left open | Reading and writing memory and registers, writing programs | The same |
+
+</Compare>
+
+From an attack perspective, the difference between the two is little more than the number of lines. If either is open, it reaches right inside the chip.
+
+## Why do JTAG and SWD matter for security?
+
+Because they are **entry points that reach further inside than any other protection**. ST's introductory application note on security for [STM32](/guides/stm32-security/), [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) (Rev 15, October 2026), treats attacks on debug ports as the most basic attacks: getting in through JTAG or SWD gives access to CPU registers, internal flash, RAM and peripheral registers, so closing debug is the first protection to consider.
+
+In MITRE's classification of weaknesses, insufficient access control on a chip's debug and test interfaces is also listed as [CWE-1191](https://cwe.mitre.org/data/definitions/1191.html). Among standards, the European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) requires debug interfaces to be disabled or protected by best-practice authentication and access control (5.6-4A). How to read the network camera requirements for [JC-STAR](/guides/jc-star-level1/) ★3 is covered in "[Reading the JC-STAR ★3 network camera requirements from a technical perspective](/guides/jc-star-level3-camera/)".
+
+## What are the risks if JTAG and SWD are left open?
+
+<Compare caption="What happens when debug ports are left open">
+
+| What happens | Details |
+| --- | --- |
+| Contents are read | Firmware, keys and user data are read out from internal flash or RAM |
+| Contents are rewritten | Fake firmware is written. Settings are changed |
+| Behaviour is altered | The program is halted, and the result of a verification check is rewritten so execution continues |
+| Other components are reached | External [SPI flash](/guides/spi-flash/) and similar are read and written through the main chip |
+
+</Compare>
+
+On microcontrollers with internal flash, the [firmware](/guides/what-is-firmware/) never leaves the chip, so the debug port is the main way to extract it. Signature verification in the [bootloader](/guides/bootloader/) also becomes meaningless if debug can halt execution and rewrite the result.
+
+## How do manufacturers close JTAG and SWD?
+
+They disable debug in the chip's configuration when the product ships. The names and strength of the mechanisms differ from chip to chip. The main ones are listed below from the vendors' documentation.
+
+<Compare caption="Examples of how debug is closed on different chips (compiled from each vendor's documentation; detailed behaviour varies with part number and revision)">
+
+| Chip | Mechanism | Behaviour when closed | Reopening |
+| --- | --- | --- | --- |
+| STM32 (ST) | RDP (readout protection) levels 1 and 2 | Level 1 prohibits reading and writing flash from debug. Level 2 disables debug itself, such as JTAG, and also locks the configuration | Going from level 1 to 0 erases all flash. Level 2 cannot be reverted, except on some series that use a predefined key |
+| nRF52840 (Nordic) | APPROTECT (access port protection) | Stops the debugger from reading and writing CPU registers and memory | Released by erasing all flash and more with the ERASEALL command |
+| ESP32 (Espressif) | Disabling JTAG via eFuse | When secure boot or flash encryption is enabled, JTAG stays disabled. It can also be disabled via eFuse without them | eFuses can be written only once, so assume it cannot be reverted |
+
+</Compare>
+
+The sources are [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) for STM32, [nRF52840 Debug and trace](https://docs.nordicsemi.com/bundle/ps_nrf52840/page/dif.html) for nRF52840, and the [ESP32 Security Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) for [ESP32](/guides/esp32-security/). Nordic's documentation states that the initial protection state of the nRF52840 differs by revision (build code), and that from Fxx onward protection is enabled from the start.
+
+### What should you watch for when choosing how to close them?
+
+The more strongly you close debug, the less the manufacturer itself can see inside. AN5156 states that RDP level 2 on STM32 is mandatory for applications that need a higher level of protection, while warning that it can prevent things like investigating returned devices. On the other hand, the same document says that the STM32C5, STM32U0 and STM32U5 series have a mechanism that lowers the protection only when a predefined key (password) is presented to the debug port.
+
+Here are some guidelines for choosing.
+
+- Always close debug when shipping. Do not go into mass production with the development board configuration
+- If you need to investigate returns, use a mechanism that can be reopened with a key, and use a different key for each device
+- If the design erases all contents when reopening, you cannot investigate, but secrets stay protected
+- Treat removing the pad pattern from the board as an additional layer on top of closing it in configuration. ETSI [EN 303 645](/guides/etsi-en-303-645/) also recommends protecting physical ports with the device enclosure, while saying that physical protection is not needed if they are disabled
+
+### Can it be broken even when closed?
+
+Yes. Debug protection is decided when the chip reads its configuration at boot. Examples have been published of bypassing the protection with fault injection, which disrupts voltage or similar at that moment to corrupt the decision. [CVE-2020-27211](https://www.cve.org/CVERecord?id=CVE-2020-27211) on the nRF52840 allows the readout protection (APPROTECT) to be bypassed by injecting a fault during boot. The mechanism and countermeasures are explained in "[What is fault injection](/guides/fault-injection/)". Consider countermeasures in chip revisions together with a design that uses a different key on each device. For the eFuses that hold the protection values, see also "[eFuses and readout protection](/guides/efuse-readout-protection/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Connecting to the debug port of another company's device to read its contents or bypass its protection may violate laws or contracts. Operations that change protection settings may erase contents or make them impossible to restore. Do this only on your own products or devices you have permission to test, and check the procedure first.
+</Callout>
+
+Other terms are collected in the "[Hardware security glossary](/guides/glossary/)".
+
+<KeyPoints title="Summary" items={["JTAG is a 4 to 5 line test and debug standard, and SWD is Arm's 2-line debug mechanism","When open, the CPU, internal flash and RAM can be read and written","How to close them differs by chip; always enable it in the shipping configuration","The more strongly you close them, the harder investigation becomes, so choose together with key-based reopening or erasing contents","There are cases of closed ports being broken by fault injection, so use a different key on each device to limit the damage"]} />

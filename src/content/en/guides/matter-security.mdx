@@ -1,0 +1,151 @@
+---
+title: "Matter security: protections and gaps in setup codes, certificates and updates"
+description: >-
+  How Matter security works, explained in order: PASE with the setup code, CASE with certificates, operational certificates and Fabrics, access control, and update information. It also covers common gaps such as shipping test codes or certificates, and published CVEs.
+definition: >-
+  Matter security is the set of protections built into Matter, the common smart home standard, for adding a device to a home network and for communication between devices after they are added. Peers are first verified with an 8-digit setup code and then with per-device certificates, and communication is encrypted with AES-CCM.
+keyPoints:
+  - "When a device is first added, PASE derives keys from the 8-digit setup code, so only someone who knows the code can connect"
+  - "After it is added, devices verify each other with CASE using operational certificates issued by the Fabric (a per-home circle of trust)"
+  - "Communication is encrypted and integrity-protected with 128-bit AES-CCM. An access control list limits who can do what"
+  - "Common gaps are shipping with the SDK's test codes or certificates, reusing the same code across devices, and insufficient update verification"
+  - "Even if the standard is sound, implementation errors open holes. Track SDK CVEs and keep upgrading"
+faq:
+  - q: "Is a Matter device secure as long as it follows the standard?"
+    a: >-
+      The standard sets the foundation for communication security, but it cannot prevent implementation errors or configuration gaps. CVEs have been published for the public SDK (connectedhomeip) too. You need to keep upgrading the SDK, avoid shipping with test values, and assess your own parts.
+  - q: "What happens if the 8-digit setup code leaks?"
+    a: >-
+      While the device's commissioning window is open, someone who knows the code may be able to add the device to their own Fabric. Make the code unique per device, keep the commissioning window short, and also take care with how labels and packaging are handled.
+  - q: "What is the difference between PASE and CASE?"
+    a: >-
+      PASE establishes a session using a shared secret, the setup code, and is used when a device is first added. CASE establishes a session between operational certificates that chain to the same root certificate, and is used for everyday communication after the device is added.
+  - q: "Who verifies updates for Matter devices?"
+    a: >-
+      The location, size and hash of the update file can be published in the CSA's Distributed Compliance Ledger (DCL). However, treat verification of the update file's signature on the device as something the manufacturer provides, and combine it with verification at boot.
+keywords:
+  - "Matter security"
+  - "Matter PASE CASE"
+  - "Matter vulnerability"
+---
+
+Matter is a standard for connecting home devices such as lights, locks and sensors regardless of manufacturer. It is developed by the Connectivity Standards Alliance (CSA, formerly the [Zigbee](/guides/zigbee-security/) Alliance) and runs over Wi-Fi, Ethernet and [Thread](/guides/thread-security/). This article explains how Matter protects communication, where device makers tend to trip up, and what published weaknesses exist.
+
+Device Attestation, which checks that a device being added is genuine, is explained in "[Smart home hub security](/guides/smart-home-hub-security/)", so this article focuses on the protections before and after it.
+
+<Terms>
+  <Term name="Commissioning">
+    The procedure for adding a new device to the home network and giving it keys and certificates so that it can be used.
+  </Term>
+
+  <Term name="Fabric">
+    A group of devices that trust the same root certificate. It corresponds to a "circle of trust" per home or per managing app. A single device can belong to multiple Fabrics.
+  </Term>
+
+  <Term name="SPAKE2+">
+    A method that derives keys from a short passcode in such a way that the passcode cannot be learned even by eavesdropping.
+  </Term>
+
+  <Term name="NOC (Node Operational Certificate)">
+    The operational certificate that represents a device within a Fabric. It is installed during commissioning.
+  </Term>
+</Terms>
+
+## How does Matter protect communication?
+
+A distinctive feature of Matter's protection is that the way peers are verified changes from stage to stage. According to Nordic Semiconductor's Matter documentation ([Matter network security](https://nrfconnectdocs.nordicsemi.com/addons/ncs-matter/latest/matter/overview/security.html)), NIST P-256 elliptic curve cryptography is used for key exchange and signatures, and message contents are encrypted and integrity-protected with 128-bit AES-CCM.
+
+<Compare caption="Stages of Matter protection (compiled from public documentation and the SDK)">
+
+| Stage | How the peer is verified | Method | Main purpose |
+| --- | --- | --- | --- |
+| Connecting when adding a device | 8-digit setup code (shared secret) | PASE (SPAKE2+) | Only someone who knows the code can connect to the device |
+| Checking the device is genuine | Per-device certificate (DAC) | Device Attestation | Keep out counterfeit or uncertified devices |
+| Communication after adding | Fabric operational certificate (NOC) | CASE (SIGMA) | Talk only to members of the same Fabric |
+| Authorising operations | Access control list (ACL) | View, Operate, Manage and Administer levels | Limit who can do what |
+| Updates | Hashes published in the DCL, etc. | OTA mechanism | Distribute the correct update files |
+
+</Compare>
+
+### PASE: connecting with the setup code
+
+When a device is added for the first time, the app and the device use the 8-digit setup code contained in the QR code on the box or label as a shared secret and establish an encrypted channel with PASE (Passcode-Authenticated Session Establishment). It uses SPAKE2+ internally, so eavesdropping on the radio does not reveal the code itself. The device can store not the code itself but a verification value derived from it (the Verifier).
+
+The public SDK ([connectedhomeip](https://github.com/project-chip/connectedhomeip)) implements rules such as the following.
+
+- The code is in the range 00000001 to 99999998, and easily guessed values such as 11111111, 12345678 and 87654321 are not allowed (`src/setup_payload/SetupPayload.cpp`)
+- PBKDF2, which derives key material from the code, uses 1,000 to 100,000 iterations and a salt of 16 to 32 bytes (`src/crypto/CHIPCryptoPAL.h`)
+
+### CASE with certificates, and operational certificates
+
+During commissioning, the party that manages the Fabric (the commissioner) installs an operational certificate (NOC) and the trusted root certificate on the device. From then on, devices use CASE (Certificate-Authenticated Session Establishment) to present certificates that chain to the same root, verify each other and exchange keys. Internally it uses SIGMA, a signed key exchange method.
+
+The device attestation certificate (DAC) shows "this is a genuine device made by the manufacturer", while the operational certificate (NOC) shows "this is a member of this home". It helps to remember that there are two kinds of certificate with different roles. How to create certificates and where to store them is covered in "[IoT device certificates](/guides/device-certificates/)".
+
+### Access control: deciding who can do what
+
+Matter has a list (Access Control List) that grants each peer within a Fabric privileges at the levels "View", "Operate", "Manage" and "Administer". Even after a peer has been verified by certificate, this list limits what it can do. With "multi-admin", where one device joins the Fabrics of several apps or companies, privileges are also separated per Fabric.
+
+## What are the common configuration gaps in Matter devices?
+
+Even with a solid foundation in the standard, gaps introduced when turning it into a product can break the protection.
+
+### Shipping with the SDK's test values
+
+The public SDK contains test values so that development can start right away. Examples include the test setup code 20202021 used when no setup code has been provisioned (`src/include/platform/CHIPDeviceConfig.h`), the test vendor ID 0xFFF1, and test device attestation certificates published together with their private keys (`credentials/test/attestation/`). If these remain in a product, the setup code becomes a value everyone knows, and device attestation loses its meaning.
+
+### Not making the setup code unique per device
+
+If every unit has the same setup code, one label reveals the code for all of them. This is the same problem as a [shared default password](/guides/iot-default-password/). Generate the code and Verifier per device at the factory and program them in. How the code is generated also depends on [randomness quality](/guides/embedded-randomness/).
+
+### Storing keys in unprotected places
+
+If the private key of the device attestation certificate or the operational certificate's key is stored in plaintext in external flash, it can be read out of the part. The baseline is to store them in a [secure element](/guides/secure-element/) or a protected area inside the chip.
+
+### Forgetting entry points outside Matter
+
+Even if Matter communication is protected, attackers can get in through the same device's vendor-specific app, cloud or debug ports if they are left open. The part that passes Wi-Fi credentials during setup is covered in "[Wi-Fi provisioning security](/guides/wifi-provisioning/)", the BLE path in "[BLE security vulnerabilities](/guides/ble-security/)", and the cloud in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)".
+
+## What published weaknesses are there?
+
+Here are two SDK examples from published [CVE](/guides/cve/) records.
+
+- [CVE-2024-3454](https://www.cve.org/CVERecord?id=CVE-2024-3454) (published July 2024, assigned by Bitdefender): a weakness in connectedhomeip implementing Matter 1.2 that allowed a third party in the same Fabric to learn device information that was supposed to be protected. It is an example of information leaking through an implementation error even though the standard was designed to protect it.
+- [CVE-2025-56363](https://www.cve.org/CVERecord?id=CVE-2025-56363) (published July 2026): several clusters (units of functionality) in the SDK used pointers without checking them, and the record states that an unauthenticated remote party could crash the device (denial of service) with a crafted read request.
+
+In both cases the cause is an implementation error, not a weakness in the standard's cryptography. Products that include the SDK need a process for tracking and pulling in SDK updates.
+
+## What should you watch for in the update mechanism?
+
+Matter has a mechanism for updating device software (OTA). In the CSA's Distributed Compliance Ledger (DCL, a public ledger of certification information), the URL, size and hash of the update file can be published for each model and version. The DCL documentation ([model.md](https://github.com/zigbee-alliance/distributed-compliance-ledger/blob/master/docs/transactions/model.md)) specifies that the hash uses an algorithm of 256 bits or more (such as SHA-256) and cannot be changed once published.
+
+However, the hash only shows whether "the distributed file is the same as the one in the ledger"; it does not replace a mechanism that verifies what the device boots. Manufacturers combine signature verification of the update file with verification at boot ([secure boot](/guides/secure-boot/)). The overall design of updates is explained in "[OTA update security](/guides/ota-update-security/)".
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Are any test values left?">
+    Check, in both the shipped [firmware](/guides/what-is-firmware/) and the factory programming procedure, that the setup code, Verifier, vendor ID and device attestation certificate are not the SDK's test values.
+  </Step>
+  <Step title="Are codes and keys unique per device?">
+    Check that the setup code, Verifier and device attestation certificate key differ per device, and that keys are not stored in plaintext outside the chip.
+  </Step>
+  <Step title="Is the commissioning window opened only when needed?">
+    Check the conditions and duration for opening the commissioning window, and whether it opens only when the user takes action.
+  </Step>
+  <Step title="Are privileges tightly limited?">
+    When you add custom features, check that the privilege level required for each operation is set correctly, and that settings cannot be changed with View.
+  </Step>
+  <Step title="Can you keep the SDK updated?">
+    Check that you record the version of the SDK you include ([SBOM](/guides/sbom/)) and that you are set up to build and distribute an update when a CVE is published.
+  </Step>
+  <Step title="Have you checked entry points outside Matter?">
+    Check your own app, cloud, debug ports and the Thread and Wi-Fi layers within the same scope.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting to other people's devices without permission or tampering with their communication may break the law. Only test your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Verification changes by stage: PASE with the 8-digit code at first, then CASE with operational certificates after the device is added","The device attestation certificate (DAC) and the operational certificate (NOC) have different roles","Do not ship with test codes or certificates. Make codes and keys unique per device","SDKs get CVEs too. Set up a process to keep pulling in updates","Protect updates with signatures and verification at boot, in addition to the DCL hashes"]} />

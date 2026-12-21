@@ -1,0 +1,107 @@
+---
+title: "Hardware supply chain attacks: where they get in and how to defend"
+description: >-
+  What a hardware supply chain attack is, broken down by where it gets in: design, components, manufacturing, logistics and repair. Drawing on primary sources such as NIST SP 800-161, CISA's HBOM framework and an FBI alert, this guide sets out the defenses device manufacturers can use.
+definition: >-
+  A hardware supply chain attack tampers with components or firmware, or slips in counterfeits, somewhere along the path before a device reaches its user: design, component sourcing, manufacturing, logistics or repair. Because it gets in before the device itself is attacked, it is hard to detect after shipment.
+keyPoints:
+  - "The points of entry span the whole life of a device: design, components, manufacturing, logistics and repair"
+  - "NIST SP 800-161 Rev.1 names three supply chain risks: malicious functionality, counterfeits, and poor manufacturing quality"
+  - "Cheap devices with malware installed before shipment are actually on the market, and the FBI issued an alert in 2025"
+  - "Defense combines component lists (HBOM and SBOM), supplier selection, incoming inspection and signature verification at boot"
+faq:
+  - q: "Are hardware supply chain attacks really happening?"
+    a: >-
+      Yes. In June 2025 the FBI warned that devices such as TV streaming devices and digital picture frames, with malware installed before purchase, were being used as proxies by criminals. Attacks that plant circuits inside chips have been demonstrated in research, but few publicly confirmed incidents exist.
+  - q: "How does it differ from a software supply chain attack?"
+    a: >-
+      In hardware, the components themselves, circuit boards, manufacturing processes and repair channels are also ways in. The big difference is that it is hard to fix after the fact, and once shipped, recalls or replacements may be needed.
+  - q: "Is there anything a small manufacturer can do?"
+    a: >-
+      Yes. Four things can be started regardless of size: buy components from authorized distributors, record part numbers and lot numbers at incoming inspection, create and maintain a component list, and sign firmware and verify it at boot.
+  - q: "What is an HBOM?"
+    a: >-
+      A list of hardware components (Hardware Bill of Materials). In September 2023 CISA published a framework that defines how to name component types and which fields to include for each use case.
+keywords:
+  - "hardware supply chain attack"
+  - "device supply chain risk management"
+  - "HBOM"
+---
+
+When people think of device security, they tend to picture attacks after shipment. But before a device reaches its user, it passes through the hands of many companies and people: design, component sourcing, assembly, logistics and repair. If it is tampered with anywhere along the way, the device cannot be trusted from the start. This article covers where hardware supply chain attacks can happen and what manufacturers should protect against.
+
+<Terms>
+  <Term name="Supply chain">
+    The whole chain from component sourcing through manufacturing, logistics, sales and repair by which a product reaches its users and is used.
+  </Term>
+
+  <Term name="C-SCRM (Cybersecurity Supply Chain Risk Management)">
+    Activities to identify, assess and reduce security risks that enter through the supply chain.
+  </Term>
+
+  <Term name="HBOM (Hardware Bill of Materials)">
+    A list of the components used in a device. The hardware counterpart of the software component list (SBOM).
+  </Term>
+</Terms>
+
+## What does a hardware supply chain attack target?
+
+The aim is to bring functions or weaknesses the maker does not know about into a device that users trust as "the real thing." The US NIST (National Institute of Standards and Technology) [SP 800-161 Rev.1](https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final) (May 2022, updated November 2024) names three supply chain risks for the products and services an organization uses: those containing malicious functionality, counterfeits, and those that are vulnerable because of poor manufacturing and development practices.
+
+Applied to hardware, these become the following three.
+
+- Tampered items: hidden functions are added to circuits, boards or [firmware](/guides/what-is-firmware/). Ones planted inside a chip are called "[hardware Trojans](/guides/hardware-trojan/)"
+- Counterfeits: components posing as genuine parts get mixed in. These are covered in detail in "[Countering counterfeit chips](/guides/counterfeit-chips/)"
+- Poor workmanship: even without malice, keys leak during manufacturing, debug ports ship open, and so on
+
+## Where do attacks get in?
+
+<Compare caption="The life of a device, and example points of entry">
+
+| Stage | What can happen | Main defenses |
+| --- | --- | --- |
+| Design | Purchased circuit blocks (IP) or reference designs contain hidden functions | Use IP of trusted origin, design reviews |
+| Component sourcing | Counterfeit, used or swapped components get mixed in | Buy from authorized distributors, incoming inspection |
+| Manufacturing | Firmware being programmed is swapped, keys are taken out | Process control, protecting [key provisioning in the factory](/guides/factory-key-provisioning/) |
+| Logistics and sales | Opened before delivery, and components or contents replaced | Seal checks, [tamper detection](/guides/tamper-resistance/) |
+| Repair and returns | A device sent for repair comes back tampered with | [Securing returns and repairs](/guides/rma-security/) |
+
+</Compare>
+
+The stages after shipment are easy to overlook. If devices returned through repair or returns are refurbished and shipped again without checking for tampering, that becomes a way in. If used devices are disposed of without wiping their contents, keys and settings get out and become material for attacking other units of the same product. Disposal is covered in "[Device decommissioning and data erasure](/guides/device-decommissioning/)."
+
+Defenses in the manufacturing process are covered in detail in "[Manufacturing process security](/guides/secure-manufacturing/)."
+
+## Have real attacks happened?
+
+Yes. In its alert of 5 June 2025 ([I-060525-PSA](https://www.ic3.gov/PSA/2025/PSA250605)), the FBI reported on a scheme called BADBOX 2.0. TV streaming devices, projectors, aftermarket in-car devices, digital picture frames and similar products either had malware installed before purchase or made users install apps with backdoors during initial setup, and were used as proxies by criminals. As signs to watch for, the FBI lists devices from unknown brands, Android devices that have not been officially certified, and unexplained network traffic.
+
+On the other hand, attacks that plant circuits inside chips have been demonstrated in research, but few publicly confirmed incidents exist. It is important not to assume they are "common" based on press reports alone, and to assess the risk within what can be confirmed from primary sources.
+
+## Where should manufacturers start?
+
+<Steps>
+  <Step title="Create a component list">
+    List the components and firmware you use. For software this is the [SBOM](/guides/sbom/); for hardware, the HBOM. On 25 September 2023 CISA published the "[HBOM Framework](https://www.cisa.gov/resources-tools/resources/hardware-bill-materials-hbom-framework-supply-chain-risk-management)," which sets out how to name component types and which fields to include for each use case.
+  </Step>
+
+  <Step title="Choose suppliers and put the rules in contracts">
+    Buy components from authorized distributors, and agree in contracts with manufacturing contractors how keys and firmware are handled. NIST [IR 8276](https://csrc.nist.gov/pubs/ir/8276/final) (February 2021) draws on industry case studies to set out key practices that organizations of any size can use.
+  </Step>
+
+  <Step title="Check at incoming inspection and before shipment">
+    When components arrive, check and record part numbers, lots and appearance. Before shipment, check that the programmed firmware is the correct version.
+  </Step>
+
+  <Step title="Design so that tampered devices do not run">
+    If [secure boot](/guides/secure-boot/) verifies the firmware signature at every boot, firmware swapped along the way will not run. Using per-device keys means a leak from one unit does not spread.
+  </Step>
+</Steps>
+
+How far to go depends on why the device would be targeted and how much damage tampering would cause. "[Threat modeling for IoT](/guides/threat-modeling-iot/)" is a useful reference for this way of thinking. For an example on the software side, see also "[The xz backdoor](/guides/xz-backdoor/)."
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Open devices or read out their contents to examine components and boards only on your own products or on devices you have permission to examine.
+</Callout>
+
+<KeyPoints title="Summary" items={["Hardware supply chain attacks can get in at any point: design, components, manufacturing, logistics or repair","Think of the risks in three groups: tampered items, counterfeits and poor workmanship","Devices with malware installed before shipment are actually on the market","Defend by combining component lists, supplier management, incoming inspection and signature verification"]} />

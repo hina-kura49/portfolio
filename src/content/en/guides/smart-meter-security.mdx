@@ -1,0 +1,115 @@
+---
+title: "Smart meter security: where attacks land and the rules that apply"
+description: >-
+  Smart meters handle information about daily life in the form of electricity usage, and because there are so many of them, a weakness has wide reach. This covers the entry points most likely to be targeted, published CVEs, what manufacturers should check, what users should watch out for, and the rules that apply in Japan and abroad.
+definition: >-
+  Smart meter security means protecting meters that measure usage of electricity and other utilities and send it over a network, together with the surrounding networks, data collection equipment and systems, from tampering with meter readings, information leaks and abuse of remote operations. A weakness in one unit applies to many meters of the same model, so protection covers the whole system.
+keyPoints:
+  - "Smart meters handle usage information that reveals how people live, and remote operations that cut off or limit the electricity supply"
+  - "The scope of protection covers not only the meter itself but also the communication network, data collection equipment, the link to devices in the home, and the utility's systems"
+  - "Published CVEs include a case where a data collection device's admin page had no authentication, and buffer overflow cases"
+  - "In Japan, the ministerial ordinance on technical standards for electrical equipment requires cybersecurity to be ensured for computers that manage electrical facilities"
+faq:
+  - q: "What can be learned from a smart meter?"
+    a: >-
+      Fine-grained usage over time can sometimes reveal whether people are home or away, when they get up, and what kinds of appliances they use. For this reason, usage information is treated as close to personal information and protected both in transit and in storage.
+  - q: "What happens if a smart meter is taken over?"
+    a: >-
+      Possible consequences include meter readings being altered, usage information leaking, and remote operation features being abused. Because many meters of the same model are installed, a single weakness may have a wide impact.
+  - q: "Is there anything to watch out for when connecting to devices in the home (HEMS)?"
+    a: >-
+      Do not share the authentication information used to connect the meter to devices in the home with others, and use it only in the settings of the device being connected. Keep the firmware and accounts of the connected devices (such as a HEMS controller) up to date, like any other IoT device.
+  - q: "Where should manufacturers start?"
+    a: >-
+      Start by drawing the meter, communication network, data collection equipment and utility systems on a single diagram, and writing down which keys are used where and from where remote operations can arrive. Then check that against the rules the utility requires and the regulations of export markets.
+keywords:
+  - "smart meter security"
+  - "smart meter vulnerability"
+  - "smart meter privacy"
+---
+
+A smart meter is a meter that measures usage of electricity and other utilities and sends it over a network. Besides reducing the work of meter reading, it is also used for pricing based on fine-grained usage over time and for working with devices in the home. On the other hand, because it handles information that reveals how people live and remote operations that affect the electricity supply, the impact of a weakness is large. This article covers, in order, the entry points most likely to be targeted, public cases, what manufacturers should check, what users should watch out for, and the rules that apply.
+
+## What does a smart meter need to protect?
+
+Protecting a smart meter does not end with the meter itself. The meter, the communication network, the data collection equipment (concentrators and gateways), the utility's systems and the link to devices in the home form one continuous system.
+
+There are three main things to protect.
+
+- **Usage information.** Fine-grained values over time can reveal whether people are home or away, and the timing of their daily life
+- **The accuracy of meter readings.** They are the basis for billing, so they must not be altered
+- **Remote operations.** Features that cut off or limit the supply, or send settings and updates, affect many homes at once if abused
+
+## Which entry points into a smart meter are most likely to be targeted?
+
+<Compare caption="Entry points most likely to be targeted in a smart meter system">
+
+| Entry point | Common weaknesses | Impact |
+| --- | --- | --- |
+| The meter's optical port and circuit board | Weak authentication on the maintenance port, open debug interfaces | Reading settings and keys, altering values |
+| Wireless link between the meter and the collection equipment | Weak encryption or peer verification, the same key on every unit | Eavesdropping, impersonation |
+| Data collection equipment | Missing authentication on the admin page, memory handling errors | Impact on many meters |
+| Link to devices in the home | Handling of authentication information, weaknesses in the connected devices | Leakage of usage information |
+| The utility's systems and customer-facing services | Missing API authorization checks | Viewing other people's information |
+| Firmware updates | No signature verification | Fake firmware |
+
+</Compare>
+
+If every unit uses the same key, extracting the key from one unit works on every meter of the same model. The approach of per-device keys will be covered in "[IoT key management](/guides/device-key-management/)".
+
+## What public cases are there?
+
+Among published [CVEs](/guides/cve/), weaknesses in the data collection equipment and surrounding systems are more common than in the meters themselves.
+
+- [CVE-2025-13510](https://nvd.nist.gov/vuln/detail/CVE-2025-13510): A weakness in which a smart meter gateway exposed its web admin page without authentication. According to the NVD record, unauthenticated users could view and change important settings
+- [CVE-2021-26777](https://nvd.nist.gov/vuln/detail/CVE-2021-26777): A weakness in which the web processing of a smart meter data collection device (concentrator) had a buffer overflow (an error that writes to memory beyond a set size), allowing arbitrary code execution
+- [CVE-2025-30254](https://nvd.nist.gov/vuln/detail/CVE-2025-30254): A weakness in a product that let an unauthenticated attacker obtain a smart meter's serial number from the owner's username. An example of a missing authorization check in the surrounding system rather than the meter itself
+
+Collection equipment bundles many meters and connects them to the utility's systems, so a weakness in one unit has wide reach. Admin page weaknesses are also explained in "[Vulnerabilities in IoT device admin pages](/guides/iot-web-admin/)".
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Draw the whole system">
+    Put the meter, communication network, collection equipment, utility systems and devices in the home on a single diagram, and write down which keys are used where and from where remote operations can arrive. The approach is explained in "[Threat modeling](/guides/threat-modeling-iot/)".
+  </Step>
+  <Step title="Use per-device keys">
+    Check that keys for encrypting and authenticating communication are not the same on every unit. Keep keys in a protected area inside the chip.
+  </Step>
+  <Step title="Check the collection equipment and admin pages">
+    Check admin pages and service ports for missing authentication and memory handling errors.
+  </Step>
+  <Step title="Check updates and remote operations">
+    Check that update files are signed, and that heavy commands such as cutting off the supply are accepted only from legitimate senders.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Opening installed meters or intercepting their communication can violate laws or contracts, and also affects electrical safety. Only check your own products or test equipment you have permission to use.
+</Callout>
+
+## What should users watch out for?
+
+The meter itself belongs to the utility, and users do not change its settings. What users mainly need to watch is the link to devices in the home.
+
+- Do not share the authentication information for connecting to the meter with others, and use it only in the settings of the device being connected
+- Keep the [firmware](/guides/what-is-firmware/) and accounts of the HEMS (a device that manages electricity usage in the home) and its app up to date, like any other IoT device
+- When passing usage information to an outside service, check who it goes to and what it will be used for
+
+## Which rules apply to smart meters?
+
+In Japan, Article 15-2 of the [Ministerial Ordinance Establishing Technical Standards for Electrical Equipment](https://laws.e-gov.go.jp/law/409M50000400052) requires that cybersecurity be ensured for computers that manage the operation of electrical facilities for business use (excluding small-scale electrical facilities for business use), so that there is no risk of harm to people or property or of significant disruption to the electricity supply.
+
+<Compare caption="Main rules related to smart meters">
+
+| Rule | How it applies | Detailed article |
+| --- | --- | --- |
+| Ministerial Ordinance Establishing Technical Standards for Electrical Equipment, Article 15-2 | Ensuring cybersecurity of computers that manage the operation of electrical facilities for business use | This article |
+| IEC 62443 | A series of international standards for the security of control systems and components | [What is IEC 62443](/guides/iec-62443/) |
+| EU CRA | For the category, see the item to be confirmed below | [CRA compliance](/guides/cra-overview/) |
+
+</Compare>
+
+This is not legal advice. Decide what applies to your products together with your contracts with utilities and review by experts.
+
+<KeyPoints title="Summary" items={["Smart meters handle information that reveals how people live and remote operations that affect the supply","The scope of protection extends to the meter, the communication network, the collection equipment, the utility's systems and the link to devices in the home","Published CVEs are most common in collection equipment and surrounding systems","Use per-device keys and verify the senders of heavy remote commands"]} />

@@ -1,0 +1,130 @@
+---
+title: "Payment terminal security: the protections PCI PTS requires and the entry points attackers target"
+description: >-
+  An overview of card payment terminal security: the entry points most often targeted, public cases (CVEs and CISA alerts), what manufacturers should check, what merchants should watch for, and the applicable rules (PCI PTS POI, PCI DSS and Japan's guidelines).
+definition: >-
+  Payment terminal security means protecting the terminals that read cards and accept personal identification numbers (PINs) so that card data and PINs cannot be stolen by opening the terminal and adding parts, swapping it out, or rewriting its software.
+keyPoints:
+  - "Payment terminals sit at the counter where anyone can touch them. Design them on the assumption that they will be physically opened or swapped"
+  - "Protection of the terminal itself is required by PCI PTS POI (currently v7.0), and handling at the store by PCI DSS Requirement 9.5"
+  - "Public cases include a flaw that allowed the bootloader to be rolled back to an older version over USB (CVE-2023-4818) and malware that extracts card data from the point-of-sale PC"
+  - "Manufacturers check tamper resistance, key protection, signed firmware and how maintenance ports are closed. Merchants keep maintaining a terminal inventory and inspections"
+faq:
+  - q: "What is PCI PTS?"
+    a: >-
+      It is the set of security requirements, and the testing program behind them, for PIN-accepting terminals and other devices, defined by PCI SSC, the card industry body. Version 7.0 of the POI requirements for terminals was published in May 2025.
+  - q: "How do PCI PTS and PCI DSS differ?"
+    a: >-
+      PCI PTS covers the design of the terminal as a device, and the manufacturer has it tested. PCI DSS covers the operations of businesses that handle card data; for terminals, Requirement 9.5 requires keeping an inventory, inspecting them periodically, and training staff.
+  - q: "What should a store check on its payment terminals?"
+    a: >-
+      Keep the list of installed terminals (model and serial number) up to date, and at a set interval look for signs of opening, extra parts or substitution. Verify the identity of anyone who claims to be there for maintenance before letting them touch a terminal.
+  - q: "Can magnetic stripe payments still be used?"
+    a: >-
+      Japan's Credit Card Security Guidelines version 6.1 (March 2026) prohibit magnetic fallback, where a terminal switches to the magnetic stripe when the chip cannot be read, for payment terminals developed or replaced from April 2026 onward.
+keywords:
+  - "payment terminal security"
+  - "PCI PTS POI"
+  - "POS terminal vulnerability"
+---
+
+The card payment terminal next to a store's register is a device that receives card data and personal identification numbers (PINs) directly. And it sits where anyone can reach it. For that reason, card industry rules have required physical protection for these terminals earlier than for other consumer devices. This article covers the entry points most often targeted on payment terminals, public cases, and what manufacturers and merchants should check.
+
+<Terms>
+  <Term name="POI (Point of Interaction)">
+    The terminal where a customer has a card read or enters a PIN. The card industry's name for a payment terminal.
+  </Term>
+
+  <Term name="PCI SSC (Payment Card Industry Security Standards Council)">
+    The body set up by the international card brands to create card security rules. It publishes PCI DSS and PCI PTS.
+  </Term>
+
+  <Term name="Skimming">
+    Stealing card data or PINs by adding parts to a terminal or swapping it out.
+  </Term>
+</Terms>
+
+## Where are payment terminals most often targeted?
+
+Entry points to a payment terminal fall into those that come from "someone who has the terminal in hand" and those that come from "the store systems it connects to".
+
+<Compare caption="Entry points most often targeted on payment terminals and their surroundings">
+
+| Entry point | What can happen | Main protection |
+| --- | --- | --- |
+| Opening the terminal or adding parts | Card reads or PIN entry are stolen | [Tamper resistance](/guides/tamper-resistance/) (erase keys when opened), checking for signs of opening |
+| Swapping the whole terminal | PINs are collected with a fake terminal | Terminal inventory and serial number checks |
+| Maintenance ports such as USB and serial | The bootloader or firmware is rewritten | Authentication or disabling of maintenance ports |
+| Firmware updates | Rollback to an old version, installation of fake software | [Signature verification](/guides/firmware-signing/) and rollback prevention |
+| Where keys are stored | Keys protecting PINs and card data are extracted | A protected location such as a [secure element](/guides/secure-element/) |
+| The connected point-of-sale PC | Malware that extracts card data from memory | Network segmentation, encryption inside the terminal |
+
+</Compare>
+
+### Protection inside the terminal and protection in store operations are separate things
+
+However hardened a terminal is, it means nothing if it gets swapped. Conversely, even if a store inspects every day, it cannot be protected if the keys inside the terminal are easy to extract. Card industry rules also set requirements separately for the terminal's design (PCI PTS) and the store's operations (PCI DSS).
+
+## What public cases are there?
+
+Only cases confirmed through a [CVE](/guides/cve/) or announcements by public bodies are listed here. Fixes or countermeasures have been published for all of them.
+
+### Flaws that reached the boot process through a maintenance port (2024)
+
+In January 2024, Poland's CERT Polska disclosed five flaws in Android-based payment terminals ([CERT Polska report](https://cert.pl/en/posts/2024/01/CVE-2023-4818/)). CVE-2023-4818 allows the [bootloader](/guides/bootloader/) to be rolled back to an older version, and CVE-2023-42134 allows hidden commands to overwrite a signed partition and run code on the terminal. Both require physical access to USB, and the manufacturer has fixed them. They show how important maintenance ports and rollback prevention are. The USB entry point is explained in "[USB attack surface](/guides/usb-attack-surface/)".
+
+### Malware that extracts card data from the point-of-sale PC (2014)
+
+In July 2014, US-CERT (now CISA) issued an alert about a malware called "Backoff" that targets store point-of-sale systems ([TA14-212A](https://www.cisa.gov/news-events/alerts/2014/07/31/backoff-point-sale-malware)). It gets in by brute-forcing remote access logins, then scrapes card magnetic stripe data from the memory of running programs and sends it out. As countermeasures, the alert lists segmenting the payment network, restricting outbound traffic, and two-factor authentication, among others. Encrypting data inside the terminal at the moment it is read reduces what can be stolen further down the line.
+
+## What should manufacturers check?
+
+According to PCI SSC's official explanation ([publication of PTS POI v7.0](https://blog.pcisecuritystandards.org/just-published-pts-poi-v7-0)), v7.0, published in May 2025, strengthens protection against physical tampering and malware insertion and newly requires protection of biometric interfaces. Keys must have an effective strength of at least 128 bits. Here is an example of the order in which a manufacturer checks things.
+
+<Steps>
+  <Step title="Are keys erased if the terminal is opened?">
+    Check that, against attempts such as opening the case, drilling holes or adding parts, a mechanism detects them and erases the secret keys. The PIN entry part is examined especially strictly.
+  </Step>
+
+  <Step title="Are maintenance ports closed?">
+    Check that, in the shipped state, settings cannot be changed or data written through ports such as USB, serial and [JTAG](/guides/jtag-swd/). Also look for hidden commands and leftover development features.
+  </Step>
+
+  <Step title="Is firmware verified by signature, and is rollback to old versions blocked?">
+    Verify the signature at every boot and every update, and stop rollback to old, flawed versions.
+  </Step>
+
+  <Step title="Are keys and card data protected inside the terminal?">
+    Keep keys inside a protected component, and encrypt card data immediately after reading it. Design it so that plaintext is never handed to the connected point-of-sale PC.
+  </Step>
+</Steps>
+
+## What should merchants watch for?
+
+According to PCI SSC's [FAQ](https://www.pcisecuritystandards.org/faqs/are-point-of-interaction-devices-required-to-be-physically-secured-for-example-with-a-cable-or-tether-to-prevent-removal-or-substitution-to-meet-pci-dss-requirement-9-5/), PCI DSS Requirement 9.5 requires that card-present terminals placed in stores be protected from tampering and substitution. It consists of the following three things, and does not go so far as to require tethering terminals with a cable.
+
+- **Keep the terminal inventory up to date.** Record model, serial number and location
+- **Inspect periodically.** Look for signs of opening, extra parts, broken seals or substitution
+- **Train staff.** Verify the identity of anyone claiming to do inspection or repair, and report suspicious behavior
+
+In addition, apply terminal software updates following the guidance of the payment service provider or the manufacturer.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Open payment terminals or examine their communications only on your own products or devices you have permission to test. Touching terminals installed in stores can violate laws or contracts.
+</Callout>
+
+## What rules apply to payment terminals?
+
+<Compare caption="Main rules relevant to payment terminals">
+
+| Rule | Who must follow it | What it requires for terminals |
+| --- | --- | --- |
+| PCI PTS POI (v7.0) | Terminal manufacturers | Tamper resistance, key protection, firmware protection. Approved after testing |
+| PCI DSS Requirement 9.5 | Businesses and stores that handle cards | Terminal inventory, periodic inspection, staff training |
+| Credit Card Security Guidelines (version 6.1) | Merchants and businesses in Japan | Chip-based payment, prohibition of magnetic fallback on terminals developed or replaced from April 2026 onward, and more |
+
+</Compare>
+
+Japan's guidelines are compiled by the Credit Transaction Security Council ([key points of the version 6.1 revision](https://www.j-credit.or.jp/security/pdf/Creditcardsecurityguidelines_6.1_revisionpoint.pdf)). This article is not legal advice, so confirm what applies to your company with your payment service provider or an expert. Payment terminals can also fall under the EU's "[CRA](/guides/cra-overview/)" as connected products.
+
+<KeyPoints title="Summary" items={["Payment terminals sit where anyone can touch them, so design them on the assumption that they will be opened or swapped","The terminal's design is governed by PCI PTS POI (v7.0), and the store's operations by PCI DSS Requirement 9.5","Public cases include a flaw that allowed the bootloader to be rolled back over USB and malware that extracts card data from the point-of-sale PC","Manufacturers keep checking tamper resistance, maintenance ports, signatures and rollback prevention, and key storage; merchants keep up inventory, inspection and training"]} />

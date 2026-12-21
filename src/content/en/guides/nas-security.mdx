@@ -1,0 +1,111 @@
+---
+title: "NAS security and vulnerabilities: why ransomware targets them"
+description: >-
+  NAS security and vulnerabilities, covered in order: the entry points most often targeted, public cases listed in KEV, what manufacturers should check, user settings and backups, and the regulations that apply. Explains why a NAS exposed to the internet is a target.
+definition: >-
+  NAS security means protecting a network-attached file store (NAS) from takeover from outside, ransom demands through encryption, and data theft. Most NAS devices have features and apps for use from outside, so the core is narrowing those entry points.
+keyPoints:
+  - "A NAS concentrates important data in one place and has features for use from outside, which makes it a frequent ransomware target"
+  - "The U.S. CISA KEV catalog (a list of vulnerabilities confirmed to be exploited) includes NAS vulnerabilities from several manufacturers"
+  - "Vulnerabilities in models whose support has ended will not be fixed, so manufacturers should announce the end date in advance and users should replace them"
+  - "The pillars of user protection are three: do not expose it directly to the internet, keep it updated, and keep backups somewhere other than the NAS"
+faq:
+  - q: "If I keep backups inside the NAS, am I prepared for ransomware?"
+    a: >-
+      Not enough. If the whole NAS is encrypted, the backups inside become unusable too. The basic approach is to keep a copy that cannot be modified somewhere other than the NAS. Snapshots (records of the state at a point in time) also help.
+  - q: "What should I do if I want to use my NAS from outside?"
+    a: >-
+      Avoid exposing the NAS interface directly through port forwarding on your router, and use a VPN (an encrypted private tunnel) or a relay service provided by the manufacturer. Manufacturers' advisories also ask users to disable port forwarding and automatic UPnP forwarding.
+  - q: "Can I keep using a NAS whose support has ended?"
+    a: >-
+      Even if new vulnerabilities are found they will not be fixed, so it is safer not to use it anywhere reachable from outside. In the cases listed in KEV, manufacturers also recommended replacing models whose support had ended.
+keywords:
+  - "NAS security vulnerabilities"
+  - "NAS ransomware"
+  - "NAS internet exposure risk"
+---
+
+A NAS (Network Attached Storage) is a file store connected to a home or office network. Important data such as photos, accounting records and design drawings gather in one place. Modern NAS devices are small servers with features for viewing files from outside, photo apps, backup apps and more. **Because important data gathers there and it is reachable from outside**, it is a prime target for ransomware that demands a ransom.
+
+## Where is a NAS most likely to be attacked?
+
+<Compare caption="Entry points on a NAS that are often targeted">
+
+| Entry point | Typical problems | What goes wrong |
+| --- | --- | --- |
+| Web admin interface | Commands can be injected before authentication, weak passwords | The whole device is taken over |
+| Add-on apps | Vulnerabilities in photo or backup apps | The app is used as a foothold to encrypt the files inside |
+| Port forwarding, UPnP | The admin interface is directly visible from outside | It is found automatically and attacked from all over the world |
+| Embedded credentials | Hidden accounts remain | Attackers get in even after the password is changed |
+| Models whose support has ended | Vulnerabilities are not fixed | Attacked as is using published methods |
+
+</Compare>
+
+With [UPnP](/guides/upnp-security/) (a mechanism that lets network devices have the router open holes for them automatically), the admin interface can end up exposed without the user noticing. How to check for open entry points is covered in "[Open ports on IoT devices](/guides/iot-open-ports/)", and admin interface vulnerabilities in "[IoT admin interface vulnerabilities](/guides/iot-web-admin/)".
+
+## What public cases are there?
+
+The U.S. CISA publishes vulnerabilities confirmed to be exploited in a list called [KEV](/guides/kev/). That [KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) includes NAS vulnerabilities from several manufacturers. All of them were disclosed by the manufacturers, who issued mitigations or guidance. They are listed here not to blame any particular company, but to learn from them as patterns.
+
+<Compare caption="NAS cases listed in KEV (compiled from CVE records and manufacturer disclosures)">
+
+| CVE | Type | Lesson |
+| --- | --- | --- |
+| [CVE-2020-9054](https://www.cve.org/CVERecord?id=CVE-2020-9054) | Commands could be injected into the username in the login process | Input handling before authentication becomes the most serious hole |
+| [CVE-2022-27593](https://www.cve.org/CVERecord?id=CVE-2022-27593) | A vulnerability in a photo app allowed system files to be modified | Add-on apps are entry points too. KEV lists its use in ransomware campaigns as "Known" |
+| [CVE-2024-3272](https://www.cve.org/CVERecord?id=CVE-2024-3272), [CVE-2024-3273](https://www.cve.org/CVERecord?id=CVE-2024-3273) | Embedded credentials and command injection | Found in models whose support had ended; the manufacturer recommended replacing them |
+
+</Compare>
+
+In the second case, the manufacturer issued an [advisory about attacks by the DeadBolt ransomware](https://www.qnap.com/en/security-advisory/qsa-22-24), recommending disabling port forwarding and UPnP forwarding on the router, updating the NAS and its apps, and taking snapshots and backups. The [CVE](/guides/cve/) records for the third case state that they "only affect products that are no longer supported". **The end of support is the day vulnerabilities stop being fixed.** The idea of manufacturers announcing that date in advance is covered in "[The CRA support period](/guides/cra-support-period/)".
+
+IPA also stated in a [2025 advisory](https://www.ipa.go.jp/security/anshin/heads-up/alert20250801.html) that attacks exploiting vulnerabilities in internet-connected devices keep occurring, and pointed to the harm of hijacked devices being used as relays for attacks on other organizations.
+
+## What should manufacturers check before shipping?
+
+<Steps>
+  <Step title="List the processing that runs before authentication">
+    List every place that accepts input before authentication, such as login, sharing links and app APIs, and check that command or path injection does not work.
+  </Step>
+
+  <Step title="Do not expose anything by default">
+    Do not enable UPnP forwarding or remote administration in the initial settings. Design features for use from outside so that users enable them deliberately.
+  </Step>
+
+  <Step title="Do not leave hidden accounts">
+    Unpack the [firmware](/guides/what-is-firmware/) and check that no fixed accounts or keys for the manufacturer remain ([hardcoded credentials](/guides/hardcoded-credentials/)).
+  </Step>
+
+  <Step title="Hold add-on apps to the same standard">
+    Photo, media and backup apps can run with the same privileges as the main system. Check them the same way as the main system.
+  </Step>
+
+  <Step title="State the support period and update mechanism">
+    State how long updates will be delivered before selling, and announce the end well in advance.
+  </Step>
+</Steps>
+
+## What should users watch out for?
+
+- **Do not expose the admin interface directly to the internet.** Review port forwarding and UPnP on your router, and if you use it from outside, use a VPN or the manufacturer's relay service.
+- **Update the device and its apps.** Remove apps you do not use.
+- **Keep backups somewhere other than the NAS.** Put a copy that cannot be modified on external storage or in the cloud.
+- **Replace models whose support has ended.** At the very least, do not use them anywhere reachable from outside.
+- **Separate the administrator account.** Use an account with limited privileges day to day, and add two-step authentication.
+
+## Which regulations apply?
+
+As an internet-connected product, a NAS is subject to general rules. This is not legal advice, so check the details in each article and the original texts.
+
+<Compare caption="Main regulations relevant to NAS devices">
+
+| Regulation | How it applies |
+| --- | --- |
+| EU CRA | Annex I requirements apply as a product with digital elements. Setting and stating the support period is also required ([CRA overview](/guides/cra-overview/), [product classes](/guides/cra-product-classes/)) |
+| EU RED Delegated Regulation | Covers models with radio that connect to the internet (repealed on December 11, 2027, moving to the CRA) |
+| UK PSTI Act | Consumer models need rules on default passwords, a way to report vulnerabilities, and a stated update period ([PSTI Act](/guides/uk-psti/)) |
+| Japan's JC-STAR | A labeling scheme for IoT products. Start by checking conformance with ★1 ([JC-STAR ★1](/guides/jc-star-level1/)) |
+
+</Compare>
+
+<KeyPoints title="Summary" items={["A NAS gathers important data and is reachable from outside, which makes it a frequent ransomware target","KEV lists NAS vulnerabilities from several manufacturers","Manufacturers should check processing before authentication, add-on apps and hidden accounts","Users should not expose it directly, should keep it updated, and should keep backups elsewhere"]} />

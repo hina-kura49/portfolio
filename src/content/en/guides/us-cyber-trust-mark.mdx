@@ -1,0 +1,119 @@
+---
+title: "What is the Cyber Trust Mark: how the US IoT label works and where it stands"
+description: >-
+  The Cyber Trust Mark is the US FCC's security label for wireless consumer IoT products. This guide covers its scope, what the label contains, the roles in running it, and its status as of December 2026 after a change of administrator, based on official FCC documents.
+definition: >-
+  The Cyber Trust Mark (U.S. Cyber Trust Mark) is a voluntary security labeling program for wireless consumer IoT products whose framework was adopted by the US FCC (Federal Communications Commission) in March 2024. Products that meet the set criteria carry the mark and a QR code linking to a registry of product information.
+keyPoints:
+  - "It is a voluntary program covering wireless consumer IoT products. Medical devices regulated by the FDA, motor vehicles and others are excluded"
+  - "The label pairs the mark with a QR code, which leads to information such as the support period and how to change the default password"
+  - "The FCC oversees the program, CLAs authorize use of the label, and a Lead Administrator coordinates"
+  - "The first Lead Administrator, UL Solutions, withdrew in December 2025, and ioXt Alliance took over in April 2026"
+  - "As of the FCC's public notice in August 2026, there were still no CLAs able to authorize use of the label, and work on the standards and procedures continues"
+faq:
+  - q: "Has the Cyber Trust Mark program been cancelled?"
+    a: >-
+      As far as the FCC's official documents show, it has not been cancelled. After the Lead Administrator withdrew in December 2025, the FCC selected a successor in April 2026, and in October sought comment on the label design and post-market checks and assigned a commissioner to lead it.
+  - q: "Are products with the Cyber Trust Mark already on sale?"
+    a: >-
+      The FCC's public notice of 11 August 2026 stated that conditionally approved CLAs could not authorize use of the label. Check the FCC's program page for whether authorization has been granted since then.
+  - q: "Will products that do not get it become unsellable in the US?"
+    a: >-
+      No. It is a voluntary program, and products can be sold without it. However, if you put the label on a product, you take on obligations to keep meeting the criteria and to publish information such as the support period.
+  - q: "Can manufacturers outside the US apply?"
+    a: >-
+      The FCC's rules do not restrict which companies can apply by country. However, makers of equipment on the Covered List (a list of equipment included for US national security reasons) and companies on US trade restriction lists are excluded.
+keywords:
+  - "what is the Cyber Trust Mark"
+  - "FCC IoT label"
+  - "U.S. Cyber Trust Mark status"
+---
+The Cyber Trust Mark (U.S. Cyber Trust Mark) is a security labeling program for consumer IoT products run by the US FCC (Federal Communications Commission, the agency responsible for radio and communications equipment). It is often discussed alongside [JC-STAR](/guides/jc-star-level1/) and the UK [PSTI Act](/guides/uk-psti/).
+
+This article summarizes what the program contains and how its administration changed in 2025 and 2026. The contents were checked against the [Report and Order (FCC 24-26, released 15 March 2024)](https://docs.fcc.gov/public/attachments/FCC-24-26A1.pdf) that set the FCC's rules, and the status against FCC public notices and announcements (as of 13 December 2026). This is not legal advice, so when applying it to your own products, check with the FCC documents and specialists.
+
+## What kind of program is the Cyber Trust Mark?
+
+The FCC adopted the framework for this program on 14 March 2024. The key points are as follows.
+
+- **A voluntary program.** Products can be sold without participating. The FCC did not adopt the proposal to make it mandatory (paragraph 12 of the order).
+- **It covers wireless consumer IoT products.** The focus is on devices that connect to the internet, have a sensor or actuator, and emit radio signals. Products for industrial, medical or enterprise use, medical devices regulated by the FDA (US Food and Drug Administration), motor vehicles and their equipment, and wired-only devices are excluded from the initial scope (paragraphs 15 and 32).
+- **A product is not just the device.** The parts needed to use it, such as companion apps and cloud back ends, are included in what is considered the "IoT product" (paragraph 21).
+- **The criteria are based on NIST documents.** They are based on [NISTIR 8425](https://csrc.nist.gov/pubs/ir/8425/final) (baseline requirements for consumer IoT products) from the US NIST (National Institute of Standards and Technology) (paragraphs 7 and 8).
+
+## What is behind the QR code on the label?
+
+The label pairs a shield-shaped mark (the Cyber Trust Mark) with a QR code. The registry the QR code leads to holds information for each product. The main items listed in paragraph 113 of the order are as follows.
+
+<Compare caption="Main items in the registry (compiled from paragraphs 113 and 116 of FCC 24-26)">
+
+| Item | Contents |
+| --- | --- |
+| Product and maker | Product name, maker's name, date of authorization and current status |
+| Reviewing organizations | The authorizing CLA and the lab that did the testing |
+| Default password | How to change it, or a statement that it cannot be changed |
+| Secure configuration | Information on configuring it securely, or a link to it |
+| Updates | Whether it updates automatically, and if not, how to obtain updates |
+| Support period | The end date until which the maker commits to finding and fixing critical vulnerabilities |
+| Component lists | Whether an HBOM and [SBOM](/guides/sbom/) (component lists) are maintained. Contents are provided on request |
+
+</Compare>
+
+**A major feature is that the end date of the support period is published where users can see it.** The length of the period itself is not fixed, but once the label is applied, it becomes a commitment to fix critical vulnerabilities until that date (paragraphs 35 and 117). This is close to how the [CRA](/guides/cra-overview/) treats the support period.
+
+## Who runs it, and who reviews products?
+
+The FCC oversees the program and delegates the practical work to private organizations.
+
+<Terms>
+  <Term name="CLA (Cybersecurity Label Administrator)">
+    An organization that reviews makers' applications and authorizes use of the label. Accreditation to ISO/IEC 17065 (requirements for product certification bodies) is required.
+  </Term>
+
+  <Term name="Lead Administrator">
+    A coordinator selected from among the CLAs. It is the point of contact with the FCC, proposes standards, testing procedures and the label design to the FCC, and leads consumer education.
+  </Term>
+
+  <Term name="CyberLAB (Cybersecurity Testing Laboratory)">
+    A lab that tests products. Accreditation to ISO/IEC 17025 (requirements for testing laboratories) is required.
+  </Term>
+</Terms>
+
+National security considerations are also built in. Makers of equipment on the Covered List (a list of equipment identified by the US for national security reasons) and companies on lists such as the US Department of Commerce's Entity List can neither apply for products nor become CLAs (paragraph 33).
+
+## How did the program move in 2025 and 2026?
+
+The program has not stopped, and its administration continues to be reorganized. Here is the sequence as confirmed in FCC documents.
+
+<Steps>
+  <Step title="December 2024: the first administering organizations are chosen">
+    The FCC's Public Safety and Homeland Security Bureau conditionally approved 11 CLAs (DA 24-1241) and selected UL Solutions as Lead Administrator (DA 24-1214).
+  </Step>
+
+  <Step title="August and December 2025: two organizations withdraw">
+    CTIA Certification withdrew as a CLA effective 15 August 2025, and UL Solutions withdrew as Lead Administrator effective 19 December 2025 ([DA 26-75](https://docs.fcc.gov/public/attachments/DA-26-75A1.pdf)).
+  </Step>
+
+  <Step title="January to April 2026: successors are sought and ioXt Alliance is selected">
+    In January the FCC sought applications for Lead Administrator and CLAs, and [on 13 April selected ioXt Alliance as the new Lead Administrator](https://docs.fcc.gov/public/attachments/DOC-420764A1.pdf). The announcement said the program would move forward with greater emphasis on national security.
+  </Step>
+
+  <Step title="August 2026: more CLAs are added and applications are accepted on a rolling basis">
+    In [DA 26-834](https://docs.fcc.gov/public/attachments/DA-26-834A1.pdf), two CLAs were conditionally approved, and CLA applications began to be accepted with no deadline. The same notice stated that conditionally approved CLAs cannot authorize use of the label, and that they must obtain ISO/IEC 17065 accreditation within six months after the FCC sets the standards and testing procedures.
+  </Step>
+
+  <Step title="October and November 2026: comment is sought on the label design and other matters">
+    A public notice on 27 October (DA 26-1162) sought comment on the label design, registry information, renewal of authorization, and post-market surveillance procedures. According to [DA 26-1265](https://docs.fcc.gov/public/attachments/DA-26-1265A1.txt), comments are due on 23 December 2026 and reply comments on 7 January 2027. On 28 October, it was [announced that Commissioner Trusty would lead the rollout of the program](https://docs.fcc.gov/public/attachments/DOC-426240A1.pdf).
+  </Step>
+</Steps>
+
+## What should device manufacturers do now?
+
+Applications for the label have not yet opened, but what will be required is mostly clear. Here is what can be prepared now.
+
+1. **Check whether your product is in scope.** Is it wireless, for consumers, and not a medical device or motor vehicle?
+2. **Gather the information for the registry.** The end date of the support period, how to change the [default password](/guides/iot-default-password/), the update mechanism, and whether an SBOM exists are items asked about under every country's program.
+3. **Compare your products against NISTIR 8425.** Items such as device identification, configuration changes, data protection, updates and accepting vulnerability reports overlap heavily with the [CRA](/guides/cra-overview/) and JC-STAR.
+4. **Follow the comment process and the next notices.** Once the standards and testing procedures are set, the deadline for CLA accreditation (six months) starts running.
+
+<KeyPoints title="Summary" items={["The Cyber Trust Mark is a voluntary labeling program for wireless consumer IoT products","The QR code on the label leads to information such as the support period and how to change the default password","UL Solutions withdrew in December 2025, and ioXt Alliance took over in April 2026","As of August 2026, there were still no CLAs able to authorize use of the label","Information on the support period, default passwords, updates and SBOMs can be prepared now"]} />

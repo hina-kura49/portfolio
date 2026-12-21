@@ -1,0 +1,132 @@
+---
+title: "What is a sensor spoofing attack: how LiDAR, GPS and microphones are fooled"
+description: >-
+  What sensor spoofing attacks are, explained through published research on LiDAR, GPS, microphones and gyroscopes. Why devices believe a false world even without software vulnerabilities, and the protections you can build in at the design stage, based on papers and public agency documents.
+definition: >-
+  A sensor spoofing attack sends physical signals such as light, radio waves or sound into a sensor from outside, making it measure something that is not really there, or shifting the values it measures. Even if the software has no vulnerabilities, the device trusts the sensor values and makes the wrong decisions.
+keyPoints:
+  - "A sensor is a component that \"measures the signal that comes in\". It does not check whether that signal is genuine. Spoofing exploits this"
+  - "For LiDAR, GPS, microphones and gyroscopes alike, attacks on real devices have been demonstrated at peer-reviewed conferences"
+  - "The targets are the physical properties of sensors (responses to light or ultrasound, resonance, unsigned signals), so firmware updates alone often cannot fix them"
+  - "Protection is a combination of cross-checking multiple sensors, rejecting impossible values, authenticating signals and physical shielding"
+  - "At the design stage, check that safety-relevant decisions of the device do not rely on a single sensor"
+faq:
+  - q: "What is the difference between a sensor spoofing attack and an adversarial example?"
+    a: >-
+      An adversarial example manipulates the "object" a camera sees (a pattern or a sticker) to mislead the AI's decision. A sensor spoofing attack sends light, sound or radio waves into the sensor itself and distorts the measured values. Some research combines the two.
+  - q: "How real is GPS spoofing?"
+    a: >-
+      It is real. The European Union Aviation Safety Agency (EASA) has issued safety information on GNSS (satellite positioning such as GPS) jamming and spoofing since March 2022, and its July 2024 revision states that spoofing is more dangerous to operations than jamming.
+  - q: "Can it be prevented by updating the firmware?"
+    a: >-
+      Some of it, but not all. Properties such as a microphone responding to light, or a gyroscope resonating with sound at a particular frequency, are properties of the components themselves. In addition to rejecting impossible values in software, they need to be addressed in the hardware design, such as through component selection and shielding.
+  - q: "How can we check whether our own product is vulnerable?"
+    a: >-
+      First, write down which decisions rely on which sensor values, and identify the signals (light, sound, radio waves) that can reach those sensors from outside. Then, in an authorised environment, test how the device behaves when the values are shifted.
+keywords:
+  - "sensor spoofing attack"
+  - "sensor spoofing"
+  - "GPS spoofing"
+  - "LiDAR spoofing"
+---
+Self-driving cars, drones, robots and smart speakers measure their surroundings with cameras, LiDAR and microphones, and act based on those values. So what happens if those sensors can be shown a "fake world"? This article covers what sensor spoofing attacks are, which attacks have been published for which sensors, and how manufacturers can prepare in their designs. Protection of AI-equipped devices as a whole is covered in the overview article "[Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="LiDAR (Light Detection and Ranging)">
+    A sensor that shines laser light and measures the distance to surrounding objects from the time it takes to bounce back. Used in self-driving cars and robots.
+  </Term>
+
+  <Term name="GNSS (Global Navigation Satellite System)">
+    The general term for systems that determine position and time from satellite radio signals, such as GPS (United States), Galileo (Europe) and Michibiki (Japan).
+  </Term>
+
+  <Term name="MEMS (Micro Electro Mechanical Systems)">
+    Very small mechanical components made with semiconductor manufacturing methods. Most smartphone microphones and gyroscopes (sensors that measure tilt and rotation) are MEMS.
+  </Term>
+
+  <Term name="IMU (Inertial Measurement Unit)">
+    A sensor component combining accelerometers and gyroscopes to measure motion and orientation. Used in drones and image stabilisation.
+  </Term>
+</Terms>
+
+## What is a sensor spoofing attack, and what does it target?
+
+A sensor spoofing attack sends the physical signals a sensor measures (light, sound, radio waves and so on) into it from outside, making the device measure wrong values. The target is not a flaw in the software, but the property of the sensor as a component that it "measures every incoming signal as genuine".
+
+Ordinary attacks get in through weaknesses in the network or the [firmware](/guides/what-is-firmware/). Sensor spoofing works even if the device is not connected to a network, as long as a signal can be delivered from near the device. What makes it tricky is that the sensor values themselves are "measured correctly", so anomalies are unlikely to show up in logs.
+
+Here is how it differs from similar terms.
+
+<Compare caption="Differences between attacks that target sensors">
+
+| Attack | What is manipulated | Example | Detailed article |
+| --- | --- | --- | --- |
+| Sensor spoofing | The signal reaching the sensor itself | Fake GPS signals, a laser aimed at a microphone | This article |
+| Physical adversarial examples | The "object" the camera sees | A crafted sticker on a road sign | [Adversarial examples (physical)](/guides/adversarial-examples-physical/) |
+| Fault injection | The chip's power, clock or electromagnetic environment | Dropping the voltage for an instant to skip processing | [Fault injection](/guides/fault-injection/) |
+| Jamming | Drowning out the signal with strong noise | Preventing GPS signals from being received | This article (compared with spoofing) |
+
+</Compare>
+
+## Which sensors have been shown to be spoofable, and how?
+
+All of the following are studies presented at peer-reviewed conferences. Only the mechanisms and impacts are described here; steps to reproduce them are not covered.
+
+### LiDAR: showing obstacles that are not there
+
+Cao et al., "[Adversarial Sensor Attack on LiDAR-based Perception in Autonomous Driving](https://arxiv.org/abs/1907.06826)" (ACM CCS 2019), sends fake points into a self-driving car's LiDAR to make it appear that there is an obstacle right in front of the car. Simply adding points gets them discarded at the machine learning stage that finds objects in the point cloud, so the authors used optimisation methods to arrange the points and report raising the success rate to about 75%. This shows that the real danger cannot be understood without looking at both the sensor and the AI's decision. Attacks on vehicle perception are covered in detail in "[Attacks on autonomous driving perception](/guides/autonomous-driving-perception-attacks/)".
+
+### GNSS (GPS): quietly shifting the position
+
+Zeng et al., "[All Your GPS Are Belong To Us](https://www.usenix.org/conference/usenixsecurity18/presentation/zeng)" (USENIX Security 2018), showed that a portable spoofing device could gradually shift a car navigation system's position and lead it to a different place along a fake route that matches the shape of real roads. In a user study using a driving simulator, they report that 95% of participants did not notice the attack and headed to the wrong destination.
+
+GNSS signals are weak signals from satellites, and for a long time the civilian signals had no signature (a mechanism to confirm they are genuine).
+
+### Microphones: making them "hear" a voice through light or ultrasound
+
+- Zhang et al., "[DolphinAttack](https://arxiv.org/abs/1708.09537)" (ACM CCS 2017), showed that when voice commands are carried on ultrasound inaudible to humans (sound above 20 kHz), the non-linearity of the microphone circuit (behaviour not proportional to the input) turns it back into the original voice, and voice assistants such as Siri and Alexa accept it as a command.
+- Sugawara et al., "[Light Commands](https://www.usenix.org/conference/usenixsecurity20/presentation/sugawara)" (USENIX Security 2020), showed that when laser light with varying brightness is aimed at the port of a MEMS microphone, the microphone picks up the light as sound. They report injecting commands from up to 110 m away, including from another building.
+
+In both cases, the important point is that if voice commands have weak user verification, this can extend to locking and unlocking doors or making purchases. Attacks on voice assistants as a whole are covered in "[Attacks on voice assistants](/guides/voice-assistant-attacks/)".
+
+### Gyroscopes and IMUs: making them resonate with sound
+
+Son et al., "[Rocking Drones with Intentional Sound Noise on Gyroscopic Sensors](https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/son)" (USENIX Security 2015), confirmed that 7 of 15 MEMS gyroscopes had a resonance that causes large fluctuations with sound at a particular frequency. They report that a drone carrying a vulnerable gyroscope lost control and fell shortly after the attack began in all 20 trials. Protection of drones as a whole is covered in "[Drone security](/guides/drone-security/)".
+
+The same idea extends to cameras. Ji et al., "Poltergeist" (IEEE S&P 2021, DOI: [10.1109/SP40001.2021.00091](https://doi.org/10.1109/SP40001.2021.00091)), showed that aiming sound at the IMU of a camera's image stabilisation can blur images and cause objects to be missed or misidentified.
+
+## Which is more dangerous, spoofing or jamming?
+
+In many cases, spoofing is considered more dangerous. Jamming produces a state where nothing "can be measured", so the device is likely to notice, whereas spoofing makes it measure "plausible but wrong values", so neither the device nor people are likely to notice.
+
+The European Union Aviation Safety Agency (EASA) has issued safety information on GNSS jamming and spoofing (SIB 2022-02) since 17 March 2022, and has revised it several times. Its [announcement of the 5 July 2024 revision (R3)](https://www.easa.europa.eu/en/newsroom-and-events/news/easa-updates-safety-information-bulletin-global-navigation-satellite) explains that it made clear that spoofing is more dangerous to operations than jamming. This concerns aviation, but the same thinking applies to drones, agricultural machinery, robots and devices that synchronise time, all of which rely on GNSS.
+
+## How should manufacturers prepare in their designs?
+
+Sensor properties are rooted in the components, so a single measure is not enough. Use the following steps to build layered protection.
+
+<Steps>
+  <Step title="List which decisions depend on which sensors">
+    List which sensor values each important decision, such as stopping, turning, unlocking or recording a position, relies on. Decisions made by a single sensor alone are the first to review.
+  </Step>
+  <Step title="Identify the signals that can arrive from outside">
+    Write down what light, sound and radio waves can reach each sensor from outside. Include construction factors, such as a microphone port facing outward or a GNSS antenna open to the sky.
+  </Step>
+  <Step title="Add cross-checks and exclude impossible values">
+    Add cross-checks between multiple sensors, such as comparing the GNSS position with wheel rotation and the IMU, or confirming that LiDAR and the camera see the same object. Reject, or fail safe on, things like position changes at physically impossible speeds.
+  </Step>
+  <Step title="Use signal authentication and physical shielding">
+    Where possible, authenticate the signal itself. For example, Europe's Galileo [began operating the initial service of OSNMA](https://www.euspa.europa.eu/newsroom-events/news/testing-operations-galileo-osnma-service-now-available-users), which adds signatures to navigation messages, on 24 July 2025. Alongside this, consider hardware measures such as shielding the microphone port from light, and choosing components or adding vibration isolation to avoid gyroscope resonance.
+  </Step>
+  <Step title="Test the behaviour under shifted values in an authorised environment">
+    Test whether the device stops, raises a warning, or keeps running when sensor values are shifted. Tests that emit radio waves are restricted by law, so carry them out in an authorised environment such as a shielded room.
+  </Step>
+</Steps>
+
+If the wiring between a sensor and the main chip is exposed on the board, it may be possible to tap into the wiring and rewrite the values. This is a matter of board protection, so include it in the assessment scope together with [side-channel attacks](/guides/side-channel-attack/) and [fault injection](/guides/fault-injection/).
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Aiming lasers, ultrasound or fake radio signals at other people's devices or vehicles can cause accidents and may break the law. In particular, for tests that emit radio waves, check the applicable rules such as radio laws, and carry them out in a shielded environment. Test only your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A sensor spoofing attack uses light, sound or radio waves to make a sensor measure wrong values","For LiDAR, GNSS, microphones and gyroscopes alike, attacks on real devices have been shown at peer-reviewed conferences","Spoofing is harder to notice than jamming and is often more dangerous","Protect in layers: cross-checking multiple sensors, excluding impossible values, authenticating signals and physical shielding"]} />

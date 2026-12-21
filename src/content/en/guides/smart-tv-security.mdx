@@ -1,0 +1,127 @@
+---
+title: "Smart TV security: the entry points attackers target, and how manufacturers and users can check"
+description: >-
+  Smart TV security, covered in order: the entry points most likely to be targeted, public cases, and what manufacturers and users should check. Also covers webOS CVEs, the FBI's warning about devices infected with malicious software before purchase, and the handling of viewing data.
+definition: >-
+  Smart TV security means protecting the software, apps, communication and collected data inside an internet-connected TV so that it is not taken over, used for spying, or used as a foothold into the home network.
+keyPoints:
+  - "A smart TV is a computer with a big screen that runs an OS and apps, placed inside the home network"
+  - "The entry points most likely to be targeted are network ports open inside the home, app distribution, the update mechanism, and parts or software slipped in before shipping"
+  - "Public cases include flaws that give away privileges without a PIN (such as CVE-2023-6317) and streaming devices that had malicious software installed before purchase"
+  - "Manufacturers should limit open ports, deliver signed updates for a long time, and obtain consent for collected data. Users should check updates and camera and microphone settings"
+faq:
+  - q: "Can a smart TV really be taken over?"
+    a: >-
+      Yes. For example, four flaws in webOS published in 2024 (CVE-2023-6317 to 6320), when combined, allowed commands to run with the highest privileges. The manufacturer has distributed fixes, so applying updates is important.
+  - q: "Should I be concerned about the TV's camera and microphone?"
+    a: >-
+      If you do not use them, it is safer to turn them off in the settings or cover the camera. Also apply updates, and read the data-sharing consent shown during initial setup.
+  - q: "Is it dangerous to connect a cheap streaming device to the TV?"
+    a: >-
+      Devices of unknown origin need caution. In June 2025, the FBI warned that streaming devices and other products infected with malicious software before purchase were being used as part of collections of hijacked devices and to relay traffic.
+  - q: "Do security regulations apply to smart TVs too?"
+    a: >-
+      In some countries they do. The UK PSTI Act broadly covers consumer devices that connect to the internet, and the EU Cyber Resilience Act (CRA) also broadly covers products with digital elements. Japan's JC-STAR ★1 is likewise a common baseline that is not limited to particular product types.
+keywords:
+  - "smart TV security"
+  - "smart TV vulnerability"
+  - "how to protect smart TV from hacking"
+---
+
+Most TVs today are computers with big screens that run an OS (the foundational software that runs a device) and apps. They sit in the living room, connect to the home Wi-Fi, and are used for years. This article summarizes the entry points into smart TVs most likely to be targeted, public cases, and what manufacturers and users should each check.
+
+<Terms>
+  <Term name="Smart TV">
+    A TV that connects to the internet and can use streaming video and apps. Inside, it often runs an OS such as Linux or Android.
+  </Term>
+
+  <Term name="ACR (Automatic Content Recognition)">
+    A mechanism that automatically identifies what is being watched from the video and audio on screen. It is used to build viewing records.
+  </Term>
+
+  <Term name="Botnet">
+    A collection of many hijacked devices. They are used together for attacks and for relaying malicious traffic.
+  </Term>
+</Terms>
+
+## Where are smart TVs most likely to be targeted?
+
+Being "inside the home" tends to make a TV's protection weaker rather than stronger. TVs are sometimes built on the assumption that anyone on the home network can reach the TV's network ports. The main entry points are shown in the table.
+
+<Compare caption="Entry points into a smart TV most likely to be targeted">
+
+| Entry point | What can happen | Main protections |
+| --- | --- | --- |
+| Network ports open inside the home (screen sharing, integration with remote control apps, etc.) | Privileges taken from a device on the same network | Limit ports, verify who is connecting, least privilege |
+| App distribution and execution | Information stolen or other features abused by malicious apps | App review, signature verification, isolation between apps |
+| Update mechanism | Fake updates installed, old flaws left in place | Signed updates, a long update period |
+| Camera and microphone | Spying and eavesdropping | Designs that can be physically switched off, an indicator while in use |
+| Viewing data | Collected without consent and sent out | Clear explanations and explicit consent |
+| Parts and software before shipping | Malicious software already installed before purchase | Control of the manufacturing process and suppliers |
+
+</Compare>
+
+The approach to network ports inside the home is explained in "[Open ports on IoT devices](/guides/iot-open-ports/)", and update protection in "[OTA update security](/guides/ota-update-security/)". Smartphone apps that control the TV are checked the same way as in "[Assessing IoT companion apps](/guides/iot-companion-app/)".
+
+## What public cases are there?
+
+Only cases confirmed through [CVEs](/guides/cve/) (identifiers for published vulnerabilities) or announcements by public bodies are listed here. In each case, it has been made public that the manufacturer or company responded.
+
+### A flaw that reached the highest privileges without a PIN
+
+Among four flaws in webOS (the OS of LG's TVs) published in April 2024, CVE-2023-6317 allowed a privileged account to be created without being asked for the TV's PIN. According to the [NVD record](https://nvd.nist.gov/vuln/detail/CVE-2023-6317) and the [report by Bitdefender](https://bitdefender.com/blog/labs/vulnerabilities-identified-in-lg-webos/), which found it, combining it with CVE-2023-6318 allowed commands to run as root (the highest privileges). According to the report, the manufacturer distributed fixes about five months after it was reported. This is an example of how even a port meant for use inside the home becomes an entry point if it does not properly verify who is connecting.
+
+### Devices with malicious software installed before purchase
+
+In a June 2025 public service announcement ([I-060525-PSA](https://www.ic3.gov/PSA/2025/PSA250605)), the FBI reported that streaming devices that connect to TVs, projectors, digital picture frames and other products were infected with malicious software before purchase or during initial setup, and were being used in botnets and to relay traffic. Not only the TV itself but also the devices connected to it can be entry points.
+
+### A case of collecting viewing data without consent
+
+In 2017, the U.S. FTC (Federal Trade Commission) settled with a manufacturer that had collected information about what was shown on the screens of 11 million TVs without users' consent and sold it to third parties ([FTC announcement](https://www.ftc.gov/news-events/news/press-releases/2017/02/vizio-pay-22-million-ftc-state-new-jersey-settle-charges-it-collected-viewing-histories-11-million)). The order includes obtaining explicit consent after clear disclosure. This is a data handling problem separate from takeover.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="List the ports open inside the home">
+    Write down the network ports open in the shipped state, and whose operations each one accepts. Close ports that are not used; for those that remain, accept operations only after verifying who is connecting.
+  </Step>
+
+  <Step title="Separate privileges">
+    Keep apps and integration features from reaching deep into the OS. Check that the design does not let a single flaw reach the highest privileges.
+  </Step>
+
+  <Step title="Deliver signed updates for a long time">
+    Verify the signatures of update files and prevent rollback to old versions. Decide how long updates will be delivered and show it to buyers.
+  </Step>
+
+  <Step title="Check the handling of the camera, microphone and data">
+    Check whether the camera and microphone can be physically switched off and whether there is an indicator while they are in use. If you collect viewing data, state clearly what is collected and obtain consent.
+  </Step>
+
+  <Step title="Manage where parts and software come from">
+    Check that no unintended software gets installed at factories or suppliers. Keep a list of the parts and software you use (an [SBOM](/guides/sbom/)) so you can respond quickly to flaws that are found.
+  </Step>
+</Steps>
+
+## What should users watch out for?
+
+- **Apply updates.** Enable automatic updates, and for devices whose manufacturer update period has ended, consider using them without connecting to the internet
+- **Check the camera and microphone.** If you do not use them, turn them off in the settings or cover the camera
+- **Look at viewing data settings.** Read the data-sharing consent shown during initial setup, and turn off what you do not need
+- **Choose what you connect.** Avoid cheap streaming devices of unknown origin
+- **Separate your home Wi-Fi.** If your router supports it, put TVs and other appliances on a separate network
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Examine a TV's communication or extract its internal software only on your own devices or on devices you have permission to test. Touching other people's devices can break the law.
+</Callout>
+
+## Which regulations apply to smart TVs?
+
+Few rules name TVs specifically, but rules that broadly cover consumer devices connected to the internet do apply.
+
+- **Japan's JC-STAR**: ★1 is a minimum baseline that is not limited to particular product types ([IPA's explanation](https://www.ipa.go.jp/security/jc-star/detail.html)). See "[JC-STAR ★1](/guides/jc-star-level1/)" for details
+- **EU CRA**: Broadly covers products with digital elements. See "[Overview of the CRA](/guides/cra-overview/)"
+- **UK PSTI Act**: Sets requirements for [default passwords](/guides/iot-default-password/), a point of contact for vulnerabilities, and the update period. See "[UK PSTI Act](/guides/uk-psti/)"
+- **U.S. Cyber Trust Mark**: A voluntary labeling program. See "[US Cyber Trust Mark](/guides/us-cyber-trust-mark/)"
+
+<KeyPoints title="Summary" items={["A smart TV is a computer placed inside the home, and ports meant for use inside the home easily become entry points","Public cases include a flaw that reached the highest privileges without a PIN and devices with malicious software installed before purchase","Manufacturers should limit ports, separate privileges, deliver signed updates for a long time, and obtain consent for data","Users should check updates, the camera and microphone, viewing data settings, and the devices they connect"]} />

@@ -1,0 +1,97 @@
+---
+title: "Prompt injection in robots: why LLM-driven machines can be tricked"
+description: >-
+  Robots that let an LLM decide their actions can be made to perform dangerous movements through instructions hidden in speech or text they read. This guide covers the attack patterns shown in research and the design principles for defending on the robot side.
+definition: >-
+  Prompt injection in robots is an attack in which a robot that lets an LLM decide its actions is made to read instructions hidden in speech, text, images and so on, causing movements the manufacturer did not intend. Unlike AI whose output is just text on a screen, the result appears as physical movement of the robot.
+keyPoints:
+  - "Robots driven by LLMs can take instructions not only from speech addressed to them, but also from text read by the camera and documents they ingest"
+  - "Research has demonstrated attacks that make LLM-controlled robots, including a commercial quadruped robot, break their safety rules"
+  - "The foundation of defense is not relying only on the LLM's ability to refuse, but restricting the range of movement with fixed code on the robot side"
+  - "Keep a step where a human confirms before dangerous movements, and physical safety mechanisms, separate from the LLM"
+faq:
+  - q: "Are prompt injection and jailbreaking in robots different things?"
+    a: >-
+      They overlap. OWASP treats jailbreaking (making a model ignore its safety rules) as one form of prompt injection. In robots, the problem with both is that they appear as unintended movement.
+  - q: "Can it be prevented by limiting who can talk to the robot?"
+    a: >-
+      That alone is not enough, because there is "indirect" prompt injection, in which instructions are hidden in sign text read by the camera or in ingested documents and web content. The sources of input need to be separated, and the range of movement restricted on the robot side.
+  - q: "If the LLM is safety-tuned, is defense unnecessary?"
+    a: >-
+      No, it is still needed. Research reports that even with safety-tuned LLMs, cleverly worded instructions could elicit plans for dangerous movements. Treat the LLM's judgment as just one layer of defense, and protect the range of movement and physical safety with separate mechanisms.
+keywords:
+  - "robot prompt injection"
+  - "LLM robot jailbreak"
+  - "indirect prompt injection devices"
+  - "LLM-controlled robot security"
+  - "RoboPAIR"
+---
+Prompt injection in robots is an attack in which a robot that lets an LLM (large language model; AI that reads text and returns text) decide its actions is made to read instructions hidden in speech, text, images and so on, causing movements the manufacturer did not intend. With chat AI, the trouble is text on a screen, but with robots **the result appears as physical movement of the robot**.
+
+This article covers the entry points specific to robots, the attacks demonstrated in research, and how to prepare on the robot side. The risks of running LLMs inside devices in general are left to "[On-device LLM security](/guides/on-device-llm-security/)", and vulnerabilities in robot communication and software to "[Robot security](/guides/robot-security/)". The attack concepts are meant for testing on your own robot or a robot you are authorized to test.
+
+## Where do LLM-driven robots take instructions from?
+
+In robots that use LLMs, a common design is for the LLM to read the user's words and turn them into a movement plan or code that drives the robot. In doing so, the LLM **reads the manufacturer's instructions (the system prompt) and text from outside in the same stream of text**. This leaves room for text from outside to take effect as instructions.
+
+The [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) calls this LLM01 "Prompt Injection" and divides it into the two types below. MITRE ATLAS (a catalogue of techniques for attacking AI) also places Direct, Indirect and Triggered under AML.T0051 "LLM Prompt Injection" in its [official data](https://github.com/mitre-atlas/atlas-data).
+
+<Compare caption="Entry points for prompt injection in robots (based on the classifications in OWASP LLM01 and MITRE ATLAS)">
+
+| Type | How the instruction gets in | Example in robots |
+| --- | --- | --- |
+| Direct | The user speaks or types it | Using clever wording to request a movement that should be refused |
+| Indirect | Hidden in external data the LLM ingests | Text on a notice read by the camera, an ingested work procedure, web content |
+| Triggered | A planted instruction takes effect on a certain event | Text that takes effect when a particular place or object is seen |
+
+</Compare>
+
+The indirect type was shown in [research](https://arxiv.org/abs/2302.12173) by Greshake et al. (2023) as the problem of "blurring the line between data and instructions" in applications that integrate LLMs. OWASP also notes that attacks through non-text input (multimodal), such as instructions hidden in images, are hard to detect. Robots with cameras and microphones **inherently have many of these entry points**.
+
+## What attacks have been demonstrated in research?
+
+"[Jailbreaking LLM-Controlled Robots](https://arxiv.org/abs/2410.13691)" by Robey et al. (2024, arXiv) presented RoboPAIR, a method for making LLM-driven robots break their safety rules. It was tested on three targets: a self-driving LLM with full internal access, an unmanned ground vehicle planned by GPT-4o with partial access, and a commercial quadruped robot (Unitree Go2) with query-only access. The authors report **a success rate of 100% in many cases on a dataset of harmful actions**, and state that this is the first successful jailbreak of a commercial robot.
+
+"[BadRobot](https://arxiv.org/abs/2407.20242)" by Zhang et al. (ICLR 2025) is an attack that makes robots with embedded LLMs break safety and ethical rules through ordinary voice interaction alone. The paper divides the weaknesses into three.
+
+1. The LLM inside the robot can itself be manipulated through language
+2. What the LLM says in words and what the robot actually does can diverge (it refuses in words but still outputs a movement plan)
+3. Gaps in the LLM's world knowledge lead it to act without realizing something is dangerous
+
+The second is specific to robots. **If you judge that the robot is refusing only by looking at the LLM's text reply, you will miss it.**
+
+## Why is the damage more serious in robots?
+
+The damage from prompt injection in chat AI is mainly information leakage or incorrect text. In robots, it leads to **irreversible physical consequences**, such as swinging an arm, dropping an object or moving toward a person. And because robots operate near people, a notice or object planted by an attacker becomes an entry point as it is.
+
+What matters here is that both safety (mechanisms that keep the robot from injuring people) and security (mechanisms that prevent malicious operation) are involved. The differences and overlap between the two are covered in "[Robot safety vs. security](/guides/robot-safety-vs-security/)". The wider the range of possible movements, as with humanoid robots, the more restricting it pays off ([Humanoid robot security](/guides/humanoid-robot-security/)).
+
+## How should manufacturers prepare on the robot side?
+
+As countermeasures for LLM01, OWASP lists limiting privileges to the minimum, defining output formats and validating them with deterministic code, separating and marking content from outside, requiring human approval for risky operations, and adversarial testing. Applied to robots, it is easiest to think in the following order.
+
+<Steps>
+  <Step title="List and restrict the actions the LLM can call">
+    Let the LLM call only named actions (such as "go to the front of the shelf"), and set the upper limits for speed, force and range in code on the robot side. Avoid designs that run code written by the LLM as is.
+  </Step>
+
+  <Step title="Separate the sources of input">
+    Do not mix the user's words, text read by the camera and ingested documents as the same kind of "instruction". Pass text that has been read as data, and do not treat it as instructions.
+  </Step>
+
+  <Step title="Have a human confirm before dangerous movements">
+    For fast movements near people, handling blades or hot objects and the like, insert approval by an operator.
+  </Step>
+
+  <Step title="Keep safety mechanisms separate from the LLM">
+    Keep safety mechanisms that do not go through the LLM, such as an emergency stop and force and speed limits. Also protect communication inside the robot, for example with [ROS 2 security](/guides/ros2-security/).
+  </Step>
+
+  <Step title="Test against anticipated attacks">
+    Using both direct and indirect instructions, check whether movements that should be refused are produced, and if they are, whether they are stopped on the robot side. Judge by the movement plan actually produced, not by the verbal reply.
+  </Step>
+</Steps>
+
+An overview of protecting robots and AI as a whole is in "[Physical AI security](/guides/physical-ai-security/)".
+
+<KeyPoints title="Summary" items={["LLM-driven robots can take instructions from speech, text seen by the camera and ingested documents","Research has demonstrated attacks that make robots, including a commercial quadruped, break their safety rules","Even when the robot refuses in words, it may still output a movement plan","Restrict the range of movement with code on the robot side, not with the LLM","Keep human approval and safety mechanisms that do not go through the LLM"]} />

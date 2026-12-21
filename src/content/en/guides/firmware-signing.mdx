@@ -1,0 +1,146 @@
+---
+title: "What is firmware signing: the basics of protecting keys and avoiding verification gaps"
+description: >-
+  What firmware signing is, explained from the manufacturer's side of the process. What to sign, how to protect signing keys and replace them if they leak, RSA, ECDSA, EdDSA and preparing for quantum computers, and common mistakes, based on NIST documents.
+definition: >-
+  Firmware signing is an electronic mark that the author attaches to firmware with a private key. The device checks the mark with the matching public key and accepts only firmware that was released by the genuine author and has not been modified along the way.
+keyPoints:
+  - "A signature verifies who released the firmware and that it has not been modified. It does not hide the contents"
+  - "Include not only the firmware itself but also information such as the version number and target model in the scope of the signature"
+  - "The strength of protection depends on how signing keys are managed. Keep private keys in an HSM, restrict who can use them and how, and separate development keys from production keys"
+  - "Decide before shipping how to replace the public key on the device, so keys can be changed if they leak"
+  - "For long-lived devices, it is now time to choose preparations for quantum computers too (LMS, XMSS and others)"
+faq:
+  - q: "What is the difference between signing and encrypting firmware?"
+    a: >-
+      Signing is a mechanism for confirming that firmware comes from the genuine author and has not been modified; anyone can still read the contents. Encryption is a mechanism for making the contents unreadable. Tampering and eavesdropping are separate threats, so if you need protection against both, combine the two.
+  - q: "Where should the private signing key be kept?"
+    a: >-
+      NIST's white paper "Security Considerations for Code Signing" (2018) recommends keeping it, where possible, in an HSM (a dedicated device that signs without letting the key out) that has only the minimum functions such as signing, and handling it on an isolated machine with few applications and little network communication.
+  - q: "What happens if the signing key leaks?"
+    a: >-
+      Whoever has the key can attach a valid signature to any firmware. Without a way to replace the public key on the device or revoke that key, it cannot be stopped on devices that have already shipped.
+  - q: "Can firmware under development be signed with the same key as production?"
+    a: >-
+      This is not recommended. The NIST white paper recommends separating the development signing system from the production one, so that development keys do not chain to the same root key as production keys.
+keywords:
+  - "firmware signing"
+  - "firmware signature verification"
+  - "code signing key management"
+  - "signing key HSM"
+  - "firmware tamper protection"
+---
+
+When a device updates its [firmware](/guides/what-is-firmware/), how does it know that what arrived really came from the manufacturer? The answer is a signature. This article covers the signing process from the manufacturer's side, what to sign, how to protect signing keys, how to choose an algorithm, and common mistakes. The mechanism that checks signatures at every boot is covered in "[What is secure boot](/guides/secure-boot/)".
+
+<Terms>
+  <Term name="Hash">
+    A fixed-length value computed from data. If even one bit of the contents changes, the value becomes completely different.
+  </Term>
+
+  <Term name="HSM (Hardware Security Module)">
+    A dedicated device that performs signing and other computations internally, without letting private keys out.
+  </Term>
+
+  <Term name="Trust anchor">
+    A public key or certificate that the device trusts from the start as the correct reference for verification.
+  </Term>
+</Terms>
+
+## How is firmware signed?
+
+The manufacturer attaches a mark with a private key, and the device checks it with a public key. The flow is as follows.
+
+<Steps>
+  <Step title="Compute the hash">
+    Compute a hash from the finished firmware image and the information attached to it.
+  </Step>
+
+  <Step title="Sign with the private key">
+    Sign the hash with the private key that only the manufacturer holds, and attach the signature to the firmware.
+  </Step>
+
+  <Step title="The device verifies with the public key">
+    The device computes the hash in the same way and verifies the signature with the public key it holds. If they do not match, it rejects the firmware.
+  </Step>
+</Steps>
+
+NIST's white paper "[Security Considerations for Code Signing](https://doi.org/10.6028/NIST.CSWP.01262018)" (January 2018) gives a typical flow for firmware signing: during development, sign with development or test keys; for releasable versions, sign with the production key after an approver has checked the contents; keep production keys centrally in an [HSM](/guides/hsm/); and securely install the matching public key in the device's verification component.
+
+This assumes the device keeps the public key somewhere it cannot be overwritten. Where to keep it is explained in "[What are eFuses and readout protection](/guides/efuse-readout-protection/)".
+
+## What should be signed?
+
+Include not only the firmware itself but also the information relied on during verification in the scope of the signature. Information outside the scope can be modified without breaking the signature.
+
+<Compare caption="Information to include in the scope of the signature">
+
+| Information | What happens if it is not included |
+| --- | --- |
+| The firmware itself | The contents can be modified |
+| Version number | Only the number can be changed, making an old version look new |
+| Target model and board type | A validly signed version meant for another model can be installed |
+| Load address and size | The range that was verified and the range that is executed can differ |
+
+</Compare>
+
+The NIST white paper also recommends that, if you want to prevent rollback, the version number be included in the signature as package metadata and compared by the verifier during updates. For example, the [design document](https://docs.mcuboot.com/design.html) of MCUboot, a [bootloader](/guides/bootloader/) for microcontrollers, computes the hash from the image header (which includes the version number) and the image body, and places dependencies on other images and the security counter in a "protected" area that is included in the hash.
+
+## How should signing keys be protected?
+
+**The strength of a signature depends on who can use the private key and how.** The NIST white paper lists threats to signing systems such as theft of private keys, signing malicious code by mistake, and use of weak cryptography, and recommends measures such as the following.
+
+- Decide who may request signing, and review the list regularly. Also consider two-person approval and multi-factor authentication
+- Separate the roles of signing system administrators and those who request signing
+- Keep private keys, where possible, in an HSM with only the minimum functions such as signing, isolated from other networks
+- Separate the development signing system from the production one, so that development keys do not chain to the same root key as production keys
+- Keep logs of key use, protect them from later modification, and review them regularly
+
+### Can the key be replaced if it leaks?
+
+Decide this before shipping. The white paper notes that when trust is built on the keys alone, without a certificate authority (an organization that issues certificates), the keys cannot easily be replaced later, so protecting them is paramount. The verifier needs either a way to check certificate revocation or a way to safely replace the trust anchor. MCUboot can include multiple public keys at build time, so you can also prepare a spare key.
+
+## Which signature algorithm should you choose?
+
+<Compare caption="Algorithms commonly used for firmware signing">
+
+| Algorithm | Characteristics | Source document |
+| --- | --- | --- |
+| RSA | Widely used for a long time. Signatures and keys are relatively large | [FIPS 186-5](https://csrc.nist.gov/pubs/fips/186-5/final) (February 2023) |
+| ECDSA | Uses elliptic curves; keys and signatures are small | FIPS 186-5 |
+| EdDSA (Ed25519, etc.) | Another form of elliptic curve signature. Added in FIPS 186-5 | FIPS 186-5 |
+| LMS, XMSS | Built from hashes alone. Considered resistant to quantum computers. Requires managing how many times keys have been used (state) | [NIST SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) (October 2020) |
+| ML-DSA, SLH-DSA | New standards prepared for quantum computers | FIPS 204 and 205 ([August 2024](https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved)) |
+
+</Compare>
+
+According to [NIST's announcement](https://csrc.nist.gov/news/2023/nist-releases-fips-186-5-and-sp-800-186), FIPS 186-5 retains DSA only for verifying existing signatures.
+
+### Long-lived devices should also prepare for quantum computers
+
+SP 800-208 gives, as an example where LMS and XMSS fit well, firmware updates for small devices that are used for decades and whose verification code is hard to change after shipping. However, because signing twice with the same one-time key can allow signatures to be forged, it requires key generation and signing to be done in an HSM at FIPS 140 Level 3 or higher that does not let secret values out. The verification code on the device is hard to change after shipping, so decide on the algorithm early in design.
+
+## What are the common mistakes?
+
+<Compare caption="Common signing mistakes">
+
+| Mistake | What happens | How to prevent it |
+| --- | --- | --- |
+| Shipping with test keys | Anyone who has the key can sign. For an example, see PKfail in "[What is secure boot](/guides/secure-boot/)" | Check the public keys installed on actual production units |
+| The private key leaks | Any firmware can be given a valid signature | HSM, separation of roles, logging, and a procedure for replacing keys |
+| Not verifying, or verifying incorrectly | Firmware is accepted even when unsigned or with a broken signature ([CWE-347](https://cwe.mitre.org/data/definitions/347.html)) | Try installing unsigned or corrupted firmware and see whether it is rejected |
+| Trusting information outside the scope | The version number or model can be modified | Include all relied-on information in the scope of the signature |
+
+</Compare>
+
+The weakness of accepting updates without verification also corresponds to [CWE-494](https://cwe.mitre.org/data/definitions/494.html) (Download of Code Without Integrity Check). How to read CWE is covered in "[What is CWE](/guides/cwe/)".
+
+## Where are signatures verified?
+
+In two places: when receiving an update and at boot. Even if updates are verified on receipt, firmware written directly to [SPI flash](/guides/spi-flash/) bypasses that check, so verify at boot as well. The boot-time mechanism is covered in "[What is secure boot](/guides/secure-boot/)", and gaps in U-Boot on embedded Linux in "[Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/)". For attacks that target the verification branch itself, see "[What is fault injection](/guides/fault-injection/)". Overall protection of update delivery is covered in "[OTA update security](/guides/ota-update-security/)", and protection that makes the contents unreadable in "[What is firmware encryption](/guides/firmware-encryption/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Testing by installing unsigned firmware can leave a device unable to boot. Doing it on another company's devices can also violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A signature verifies the author and whether the firmware has been modified; it does not hide the contents","Include information used in verification, such as the version number and target model, in the scope of the signature","Keep private keys in an HSM, separate roles, separate development from production, and decide in advance how to replace keys","For long-lived devices, choose quantum-ready options such as LMS and XMSS early in design"]} />

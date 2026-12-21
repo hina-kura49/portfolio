@@ -1,0 +1,146 @@
+---
+title: "What is secure boot: the basics of the chain of trust, key storage and rollback protection"
+description: >-
+  Secure boot verifies the signature of the next program at every boot and runs only genuine code. An introduction to the chain of trust, where keys are stored, how to prevent rollback to old versions, and common failures, based on documents from chip vendors and public bodies.
+definition: >-
+  Secure boot is a mechanism that, at each stage from power-on until the OS and apps start, verifies the signature of the next program to run and runs only code from the genuine author. The first stage starts from a program and key that cannot be modified, and trust is passed along from there in order.
+keyPoints:
+  - "Secure boot is a chain of trust in which each stage verifies the signature of the next. Its starting point (the root of trust) is an unmodifiable ROM and the hash of a key burned into the chip"
+  - "If the place where the public key is stored can be modified, verification itself becomes meaningless. Managing the private key matters just as much"
+  - "If a device is rolled back to an old version with a valid signature, flaws that were supposedly fixed come back. Rollback protection, which records version numbers where they cannot be decreased and compares them, is needed"
+  - "There are cases of shipping with test keys (PKfail) and of old signed components being abused (BlackLotus)"
+  - "Secure boot stops tampering; it does not hide the contents. Combine it with encryption and readout protection"
+faq:
+  - q: "What is the difference between secure boot and flash encryption?"
+    a: >-
+      Secure boot checks whether a program comes from the genuine author and refuses to run it if not. Flash encryption makes the contents unreadable. The former prevents tampering, the latter prevents snooping. As Espressif's guidance notes, combining both limits the damage even if one is broken.
+  - q: "What is the difference between secure boot and Measured Boot?"
+    a: >-
+      Secure boot stops booting if a signature is not valid. Measured Boot records the hashes of the components that booted in a TPM or similar, so that a server or other party can later check whether the device booted in a correct state. It does not stop booting by itself.
+  - q: "Where should the private key used for signing be kept?"
+    a: >-
+      The manufacturer's private key should be kept in an HSM (a dedicated device that signs without letting the key out) or similar, with tight limits on who can use it and how. Espressif's documentation states that if the private key leaks, the whole secure boot scheme is broken. Only the public key (or its hash) is placed on the device.
+  - q: "What should be checked on embedded Linux devices?"
+    a: >-
+      Check that the chain is unbroken from the ROM to the first loader, U-Boot, the kernel and the root file system. Configuration gaps specific to U-Boot are covered in detail in "Common gaps in embedded Linux secure boot and U-Boot signature verification".
+keywords:
+  - "what is secure boot"
+  - "how secure boot works"
+  - "chain of trust"
+  - "rollback protection"
+  - "embedded secure boot"
+---
+
+Every protection on a device assumes that the right program is running. Secure boot is what establishes that assumption from the moment the power comes on. This article summarizes the chain of trust, key storage, rollback protection and common failures as a general mechanism, independent of any particular chip or tool.
+
+<Terms>
+  <Term name="Digital signature">
+    A mark the author adds with a private key. Checking it with the matching public key shows who the author is and that the contents have not changed.
+  </Term>
+
+  <Term name="Root of trust">
+    The starting point of the chain of trust. It cannot itself be verified and has to be trusted, so it is built so that it cannot be modified.
+  </Term>
+
+  <Term name="Bootloader">
+    A program that, after power-on, loads and runs the next program or the OS. See "[What is a bootloader](/guides/bootloader/)" for details.
+  </Term>
+</Terms>
+
+## How does secure boot work?
+
+It is a "chain of trust" in which each stage verifies the signature of the next and runs only valid code. ST's [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) describes the chain of trust as "a series of components where the security of each is guaranteed by another component", and the root of trust as "the anchor at the start of the chain on which the security of the whole depends".
+
+<Steps>
+  <Step title="Root of trust (the chip's ROM)">
+    An unmodifiable program burned in by the chip manufacturer runs first. It verifies the signature of the next stage against the hash of the public key written into the chip.
+  </Step>
+
+  <Step title="First loader">
+    The verified loader loads the next bootloader or OS and verifies its signature.
+  </Step>
+
+  <Step title="The OS and beyond">
+    The OS verifies drivers, file systems and apps. How far to extend the chain is decided per product.
+  </Step>
+</Steps>
+
+The [design documentation](https://tf-a.docs.trustedfirmware.org/en/latest/design/trusted-board-boot.html) of Trusted Firmware-A, for Arm CPUs, follows the same pattern. The first stage in ROM (BL1) is trusted on the assumption that it cannot be modified; from there, the certificates and content hashes of each next stage are verified in turn, and boot stops if any verification fails.
+
+AN5156 lists, as conditions for secure boot, that it is the single entry point of the device (it cannot be bypassed) and that the code cannot be modified. **A chain breaks at its weakest stage.**
+
+## Why does it matter for security?
+
+Because if something is swapped for a fake during boot, the protections of the OS and apps that run afterwards become meaningless. Tampered [firmware](/guides/what-is-firmware/) can hide its own presence, skip authentication and send keys out. Microsoft's [explanation of boot protection](https://learn.microsoft.com/en-us/windows/security/operating-system-security/system-security/secure-the-windows-10-boot-process) also explains that malware that runs before the OS (a bootkit) can completely bypass the OS's protections and hide.
+
+NIST's [SP 800-193](https://csrc.nist.gov/pubs/sp/800/193/final) (guidelines on platform firmware resiliency, 2018) sets out three principles against attacks on firmware: protect, detect and recover. Secure boot is at the center of "protect".
+
+## Where are the keys kept?
+
+Only the public key (or its hash) is placed on the device, in a location that cannot be modified.
+
+<Compare caption="Where secure boot keys are kept">
+
+| Key | Where it is kept | What must be protected |
+| --- | --- | --- |
+| The manufacturer's private key | In the manufacturer's HSM or similar. Never put on the device | It must not leak or be used without authorization. Espressif's [documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/security.html) states that a leak breaks the whole secure boot scheme |
+| The device's public key (or hash) | In one-time programmable storage such as eFuse, or inside a verified loader | It must not be modifiable. MCUboot's [design documentation](https://docs.mcuboot.com/design.html) also describes writing the key hash into the device |
+
+</Compare>
+
+How eFuse works is explained in "[What are eFuse and readout protection](/guides/efuse-readout-protection/)".
+
+### What happens if a product ships with test keys?
+
+Anyone can create a valid signature. In [PKfail](/guides/pkfail/) ([CVE-2024-8105](https://nvd.nist.gov/vuln/detail/CVE-2024-8105)), test keys distributed for development remained as production keys in the firmware of PCs and other devices. CERT/CC's [advisory VU#455367](https://kb.cert.org/vuls/id/455367) (August 30, 2024) states that anyone holding that private key could sign malicious boot programs and bypass secure boot. **If the step of switching to production keys is missed, there is no protection even though the mechanism exists.**
+
+## How is rollback to old versions prevented?
+
+Record version numbers in a place where they cannot be decreased, and compare against them. Old versions also carry valid signatures, so signature verification alone cannot stop them.
+
+- Android [Verified Boot](https://source.android.com/docs/security/features/verifiedboot/verified-boot) records the latest version in tamper-evident storage and refuses to boot versions older than that
+- Trusted Firmware-A's [threat model](https://tf-a.docs.trustedfirmware.org/en/latest/threat_model/firmware_threat_model/threat_model.html) lists the countermeasure of comparing the version number in certificates with a hardware non-volatile counter (a number that survives power-off and can only be increased)
+- MCUboot has a mechanism (`MCUBOOT_HW_ROLLBACK_PROT`) that compares a security counter included in the signed area with a value stored in a trusted location in the device
+
+A real-world example of rollback being used is [BlackLotus](/guides/blacklotus/), which targeted Windows boot. According to Microsoft's [explanation (KB5025885)](https://support.microsoft.com/en-us/topic/kb5025885-how-to-manage-the-windows-boot-manager-revocations-for-secure-boot-changes-associated-with-cve-2023-24932-41a975df-beb2-40c1-99a3-b3ff139f832d), boot programs signed with an old certificate were still trusted, so a vulnerable old version could be loaded (CVE-2023-24932). As countermeasures, revocation of the old certificate and rejection of old versions by version number (SVN) were introduced.
+
+## How does secure boot differ from similar mechanisms?
+
+<Compare caption="Comparing mechanisms that protect boot and contents">
+
+| Mechanism | What it does | What it prevents | What it does not prevent |
+| --- | --- | --- | --- |
+| Secure boot | Stops booting if a signature is not valid | Tampering and substitution | Snooping on the contents |
+| Measured Boot | Records the hashes of booted components in a TPM so they can be checked from outside | Continuing to run while hiding tampering | It does not stop booting by itself |
+| Flash encryption | Encrypts the contents of storage | Snooping on the contents | Tampering (on its own) |
+| Readout protection | Makes the contents unreadable via debug interfaces and similar | Dumping from the device | Analysis of update files |
+
+</Compare>
+
+The description of Measured Boot is based on the Microsoft explanation above.
+
+## How do manufacturers protect it?
+
+<Steps>
+  <Step title="Connect the chain from start to finish">
+    List every stage from the ROM to the OS, and to apps if needed, and check that none goes unverified. If you use U-Boot on embedded Linux, also check the points in "[Common gaps in embedded Linux secure boot and U-Boot signature verification](/guides/uboot-secure-boot/)".
+  </Step>
+
+  <Step title="Check production keys and settings on actual production units">
+    Check that you are not shipping with test keys, or without writing the eFuse that enables verification.
+  </Step>
+
+  <Step title="Add rollback protection">
+    Record version numbers where they cannot be decreased, and reject old versions. When you release a version that fixes a flaw, increase the number.
+  </Step>
+
+  <Step title="Protect the private key and make it revocable">
+    Keep the private key in an [HSM](/guides/hsm/) or similar. Decide at the design stage how keys will be replaced or revoked if they leak.
+  </Step>
+
+  <Step title="Layer it with other protections">
+    Combine it with flash encryption, readout protection and closing debug interfaces. The branch that checks signatures can also be skipped through fault injection, so also look at the countermeasures in "[What is fault injection](/guides/fault-injection/)".
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Secure boot is a chain of trust in which each stage verifies the signature of the next, starting from an unmodifiable ROM and key","Put the public key where it cannot be rolled back and the private key in an HSM or similar. Do not ship with test keys","To prevent rollback to old versions with valid signatures, compare version numbers in a place where they cannot be decreased","It is a mechanism for stopping tampering, so use it together with encryption and readout protection"]} />

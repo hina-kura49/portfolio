@@ -1,0 +1,95 @@
+---
+title: "What is the xz backdoor: a backdoor planted in a compression library, and its lessons"
+description: >-
+  This guide uses primary sources to summarize the xz backdoor (CVE-2024-3094) found in March 2024: what happened, what was weak, how far the impact spread, the lessons for device makers, and what to check on current devices.
+definition: >-
+  The xz backdoor is a backdoor found in March 2024 that had been deliberately planted in the release files of versions 5.6.0 and 5.6.1 of the data compression library XZ Utils. It was not an accidental error but was inserted by someone who had gained a position on the maintainer side, and it was assigned CVE-2024-3094.
+keyPoints:
+  - "On 29 March 2024, a developer who noticed something unusual reported it publicly, and CISA issued an alert the same day"
+  - "The backdoor existed only in the release archives (tarballs), and part of it was not in the source history that people normally look at"
+  - "The affected versions were found before they reached the stable releases of most Linux distributions"
+  - "The lesson is the importance of mechanisms for verifying who built a component, from where, and how"
+faq:
+  - q: "Were embedded devices also affected by the xz backdoor?"
+    a: >-
+      According to the reports, the conditions for the backdoor to activate were quite narrow, such as x86-64 Linux and packages built in a specific way (Debian or RPM). Most embedded devices are thought not to meet these conditions, but the reliable approach is to check by version whether 5.6.0 or 5.6.1 is included in your products.
+  - q: "Should I stop using xz?"
+    a: >-
+      No. The affected versions are just two: 5.6.0 and 5.6.1. CISA recommended downgrading to an earlier version such as 5.4.6, and the maintainers have since released new versions. Check the version and replace it if affected.
+  - q: "Could an SBOM have prevented it?"
+    a: >-
+      An SBOM cannot find a backdoor. However, it lets you answer immediately which version is in which product, which speeds up the response after a discovery.
+keywords:
+  - "xz backdoor"
+  - "CVE-2024-3094"
+  - "xz utils vulnerability"
+  - "open source supply chain attack"
+---
+The xz backdoor is a backdoor (a mechanism that allows outside entry without the maintainers' knowledge) found in March 2024 that had been deliberately planted in versions 5.6.0 and 5.6.1 of the data compression library XZ Utils. As a case in which the flaw was not born of an error but inserted by someone who had gained a position on the maintainer side, it widely exposed the fragility of the supply chain for open-source components.
+
+This article is for learning from a published case as a "pattern". The XZ Utils maintainers have responded, and they too were victims. The facts were checked against the discoverer's public report, the [CVE](/guides/cve/) record, CISA's alert and the maintainers' explanation.
+
+## What happened?
+
+On 29 March 2024, developer Andres Freund posted a [report](https://www.openwall.com/lists/oss-security/2024/03/29/4) to a public security mailing list. He had noticed that SSH (a remote login mechanism) logins on a development version of Debian were using an unusual amount of CPU and that a memory checking tool was reporting errors, and tracing this led him to liblzma, a component of xz.
+
+On the same day, [CVE-2024-3094](https://www.cve.org/CVERecord?id=CVE-2024-3094) was assigned and CISA issued an [alert](https://www.cisa.gov/news-events/alerts/2024/03/29/reported-supply-chain-compromise-affecting-xz-utils-data-compression-library-cve-2024-3094). CISA recommended downgrading to an uncompromised version such as 5.4.6.
+
+<Compare caption="Summary of the facts (compiled from each source)">
+
+| Item | Details |
+| --- | --- |
+| Affected versions | XZ Utils 5.6.0 and 5.6.1 |
+| CVE | CVE-2024-3094 (severity score 10.0) |
+| Where it was planted | The release archives (tarballs) |
+| Who built the releases | An account that had been co-maintaining the project (according to the maintainers' explanation) |
+| When it was found | Before it reached the stable releases of most distributions |
+
+</Compare>
+
+## What was weak?
+
+It was not a code error; **the process of building and distributing the component** was targeted. The details of the attack mechanism are not covered here. Three points matter as a pattern.
+
+- **The release files did not match the source history.** According to the report and the [maintainers' explanation](https://tukaani.org/xz-backdoor/), the part that activated the backdoor existed only in the release files and was not in the Git history that everyone normally reads. It was designed so that reading the history would not reveal it.
+- **During the build, contents were extracted from test data.** According to the CVE record, the build steps extracted a prebuilt object from files disguised as test files and modified functions in liblzma.
+- **Trust in people became the entry point.** The backdoored releases were built and signed by an account that had been co-maintaining the project. It was possible to get in by appearing as a helper on a component whose maintainer was short of hands.
+
+Furthermore, OpenSSH itself does not use liblzma, but some distributions patch it to notify systemd (Linux's boot and service management system) about the SSH server, and liblzma was loaded further down that path. **Components that are not used directly can still be loaded through what they connect to**, which is also worth remembering as a pattern.
+
+## How far did the impact spread?
+
+According to the report, the conditions for the backdoor to activate were quite narrow: x86-64 Linux, glibc, packages built in a specific way, and so on. In most distributions, the affected versions had only reached development releases. As a result the damage was limited, but had the discovery come later, a backdoor could have been in the remote login of many servers.
+
+Judging from the conditions, the impact on embedded devices is thought to be limited. However, much of embedded Linux uses xz, so the version needs to be checked.
+
+## What device makers can learn
+
+<Compare caption="Lessons from this case and actions for device makers">
+
+| Lesson | Action for device makers |
+| --- | --- |
+| Release files can differ from the history | Where possible, build components yourself from the history. If you use release files, check the differences from the history |
+| The build process can also be an attack surface | Record the build environment and steps, and check that every build produces the same output (reproducible builds) |
+| You want to answer immediately which version went where | Create an [SBOM](/guides/sbom/) for each product, including versions |
+| Components short of maintainers are targeted | Watch the maintenance status of important components and support them if needed. The CRA also sets out how open source is handled ([CRA and open source](/guides/cra-open-source/)) |
+
+</Compare>
+
+## What to check on current devices
+
+<Steps>
+  <Step title="Check the xz version in your products">
+    Check the versions of XZ Utils and liblzma with the SBOM or version information inside the firmware. Replace them if they are 5.6.0 or 5.6.1.
+  </Step>
+  <Step title="Check where components were obtained">
+    Record whether components were taken from release files or built from the history. For release files, keep the signature and source.
+  </Step>
+  <Step title="Review the build environment">
+    Pin the versions of the tools and components used in builds, and make it possible to trace who changed what.
+  </Step>
+</Steps>
+
+Protection of the component supply chain as a whole is covered in the [hardware supply chain article](/guides/hardware-supply-chain/).
+
+<KeyPoints title="Summary" items={["The xz backdoor is a backdoor deliberately planted in the release files of XZ Utils 5.6.0 and 5.6.1","It was not a code error; the process of building and distributing components and trust in people were targeted","It exploited the blind spot that release files can differ from the source history","Tracking versions with an SBOM and recording the build process determine how fast you can respond after a discovery"]} />

@@ -1,0 +1,121 @@
+---
+title: "What is a hardware Trojan: malicious circuits planted in chips, and how to find them"
+description: >-
+  What a hardware Trojan is, explained by the stage at which it is inserted, what activates it (the trigger) and what it does (the payload). Drawing on papers such as those on changing dopants and building Trojans from analog circuits, this guide covers why they are hard to find and the protections manufacturers can take.
+definition: >-
+  A hardware Trojan is a malicious circuit inserted into a chip or board during design or manufacturing without the maker's knowledge. Normally it does nothing; only when specific conditions are met does it act, for example leaking keys, escalating privileges or stopping the device.
+keyPoints:
+  - "A hardware Trojan consists of two parts: what activates it (the trigger) and what it does (the payload)"
+  - "It can be inserted anywhere on the way to a finished chip: design IP, logic synthesis, layout, fabrication at the foundry and so on"
+  - "Papers have demonstrated methods that only change the impurities in transistors, and methods that build Trojans from small analog circuits"
+  - "Because they are built not to activate during normal testing, they are hard to find with pre-shipment testing alone"
+faq:
+  - q: "Have hardware Trojans actually been found?"
+    a: >-
+      Research has shown them working in prototype chips. On the other hand, there are few publicly confirmed cases of one being found in a commercial product. It is important not to rely on news reports alone, and to reason within what can be confirmed from primary sources.
+  - q: "How does a hardware Trojan differ from a software backdoor?"
+    a: >-
+      A hardware Trojan is the circuit itself, so it cannot be removed by updating the firmware. Even when one is found, fixing it requires replacing the chip or board.
+  - q: "Should ordinary IoT manufacturers worry about this?"
+    a: >-
+      For manufacturers that do not make their own chips, what helps first is choosing components from trusted sources and preventing counterfeits and substitution. If you design your own ASICs or FPGAs, you also need to check the IP you buy in.
+  - q: "Can they be found by looking with X-rays or a microscope?"
+    a: >-
+      Some can, but not all. Papers have shown that methods that only change the impurities in transistors are hard to find by visual inspection, because the shape of the wiring does not change.
+keywords:
+  - "hardware Trojan"
+  - "hardware Trojan detection"
+  - "malicious circuit"
+---
+
+The insides of a chip are normally invisible from outside. If a circuit the maker does not know about is inserted during design or at the factory, it becomes very hard to notice after shipping. Such circuits are called "hardware Trojans". This article explains how hardware Trojans are built, where they could be inserted, why they are hard to find, and what manufacturers can do. The supply chain as a whole is covered in "[Hardware supply chain attacks](/guides/hardware-supply-chain/)".
+
+<Terms>
+  <Term name="Trigger">
+    What causes a hardware Trojan to start working. A specific sequence of inputs, a count, a temperature, a time and so on.
+  </Term>
+
+  <Term name="Payload">
+    What a hardware Trojan does once it starts working. Leaking keys, escalating privileges, stopping operation and so on.
+  </Term>
+
+  <Term name="IP (Intellectual Property core)">
+    A circuit block made by another company that is built into a chip design. Circuits for communication, cryptography and so on are bought and used.
+  </Term>
+
+  <Term name="Dopant">
+    An impurity mixed into a semiconductor. The type mixed in determines the transistor's properties.
+  </Term>
+</Terms>
+
+## How are hardware Trojans built?
+
+Most hardware Trojans consist of two parts: a trigger and a payload. Normally the trigger stays closed and the chip works correctly. Only when specific conditions are met does the payload act.
+
+<Compare caption="Examples of how hardware Trojans are built">
+
+| Part | Example | The attacker's aim |
+| --- | --- | --- |
+| Trigger | A rarely occurring sequence of inputs, an instruction repeated a set number of times | Avoid activation during pre-shipment testing |
+| Payload (leak) | Sends the encryption key out by modulating power consumption or radio emissions | Steal secrets while appearing to work correctly |
+| Payload (escalate) | Switches the processor's privilege from user to privileged | Bypass software protections |
+| Payload (destroy) | Stops operation at a set date and time or under set conditions | Make the device unusable when it is needed |
+
+</Compare>
+
+Leaking keys through fluctuations in power uses the same channel as [side-channel attacks](/guides/side-channel-attack/).
+
+## Where can they be inserted?
+
+Almost every stage on the way to a finished chip can be an entry point.
+
+- Design: purchased IP, design tools or designers modify the design
+- Logic synthesis and place and route: a small circuit is added at the stage where the circuit is turned into geometry
+- Fabrication: the foundry makes something different from the layout it was given
+- Assembly and boards: another chip is added or substituted on the package or board
+
+Today, the company that designs a semiconductor and the company that makes it are often different, and the chip's maker does not oversee every stage itself. This is why hardware Trojans are a concern.
+
+## Why are they hard to find?
+
+Two examples from research make this clear.
+
+The first is Becker et al., "[Stealthy Dopant-Level Hardware Trojans](https://iacr.org/archive/ches2013/80860203/80860203.pdf)" (CHES 2013). It showed that a hardware Trojan can be made not by adding circuitry but simply by changing the dopant polarity of existing transistors. Because the shape of the wiring does not change, it is hard to find by visual inspection. The paper demonstrates the method with two examples: a design based on Intel's random number generator, and a cryptographic circuit hardened against side channels.
+
+The second is Yang et al., "[A2: Analog Malicious Hardware](https://www.cse.umich.edu/cse/awards/pdfs/A2_SP_2016.pdf)" (IEEE S&P 2016). At the fabrication stage, a small analog circuit was inserted as the trigger so that it would act only on a rarely occurring sequence of instructions. The authors actually fabricated a chip and confirmed that the attack works.
+
+Both are built not to activate during normal functional testing. With so many chips and limited test time, it is impossible to try every rarely occurring condition.
+
+Three main approaches to detection are being researched. None is sufficient on its own, so they are used in combination.
+
+- Look from outside: open the package and compare the layout with the design drawings using a microscope or similar. This takes a lot of effort, and the one chip examined is usually destroyed
+- Improve testing: generate inputs that target rarely occurring conditions to try to set off the trigger
+- Measure behaviour: compare power consumption, delay and radio emissions with a trusted reference chip and look for differences
+
+## How can manufacturers protect themselves?
+
+What you can do depends on whether you make your own chips.
+
+<Steps>
+  <Step title="Make sure of where components and IP come from">
+    Buy chips and IP from trusted sources, and record part numbers and lots. Preventing counterfeits and substitution comes first ("[Countering counterfeit chips](/guides/counterfeit-chips/)").
+  </Step>
+
+  <Step title="If you design in-house, protect the design flow">
+    Check the contents of IP you buy in, and log access so the design data cannot be tampered with. Manage exchanges with contract manufacturers as part of [manufacturing process security](/guides/secure-manufacturing/).
+  </Step>
+
+  <Step title="Design so that no single chip is fully trusted">
+    Keep important keys in a [root of trust](/guides/root-of-trust/) from a trusted source, and do not pass them to other chips. Design so that even if one component is bad, the damage does not spread.
+  </Step>
+
+  <Step title="Watch how the device behaves in operation">
+    Keep [device logs](/guides/device-logging/) so that unexplained communication and reboots are recorded. Even if the Trojan itself is invisible, you may notice the traces left after it acts.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Only open up and examine chips or boards from your own products or devices you have permission to examine.
+</Callout>
+
+<KeyPoints title="Summary" items={["A hardware Trojan is a malicious circuit made of a trigger and a payload","It can be inserted anywhere in design, IP, fabrication or assembly","Papers have demonstrated methods that only change impurities and methods using small analog circuits","Protect with components from trusted sources, control of the design flow, and a design that does not fully trust any single chip"]} />

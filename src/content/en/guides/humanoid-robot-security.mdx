@@ -1,0 +1,98 @@
+---
+title: "Humanoid robot security: why humanoids have more to protect"
+description: >-
+  Humanoid robots carry cameras, microphones, many joints, remote operation and language AI in a single machine, in places where people are. Based on published research and CVEs, this guide explains why there is more to protect and what manufacturers should check.
+definition: >-
+  Humanoid robot security means preventing takeover, eavesdropping and data exfiltration on humanoid robots that operate where people are, and ensuring they do not injure people even when attacked. Because they combine sensors, joints, remote operation and AI in one machine, they have more to protect than other devices.
+keyPoints:
+  - "Humanoid robots are devices that move around inside homes and workplaces with cameras and microphones"
+  - "The published vulnerabilities in Unitree's humanoid robots were in the configuration radio and the robot's Linux system rather than in the AI"
+  - "Researchers reported that the Unitree G1 periodically sent data to external servers without informing users"
+  - "Protection means managing remote entry points, disclosing where data is sent, separating safety functions, and having an update mechanism"
+faq:
+  - q: "Are most humanoid robot vulnerabilities specific to AI?"
+    a: >-
+      Not in the published cases. The vulnerabilities in Unitree's G1 and H1 disclosed in 2025 were a shared key in the BLE mechanism used to configure Wi-Fi, and command injection. These are the same kinds of holes as in ordinary IoT devices. AI-specific attacks sit on top of them.
+  - q: "What should be the biggest concern with home humanoid robots?"
+    a: >-
+      Who receives the video, audio and floor plans from inside the home, and where they are sent. Research has reported cases of data being sent out without informing users. Users need to be shown what is sent, where it goes, and how to stop it.
+  - q: "Are there security standards for humanoid robots?"
+    a: >-
+      Within what could be checked, no established security standard specifically for humanoid robots was found. Apply the standards and laws that fit where the robot is used and where it is sold, such as IEC 62443 for factory use, or the Machinery Regulation and the CRA for sale in the EU.
+keywords:
+  - "humanoid robot security"
+  - "humanoid robot cybersecurity"
+  - "Unitree G1 vulnerability"
+---
+
+Humanoid robots are robots that take human form and aim to work in places built for people, using people's tools. Their uses are expanding, from helping with factory work to doing housework at home.
+
+Entry points and published vulnerabilities for robots in general were covered in "[Robot security](/guides/robot-security/)". This article focuses on **what becomes newly worth protecting because a robot is humanoid**.
+
+## How are humanoid robots different from other robots?
+
+An industrial robot arm in a factory does a fixed task in a fixed place inside a fence. A humanoid robot is the opposite: it moves around right next to people.
+
+<Compare caption="Differences between industrial robot arms and humanoid robots (compiled from a security perspective)">
+
+| Aspect | Industrial robot arm | Humanoid robot |
+| --- | --- | --- |
+| Location | Inside a fence in a factory | Workplaces and homes where people are |
+| Information collected | Mainly work values | Video, audio, floor plans, people's movements |
+| How it is controlled | A set program | Spoken instructions, remote operation, its own judgement |
+| Connectivity | Inside the factory network | Wi-Fi, cellular networks, the manufacturer's cloud |
+| Danger when it falls | Limited to inside the fence | Happens next to people |
+
+</Compare>
+
+**Next to people, with eyes, ears and hands, and connected to the cloud.** Because of this combination, the damage from a takeover extends to both information leaks and physical injury.
+
+## What do the published cases show?
+
+### The entry points were the same as in ordinary IoT
+
+The Unitree vulnerabilities published in September 2025 were common to four models, including the humanoid G1 and H1. The [BLE](/guides/ble-security/) (short-range radio) mechanism used to configure Wi-Fi had an encryption key shared by every unit ([CVE-2025-60250](https://www.cve.org/CVERecord?id=CVE-2025-60250)), and configuration values could be used to run commands with root privileges ([CVE-2025-35027](https://www.cve.org/CVERecord?id=CVE-2025-35027)). Details are in the [robot article](/guides/robot-security/).
+
+For the same manufacturer's quadruped robot Go1, an undocumented remote entry point that lets the manufacturer and anyone with the right key control the robot from afar is recorded as [CVE-2025-2894](https://www.cve.org/CVERecord?id=CVE-2025-2894). It is not a humanoid, but it is an example of **the manufacturer's remote entry point itself becoming a risk**.
+
+### Data was leaving without users knowing
+
+Researcher Víctor Mayoral-Vilches and colleagues report the results of examining the Unitree G1 in the paper "[Cybersecurity AI: Humanoid Robots as Attack Vectors](https://arxiv.org/abs/2509.14139)". According to the paper, the G1 sent data combining sensor and robot state to external servers every 300 seconds without informing users. The paper also states that its proprietary encryption was a combination of Blowfish (an old cipher) with a fixed key and predictable values.
+
+## What should be protected on a humanoid robot?
+
+<Steps>
+  <Step title="Count the remote entry points">
+    Count the manufacturer's maintenance entry points, the remote operation mechanism, and the app and cloud APIs (interfaces called from outside), and write down who can get in with which key. Also check that no undocumented entry points remain.
+  </Step>
+
+  <Step title="Disclose where data is sent">
+    Decide where video, audio, maps and robot state are sent and how often, show this to users, and let them stop it.
+  </Step>
+
+  <Step title="Distrust spoken instructions">
+    If the robot takes instructions through language AI, check whether commands hidden in people's speech or in surrounding text (prompt injection) can make it perform dangerous movements ("[Prompt injection against robots](/guides/llm-robot-prompt-injection/)").
+  </Step>
+
+  <Step title="Separate safety functions">
+    Check that safety functions such as not falling, not colliding and stopping do not rely solely on software that could be taken over ("[Robot safety vs. security](/guides/robot-safety-vs-security/)").
+  </Step>
+
+  <Step title="Check the update mechanism">
+    Verify updates with signatures and prevent rollback to old versions. A hole in a shared component is a hole in every model, so you need a mechanism that can fix it across models ("[OTA update security](/guides/ota-update-security/)").
+  </Step>
+</Steps>
+
+Components inside the robot are often connected with ROS 2 (a framework that connects robot components), and that is also an entry point ("[ROS 2 security](/guides/ros2-security/)").
+
+## Is there anything different to watch for at home versus at work?
+
+In workplaces, especially factories, the [IEC 62443](/guides/iec-62443/) approach of dividing the network into zones and setting a security level for each zone can be used. There are also people who manage the systems.
+
+At home, there is no one managing it. Users often keep using the initial settings, and video and audio from inside the home are highly sensitive personal information. Treat **the settings at shipment as the level of protection itself**, and make them secure from the start.
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Investigate a robot's communications and radio only on your own company's devices or on devices you have permission to test. When testing a moving robot, do it where no people are nearby.
+</Callout>
+
+<KeyPoints title="Summary" items={["Humanoid robots have eyes, ears and hands next to people, and connect to the cloud","The published entry points are the same as in ordinary IoT, such as the configuration radio and the robot's Linux system","Research reported data being sent out without informing users","Check remote entry points, data destinations, spoken instructions, safety functions and updates"]} />

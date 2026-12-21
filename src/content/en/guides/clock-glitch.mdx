@@ -1,0 +1,140 @@
+---
+title: "What is a clock glitch? How clock fault injection works and how to defend against it"
+description: >-
+  Explains what a clock glitch is, starting from how a single shortened clock cycle corrupts instructions. Drawing on research papers and vendor documentation, it covers how to tell which devices are vulnerable, how it differs from voltage glitching, and countermeasures such as clock monitoring.
+definition: >-
+  A clock glitch is a fault injection technique that shortens a single cycle of the clock fed to a chip (the signal that sets the tempo of operation), or inserts an extra cycle, so that the computation in that cycle cannot finish in time. Its main targets are devices that run on an externally supplied clock.
+keyPoints:
+  - "A clock glitch shortens one cycle so that the result of a computation does not reach the next cycle in time. Instructions get skipped or values get corrupted"
+  - "The timing can be chosen precisely, down to the clock cycle. On the other hand, you cannot choose where inside the chip it takes effect"
+  - "It works on devices whose core runs directly from an external clock pin. It has almost no effect on devices clocked by an on-chip oscillator or a PLL"
+  - "Countermeasures combine running on the internal clock, using clock-failure monitoring functions, and layering checks in software"
+faq:
+  - q: "What is the difference between a clock glitch and a voltage glitch?"
+    a: >-
+      What they disturb is different. A clock glitch shortens a clock cycle, and a voltage glitch briefly drops the supply voltage. Both create a state where the computation cannot finish in time, but a clock glitch can only be used on devices that accept an external clock.
+  - q: "Do clock glitches work on microcontrollers that run from an on-chip oscillator?"
+    a: >-
+      Almost never. The paper by Yuce et al. states that this method cannot be used on devices running from an internally generated clock. In that case, voltage glitching or electromagnetic fault injection is used.
+  - q: "Does enabling the STM32 CSS (clock monitoring) prevent clock glitches?"
+    a: >-
+      That alone cannot be said to prevent them. According to ST's explanation, the CSS detects a failure of the external oscillator and switches to the internal oscillator. It does not say whether it detects very short disturbances, so layer it with software countermeasures.
+  - q: "How can I check whether our devices are vulnerable to clock glitches?"
+    a: >-
+      First, check in the schematic where the clock that drives the core comes from. If the external oscillator signal reaches the core directly, test it on critical processing such as verification at boot. Test only on your own devices or authorised devices.
+keywords:
+  - "clock glitch"
+  - "what is a clock glitch"
+  - "clock glitch countermeasures"
+  - "clock glitching attack"
+  - "clock fault injection"
+---
+
+Among [fault injection](/guides/fault-injection/) techniques, a clock glitch disturbs the clock rather than the power supply. The fault injection article focused on voltage glitching, so this article covers only clock glitches: how they work, how to tell which devices are and are not vulnerable, and countermeasures.
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Clock glitching can damage devices. Doing it on someone else's device may break the law. Check only your own company's products or devices for which you have written permission from the owner. This article stays at the level of detail needed for defenders to understand how it works.
+</Callout>
+
+## What does a clock glitch attack do?
+
+Computation inside a chip proceeds in step with the clock cycles. The result of a computation started in one cycle must reach the storage elements (registers) before the next cycle arrives. The longest path for this is called the "critical path", and the length of one clock cycle is designed to be longer than it.
+
+A clock glitch breaks this assumption for a single cycle. The paper by Yuce, Schaumont and Witteman, "[Fault Attacks on Secure Embedded Software: Threats, Design and Evaluation](https://arxiv.org/abs/2003.10513)" (Journal of Hardware and Systems Security, 2018), describes a clock glitch as a technique that "temporarily shortens the length of one clock cycle", explaining that in that cycle the time a register needs before capturing a value (the setup time) is no longer met. A computation that does not finish in time is captured as an intermediate value, or the previous value remains.
+
+<Terms>
+  <Term name="Clock">
+    A signal that rises and falls at regular intervals, keeping the pace of processing inside the chip in step.
+  </Term>
+
+  <Term name="Setup time">
+    The time before a clock edge during which a value must already be stable for a register to capture it correctly.
+  </Term>
+
+  <Term name="PLL (Phase-Locked Loop)">
+    A circuit that generates a new clock at a different speed from an incoming clock. Many microcontrollers use it to create a fast operating clock from a slow external clock.
+  </Term>
+</Terms>
+
+### Short cycles and extra cycles
+
+There are two main ways to disturb the clock. Inserting a short pulse in the middle of a correct cycle shrinks the period of that cycle only. Overlaying an extra pulse on a correct cycle makes the chip believe it has advanced two cycles. In both cases, the aim is that "the computation in that cycle does not finish in time".
+
+Research tools create glitches in this way too. In the [official documentation](https://chipwhisperer.readthedocs.io/en/latest/Capture/ChipWhisperer-Lite.html) for NewAE's ChipWhisperer-Lite, the tool supplies the clock to the target device, and you can choose how the glitch is mixed into that clock (Clock-XOR, Clock-OR and so on). The glitch width and its position within the cycle are set as a proportion of one cycle's length (in 0.4% steps).
+
+## Which devices are vulnerable to clock glitches?
+
+They work on **devices whose core clock can be supplied directly from outside**. The paper by Yuce et al. states that this method requires access to the external clock pin and cannot be used on devices running from an internally generated clock.
+
+<Compare caption="How the core clock is generated and how susceptible it is to clock glitches (compiled from the paper by Yuce et al. and vendor documentation)">
+
+| How the core clock is generated | Can a glitch be injected from outside? | Susceptibility |
+| --- | --- | --- |
+| The external oscillator signal reaches the core directly | Yes | High |
+| The external signal is divided down and used | Yes | Sometimes effective (the glitch shape changes) |
+| The external signal passes through a PLL to generate a new clock | Injected, but smoothed out by the PLL | Low |
+| Runs only from an on-chip oscillator | There is nowhere to inject | Not effective |
+
+</Compare>
+
+Many modern microcontrollers run with the external crystal signal passed through a PLL. As a result, for ordinary IoT devices, voltage glitching or [electromagnetic fault injection (EMFI)](/guides/emfi/) is often chosen over clock glitching. Conversely, for devices configured to run from the external clock without a PLL, it is still a technique to take into account. Anderson and Kuhn's paper "[Tamper Resistance - a Cautionary Note](https://www.cl.cam.ac.uk/~mgk25/tamper.html)" (1996) also lists clock disturbance on smart cards as an attack that causes instructions to be misexecuted using clock cycles shorter than normal.
+
+## How does it differ from voltage glitching?
+
+Both "make the computation fail to finish in time"; what differs is what is disturbed and how it is targeted.
+
+<Compare caption="Comparison of clock glitching and voltage glitching">
+
+| Aspect | Clock glitch | Voltage glitch |
+| --- | --- | --- |
+| What is disturbed | Length of a clock cycle | Supply voltage |
+| Required foothold | An external clock line that reaches the core | The power line (often with capacitors removed) |
+| How timing is aligned | Easy to align precisely to the cycle | Aligned by time, independent of cycles |
+| Spatial precision | Cannot be chosen | Cannot be chosen |
+| Devices it does not work on | Devices running from an internal clock or PLL | Devices with strong voltage monitoring |
+
+</Compare>
+
+The paper by Yuce et al. also summarises clock glitching as having high temporal precision but low spatial precision. Because it manipulates the clock cycles themselves, it is easy to hit a target by counting "so many cycles after boot". For details on voltage glitching see "[What is fault injection?](/guides/fault-injection/)", and for the difference from attacks that only measure, see "[What is a side-channel attack?](/guides/side-channel-attack/)".
+
+## How do you defend against clock glitches?
+
+Layer three things: remove the foothold, monitor for anomalies, and make sure a single fault does not change the result.
+
+### Run critical processing on the internal clock
+
+Configure the device so that the external clock does not reach the core directly. Options include passing it through a PLL, or running critical processing such as verification at boot on the on-chip oscillator. Check which configuration takes the clock from where in the clock chapter of the microcontroller's reference manual.
+
+### Monitor for clock anomalies
+
+Many microcontrollers have a function that detects clock anomalies. According to the [explanation of the CSS (Clock Security System)](https://community.st.com/t5/stm32-mcus/part-2-introduction-to-the-stm32-microcontroller-clock-system/ta-p/624125) in ST's [STM32](/guides/stm32-security/) (an explanatory article by an ST employee), when it detects a failure of the external oscillator (HSE), it automatically switches to the internal oscillator, stops the external oscillator and any PLL using it, and notifies software with an interrupt (NMI).
+
+However, what this explanation covers is the failure "the external oscillator has stopped". **It does not say that it detects very short glitches.** Think of the CSS as a protection against continuing to run on a stopped clock, and layer separate protection against glitches. Where high assurance is required, Level 3 of Arm's [PSA Certified](/guides/arm-psa-certified/) requires detecting or preventing voltage, clock frequency, temperature and similar values going outside their correct ranges (according to the [Trusted Firmware-M design document on physical attack mitigation](https://trustedfirmware-m.readthedocs.io/en/latest/design_docs/tfm_physical_attack_mitigation.html)).
+
+### Make sure a single fault does not change the result
+
+Hardware protection is not perfect, so layer software protections such as duplicating checks, randomly shifting the timing of processing, and representing success with values other than 0 and 1. Timing randomisation makes it harder to aim a clock glitch, which relies on counting cycles. A list of techniques is in "[What is fault injection?](/guides/fault-injection/)".
+
+## Where should you start checking your own devices?
+
+<Steps>
+  <Step title="Check where the core clock comes from">
+    From the schematic and the clock configuration, check whether the clock driving the core comes from the external oscillator, a PLL or the internal oscillator. It can differ between just after boot and normal operation.
+  </Step>
+
+  <Step title="See whether the external clock line is reachable">
+    On the board, see whether there is a place where a wire can be attached between the oscillator and the microcontroller. How to read a board is explained in "[PCB reverse engineering](/guides/pcb-reverse-engineering/)".
+  </Step>
+
+  <Step title="Check the software protection of critical decisions">
+    Check whether processing where a single branch decides whether to pass, such as signature verification or the [readout protection](/guides/efuse-readout-protection/) check, includes duplication or timing randomisation.
+  </Step>
+
+  <Step title="If needed, test on authorised devices">
+    If the external clock reaches the core, check it in practice on your own test devices, targeting things like verification at boot.
+  </Step>
+</Steps>
+
+The overall approach to a device's resistance to being opened up is explained in "[What is tamper resistance?](/guides/tamper-resistance/)".
+
+<KeyPoints title="Summary" items={["A clock glitch shortens one cycle so the computation cannot finish in time, skipping instructions or corrupting values","It works on devices where the external clock reaches the core directly, and has almost no effect on devices running from an on-chip oscillator or PLL","Clock monitoring (such as the STM32 CSS) mainly protects against a stopped clock. Check its effectiveness against short glitches for each part number","Defend by combining running on the internal clock, monitoring, and layering checks in software"]} />

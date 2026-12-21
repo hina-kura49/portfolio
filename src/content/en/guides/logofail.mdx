@@ -1,0 +1,97 @@
+---
+title: "What is LogoFAIL: how a boot logo image broke secure boot"
+description: >-
+  LogoFAIL is a set of vulnerabilities found in the code that parses the logo image shown when a PC boots. What was disclosed in December 2023, why attackers could get in from outside secure boot, lessons for manufacturers, and what to check on devices today.
+definition: >-
+  LogoFAIL is the name for a set of vulnerabilities found in the code that UEFI (the firmware responsible for booting PCs and similar machines) uses to parse boot logo images. Binarly disclosed it in December 2023, showing that a crafted image could potentially run code at an early stage of boot.
+keyPoints:
+  - "Binarly disclosed it on December 6, 2023, and CERT/CC consolidated it as VU#811862"
+  - "The weak point was the component that parses boot logo images. The feature letting manufacturers replace the logo with their own became the way in"
+  - "Images could be read from places not protected by signatures, so attackers could get in from outside the signature-based protection"
+  - "Many manufacturers used the same component, so the impact spread across the industry"
+  - "Keep code that parses external data early in boot few in number and small, and test it heavily"
+faq:
+  - q: "Can LogoFAIL be exploited remotely?"
+    a: >-
+      The CERT/CC advisory states that exploitation assumes the attacker already has high privileges on the device. Insyde's advisory also makes the ability to write to the boot partition (ESP) a condition. It is the kind of weakness an attacker who has already gotten in would use to persist.
+  - q: "Which manufacturers' devices are affected?"
+    a: >-
+      Products from the UEFI component vendors AMI, Insyde and Phoenix are affected, and the issue spread to the PC and server manufacturers that use them. Check the status of each device in the list in CERT/CC's VU#811862 and in each manufacturer's advisories.
+  - q: "Is it relevant to embedded devices?"
+    a: >-
+      Devices that use UEFI (industrial PCs, gateways, and the areas around server management boards, among others) are directly affected. Even devices that do not use UEFI can have the same kind of weakness if they parse image or configuration files during boot.
+keywords:
+  - "LogoFAIL"
+  - "LogoFAIL vulnerability"
+  - "UEFI logo vulnerability"
+  - "CVE-2023-40238"
+---
+LogoFAIL is the name for a set of vulnerabilities found in the code that UEFI (the [firmware](/guides/what-is-firmware/) responsible for booting PCs and servers) uses to parse boot logo images. It was disclosed on December 6, 2023 by Binarly, a firmware security company.
+
+This article summarizes, from the materials of the organizations that disclosed it, what was disclosed, where the weakness was, how far the impact spread, the lessons for manufacturers, and what to check on devices today. How [secure boot](/guides/secure-boot/) itself works is covered in a separate article, and the key structure of UEFI secure boot in the [article on UEFI secure boot](/guides/uefi-secure-boot/).
+
+## What happened
+
+Binarly [published an overview](https://www.binarly.io/blog/the-far-reaching-consequences-of-logofail) on November 29, 2023, and presented the technical details on December 6 at Black Hat Europe (an international security conference). On the same day, CERT/CC in the United States (an organization that coordinates vulnerabilities) issued advisory [VU#811862](https://kb.cert.org/vuls/id/811862).
+
+<Compare caption="The main LogoFAIL CVEs (compiled from CERT/CC's VU#811862 and each CVE record)">
+
+| CVE | Component vendor | What the record says |
+| --- | --- | --- |
+| [CVE-2023-40238](https://www.cve.org/CVERecord?id=CVE-2023-40238) | Insyde (InsydeH2O) | In the component that parses BMP logos, a crafted image allows data to be written to a chosen address |
+| [CVE-2023-39539](https://www.cve.org/CVERecord?id=CVE-2023-39539) | AMI (Aptio V) | Improper handling of PNG logo files |
+| [CVE-2023-5058](https://www.cve.org/CVERecord?id=CVE-2023-5058) | Phoenix (SecureCore) | Insufficient input validation of boot splash images, with the potential for denial of service or arbitrary code execution |
+
+</Compare>
+
+In CERT/CC's list, AMI, Insyde, Phoenix, Fujitsu and others are marked "Affected", Arm and others "Not Affected", and many PC manufacturers remain "Unknown" (as of the September 2025 revision).
+
+## Where was the weakness?
+
+UEFI has a mechanism that lets device manufacturers replace the logo shown at boot with their own. For this, UEFI contains components (parsers) that decode images such as BMP, PNG and JPEG.
+
+The weakness was in these components. According to Binarly, image components in firmware are rarely updated, and old or modified versions of image libraries were in use. It is a long-known kind of mistake: values such as the image width and height are used in calculations without enough validation, allowing writes outside the intended range of memory (Insyde's [CVE](/guides/cve/) record describes it as a mistake in handling signed integers).
+
+What made the problem serious was that **images could be read from places not protected by signatures**. Binarly explains that a crafted image can be placed in the boot partition (ESP: EFI System Partition, the area on a disk that holds files used for booting) or in unsigned parts of a firmware update. Secure boot is a mechanism that "runs only signed boot programs", but images are not programs, so they were not subject to verification. Binarly states that if the attacker's code runs at the point where the image is parsed, it can get around secure boot as well as hardware boot verification such as Intel Boot Guard.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+
+This article is for understanding how the attack works and how to defend against it. Analyze or modify firmware only on your own devices or on devices whose owner has given permission.
+
+</Callout>
+
+## How far did the impact spread?
+
+PC manufacturers usually do not build UEFI from scratch; they modify a base made by IBVs (independent BIOS vendors) such as AMI, Insyde and Phoenix. As a result, **a mistake in one component of the base ends up in many manufacturers' products and many models at once**. Binarly states that major manufacturers were affected on both x86 and Arm devices.
+
+On the other hand, exploitation has conditions. CERT/CC assumes the attacker has high privileges on the device. Insyde's advisory [SA-2023053](https://www.insyde.com/security-pledge/SA-2023053) also assumes an attacker who can write to the ESP and rates the severity as medium ([CVSS](/guides/cvss/) 6.1). The realistic view is that it can be a tool for an attacker who has already gotten in to persist in a way that survives reinstalling the OS.
+
+## What are the lessons for manufacturers?
+
+1. **Do not parse external data early in boot.** If you must, protect that data with a signature too, or strictly limit its format and size. The main lesson of this case is that a "convenient feature" like logo replacement became the way in.
+2. **Keep parsers small and test them heavily.** Image and compression components are typical places where [fuzzing](/guides/fuzzing-embedded/) (testing by feeding in large amounts of malformed data) finds bugs. [Memory-safe](/guides/memory-safety-embedded/) coding also helps.
+3. **Track the versions of supplier components.** A bug in a component you did not write still becomes a vulnerability in your product. If your [SBOM](/guides/sbom/) lets you trace down to the version of the UEFI base, you can narrow things down quickly when an advisory comes out.
+
+## What to check on devices today
+
+<Steps>
+  <Step title="Check the UEFI vendor and version">
+    List which vendor's UEFI, and which version, your devices use. Insyde's advisory lists the fixed version for each of versions 5.2 to 5.6 (for example, 05.60.47 for 5.6).
+  </Step>
+
+  <Step title="See whether the manufacturer's updates are applied">
+    Check the advisories from the device manufacturer (the maker of the board or PC) and the UEFI updates they distribute. Contact manufacturers that remain "Unknown" in CERT/CC's list directly.
+  </Step>
+
+  <Step title="Review the logo replacement feature">
+    If you do not need logo replacement, check with the vendor whether it can be configured off. If you do need it, bring the image into the scope of the signature.
+  </Step>
+
+  <Step title="Monitor writes to the boot partition">
+    Writing to the ESP requires high privileges. Restrict those privileges, and make it possible to monitor changes to the contents of the ESP.
+  </Step>
+</Steps>
+
+Other weaknesses in boot mechanisms include [BootHole](/guides/boothole/) (parsing of GRUB2 configuration files) and [PKfail](/guides/pkfail/) (shipping with test keys). For a case where old boot programs kept being used even after a fix, see [BlackLotus](/guides/blacklotus/).
+
+<KeyPoints title="Summary" items={["LogoFAIL is a set of vulnerabilities in the UEFI components that parse boot logo images","Binarly disclosed it on December 6, 2023, and CERT/CC consolidated it as VU#811862","Images were read from places not protected by signatures, letting attackers get in from outside secure boot","A mistake in a base component spread to many manufacturers at once","Reduce code that parses external data early in boot, or protect that data with signatures"]} />

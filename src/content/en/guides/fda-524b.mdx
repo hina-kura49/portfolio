@@ -1,0 +1,108 @@
+---
+title: "What is FDA 524B: the cybersecurity required in submissions for cyber devices"
+description: >-
+  FDA 524B is a section of the US FD&C Act that requires submissions for connected medical devices (cyber devices) to include a vulnerability management plan, update procedures and an SBOM. This guide covers how scope is determined, the four requirements, timing, and treatment in submissions for modifications.
+definition: >-
+  FDA 524B is Section 524B of the US FD&C Act (Federal Food, Drug, and Cosmetic Act). It requires premarket submissions for medical devices that qualify as "cyber devices" to include cybersecurity information such as a plan for addressing postmarket vulnerabilities, processes for releasing updates and patches, and an SBOM.
+keyPoints:
+  - "It was added by law on 29 December 2022 and took effect on 29 March 2023"
+  - "A cyber device is a device that includes software validated, installed or authorized by the sponsor, has the ability to connect to the internet, and could be vulnerable to cybersecurity threats"
+  - "It requires four things: a vulnerability management plan, update and patch processes, an SBOM, and requirements added by regulation"
+  - "It covers submissions such as 510(k), PMA and De Novo, and applies to existing devices too when a submission for a modification is made"
+  - "FDA's thinking is set out in its premarket guidance, the current version of which is dated 3 February 2026"
+faq:
+  - q: "Which medical devices are \"cyber devices\"?"
+    a: >-
+      524B(c) defines them as devices that include software validated, installed or authorized by the sponsor, have the ability to connect to the internet, and contain technological characteristics that could be vulnerable to cybersecurity threats. FDA advises that you can consult with it if you are unsure whether a device qualifies.
+  - q: "Does it apply to devices authorized before March 2023?"
+    a: >-
+      According to FDA's FAQ, it does not apply to submissions made before 29 March 2023. However, when a change to such a device requires premarket review, 524B applies to the new submission.
+  - q: "Do updates made only to strengthen security require a submission?"
+    a: >-
+      FDA's postmarket FAQ states that changes made solely to strengthen security are likely not to require a premarket submission, while asking for a risk-based assessment. Confirm individual decisions with FDA or specialists.
+  - q: "What should the SBOM contain?"
+    a: >-
+      The statute requires an SBOM including commercial, open-source and off-the-shelf software components. Detailed recommendations on how to prepare it are in FDA's premarket guidance.
+keywords:
+  - "FDA 524B cybersecurity"
+  - "FDA cyber device definition"
+  - "524B SBOM"
+  - "FDA premarket submission cybersecurity"
+  - "Section 524B FD&C Act"
+---
+FDA 524B is **Section 524B** of the US FD&C Act (Federal Food, Drug, and Cosmetic Act). It requires cybersecurity information to be included when submitting to the FDA (US Food and Drug Administration) in order to sell connected medical devices in the United States.
+
+The section was added by a law of 29 December 2022 (Section 3305 of Public Law 117-328). According to [FDA's explanation](https://www.fda.gov/medical-devices/medical-device-cybersecurity/cybersecurity-resources-medical-device-manufacturers-guidance-resources-and-faqs), this authority took effect on **29 March 2023**. If you want to compare the rules in Japan, the US and Europe side by side, see "[Cybersecurity requirements for medical devices](/guides/medical-device-cybersecurity/)". This article focuses on the content of 524B.
+
+<Callout kind="info" title="This article is not legal advice">
+
+It summarizes how to read the statute and FDA's public materials. Confirm how it applies to your own submissions with FDA or specialists.
+
+</Callout>
+
+## Which devices are "cyber devices"?
+
+524B applies to "cyber devices". The definition in 524B(c) is a device that meets **all** three of the following.
+
+1. Includes software validated, installed or authorized by the sponsor as a device or in a device
+2. Has the ability to connect to the internet
+3. Contains technological characteristics that could be vulnerable to cybersecurity threats
+
+Because the criterion is "has the ability to connect", note that even devices normally used without a connection may qualify if their design allows them to connect. 524B(d) allows FDA to identify types of devices that are exempt and publish them in the Federal Register.
+
+## What does 524B require?
+
+524B(b) requires the following four things.
+
+<Compare caption="The four requirements of 524B(b) (compiled from the statute and FDA's explanation)">
+
+| Paragraph | What it requires | What the manufacturer needs |
+| --- | --- | --- |
+| (b)(1) | Submit a plan to monitor, identify and address, as appropriate, in a reasonable time, postmarket cybersecurity vulnerabilities and exploits, including coordinated vulnerability disclosure | A process for receiving and handling vulnerabilities |
+| (b)(2) | Design, develop and maintain processes and procedures to provide a reasonable assurance that the device and related systems are cybersecure, and make available updates and patches: on a reasonably justified regular cycle for known unacceptable vulnerabilities, and as soon as possible out of cycle for critical vulnerabilities | Development procedures and an update mechanism |
+| (b)(3) | Provide an SBOM including commercial, open-source and off-the-shelf software components | A list of components |
+| (b)(4) | Comply with other requirements added by regulation | Keeping up with future regulations |
+
+</Compare>
+
+(b)(1) corresponds to a [PSIRT](/guides/psirt/) that receives and fixes vulnerabilities and a [vulnerability disclosure policy](/guides/vulnerability-disclosure-policy/). The SBOM in (b)(3) (a list of the software components contained in a product) is covered in the "[SBOM article](/guides/sbom/)". The "related systems" in (b)(2) may include apps and cloud services that connect to the device, so it is important not to think only about the device itself.
+
+## Which submissions does it apply to, and from when?
+
+According to FDA's FAQ, the covered submissions are 510(k) (a submission showing substantial equivalence to an existing device, including Special and Abbreviated), PMA (premarket approval), PDP, De Novo (a request to classify a new type of device), HDE, and supplements to PMAs and HDEs.
+
+<Steps>
+  <Step title="29 December 2022: added by law">
+    Section 524B was added to the FD&C Act.
+  </Step>
+
+  <Step title="29 March 2023: takes effect">
+    It does not apply to submissions made before this date.
+  </Step>
+
+  <Step title="1 October 2023: transition period ends">
+    FDA's policy of refraining from refusing to accept submissions ended on this date. Since then, submissions with complete 524B information have been required.
+  </Step>
+
+  <Step title="3 February 2026: current version of the premarket guidance">
+    The [premarket guidance](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cybersecurity-medical-devices-quality-management-system-considerations-and-content-premarket) setting out FDA's thinking is currently final in the version dated this day, which replaced the version of 27 June 2025. Treatment of cyber devices under 524B is in Section VII.
+  </Step>
+</Steps>
+
+## What happens when an existing device is modified?
+
+FDA's FAQ states that even for devices authorized before March 2023, if a change requires premarket review, 524B applies to the new submission. How much information to provide depends on the type of change and whether the change affects cybersecurity, as explained in Section VII.D of the guidance.
+
+On the other hand, changes made solely to strengthen security are considered likely not to require a premarket submission. However, this decision is made after a risk-based assessment.
+
+## Where should manufacturers start preparing?
+
+For manufacturers bringing medical devices to the US, preparation for 524B overlaps substantially with preparation for other requirements, such as Japan's Essential Principles and JIS T 81001-5-1 ([comparison article](/guides/medical-device-cybersecurity/)). On that basis, preparation goes more smoothly if the following three things specific to 524B are settled first.
+
+- Be able to generate an SBOM that tracks components down to their versions with every build
+- Document the process from receiving vulnerabilities through to regular-cycle updates and emergency updates
+- Map the scope of protection, including apps, cloud services and maintenance terminals that connect to the device
+
+How to protect devices inside hospitals is covered in "[Medical IoT security](/guides/medical-iot-security/)".
+
+<KeyPoints title="Summary" items={["524B is a section of the FD&C Act that requires security information in submissions for cyber devices","A cyber device includes software, has the ability to connect to the internet, and could be vulnerable to threats","It requires four things: a vulnerability management plan, update procedures, an SBOM and regulatory requirements","It took effect on 29 March 2023 and also applies to submissions for modifications","The version of FDA's premarket guidance dated 3 February 2026 is the current final version"]} />

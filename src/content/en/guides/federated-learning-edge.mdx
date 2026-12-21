@@ -1,0 +1,114 @@
+---
+title: "Federated learning security at the edge: the risks when devices take part in training"
+description: >-
+  Federated learning builds a single model by collecting only each device's training results while the data stays on the devices. Based on research papers, this guide covers the poisoning attacks and the attacks that leak data from sent updates that arise when devices take part in training, and how to defend against them.
+definition: >-
+  Federated learning security at the edge means containing two risks in a system that builds a model by collecting only training results while data stays on each device: participating devices sending false results, and device data leaking from the results they send.
+keyPoints:
+  - "Federated learning does not send raw data, but it has been shown that training data can be reconstructed from the \"updates\" that are sent"
+  - "It has been shown that a single device sending a crafted update can insert a backdoor into the shared model"
+  - "Aggregation methods that reject outlying updates (such as Krum) can also be broken by targeted attacks"
+  - "Defense combines verifying device integrity, careful aggregation, and mechanisms that hide individual updates from the aggregator"
+faq:
+  - q: "With federated learning, data never leaves the device, so is it safe?"
+    a: >-
+      Raw data does not leave, but research has shown that training data can be reconstructed from the updates devices send (gradients or model differences). Data not leaving the device is no guarantee that it will not leak.
+  - q: "Does it matter if just one participating device is compromised?"
+    a: >-
+      Yes. Research has shown that a single device selected in one training round can insert a backdoor (a hidden behavior that produces a fixed response only to specific inputs) into the shared model just by sending a crafted update.
+  - q: "Can poisoning attacks be prevented by rejecting outliers?"
+    a: >-
+      Partly, but not enough. Attacks optimized against aggregation methods considered robust to outliers have been reported to greatly increase model error. Combine this with other defenses, such as verifying device integrity.
+  - q: "Does this matter to device manufacturers that do not use it for training?"
+    a: >-
+      If you do not use federated learning, the attacks in this article do not apply directly. However, if you have a system that retrains models from data or logs collected from devices, it is worth checking it with a similar mindset (is what you collect correct, and what can leak from what you collect).
+keywords:
+  - "federated learning edge security"
+  - "federated learning attacks"
+  - "federated learning poisoning"
+---
+Federated learning security at the edge means containing two risks in a system that builds a model by collecting only training results while data stays on each device: participating devices sending false results, and device data leaking from the results they send.
+
+The term federated learning was coined in McMahan et al.'s "[Communication-Efficient Learning of Deep Networks from Decentralized Data](https://arxiv.org/abs/1602.05629)" (AISTATS 2017). Devices such as smartphones train on their local data, and the server collects and averages only the updates each device computes to build a shared model. This method (FedAvg) was reported to reduce the number of communication rounds by 10 to 100 times compared with synchronous methods.
+
+It is attracting attention as a way to train AI on devices whose data is hard to send out, such as cameras, robots and cars. This article draws on primary research papers to cover **the new risks that arise when devices take part in training**. For a map of the risks of device AI as a whole, see the article on [Physical AI security](/guides/physical-ai-security/).
+
+## In federated learning, what is sent and what is protected?
+
+<Steps>
+  <Step title="The server distributes the current model">
+    The server selects the devices to take part in training and sends them the shared model.
+  </Step>
+
+  <Step title="Devices train on their local data">
+    Each device trains the model a little on its own data. Raw data does not leave the device.
+  </Step>
+
+  <Step title="Devices send only their updates">
+    They send what changed during training (the update: gradients or differences in the model weights) to the server.
+  </Step>
+
+  <Step title="The server combines the updates">
+    The server combines the updates, for example by averaging, into a new shared model. This is repeated.
+  </Step>
+</Steps>
+
+What is protected is that "raw data is not sent." Put the other way round, **the server has no choice but to trust the updates it receives and the devices that produce them.** This creates risks in two directions.
+
+## What attacks are there?
+
+<Compare caption="Main attacks on federated learning (compiled from each paper)">
+
+| Attack | Direction | What happens | Paper |
+| --- | --- | --- | --- |
+| Data reconstruction from updates | Aggregator or eavesdropper → device | The device's training data is reconstructed from the updates it sent | Zhu et al. (NeurIPS 2019) |
+| Backdoor injection | Device → shared model | The model returns an attacker-chosen answer only for specific inputs | Bagdasaryan et al. (AISTATS 2020) |
+| Model poisoning | Device → shared model | Errors in the shared model increase across the board | Fang et al. (USENIX Security 2020) |
+
+</Compare>
+
+### Data leaks from the updates that are sent
+
+Zhu et al.'s "[Deep Leakage from Gradients](https://proceedings.neurips.cc/paper/2019/hash/60a6c4002cc7b29142def8871531281a-Abstract.html)" (NeurIPS 2019) showed that images used for training can be reconstructed pixel by pixel, and text word by word, from shared gradients (values that indicate which way training moves the model). **Not sending raw data is no guarantee that data will not leak.** This is especially serious when device data contains personal information, such as camera footage or audio from inside the home.
+
+### Inserting a backdoor into the shared model from a single device
+
+Bagdasaryan et al.'s "[How To Backdoor Federated Learning](https://proceedings.mlr.press/v108/bagdasaryan20a.html)" (AISTATS 2020) showed that a single participant sending a crafted update can insert a backdoor into the shared model. They report that if the device is selected in one training round, accuracy on the backdoor task reaches 100% in that round. The technique (model replacement) scales up the update so that it overwrites the other devices' updates. How backdoors themselves work will be covered in the article on [backdoors in image recognition](/guides/vision-model-backdoor/).
+
+### Aggregation methods robust to outliers are also targeted
+
+Combining by averaging lets a single extreme update drag the result. In "[Byzantine Tolerant Gradient Descent](https://proceedings.neurips.cc/paper/2017/hash/f4b9ec30ad9f68f89b29639786cb62ef-Abstract.html)" (NIPS 2017), Blanchard et al. showed that methods that combine updates linearly (such as averaging) cannot tolerate even a single faulty participant, and proposed Krum, an aggregation method that rejects outlying updates.
+
+However, Fang et al.'s "[Local Model Poisoning Attacks to Byzantine-Robust Federated Learning](https://www.usenix.org/conference/usenixsecurity20/presentation/fang)" (USENIX Security 2020) showed that optimizing the updates of compromised devices against four aggregation methods considered robust to outliers greatly increases the shared model's error. In other words, **careful aggregation alone is not enough.**
+
+## What becomes a particular problem when devices take part?
+
+Unlike smartphone apps, embedded devices have the following circumstances.
+
+- **The device is in someone's hands.** Whoever buys the device can access its board and [firmware](/guides/what-is-firmware/). If they can rewrite the training program or the updates it sends, they can pose as a legitimate device and inject poison.
+- **There are many devices, and they cannot be watched one by one.** A few compromised devices mixed in among thousands are hard to notice.
+- **The distributed model also remains on the device.** Since the shared model is distributed to devices, the ways it can be extracted are the same as for ordinary edge AI ([edge AI model extraction](/guides/edge-ai-model-extraction/)).
+
+## How should manufacturers defend?
+
+No single defense is enough; layer them.
+
+<Compare caption="Layers of defense and the attacks they mainly address">
+
+| Defense | What it involves | Attacks it mainly addresses |
+| --- | --- | --- |
+| Verify device integrity | Use per-device [certificates](/guides/device-certificates/) and [secure boot](/guides/secure-boot/) so that only devices running legitimate firmware can take part | Poison from fake or modified devices |
+| Aggregate carefully | Reject outlying updates and cap the size of any one device's update | Poisoning and replacement through extreme updates |
+| Hide individual updates | Use secure aggregation so that even the aggregator sees only the sum | Data reconstruction by the aggregator |
+| Check the training result | Before distribution, check on fixed test data for backdoors or loss of accuracy | Backdoors that are hard to notice |
+| Protect the distribution path | Sign new models before distribution and verify them on the device (the same idea as [OTA updates](/guides/ota-update-security/)) | Substitution during distribution |
+
+</Compare>
+
+A representative secure aggregation scheme is Bonawitz et al.'s "[Practical Secure Aggregation for Privacy-Preserving Machine Learning](https://research.google/pubs/practical-secure-aggregation-for-privacy-preserving-machine-learning/)" (ACM CCS 2017). The server obtains only the sum without seeing each device's update, and secrecy is maintained even if some devices drop out along the way. However, **hiding individual updates makes it harder to reject outlying updates.** Defenses against data leakage and defenses against poisoning pull against each other, so decide at the start of design which to prioritize.
+
+<Callout kind="warning" title="Test only on your own systems">
+  Sending crafted updates to another company's or someone else's training system may break the law. Test resistance to attacks only on your own systems or in authorized environments.
+</Callout>
+
+<KeyPoints title="Summary" items={["Federated learning does not send raw data, but data can be reconstructed from updates","A crafted update from a single device can insert a backdoor into the shared model","Aggregation methods robust to outliers can also be broken by targeted attacks","Layer device integrity checks, aggregation, mechanisms that hide updates, and protection of the distribution path"]} />

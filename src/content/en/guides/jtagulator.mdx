@@ -1,0 +1,120 @@
+---
+title: "What is JTAGulator: a tool that finds the debug pins on a circuit board"
+description: >-
+  An explanation of JTAGulator based on its official page and GitHub repository: how it finds JTAG, SWD and UART pins among the contacts on a board, the voltage to check before connecting, the tools used after the pins are found, and how manufacturers close the interface.
+definition: >-
+  JTAGulator is an open-source hardware tool for identifying which of the contacts or holes on a circuit board are JTAG, SWD or UART debug pins.
+keyPoints:
+  - "JTAGulator is a tool that finds debug pins by trying combinations in turn when you do not know which pins they are"
+  - "The official page lists 24 input-protected channels and a target voltage adjustable from 1.4 to 3.3 V"
+  - "It can find three types: JTAG (IEEE 1149.1), Arm SWD and UART"
+  - "Reading and controlling the chip after the pins are found is done with separate tools such as OpenOCD"
+faq:
+  - q: "Can JTAGulator alone read out firmware?"
+    a: >-
+      JTAGulator's main job ends at identifying the pins. Reading the contents through the JTAG or SWD interface you found is done with separate tools, such as OpenOCD and a debugger.
+  - q: "Can it be connected to a board that runs at 5 V?"
+    a: >-
+      The official page states that the adjustable voltage range is 1.4 to 3.3 V. Before connecting, measure the board's voltage with a multimeter and check that it falls within that range.
+  - q: "Who makes it now?"
+    a: >-
+      It was created by Joe Grand of Grand Idea Studio. According to the official page, EXPLIoT has been the official manufacturer and maintainer since July 2025.
+keywords:
+  - "JTAGulator"
+  - "JTAGulator tutorial"
+  - "identify JTAG pins"
+---
+
+When you open up a circuit board, you may find rows of holes or small round metal dots (test pads). One of them might be a [JTAG or SWD](/guides/jtag-swd/) debug interface, but without markings you cannot tell which pin does what. JTAGulator is a tool for working out exactly that: which pin is which.
+
+<Terms>
+  <Term name="On-chip debug interface">
+    An interface used during development to halt a chip and read or write its contents. JTAG and SWD are common.
+  </Term>
+
+  <Term name="UART (Universal Asynchronous Receiver/Transmitter)">
+    A communication interface for exchanging characters. It often carries the boot log or provides a command prompt.
+  </Term>
+
+  <Term name="Level translation">
+    Matching the signal voltage levels between the tool and the board. If they do not match, the signals cannot be read or the hardware can be damaged.
+  </Term>
+</Terms>
+
+## What kind of tool is JTAGulator?
+
+JTAGulator is an open-source hardware tool created by Joe Grand of Grand Idea Studio. The [official GitHub repository](https://github.com/grandideastudio/jtagulator) describes it as a tool that assists in identifying on-chip debug interfaces from test points, vias, pads or connectors on a circuit board. The design is published under the Creative Commons CC BY-SA 4.0 license.
+
+The main features listed on the [official page](https://grandideastudio.com/jtagulator/) are:
+
+- 24 channels with input protection circuitry
+- Signal voltage adjustable between 1.4 and 3.3 V to match the target board
+- Detects JTAG (IEEE 1149.1), Arm SWD and UART
+- Connects to a computer over USB and is operated through a menu
+
+According to the official page, EXPLIoT has been the official manufacturer since July 2025 and also maintains the project. Before that, it was manufactured by Parallax.
+
+## How does it find the pins?
+
+The idea is to try, combination by combination, which role each connected wire plays, and look for the one that returns a valid response. For JTAG, it looks for the combination where the chip returns an answer of a fixed form. For UART, it looks for a line that outputs readable characters at a given speed.
+
+Done by hand, the number of combinations grows rapidly as the number of wires increases. JTAGulator runs these attempts automatically, which saves time on boards with many candidates.
+
+With JTAG, many chips return a number identifying the manufacturer and part (the IDCODE) when queried in a set sequence. If this number comes back, you know the connected combination is correct, and it also gives a clue to which chip it is. However, it may not find anything on chips whose interface has been disabled or that do not return the number. Keep in mind that "not found" does not mean the same thing as "no interface."
+
+<Callout kind="tip" title="Once you find them, mark them and keep a record">
+
+Writing the role of each pin you found onto a photo of the board saves confusion in later work and in the report.
+
+</Callout>
+
+## What should you check before connecting?
+
+<Steps>
+  <Step title="Measure the board's voltage">
+    Use a multimeter to measure the voltage of the candidate pins and the board's power supply. Do not connect a board directly if it falls outside JTAGulator's range (1.4 to 3.3 V).
+  </Step>
+
+  <Step title="Identify ground first">
+    Find the board's ground (the 0 V reference) and connect it to JTAGulator's ground. If the reference is off, the signals cannot be read correctly.
+  </Step>
+
+  <Step title="Connect only safe lines">
+    Remove power lines and lines carrying large currents from the candidates. The tool drives test signals, so connect only lines that are safe to connect.
+  </Step>
+
+  <Step title="Confirm the result with another tool">
+    Once you know the pins, check with a debugger or logic analyzer that you can actually communicate.
+  </Step>
+</Steps>
+
+How to measure a board's voltage will be covered in "[Identifying pins with a multimeter](/guides/multimeter-pin-identification/)."
+
+## How does it compare with other ways of finding pins?
+
+<Compare caption="Ways to find debug interface pins (what each suits)">
+
+| Method | Suited to | Points to watch |
+| --- | --- | --- |
+| Measure with a multimeter | When there are few candidates and you want to know voltage and ground first | Does not tell you the role |
+| Watch with a [logic analyzer](/guides/logic-analyzer/) | When you want to see signals output on their own at boot (such as a UART log) | Cannot identify lines that stay idle unless driven |
+| Try with JTAGulator | When there are many candidate lines and you want combinations tried automatically | Check the voltage range and which lines are safe to connect first |
+| Read the component documentation | When the pin positions can be found from the chip's part number | Documentation is not available for some parts |
+
+</Compare>
+
+In most cases, these are combined in order: check voltage and ground with a multimeter, look at active lines with a logic analyzer, and use JTAGulator for whatever remains unclear.
+
+## What do you do after finding the pins?
+
+If you find JTAG or SWD, connect with [OpenOCD](/guides/openocd/) and a debugger and check whether you can halt the chip and read memory. If you find UART, check whether you can see the boot log or get a shell (see "[Getting a shell over UART](/guides/uart-shell/)"). [Tigard](/guides/tigard/) is a single tool that can connect to UART, SPI, JTAG and SWD.
+
+## How do manufacturers protect debug interfaces?
+
+Even if you remove pin markings or make test pads smaller, tools like JTAGulator can still find them. The defense is not "make it hard to find" but "make it unusable even if found." Before shipping, disable the debug interface in the chip configuration or put authentication on it. How to close it on each chip is explained in "[eFuse and readout protection](/guides/efuse-readout-protection/)."
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Connecting wires to the board of another company's device to find and use its debug interface may violate laws or contracts. Getting the voltage wrong can also damage the device. Do this only on your own devices or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["JTAGulator is a tool that finds JTAG, SWD and UART pins on an unmarked board","The official page lists 24 channels and a voltage adjustable from 1.4 to 3.3 V","Check voltage and ground before connecting, and use it together with other tools","Rather than hiding the interface, manufacturers should disable it or require authentication before shipping"]} />

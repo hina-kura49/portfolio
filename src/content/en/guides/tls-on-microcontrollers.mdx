@@ -1,0 +1,114 @@
+---
+title: "TLS on microcontrollers: settings and caveats for using it safely on small devices"
+description: >-
+  Explains the obstacles to using TLS on microcontrollers (memory, computation, randomness, clocks) and how to overcome them. Covers choosing versions and algorithms, extensions that reduce memory, the checks you must not skip, and when to use DTLS instead, following the RFCs.
+definition: >-
+  TLS on microcontrollers means running the TLS protocol, which encrypts communication and verifies that the peer is genuine, on small chips with limited memory and computing power. Memory can be reduced in various ways, but skipping certificate verification defeats the purpose of using TLS.
+keyPoints:
+  - "Use TLS 1.2 or later. Do not use TLS 1.0 or 1.1 (RFC 8996). Use TLS 1.3 if available"
+  - "The biggest memory consumer is the record receive buffer. It can be reduced with extensions that set a smaller maximum length"
+  - "Using elliptic curve algorithms and the chip's cryptographic hardware shortens connection time"
+  - "Do not skip verification of the server certificate and name. Decide how expiry is handled on devices without a clock"
+faq:
+  - q: "Can TLS 1.3 be used on microcontrollers?"
+    a: >-
+      The main embedded libraries support TLS 1.3. However, check whether the server you connect to supports it and whether it is enabled in the library configuration. IETF BCP 195 (RFC 9325) states that support for TLS 1.2 is required and support for TLS 1.3 is recommended.
+  - q: "How much memory does TLS need?"
+    a: >-
+      It varies greatly with the library, configuration, algorithms and certificate size. A TLS record can be up to about 16 kilobytes, so allocating a receive buffer for that size makes it large. Using extensions that set a smaller maximum length, in agreement with the server, reduces it.
+  - q: "Memory is tight, so can I disable certificate verification?"
+    a: >-
+      No. Disabling verification lets a fake server get in the middle of the communication. To reduce memory, limit the trusted certificate authorities, use elliptic curve certificates, reduce the record length and so on.
+  - q: "Can TLS be used on UDP devices?"
+    a: >-
+      TLS is for TCP. For UDP, use DTLS, which follows the same approach. The current version is DTLS 1.3 (RFC 9147), and it is used together with CoAP and similar protocols.
+keywords:
+  - "TLS on microcontrollers"
+  - "embedded TLS implementation"
+  - "reduce TLS memory usage"
+  - "mbedTLS memory footprint"
+---
+
+As more microcontroller devices connect to the cloud over Wi-Fi or cellular, TLS has become standard even on small devices. At the same time, many devices have had their configuration trimmed because memory was short, leaving verification missing. This article explains the obstacles to using TLS on microcontrollers, and what can and cannot be trimmed. An overall map of cryptography is in "[Embedded cryptography basics](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="Record">
+    The unit that carries data in TLS. The content is encrypted and sent with a tag for detecting modification.
+  </Term>
+
+  <Term name="Handshake">
+    The exchange at the start of a TLS connection. It decides the algorithms, verifies the peer with certificates, and agrees on keys.
+  </Term>
+
+  <Term name="Cipher suite">
+    The combination of algorithms used in TLS. It defines the key agreement, signature, encryption and hash algorithms.
+  </Term>
+</Terms>
+
+## What are the obstacles to using TLS on microcontrollers?
+
+Unlike PCs and smartphones, microcontrollers face the following four obstacles.
+
+<Compare caption="Obstacles to TLS on microcontrollers and the main ways to overcome them">
+
+| Obstacle | Why it is a problem | Main ways to overcome it |
+| --- | --- | --- |
+| Memory | Record buffers, certificates and intermediate values consume a lot | Record length extensions, elliptic curve certificates, limiting the trusted certificate authorities |
+| Computation time | Public key computations make connecting take a long time | Elliptic curve algorithms, cryptographic hardware, session resumption |
+| Randomness | Key agreement and nonces need sufficient randomness | Use the chip's random number hardware correctly |
+| Clock | Checking certificate expiry requires the current date and time | Decide how to obtain the time, and how to handle not being able to |
+
+</Compare>
+
+How to obtain random numbers is covered in detail in "[Randomness in embedded devices](/guides/embedded-randomness/)". If randomness is weak, the TLS keys themselves can be guessed.
+
+## How do you choose the version and algorithms?
+
+IETF BCP 195 ([RFC 9325](https://www.rfc-editor.org/rfc/rfc9325.html), November 2022) states that support for TLS 1.2 is required and support for TLS 1.3 is recommended, and that if TLS 1.3 is supported it should be preferred. TLS 1.0 and 1.1 were deprecated by [RFC 8996](https://www.rfc-editor.org/rfc/rfc8996.html) (March 2021).
+
+The recommended cipher suites for TLS 1.2 combine ECDHE (elliptic curve key agreement) with AES-GCM. The IoT profile [RFC 7925](https://www.rfc-editor.org/rfc/rfc7925.html) (2016) lists, as mandatory for small devices, `TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8` when using certificates and `TLS_PSK_WITH_AES_128_CCM_8` when using a pre-shared key (PSK). **Limiting the number of algorithms reduces code size and also reduces the risk of weak algorithms slipping in**.
+
+For public key algorithms, elliptic curves (P-256 and X25519) have small keys and certificates and suit microcontrollers (see "[RSA vs ECC](/guides/rsa-vs-ecc/)"). If the chip has AES or elliptic curve hardware, configure the library to use it (see "[Embedded AES implementation](/guides/aes-embedded/)").
+
+### The PSK option
+
+There is also a way to use TLS without certificates, with a key shared in advance between the device and the server (PSK). It is lightweight, but the same key also has to be stored on the server side, and if all units share the same key, analysis of one unit spreads to all of them. If you use it, use a different key for each device (see "[IoT key management](/guides/device-key-management/)").
+
+## Where can memory be reduced?
+
+A TLS record's content is allowed to be up to 2 to the 14th power bytes (16,384 bytes) (section 5.1 of [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)). Allocating a receive buffer of this size uses a lot of memory on its own.
+
+- Extensions that set a smaller maximum length: `max_fragment_length` ([RFC 6066](https://www.rfc-editor.org/rfc/rfc6066.html)) or the newer `record_size_limit` ([RFC 8449](https://www.rfc-editor.org/rfc/rfc8449.html)). Both require support from the server you connect to
+- Shorten the certificate chain: use elliptic curve certificates and reduce the number of intermediate certificate authorities
+- Limit the trusted certificate authorities: store only those needed for the servers you connect to, not every one in the world (see "[Certificate pinning](/guides/certificate-pinning/)")
+- Session resumption: reconnect to a peer you have connected to before while skipping the public key computations. RFC 7925 requires small devices to support this
+
+## Which checks must never be trimmed?
+
+Cases where verification is skipped because of memory or time keep appearing. The following three cannot be skipped.
+
+<Steps>
+  <Step title="Verify the certificate chain">
+    Trace the server certificate up to the trust anchor stored on the device. Do not leave library settings such as "do not verify" or "continue on failure" in the product.
+  </Step>
+
+  <Step title="Verify the name">
+    Verify that the certificate is for the name of the server you intend to connect to. With some libraries, no verification takes place unless the name is passed in.
+  </Step>
+
+  <Step title="Decide how expiry is handled">
+    Devices without a clock obtain the time after booting. Decide how to behave until it is obtained (do not connect, use the last known time, etc.) and document it. RFC 7925 also mentions that IoT devices often lack an accurate clock.
+  </Step>
+</Steps>
+
+Devices that skip verification can have someone on the same network get in the middle of their communication and may accept fake commands or fake updates. Using TLS where the device also identifies itself to the cloud is covered in "[mTLS for IoT](/guides/mtls-iot/)".
+
+## What about UDP devices?
+
+TLS runs over TCP. Devices that communicate over UDP use DTLS. The current version is DTLS 1.3 ([RFC 9147](https://www.rfc-editor.org/rfc/rfc9147.html), 2022), and RFC 7925 also covers DTLS. Combining it with CoAP is covered in "[CoAP security](/guides/coap-security/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Intercepting the communication of another company's device to examine it may violate laws or contracts. Only verify on your own products or in environments you have permission to use.
+</Callout>
+
+<KeyPoints title="Summary" items={["Use TLS 1.2 or later, and TLS 1.3 if available. Do not use 1.0 or 1.1","Reduce time and memory with elliptic curve algorithms and cryptographic hardware","Reduce memory with record length extensions, the certificate chain and the number of trusted certificate authorities","Do not skip certificate and name verification. Decide how to handle devices without a clock"]} />

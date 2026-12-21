@@ -1,0 +1,104 @@
+---
+title: "What is Fusée Gelée: the unfixable flaw in the Tegra boot ROM"
+description: >-
+  Fusée Gelée is a flaw in the USB handling of the NVIDIA Tegra boot ROM (CVE-2018-6242). This guide covers what was disclosed, why it reached the secrets in the fuses, its impact on the Switch, and the lessons for device makers.
+definition: >-
+  Fusée Gelée is a flaw in the recovery mode (RCM) of the NVIDIA Tegra boot ROM that fails to check the length of USB requests (CVE-2018-6242), and the attack that exploits it. It was reported in 2018 by researcher Katherine Temkin (ReSwitched).
+keyPoints:
+  - "CVE-2018-6242. It affects some Tegra chips released before 2016, with the Nintendo Switch's Tegra X1 (T210) as the best-known example"
+  - "The boot ROM's USB handling copied data using a length chosen by the other side, which allowed the running stack to be overwritten"
+  - "Because control could be taken before the lockout, secrets such as keys burned into fuses could be read"
+  - "Because it is a ROM flaw, devices already shipped cannot be fixed by an update"
+  - "Even inside ROM, length checks and basic memory protections are needed"
+faq:
+  - q: "Can Fusée Gelée be exploited remotely?"
+    a: >-
+      No. The CVE record requires access to the device's USB and the ability to make the device boot into RCM. It is an attack by someone who can physically handle the device.
+  - q: "Why could the secrets in the fuses be read?"
+    a: >-
+      According to the disclosure report, control is taken before the step during boot that closes off access to secrets (the lockout). Because the attacker's code runs before that access is closed, it could reach the fuses and the contents of the protected ROM.
+  - q: "Is every device using the same chip affected?"
+    a: >-
+      The report says it is believed to affect Tegra chips prior to the T186 (Tegra X2). Because it occurs regardless of how the software is built, devices using the same chip are widely affected. Check the status of each part number in NVIDIA's advisories.
+keywords:
+  - "Fusée Gelée Tegra"
+  - "what is Fusée Gelée"
+  - "CVE-2018-6242"
+  - "Tegra RCM vulnerability"
+---
+
+Fusée Gelée (French for "frozen rocket") is the flaw CVE-2018-6242 in the boot ROM of NVIDIA's Tegra (an SoC used in smart devices and game consoles), and the attack that exploits it. Researcher Katherine Temkin (of ReSwitched, a group that analyses the Nintendo Switch) reported it in 2018, and it became known as an "unfixable flaw" affecting many devices, including the Switch.
+
+This article covers what happened, where the weakness lay, how far the impact spread, the lessons for device makers, and what to check on today's devices. Boot ROM flaws in general are covered in the [boot ROM vulnerability article](/guides/bootrom-vulnerability/); this one focuses on Fusée Gelée.
+
+## What happened?
+
+The [CVE](/guides/cve/) record [CVE-2018-6242](https://www.cve.org/CVERecord?id=CVE-2018-6242) (published 1 May 2018), issued by NVIDIA as a CNA, says the following. Some Tegra chips released before 2016 have a buffer overflow (an error that writes beyond the allotted size) in the boot ROM's recovery mode (RCM). An attacker with access to the device's USB who can make it boot into RCM can run unverified code.
+
+According to Temkin's report ("Vulnerability Disclosure: Fusée Gelée"), the key points are as follows.
+
+<Compare caption="Key points of Fusée Gelée (compiled from the CVE-2018-6242 record and Temkin's report)">
+
+| Item | Details |
+| --- | --- |
+| Affected | Believed to be Tegra chips prior to the T186 (Tegra X2). The best-known example is the Nintendo Switch's T210 (Tegra X1) |
+| Location | The USB handling in the boot ROM (used in RCM) |
+| Flaw | For USB control requests, data is copied using the length specified by the other side |
+| Impact | Arbitrary code runs at the earliest stage of boot, and secrets in the fuses can be read out |
+| Conditions | Access to USB, and the ability to make the device boot into RCM |
+| Planned disclosure | 15 June 2018, brought forward if another group released the same attack |
+
+</Compare>
+
+The report says that other groups appeared to have the same or an equivalent attack, and that some groups were trying to sell it, so earlier disclosure would serve users better.
+
+## Where was the weakness?
+
+The Tegra boot ROM has RCM, which receives a boot program over USB when the device can no longer boot. A USB device receives control requests from the host (a PC) asking it to "return data of this length".
+
+According to the report, the ROM's USB handling limited the length returned correctly in most cases, but for a few requests **it copied using the length specified by the host as is**. As a result, when the host specified a large length, the copy could go beyond the destination and overwrite the running stack (where function return addresses and the like are kept).
+
+The report also states that the boot ROM lacked the protections found in ordinary programs (mechanisms that detect stack corruption, restrictions on executing and writing memory, and layout randomization). This was presumably to save the limited ROM and internal RAM capacity. **There was nothing to catch a single missed length check**, and that made the damage greater.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+
+This article is for understanding the mechanism and how to defend against it. Analyse a device's boot stage only on your own devices or devices whose owner has given permission.
+
+</Callout>
+
+## How far did the impact spread?
+
+The report states that control is taken before the step during boot that closes off access to secrets (the lockout). As a result, on the T210, secrets such as keys burned into the fuses (write-once memory) and the contents of the protected ROM could be read by the attacker's code. The report describes this as the collapse of each chip's entire [root of trust](/guides/root-of-trust/).
+
+There are three reasons the impact was so large.
+
+1. **It occurs regardless of the software.** Because it is a ROM flaw, it affects every device with the same chip, whatever the OS or apps.
+2. **Devices already shipped cannot be fixed.** ROM cannot be rewritten.
+3. **If secrets were not protected per device, the impact spreads.** If the fuse keys are shared across many devices, a key extracted from one unit also works on others.
+
+## What are the lessons for device makers?
+
+1. **Always check lengths, even in ROM.** Do not decide how much to copy from a length value that came from outside. Because ROM cannot be fixed, put more effort than anywhere else into pre-shipment [code review](/guides/memory-safety-embedded/) and [fuzzing](/guides/fuzzing-embedded/).
+2. **Lock out early.** Consider whether the step that closes off access to secrets can be placed before any processing that communicates with the outside. Then even if that external processing is hijacked, it cannot reach the secrets.
+3. **Make keys unique per device.** If fuse keys are not shared across all units, damage to one unit does not spread to all of them (see the [eFuse and readout protection article](/guides/efuse-readout-protection/)).
+4. **Restrict how recovery mode is entered.** On mass-produced devices, make the conditions for entering a recovery mode such as RCM (buttons, pins) hard for users to reach.
+
+## What should you check on today's devices?
+
+<Steps>
+  <Step title="Check the chip's part number and revision">
+    Record the part number and revision of the SoC you use, and check them against the vendor's boot ROM advisories and errata.
+  </Step>
+
+  <Step title="Investigate how recovery mode is entered">
+    Check whether recovery or programming modes can be entered over USB or through board pins, and whether they are closed on mass-produced devices (see the [USB attack surface article](/guides/usb-attack-surface/)).
+  </Step>
+
+  <Step title="Review where secrets are kept, assuming the ROM is broken">
+    Use [threat modelling](/guides/threat-modeling-iot/) to check whether keys differ per device and whether, if extracted, they would spread to other devices.
+  </Step>
+</Steps>
+
+For a closely similar case in Apple's boot ROM, see [checkm8](/guides/checkm8/). In checkm8, the keys that protect data were kept in a separate compartment, so the damage was limited. Comparing the two shows how important it is where secrets are kept.
+
+<KeyPoints title="Summary" items={["Fusée Gelée is CVE-2018-6242, a flaw in the USB handling of the Tegra boot ROM","It copied using the length chosen by the other side, allowing the running stack to be overwritten","Because control could be taken before the lockout, even the secrets in the fuses could be read","As a ROM flaw, devices already shipped cannot be fixed","Check lengths even in ROM, lock out early, and make keys unique per device"]} />

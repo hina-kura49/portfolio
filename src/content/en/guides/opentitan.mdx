@@ -1,0 +1,104 @@
+---
+title: "What is OpenTitan: a root of trust chip with an open design"
+description: >-
+  This guide explains what OpenTitan is: the idea of a root of trust chip with an open design, its three-stage boot verification, and a design that allows ownership to change. Based on official documents, it covers the path to shipping in Chromebooks and what it means for device manufacturers.
+definition: >-
+  OpenTitan is an open-source project to build a chip that serves as a device's root of trust, publishing its design down to the circuit level. It is coordinated by the non-profit lowRISC, and in 2026 the first production chip shipped in Chromebooks.
+keyPoints:
+  - "The hardware design, verification and software are published under Apache 2.0, so anyone can inspect them"
+  - "The CPU is lowRISC's Ibex, a 32-bit RISC-V core"
+  - "Boot proceeds ROM → ROM_EXT → BL0, with each stage verifying the signature of the next"
+  - "It separates the chip maker (Silicon Creator) from the user (Silicon Owner), and ownership can be transferred"
+faq:
+  - q: "Doesn't publishing the design make it easier to attack?"
+    a: >-
+      The idea is not to rely on "hiding the internals" for security. Secrets such as keys are held per chip, and the design is published so that many people can review it. However, being open does not mean it is secure, and each manufactured chip still needs its own evaluation.
+  - q: "Can I buy OpenTitan chips?"
+    a: >-
+      According to the official history page, Nuvoton began manufacturing production chips based on the Earl Grey design (February 2025), and they shipped in Chromebooks in March 2026. Check with the chip manufacturer for the forms and terms under which embedded device makers can obtain them.
+  - q: "How is it different from a TPM?"
+    a: >-
+      A TPM is a component standard with defined functions and APIs. OpenTitan is the design of a chip itself for building a root of trust. Which functions are provided on top of OpenTitan is decided by the user's software.
+keywords:
+  - "What is OpenTitan"
+  - "open source root of trust"
+  - "OpenTitan secure boot"
+---
+
+Device security works by placing a component that "simply has to be trusted" somewhere and verifying everything in order from there. That starting point is the [root of trust](/guides/root-of-trust/). However, the designs of most root of trust chips are not published, so users cannot inspect what is inside. OpenTitan is a project to build one with its design published down to the circuit level. This article explains OpenTitan's approach and mechanisms.
+
+<Terms>
+  <Term name="RISC-V">
+    A foundation for CPU designs whose instruction set is published and can be used by anyone.
+  </Term>
+
+  <Term name="ROM (Read-Only Memory)">
+    Memory that cannot be rewritten after manufacture. It holds the first program the chip runs.
+  </Term>
+
+  <Term name="OTP (One-Time Programmable memory)">
+    Memory that can be written only once. It records key hashes and the chip's state.
+  </Term>
+</Terms>
+
+## What kind of project is OpenTitan?
+
+The [OpenTitan official site](https://opentitan.org/) describes OpenTitan as an open-source silicon root of trust project, published under the Apache 2.0 license. It is coordinated by lowRISC, a non-profit organization created to maintain open-source chip designs over the long term. The CPU is lowRISC's [Ibex](https://github.com/lowRISC/ibex) (a 32-bit RISC-V CPU, also published under Apache 2.0).
+
+The main milestones from the [history page](https://opentitan.org/history/) are listed below.
+
+<Compare caption="OpenTitan's history (from the official history page)">
+
+| When | Event |
+| --- | --- |
+| November 2019 | Project announced |
+| June 2023 | The hardware of the discrete chip design Earl Grey is frozen |
+| November 2023 | Earl Grey goes to prototype fabrication |
+| February 2024 | Verified chips become available |
+| February 2025 | Nuvoton begins manufacturing production chips |
+| October 2025 | Darjeeling, a design for integration into other chips, goes to fabrication |
+| March 2026 | Ships in Chromebooks |
+
+</Compare>
+
+Google's [announcement](https://opensource.googleblog.com/2026/03/opentitan-shipping-in-production.html) of 4 March 2026 describes the shipped chip as the first commercially available open-source root of trust that can verify boot with a quantum-resistant signature (SLH-DSA). The same announcement says deployment in Google's data centers is also under way.
+
+## How does OpenTitan verify boot?
+
+The idea of [secure boot](/guides/secure-boot/) itself is the same as on other chips. OpenTitan's official documentation ([Secure Boot](https://opentitan.org/book/doc/security/specs/secure_boot/index.html)) describes three stages.
+
+<Steps>
+  <Step title="ROM">
+    The first program, which cannot be rewritten after the chip is manufactured. It verifies the signature of the next stage, ROM_EXT, with the creator's public key in OTP.
+  </Step>
+  <Step title="ROM_EXT">
+    A stage signed by the creator that can be updated. Besides verifying the signature of the next stage, BL0, with the owner's key, it prepares key management and builds the certificate chain that proves the device's identity (DICE).
+  </Step>
+  <Step title="BL0">
+    The first program signed by the owner. Here the boot verification guaranteed by the creator ends, and from this point the owner adds their own stages.
+  </Step>
+</Steps>
+
+In the current version of the documentation, the ROM_EXT signature is verified with ECDSA P-256, and a quantum-resistant signature is verified in addition. If verification fails, the chip does not boot. ROM_EXT has two slots, and if one fails, the other is tried.
+
+## What is gained by separating the creator and the owner?
+
+OpenTitan separates the chip maker (Silicon Creator) from the party that uses the chip (Silicon Owner). According to the official documentation, the creator stays the same throughout the device's life, but the owner can change along the way. To change owners, the current owner performs an operation to release ownership, and the new owner performs an operation to take it over.
+
+The documentation explains that because the owner cannot change the creator's stages (ROM and ROM_EXT), a new owner only needs to trust the creator, not the previous owner. This reduces concerns about the previous owner's keys remaining when devices are resold or equipment is reused in data centers.
+
+## What changes for device manufacturers?
+
+<Compare caption="Example of how to compare root of trust options">
+
+| Aspect | Chip with an unpublished design | OpenTitan |
+| --- | --- | --- |
+| Inspecting the internals | Relies on the manufacturer's description and certification results | You can read the hardware and software yourself |
+| How boot keys are held | Depends on the chip | A design that separates creator and owner is defined |
+| Availability | Many products to choose from | Few production chips so far |
+
+</Compare>
+
+The table shows differences in what to look at, not which is better. Even if the design is published, whether a manufactured chip matches the design and whether it withstands [side-channel attacks](/guides/side-channel-attack/) and [fault injection](/guides/fault-injection/) must be checked chip by chip. If you are using it as a component with defined functions, a [TPM](/guides/tpm/) or a [secure element](/guides/secure-element/) are also candidates to compare.
+
+<KeyPoints title="Summary" items={["OpenTitan is a project to publish the design of a root of trust chip down to the circuit level (coordinated by lowRISC)","In March 2026, the first production chip shipped in Chromebooks","Boot verifies signatures in the order ROM → ROM_EXT → BL0","It separates the creator and the owner, and ownership can be transferred"]} />

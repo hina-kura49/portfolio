@@ -1,0 +1,100 @@
+---
+title: "CRA technical documentation: the 8 items of Annex VII and how to write them for embedded devices"
+description: >-
+  What goes into CRA technical documentation, organized along the 8 items of Annex VII with embedded device examples. Also covers when to draw it up and update it, how long to keep it, language, the simplified form for microenterprises and small enterprises, and what happens when authorities request it.
+definition: >-
+  CRA technical documentation is the set of materials a manufacturer assembles to show that the product and its vulnerability handling processes meet the essential requirements in Annex I. Its contents are set out in Annex VII; it is drawn up before the product is placed on the market and kept for 10 years or the support period, whichever is longer (Article 31 and Article 13(13)).
+keyPoints:
+  - "The contents are the 8 items of Annex VII: product description, design and vulnerability handling, risk assessment, rationale for the support period, standards applied, test reports, declaration of conformity and SBOM"
+  - "Draw it up before placing the product on the market, and update it as needed during the support period"
+  - "Keep it for 10 years after placing on the market or the support period, whichever is longer"
+  - "There is no obligation to make it public to customers or the general public. If authorities request it, provide it in a language they can understand"
+  - "Microenterprises and small enterprises can provide it in a simplified form specified by the European Commission"
+faq:
+  - q: "Does CRA technical documentation have to be made public?"
+    a: >-
+      No. The European Commission's CRA FAQ (6.6) states that there is no obligation to make it available to customers or the general public. The exception is open-source important products using self-assessment, for which making the technical documentation public is a condition (Article 32(5)).
+  - q: "Can technical documentation be written in English?"
+    a: >-
+      The FAQ (6.6) states that it can be written in any language. However, if a market surveillance authority requests it, it must be provided in a language that authority can understand. Documents used for assessment by a notified body must be in an official language of that body's member state or a language acceptable to the body (Article 31(4)).
+  - q: "Is the SBOM included in the technical documentation and submitted to authorities?"
+    a: >-
+      Under point 2(b) of Annex VII, the SBOM is included in the technical documentation as information on vulnerability handling. Point 8 provides that the SBOM is provided when an authority makes a reasoned request and it is necessary to check compliance with the essential requirements. Making it public to users is optional.
+  - q: "We already draw up technical documentation under other EU regulations. Do we need separate documents?"
+    a: >-
+      They can be combined. For products that also require technical documentation under other EU regulations, a single set of technical documentation containing the Annex VII information and the information required by the other regulations is sufficient (Article 31(3)).
+keywords:
+  - "CRA technical documentation"
+  - "CRA Annex VII"
+  - "CRA technical file"
+  - "CRA technical documentation retention"
+  - "CRA Article 31"
+---
+CRA technical documentation is the set of materials showing that a product and its vulnerability handling processes meet the essential requirements in Annex I of the EU [Cyber Resilience Act](/guides/cra-overview/) (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). It is the foundation of conformity assessment ([CRA conformity assessment](/guides/cra-conformity-assessment/)), and it is provided when a market surveillance authority requests it.
+
+This article translates the 8 items of Annex VII into what to include for an embedded device. The provisions were checked against Article 31 and Annex VII, and the practice against the European Commission's [CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (6.6). This is not legal advice, so confirm individual decisions with a professional.
+
+## What goes into CRA technical documentation?
+
+Annex VII requires at least the following 8 items. The right-hand column gives examples for embedded devices (the examples are the author's own, not from the regulation).
+
+<Compare caption="Annex VII items and examples for embedded devices (compiled from Annex VII of the regulation)">
+
+| Point | Content of the provision | Embedded device examples |
+| --- | --- | --- |
+| 1 | General description of the product (intended purpose, versions of software affecting compliance with the requirements, photographs or illustrations showing external features, marking and internal layout of the hardware, user information and instructions) | List of firmware versions, board photos, user manual |
+| 2 | Description of the design, development and production, and of vulnerability handling processes (system architecture drawings, SBOM, coordinated vulnerability disclosure policy, contact address for reporting, secure distribution of updates, production and monitoring processes and their validation) | Software architecture diagram, update signing and distribution mechanism, vulnerability contact point |
+| 3 | Cybersecurity risk assessment (including how the requirements in Annex I, Part I apply) | Analysis of threats and attack entry points, reasons why each requirement does or does not apply |
+| 4 | Information taken into account to determine the support period | Estimate of years in use, end of maintenance for components |
+| 5 | Harmonised standards, common specifications and certification schemes applied; where not applied, the solutions adopted instead | For standards applied only in part, which parts were applied |
+| 6 | Reports of tests carried out to verify conformity with Annex I, Parts I and II | Reports of firmware analysis, debug port checks and penetration testing |
+| 7 | Copy of the EU declaration of conformity | A declaration following the template in Annex V |
+| 8 | The SBOM, when an authority makes a reasoned request | An SBOM in a machine-readable format |
+
+</Compare>
+
+The risk assessment in point 3 is required for every product. The European Commission's FAQ (4.1) states that the risk assessment covers not only the design stage but also measures in production, delivery and maintenance. How to check each Annex I requirement is in the [article on checking Annex I in firmware](/guides/cra-annex-i-firmware/), and how to create an SBOM is in [What is an SBOM](/guides/sbom/).
+
+## When is it drawn up, and how long is it kept?
+
+<Compare caption="Timing and duration of technical documentation (compiled from Article 31 and Article 13(13) of the regulation)">
+
+| Situation | Rule | Basis |
+| --- | --- | --- |
+| When to draw it up | Before placing the product on the market | Article 31(2) |
+| Updating | Keep it up to date as appropriate, at least during the support period | Article 31(2) |
+| Retention | 10 years after placing on the market or the support period, whichever is longer | Article 13(13) |
+| Language | Any language. Provide it to authorities in a language they understand. For notified bodies, an official language of that member state or a language acceptable to the body | FAQ 6.6, Article 31(4) |
+| Publication | No obligation. Publication is a condition for open-source important products using self-assessment | FAQ 6.6, Article 32(5) |
+
+</Compare>
+
+How to determine the support period is covered in [CRA support period](/guides/cra-support-period/). A longer support period also extends the retention period.
+
+## Is there a simplified form for microenterprises and small enterprises?
+
+Yes. Microenterprises and small enterprises can provide the Annex VII items in a simplified form, which the European Commission specifies by implementing act (Article 33(5)). Notified bodies accept this form. Recital 93 states that the aim is to reduce the burden without lowering the level of protection, and that the full form may also be chosen.
+
+## What happens when authorities request it?
+
+The FAQ (6.6) states that technical documentation is not just an internal document; it can be requested by authorities, so it should be clear and complete. If technical documentation is missing or incomplete, that alone allows authorities to require the non-compliance to be brought to an end, and if it continues, they can move on to restricting sales or recalls (Article 58). Details are in [CRA penalties](/guides/cra-penalties/).
+
+<Steps>
+  <Step title="Create the Annex VII table of contents first">
+    Use the 8 items as a table of contents and decide where things are kept for each product. It may be combined with technical documentation under other EU regulations (Article 31(3)).
+  </Step>
+
+  <Step title="Link the risk assessment and test results to each requirement">
+    For each Annex I requirement, write whether it applies, how it was met and which test verified it.
+  </Step>
+
+  <Step title="Review it at every update">
+    Each time a new version is released, update the version list, SBOM and test results, and also record the judgment on whether it constitutes a substantial modification.
+  </Step>
+</Steps>
+
+## Summary
+
+- CRA technical documentation consists of the 8 items of Annex VII, centred on the risk assessment, test reports, rationale for the support period and SBOM.
+- Draw it up before placing the product on the market, update it during the support period, and keep it for 10 years or the support period, whichever is longer.
+- There is no obligation to publish it and any language is allowed, but be ready to provide it promptly in a language the authorities understand if they request it.

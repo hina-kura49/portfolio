@@ -1,0 +1,132 @@
+---
+title: "What is IEC 62443: the structure of the industrial control standards series and security levels"
+description: >-
+  IEC 62443 is a series of international standards for protecting the control systems of factories and critical infrastructure. This guide summarises, from primary sources, its structure in four groups, the division of roles between asset owners, integrators and product suppliers, and the concept of security levels (SL).
+definition: >-
+  IEC 62443 is a series of IEC international standards for protecting the industrial automation and control systems (IACS) that run factories, plants and critical infrastructure. It sets out, in four groups, what is required of those who operate systems, those who build them and those who make the products.
+keyPoints:
+  - "IEC 62443 is not a single standard but a series divided into four groups: \"General\", \"Policies and procedures\", \"System\" and \"Component\""
+  - "Asset owners who operate systems, service providers who integrate and maintain them, and product suppliers read different parts"
+  - "Security levels (SL) have four levels, 1 to 4, distinguished by the means, resources, skills and motivation of the assumed attacker"
+  - "SL is used in three ways: the target (SL-T), the capability a product has (SL-C) and the level actually achieved (SL-A)"
+  - "Product makers should read 4-1 on the development process and 4-2 on component technical requirements first"
+faq:
+  - q: "Are IEC 62443 and ISA/IEC 62443 different things?"
+    a: >-
+      Their contents are broadly the same lineage. IEC publishes them as international standards based on ISA-62443, created by the US-based ISA (International Society of Automation). However, editions and publication years can differ by part, so when citing, it is safest to give the part and year, as in "IEC 62443-4-1:2018".
+  - q: "Which parts of IEC 62443 should product manufacturers read?"
+    a: >-
+      Start with 4-1 (secure product development lifecycle requirements) and 4-2 (technical security requirements for components). If you deliver a system, 3-3 is also relevant, and if you provide integration or maintenance services, so is 2-4.
+  - q: "Is a higher security level always better?"
+    a: >-
+      Not necessarily. The required SL is decided by the asset owner through a risk assessment (3-2), as a target (SL-T) for each zone to be protected. Choosing products above the target can increase cost and operational effort.
+  - q: "Is IEC 62443 certification mandatory?"
+    a: >-
+      The standard itself does not legally require certification. Customers may require it as a procurement condition, and there are certification schemes such as ISASecure. Whether it is mandatory depends on the laws of the countries where you sell and on your contracts.
+keywords:
+  - "what is IEC 62443"
+  - "IEC 62443 security levels"
+  - "IEC 62443 structure"
+  - "ISASecure"
+---
+IEC 62443 is a series of international standards for protecting the industrial automation and control systems (IACS: Industrial Automation and Control Systems) that run factories, plants and critical infrastructure such as electricity and water. It is not a single standard; a dozen or so "parts" are divided into four groups.
+
+This article focuses on three things: the structure of the series, who reads which parts, and the concept of security levels (SL). The contents of the component technical requirements will be covered in a separate article (IEC 62443-4-2). The structure and roles were checked against the [explanation by the IEC Systems Committee on Smart Energy (SyC SE)](https://syc-se.iec.ch/deliveries/cybersecurity-guidelines/security-standards-and-best-practices/iec-62443/) and ISA's [62443 series page](https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series-of-standards). Please note that this is not advice on interpreting the standard's requirements or on whether certification is needed.
+
+## How is IEC 62443 structured?
+
+The series is divided into four groups by the leading digit of the part number. According to the IEC explanation, the role of each is as follows.
+
+<Compare caption="The four groups of IEC 62443 (compiled from the IEC SyC SE explanation and the IEC webstore; editions as of 13 December 2026)">
+
+| Group | Contents | Main parts (IEC edition) |
+| --- | --- | --- |
+| 1-x General | Terminology, concepts and models | 1-1 (Technical Specification, 2009) |
+| 2-x Policies and procedures | The asset owner's security program, requirements for service providers, patch management | 2-1 (Edition 2, 2024), 2-4 (Edition 2, 2023) |
+| 3-x System | Risk assessment and zoning, system technical requirements | 3-2 (2020), 3-3 (2013) |
+| 4-x Component | Secure product development process, component technical requirements | 4-1 (2018), 4-2 (2019) |
+
+</Compare>
+
+Publication dates were checked on the IEC webstore. For example, [4-1](https://webstore.iec.ch/en/publication/33615) was published on 15 January 2018, [4-2](https://webstore.iec.ch/en/publication/34421) on 27 February 2019 and [3-3](https://webstore.iec.ch/en/publication/7033) on 7 August 2013 (all first editions). Edition 2 of [2-1](https://webstore.iec.ch/en/publication/62883) was published on 7 August 2024. The ISA version of the same part may have a different year, so when citing, be consistent down to "which organisation, which year's edition".
+
+The system and component technical requirements are arranged under seven foundational requirements (FR: Foundational Requirements): identification and authentication control, use control, system integrity, data confidentiality, restricted data flow, timely response to events, and resource availability (according to the 3-3 abstract).
+
+## Who reads which parts?
+
+IEC 62443 does not place the responsibility for protection on a single company; it divides it among those involved. ISA's page also lists the sharing of responsibility as a foundational concept of the standards.
+
+<Terms>
+  <Term name="Asset owner">
+    The organisation that owns and operates the control system. The operator of a factory or plant. Has final responsibility for the secure operation of the whole system.
+  </Term>
+
+  <Term name="Service provider">
+    A company that combines products into a finished control system (a system integrator), or a company responsible for maintenance during operation.
+  </Term>
+
+  <Term name="Product supplier">
+    A company that makes components such as control devices, network devices and software, and keeps releasing updates.
+  </Term>
+</Terms>
+
+<Compare caption="Main parts read by each role (compiled from the IEC SyC SE explanation and the abstract of each part)">
+
+| Role | Main parts | What is required |
+| --- | --- | --- |
+| Asset owner | 2-1, 3-2 | Establish a security program, assess risk and set target SLs |
+| Service provider | 2-4, 3-3 | Meet integration and maintenance procedures and system-level technical requirements |
+| Product supplier | 4-1, 4-2 | Meet a secure development process and component technical requirements |
+
+</Compare>
+
+What matters for product makers is that, as the [4-1 abstract](https://webstore.iec.ch/en/publication/33615) states, the requirements of 4-1 apply to "those who develop and maintain products", not to integrators or users. They cover the whole product lifecycle: requirements definition, design, implementation, verification, defect management, patch management and end of support. The work of a [PSIRT](/guides/psirt/), which receives vulnerability reports and runs updates, and the operation of an [SBOM](/guides/sbom/) listing components also fall within this scope.
+
+## What are security levels (SL)?
+
+An SL is a level from 1 to 4 expressing how strong an adversary the system can be protected against. The IEC explanation describes SL as "matching the required combination of countermeasures to the strength of the assumed attacker". The contents of each level are taken from the table in the guide by ISAGCA, an ISA organisation, "[Quick Start Guide: An Overview of ISA/IEC 62443 Standards](https://www.isa.org/documents/d/isa-public/isagca-quick-start-guide)".
+
+<Compare caption="The four SLs (compiled from the table in the ISAGCA guide)">
+
+| SL | Protects against | Means | Resources | Skills | Motivation |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Casual or coincidental violation | ― | ― | ― | ― |
+| 2 | Intentional violation | Simple | Low | Generic | Low |
+| 3 | Intentional violation | Sophisticated | Moderate | IACS-specific | Moderate |
+| 4 | Intentional violation | Sophisticated | Extended | IACS-specific | High |
+
+</Compare>
+
+SL is used in three ways.
+
+- **SL-T (target)**: The target set by the asset owner, through the 3-2 risk assessment, for each zone and each path connecting zones (conduit). It has a value for each of the seven foundational requirements.
+- **SL-C (capability)**: The strength a system (3-3) or component (4-2) can provide without additional countermeasures. The value shown by the product supplier.
+- **SL-A (achieved)**: The strength actually achieved after operation begins.
+
+In other words, the product maker shows SL-C, and the service provider uses it to build a system that reaches the target SL-T. Where a component does not reach the target, filling the gap with other measures (compensating countermeasures) is also allowed.
+
+## Where should product manufacturers start?
+
+The steps for a component maker to address IEC 62443 are listed below, following the structure of the standard.
+
+<Steps>
+  <Step title="Decide which type of component your product is">
+    According to ISASecure, 4-2 deals with components in four types: software applications, embedded devices, host devices and network devices. Additional requirements vary by type.
+  </Step>
+
+  <Step title="Ask which SL your customers require">
+    The target SL is decided by the asset owner. Confirm with your customers and integrators which zone the product will be placed in and which SL-C is required.
+  </Step>
+
+  <Step title="Align your development process with 4-1">
+    Document threat identification, secure implementation, verification, and the receipt of vulnerability reports and distribution of updates as procedures.
+  </Step>
+
+  <Step title="Verify the technical requirements on real hardware">
+    Back up with testing and assessment whether authentication, authorisation, communication protection and integrity protections such as [secure boot](/guides/secure-boot/) really meet the SL-C you want to claim.
+  </Step>
+</Steps>
+
+For third-party certification, [ISASecure](https://isasecure.org/), run by an ISA subsidiary, offers component certification based on 4-2 (CSA), system certification based on 3-3 (SSA) and development organisation certification based on 4-1 (SDLA). It explains that certification is carried out by certification bodies accredited to ISO/IEC 17065. There are other schemes too, such as the IEC [conformity assessment](/guides/cra-conformity-assessment/) system (IECEE), and which one to choose is often decided by what customers require.
+
+<KeyPoints title="Summary" items={["IEC 62443 is a series of standards in four groups for protecting industrial control systems","Asset owners, service providers and product suppliers read different parts","SLs run from 1 to 4 and are distinguished by the strength of the assumed attacker","SL-T is the target, SL-C is the product's capability, and SL-A is the level actually achieved","Product manufacturers should start with 4-1 and 4-2"]} />

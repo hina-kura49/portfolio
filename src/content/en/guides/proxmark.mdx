@@ -1,0 +1,112 @@
+---
+title: "What is Proxmark: how the tool for analysing RFID and NFC cards works"
+description: >-
+  This guide explains what Proxmark is, based on its official GitHub repository. It covers how it handles low-frequency and 13.56 MHz cards, the widely used Iceman fork, what to check in an assessment, and the legal points to observe around card cloning and radio transmission.
+definition: >-
+  Proxmark is a tool for reading and analysing contactless RFID and NFC cards and tags, such as access cards and transit IC cards. It handles both low frequencies (such as 125 kHz) and high frequency (13.56 MHz).
+keyPoints:
+  - "Proxmark is a tool that communicates with RFID and NFC cards and tags to examine their protocols and protections"
+  - "It has antennas for both low frequency (LF) and 13.56 MHz (HF)"
+  - "The most widely used software is the Iceman fork, published under GPL-3.0"
+  - "Never read or clone other people's cards. Use only your own cards or ones you are authorised to test"
+faq:
+  - q: "How is Proxmark different from an NFC-capable smartphone?"
+    a: >-
+      A smartphone's main role is reading cards of specific types. Proxmark can also handle low-frequency cards, and can inspect communication in detail or pretend to be a card to test how strong the protection is.
+  - q: "Are there several kinds of Proxmark3?"
+    a: >-
+      Yes. The Iceman fork's repository treats RDV4 as well as RDV1, RDV2, RDV3 easy and others as "generic Proxmark3" devices, and excludes some other designs. Before use, check whether your model is supported.
+  - q: "What is the problem with old card technologies?"
+    a: >-
+      With technologies whose cryptographic weaknesses have been published, card contents may be read or cloned. In new systems, choose a technology with strong protection and design the system so that a card's ID alone is not used to identify a person.
+keywords:
+  - "what is Proxmark"
+  - "how to use Proxmark3"
+  - "RFID analysis tool"
+---
+
+Opening a door with an employee badge, logging in to a device with a card: the security of these "tap" systems is determined by the exchange between the card and the reader. Proxmark is a tool for examining that exchange. The overall mechanisms and protections are covered in "[NFC RFID security](/guides/nfc-rfid-security/)", so this article explains Proxmark as a tool.
+
+<Terms>
+  <Term name="RFID (Radio Frequency Identification)">
+    A technology that reads the ID or contents of cards and tags by radio. Tags without batteries are powered by the reader's radio signal.
+  </Term>
+
+  <Term name="LF and HF (Low Frequency / High Frequency)">
+    Frequency bands used for RFID. LF is the low band, such as 125 kHz, and HF is the 13.56 MHz band. NFC belongs to the HF family.
+  </Term>
+
+  <Term name="Emulation">
+    The tool pretending to be a card and responding to a reader. Used to examine how the reader performs its checks.
+  </Term>
+</Terms>
+
+## What kind of tool is Proxmark?
+
+Proxmark is a tool for RFID originally created by Jonathan Westhues. The software most widely used today is in the [RfidResearchGroup Iceman fork repository](https://github.com/RfidResearchGroup/proxmark3), which describes Proxmark as "the Swiss Army knife of RFID". The source is published under GPLv3 (or later).
+
+Proxmark has two antennas, LF and HF, and can talk to cards on either band. Beyond acting as a reader to read cards, it can act as a card to respond to readers, or listen in on the exchange between the two. This flexibility is what sets it apart from reading tools such as smartphones.
+
+The repository lists RDV4 as well as RDV1, RDV2, RDV3 easy and others as supported "generic Proxmark3" devices. On the other hand, it excludes some other designs (such as Proxmark Evolution).
+
+## What is checked in an assessment?
+
+<Compare caption="Examples of what to check with Proxmark">
+
+| What to check | Where to look | Example problem |
+| --- | --- | --- |
+| Card technology | Which standard and which product the card is | It uses a technology whose cryptographic weaknesses have been published |
+| How the reader checks | Whether it decides on the card ID alone | A card with the same ID opens the door |
+| Protection of contents | Whether keys are the same across a product | Default keys are still in use |
+| Resistance to modification | Whether values on the card can be changed | Balance or permission values can be rewritten |
+
+</Compare>
+
+A common design gap is identifying a person by the card ID (the number assigned at manufacture) alone. The ID is sent to the reader as is, so it provides no protection. The basic approach is to verify with cryptography between card and reader, and to use a different key for each card. Published research and the weaknesses of each technology are covered in "[NFC RFID security](/guides/nfc-rfid-security/)".
+
+## In what order does the work proceed?
+
+<Steps>
+  <Step title="Decide the target and scope">
+    Agree in writing with the owner which cards and readers may be examined. Do not use other people's cards.
+  </Step>
+
+  <Step title="Identify the card technology">
+    Determine whether the card responds on LF or HF, and which standard it follows.
+  </Step>
+
+  <Step title="Look at how the reader checks">
+    Observe the exchange between card and reader and work out what is being checked.
+  </Step>
+
+  <Step title="Report together with fixes">
+    Report with fixes attached, such as revising the technology, key management, and a design that does not rely on the ID alone.
+  </Step>
+</Steps>
+
+## What should be watched for legally?
+
+Reading other people's cards, cloning them, or opening doors by pretending to be a card may break the law. You may only examine your own cards or ones the owner has authorised.
+
+Proxmark emits radio waves to power cards. In Japan, the [Radio Act](https://laws.e-gov.go.jp/law/325AC0000000131) in principle requires a licence to establish a radio station (Article 4), with exceptions such as stations emitting extremely weak radio waves. The conditions for transmitting differ by country and region, so check the rules of the country where you use it.
+
+<Callout kind="danger" title="Only your own cards or ones you are authorised to test">
+  Do not examine or clone other people's cards or readers. Radio rules differ by country. Only target things you own or that the owner has authorised. This article is not legal advice.
+</Callout>
+
+## How should makers protect card systems?
+
+The security of a card system is determined not only by the card technology but also by how the reader and the server behind it are built.
+
+- **Do not decide on the ID alone**: the card number is sent to the reader as is, so do not use it to verify identity
+- **Choose a technology that verifies with cryptography**: use a technology where card and reader authenticate each other with keys. Do not choose technologies with published weaknesses for new systems
+- **Use a different key for each card**: so that a key leaking from one card does not spread to others
+- **Do not store important values on the card**: keep balances and permissions on the server side as far as possible, and do not trust card values as is
+
+Systems that still use cards of older technologies may not be able to replace them all at once. In that case, consider measures such as monitoring door access logs and combining the card with other checks.
+
+## How does it compare with other tools?
+
+Proxmark is a tool for examining RFID and NFC in depth. For quick, all-in-one checks of 125 kHz and NFC plus infrared and sub-1 GHz radio, [Flipper Zero](/guides/flipper-zero/) is a candidate; for looking broadly at radio signals of unknown type, [SDR](/guides/sdr-security/) is. None is better than the others; choose by what you want to examine in depth.
+
+<KeyPoints title="Summary" items={["Proxmark is a tool for examining LF and 13.56 MHz RFID and NFC cards","The Iceman fork software is published under GPL-3.0 and supports many models","An assessment looks at the card technology, how the reader checks and key management","Do not handle other people's cards, and check the radio rules of the country where you use it"]} />

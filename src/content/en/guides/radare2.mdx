@@ -1,0 +1,133 @@
+---
+title: "How to use radare2: the basics of reading firmware from the command line"
+description: >-
+  How to use radare2, checked against the official GitHub repository and the official book. Covers installation, the first commands to learn, how to set the CPU and load address when reading raw firmware, and how the bundled tools and Ghidra divide the work.
+definition: >-
+  radare2 is an open source reverse engineering toolkit for disassembling, analyzing, patching and debugging programs from the command line. It is often abbreviated to r2 and supports many CPUs and file formats.
+keyPoints:
+  - "radare2 is a tool you drive by typing one- or two-letter commands in a terminal. It is licensed under LGPLv3 (plugins may differ)"
+  - "The first commands to learn are aaa (analyze), afl (list functions), s (seek), pdf (disassemble a function) and px (hex dump)"
+  - "Raw firmware carries no CPU information, so you set the CPU yourself with -a and -b, and the load address with -m"
+  - "Plugins such as r2ghidra let you use Ghidra's decompiler from inside r2"
+faq:
+  - q: "Should I use radare2 or Ghidra?"
+    a: >-
+      Neither is better; choose by preference and task. A common split is radare2 when you want a quick look in the terminal or want to repeat steps with scripts, and Ghidra when you want to read through a large program in a GUI. Many people use both.
+  - q: "Can I work in a GUI?"
+    a: >-
+      Yes. Press V inside r2 for visual mode, and VV for a graph of the function's control flow. There is also iaito, the official Qt GUI.
+  - q: "Can it read a file dumped from a microcontroller's flash?"
+    a: >-
+      Yes. However, such files contain no information about the CPU type or load address, so look these up in the datasheet and pass them yourself at startup with -a, -b, -m and so on.
+  - q: "Commands from older articles do not work as written."
+    a: >-
+      radare2 is updated quickly, and command and setting names sometimes change. Adding ? after a command shows the help for that version, so check with that first.
+keywords:
+  - "how to use radare2"
+  - "what is radare2"
+  - "r2 commands"
+  - "radare2 firmware"
+---
+
+Once you have extracted [firmware](/guides/what-is-firmware/), you read what the programs inside are doing. One tool for that is radare2 (r2). This article explains what radare2 is, how to install it, which commands to learn first and how to load raw firmware, checked against the official [GitHub repository](https://github.com/radareorg/radare2) and the official book, the [radare2 book](https://book.rada.re/). For extraction before reading, see "[How to use binwalk](/guides/binwalk/)" and "[How to use unblob](/guides/unblob/)".
+
+<Terms>
+  <Term name="Disassemble">
+    To turn a sequence of machine code back into human-readable instructions (assembly).
+  </Term>
+
+  <Term name="Decompile">
+    To produce readable code close to C from machine code. It does not restore the original source itself.
+  </Term>
+
+  <Term name="Base address">
+    The starting address in memory at which a program is placed and runs.
+  </Term>
+</Terms>
+
+## What kind of tool is radare2?
+
+radare2 is a reverse engineering (investigating how something works from the finished product) toolkit for reading programs by typing commands in a terminal. It started as radare, a hex editor for forensic work, and radare2 is a rewrite of it from scratch. According to the README, it is licensed under LGPLv3, and some plugins have different licenses.
+
+It handles a wide range of targets: the README lists CPUs such as x86, ARM, MIPS, PowerPC, RISC-V and AVR, and file formats such as ELF, PE, Mach-O and DEX. Supporting many of the CPUs common in embedded devices is one reason it is used for firmware analysis.
+
+It can also be used in the following ways.
+
+- Debugging running programs (locally, and on remote devices through a gdb server)
+- Scripting procedures with r2pipe or the built-in JavaScript
+- Adding plugins (installed with the dedicated tool r2pm)
+
+As of December 2026, the latest release is 6.2.6 (5 November 2026, [GitHub releases](https://github.com/radareorg/radare2/releases)). It is updated quickly, so the commands in this article may change between versions.
+
+## How do you install radare2?
+
+The README recommends installing from source.
+
+<CodeBlock title="Install from source (from the official README)">
+
+```sh
+git clone https://github.com/radareorg/radare2
+radare2/sys/install.sh
+```
+
+</CodeBlock>
+
+Other options include prebuilt packages on the releases page, Nix and r2env via pip. Plugins are installed with r2pm. For example, search with `r2pm -s keyword` and install with `r2pm -Uci package-name`.
+
+## Which commands should you learn first?
+
+r2 commands are combinations of short letters, and the first letter roughly indicates the group (a for analysis, p for print, s for seek, i for information, and so on). Based on the examples in the README, here are the ones to learn first.
+
+<Compare caption="The first radare2 commands to learn (from the official README)">
+
+| Command | What it does |
+| --- | --- |
+| `r2 file` | Open read-only (use `-w` to write) |
+| `aaa` | Analyze (same as `-A` at startup) |
+| `afl` | List the functions found |
+| `s sym.main` | Seek to the main function |
+| `pdf` | Disassemble and print the current function |
+| `agf` | Show the function's control flow as a text graph |
+| `px 32` | Show 32 bytes in hex |
+| `iS` / `is` | List sections and symbols |
+| `q` | Quit |
+
+</Compare>
+
+When in doubt, add `?` after a command (`a?`, `p?` and so on). It shows the letters that can follow and their descriptions in that version. Visual mode is `V`, and the function control flow graph is `VV`.
+
+## How do you load raw firmware?
+
+For files in formats such as ELF, r2 reads the CPU and base address by itself. Raw files, such as a full dump of a microcontroller's flash, do not contain that information. The "[Firmware Reversing](https://book.rada.re/r2fwrev/setup.html)" chapter of the official book explains that you set these yourself.
+
+<Steps>
+  <Step title="Set the CPU">
+    From the chip's part number and datasheet, find the CPU type, bit width and byte order (endianness). Inside r2, e asm.arch=? and e asm.bits=? list the available values. If there are no clues, look for the combination whose disassembly produces meaningful instructions.
+  </Step>
+
+  <Step title="Set the load address">
+    From the memory map in the datasheet, find the address where the flash is mapped and pass it with -m. The example in the official book opens the file together with a script, as in r2 -i script.r2 -m 0x8000000 dump.bin.
+  </Step>
+
+  <Step title="Set the entry point and analyze">
+    Mark the address that runs first at startup (found from the vector table or similar) and analyze functions from there. You do the same preparation every time, so put the steps in a script file.
+  </Step>
+</Steps>
+
+Startup options are in the official book's [list of command line flags](https://book.rada.re/first_steps/commandline_flags.html). They include `-a` (CPU type), `-b` (bit width), `-m` (load address), `-i` (run a script) and `-c` (run a command). For example, the book gives `r2 -a arm -b 16 -e cfg.bigendian=true` as an example of reading big-endian ARM Thumb instructions.
+
+If you get the address wrong, call targets and string references are shifted, and analysis does not go well. Whether string references land correctly gives you a sense of whether the address is right.
+
+## The bundled tools, and how work is divided with other tools
+
+Besides r2, radare2 comes with standalone tools. The chapters of the official book include rabin2 (file format information), rasm2 (assembly and disassembly), radiff2 (differences between two files), rahash2 (hashes), rafind2 (searching) and rax2 (number conversion). For example, radiff2 can be used to look at the differences between two versions of a firmware image.
+
+Decompilation is added through plugins. The README lists r2ghidra (`pdg`), which uses Ghidra's decompiler inside r2, and r2dec (`pdd`). When you want to read in a GUI, dividing the work with [firmware analysis in Ghidra](/guides/ghidra-firmware/) is one option. The flow of running and checking the places you identified while reading is covered in "[Static and dynamic analysis](/guides/firmware-static-dynamic/)".
+
+The official book also has a chapter on r2frida, which connects r2 with [Frida](/guides/frida-iot-app/) for investigating apps while they run.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Disassembling and investigating other companies' programs may be restricted by contracts (terms of use) or law. Only work with firmware from your own products or from devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["radare2 is a reverse engineering toolkit for reading programs by typing commands in a terminal","Start with aaa, afl, s, pdf and px, and use ? when stuck","For raw firmware, set the CPU yourself with -a and -b, and the load address with -m","Decompilation is added with plugins such as r2ghidra, and the work can be divided with Ghidra"]} />

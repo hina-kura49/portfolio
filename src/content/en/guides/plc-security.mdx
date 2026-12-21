@@ -1,0 +1,109 @@
+---
+title: "PLC security: the entry points attackers target in controllers, and how to protect them"
+description: >-
+  This guide covers the security of PLCs that run factory and water equipment, in this order: commonly targeted entry points, attack cases that public agencies have warned about, what manufacturers should check, how equipment owners can protect themselves, and the applicable regulations.
+definition: >-
+  PLC security means protecting the controllers (PLCs) that run equipment in factories, water systems, buildings and elsewhere, and the tools used to write their settings and control logic, from unauthorized reads, writes and shutdowns. If a PLC is compromised, the result goes beyond an information leak: the behavior of the equipment itself changes.
+keyPoints:
+  - "PLCs directly operate equipment, so a compromise can lead to physical harm"
+  - "Many older control protocols are designed without requiring authentication for writes"
+  - "In 2023, internet-exposed PLCs still using default passwords were overwritten at water facilities and elsewhere, and agencies from several countries issued a joint advisory"
+  - "The foundation of the standards is IEC 62443; product manufacturers should read the component requirements (62443-4-2) and the development process (62443-4-1)"
+faq:
+  - q: "Is a PLC safe if it is not connected to the internet?"
+    a: >-
+      The risk drops considerably, but attacks can still arrive through remote maintenance connections, engineering PCs, USB storage devices and so on. The first step is to inventory the paths you believe are not connected.
+  - q: "What should I do when old PLCs cannot be replaced right away?"
+    a: >-
+      Segment the network to limit the paths that reach the PLC, route external connections through a VPN or similar, and restrict who is allowed to write. Public agency advisories also recommend backing up the control logic and settings and keeping spare devices ready.
+  - q: "Is IEC 62443 certification enough?"
+    a: >-
+      The standard shows security levels and how to proceed; it does not guarantee that each shipped product is free of flaws. Combine it with testing on real devices and with receiving vulnerability reports and providing updates after shipment.
+keywords:
+  - "PLC security"
+  - "PLC vulnerability"
+  - "control system security incidents"
+---
+
+A PLC (Programmable Logic Controller) is a controller that runs equipment such as factory lines, water pumps and building air conditioning. It reads sensor values and moves motors and valves according to a defined procedure (control logic written in diagrams such as ladder logic). Settings and control logic are written over the network from dedicated tools on an engineer's PC. **If a PLC is compromised, not only does data leak, but the behavior of the equipment changes.**
+
+## Where are PLCs most often targeted?
+
+<Compare caption="Entry points commonly targeted in PLCs">
+
+| Entry point | Common problem | What goes wrong |
+| --- | --- | --- |
+| Network exposure | For remote maintenance, the PLC is directly reachable from the internet | It is found and attacked from anywhere in the world |
+| Write authentication | Default password left unchanged, or no authentication | Control logic is erased or rewritten |
+| Control protocols | Old protocols have no authentication or encryption | Anyone on the same network can send commands |
+| Engineering PC and tools | Compromise of the PC, old versions of tools | Malicious logic is written through the legitimate tool |
+| Firmware updates | No signature verification | Modified firmware can be installed |
+
+</Compare>
+
+Old protocols such as Modbus, commonly used on factory networks, were originally designed on the assumption that they would be used inside closed networks, and many have no mechanism to verify who is sending commands. Protection for each protocol is covered in "[Modbus security](/guides/modbus-security/)" and "[OPC UA security](/guides/opc-ua-security/)".
+
+## What published cases are there?
+
+In December 2023, US agencies including the FBI, CISA and NSA, together with agencies from the UK, Canada and Israel, issued a [joint advisory](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-335a) about attacks in which PLCs and operator panels were overwritten. The key points are as follows.
+
+- The targets were devices **reachable from the internet and using [default passwords](/guides/iot-default-password/) or no password at all**. At least 75 devices are reported to have been overwritten, including at US water and wastewater facilities.
+- The attackers erased the original control logic and replaced it with logic that has no inputs or outputs, renamed the devices, and displayed a defacement message on the operator panels.
+- The default password of the tool for the same devices was assigned [CVE-2023-6448](https://www.cve.org/CVERecord?id=CVE-2023-6448), and the CVE record states that versions before 9.9.00 are affected. The advisory also calls for upgrading the tool and [firmware](/guides/what-is-firmware/) to new versions.
+
+This attack did not use advanced techniques; it happened because **two conditions came together: being reachable from outside and still using the default password**. The same advisory asks manufacturers not to ship with default passwords, not to expose management interfaces to the internet by default, and not to charge extra for basic security features.
+
+## What should manufacturers check before shipping?
+
+<Steps>
+  <Step title="Leave no default passwords">
+    At shipment, use a per-device value or force a change on first connection. Design the device so that it does not accept writes without a password.
+  </Step>
+
+  <Step title="Require authorization for writes and run/stop switching">
+    Allow only authorized users to write control logic, update firmware, and switch between run and stop.
+  </Step>
+
+  <Step title="Close unused services by default">
+    List the listening services open in the shipped state and close the ones that are not needed ([Open ports on IoT devices](/guides/iot-open-ports/)).
+  </Step>
+
+  <Step title="Provide signed updates and logs">
+    Add signature verification to firmware, and make it possible to export records of writes and logins.
+  </Step>
+
+  <Step title="Protect the engineering tools as part of the product">
+    Check whether the combination of PC tools and firmware weakens protection for the sake of compatibility with old versions.
+  </Step>
+</Steps>
+
+Only test your own products or devices for which you have permission. Testing on running equipment can cause it to stop or break.
+
+## What should equipment owners watch out for?
+
+This section is centered on the recommendations of the joint advisory above.
+
+- **Make PLCs unreachable directly from the internet.** Route remote maintenance through a VPN or similar, with multi-factor authentication.
+- **Change default passwords to strong, unique values.**
+- **Segment the network.** Separate the office network from the control network, and limit the paths that reach PLCs.
+- **Back up control logic and settings, and keep spare devices.** Make it possible to restore them if they are overwritten.
+- **Update firmware and tools.** Decide in advance how you will receive the manufacturer's advisories.
+
+## Which regulations and standards apply?
+
+The foundation for protecting control equipment is the [IEC 62443](/guides/iec-62443/) series of standards. The structure of the series and its security levels are left to the IEC 62443 article; here we show only the parts a PLC manufacturer should read. This is not legal advice, so confirm detailed judgments in each article and the original texts.
+
+<Compare caption="Main standards and regulations relevant to PLCs">
+
+| Standard or regulation | How it applies |
+| --- | --- |
+| IEC 62443-4-2 | Technical requirements for components such as PLCs ([IEC 62443-4-2](/guides/iec-62443-4-2/)) |
+| IEC 62443-4-1 | Requirements for the product development process (vulnerability handling during development, updates and so on) |
+| EU CRA | As a product with digital elements, the Annex I requirements apply. The category is determined by the core functionality ([product categories](/guides/cra-product-classes/), [CRA overview](/guides/cra-overview/)) |
+| Procurement requirements | Buyers may require IEC 62443 conformance or vulnerability handling by contract |
+
+</Compare>
+
+How to protect factory equipment as a whole is covered in "[Industrial IoT security](/guides/industrial-iot-security/)".
+
+<KeyPoints title="Summary" items={["PLCs directly operate equipment, so a compromise can lead to physical harm","The 2023 attacks happened because reachability from outside and default passwords came together","Manufacturers should check default passwords, write authorization, default listening services and signatures","The foundation of the standards is IEC 62443; manufacturers should start by reading 4-2 and 4-1"]} />

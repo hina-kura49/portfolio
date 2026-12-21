@@ -1,0 +1,149 @@
+---
+title: "What is a side-channel attack: how keys leak through power consumption and timing, and how to defend"
+description: >-
+  Side-channel attacks read the cryptographic keys inside a device from its power consumption, electromagnetic emissions and processing time while it runs. An introduction to how they work, their types, public cases, and the countermeasures manufacturers can take, based on research papers and chip vendor documents.
+definition: >-
+  A side-channel attack measures "by-products" that leak out while a device performs cryptographic processing, such as power consumption, electromagnetic emissions and processing time, and derives secrets such as keys from them. It targets the behavior of the physical implementation running the computation, not the cryptographic computation itself.
+keyPoints:
+  - "Side-channel attacks derive secrets from leaks in power consumption, electromagnetic emissions, processing time and similar. Even if the cryptographic algorithm is sound, the implementation can be broken"
+  - "It only measures, without damaging the device, which is the difference from fault injection (attacks that disturb operation)"
+  - "Timing leaks can sometimes be measured over a network. There is a public case (TPM-FAIL) in which a TPM key was taken remotely in 5 hours"
+  - "Countermeasures layer implementations whose timing and flow do not depend on secrets, techniques such as masking that decouple leaks from the key, and designs that use separate keys per device"
+faq:
+  - q: "Do side-channel attacks require physical possession of the device?"
+    a: >-
+      Attacks that measure power consumption or electromagnetic emissions require the device to be at hand. Attacks that use timing differences, on the other hand, can sometimes be measured over a network. TPM-FAIL demonstrated extracting a VPN server's authentication key remotely.
+  - q: "Isn't using a sound cryptographic algorithm (such as AES or ECDSA) enough?"
+    a: >-
+      Even if the algorithm is sound, the implementation can leak. Side-channel attacks target not weaknesses in the algorithm but places where processing time or power usage varies with the secret. You need to check whether the cryptographic library and chip are designed with side channels in mind.
+  - q: "How is it different from fault injection?"
+    a: >-
+      A side-channel attack is a passive attack that measures the device's behavior. Fault injection is an attack that momentarily disturbs the voltage or clock to make the device malfunction. Both are often treated together as physical attacks, and their countermeasures partly overlap.
+  - q: "How can we check whether our devices are vulnerable to side-channel attacks?"
+    a: >-
+      First, identify which chips and libraries run the processing that uses keys, and check the manufacturers' advisories and certification status. Then perform an assessment that actually measures power consumption and electromagnetic emissions to check for leaks correlated with the key.
+keywords:
+  - "what is a side-channel attack"
+  - "side-channel attack countermeasures"
+  - "differential power analysis DPA"
+  - "timing attack"
+  - "side-channel attack"
+---
+
+Even when the cryptographic algorithm is sound, secrets can leak from the device that runs it. Side-channel attacks target that leakage. This article gives an introductory overview of how they work, their types, public cases, and the countermeasures manufacturers can take.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Measuring someone else's device to extract secrets can break the law. This article stays at the level of detail needed for defenders to understand the mechanism and check their own devices.
+</Callout>
+
+## What is a side-channel attack?
+
+A side-channel attack uses information that leaks not through the "front door" of cryptographic processing (its inputs and outputs) but through a "side channel". The NIST (U.S. National Institute of Standards and Technology) [glossary](https://csrc.nist.gov/glossary/term/side_channel_attack) defines it as "an attack enabled by leakage of information from a physical cryptosystem".
+
+STMicroelectronics' [AN5156](https://www.st.com/resource/en/application_note/an5156-introduction-to-security-for-stm32-mcus-stmicroelectronics.pdf) (an introduction to security for [STM32](/guides/stm32-security/) microcontrollers) lists power consumption, electromagnetic emissions, temperature and processing time as what attackers observe. It explains that observing these reveals data values and how algorithms are built, and is especially powerful for deriving cryptographic keys.
+
+### Why do keys leak?
+
+Because processing inside a chip behaves slightly differently depending on the data it handles. For example, if the implementation does extra computation only when a key bit is 1, it takes that much longer and uses more power. **Even if the difference is tiny in a single measurement, measuring thousands of times and taking statistics can reveal the key bits.**
+
+## Why does it matter for security?
+
+Because protections that rely on the strength of cryptography stop working on real hardware. Most devices use keys to verify update files, authenticate to the cloud and encrypt stored data. If a key is taken, it becomes possible to impersonate the device with a fake one, read communications, and so on.
+
+The starting point of this field is two papers by Paul Kocher. "[Timing Attacks on Implementations of Diffie-Hellman, RSA, DSS, and Other Systems](https://doi.org/10.1007/3-540-68697-5_9)" (CRYPTO '96), from 1996, showed that a secret key can be derived just by measuring the time taken by processing that uses it. "[Differential Power Analysis](https://doi.org/10.1007/3-540-48405-1_25)" (CRYPTO '99), by Kocher, Jaffe and Jun in 1999, showed a technique for deriving keys from power consumption measurements.
+
+## What types are there?
+
+They are divided by what is measured. The preparation required also differs greatly.
+
+<Compare caption="Main types of side-channel attacks (the preparation required is a rough tendency)">
+
+| Type | What is measured | What the attacker needs | Main targets |
+| --- | --- | --- | --- |
+| Timing attack | Differences in processing time | Being able to request the processing many times, sometimes over a network | Signing and authentication keys, password comparison |
+| Power analysis (SPA, DPA) | The chip's power consumption waveform | Having the device at hand and connecting a measuring instrument to the power line | Cryptographic keys inside microcontrollers and smart cards |
+| Electromagnetic analysis | Electromagnetic emissions from the chip | Having the device at hand and placing a probe near the chip | Keys in devices whose power supply is hard to access |
+| Cache-based and similar attacks | The state of the CPU cache and traces of speculative execution | Being able to run your own program on the same CPU | Data of other processes or the OS running on the same machine |
+
+</Compare>
+
+<Terms>
+  <Term name="SPA (Simple Power Analysis)">
+    A technique that reads secrets from the flow of processing by looking directly at the power consumption waveform.
+  </Term>
+
+  <Term name="DPA (Differential Power Analysis)">
+    A technique that processes many waveforms statistically and derives keys from small differences.
+  </Term>
+
+  <Term name="ECDSA (Elliptic Curve Digital Signature Algorithm)">
+    A digital signature scheme using elliptic curves. Widely used for device authentication and security keys.
+  </Term>
+</Terms>
+
+Representative cache-based attacks are [Meltdown and Spectre](https://meltdownattack.com/) (CVE-2017-5754, CVE-2017-5753, CVE-2017-5715), made public in 2018. The disclosure site explains that both use side channels to read the contents of memory.
+
+### How is it different from fault injection?
+
+A side-channel attack only measures; fault injection disturbs the device to make it malfunction. Both are physical attacks targeting the actual device, and the ST document covers them side by side. Fault injection is covered in detail in "[What is fault injection](/guides/fault-injection/)".
+
+## What are the risks?
+
+Looking at public cases, some are dangerous once an attacker has the device in hand, and some are dangerous even remotely.
+
+<Compare caption="Public cases of side-channel attacks">
+
+| Name | Target | Type of leak | What was taken | Physical access needed? | Source |
+| --- | --- | --- | --- | --- | --- |
+| TPM-FAIL | Intel fTPM, STMicroelectronics TPM chips | Processing time | 256-bit elliptic curve signing keys | Not always. A VPN server's key was extracted remotely in 5 hours | [TPM-FAIL](https://tpm.fail/) (CVE-2019-11090, CVE-2019-16863) |
+| EUCLEAK | YubiKey 5 Series (firmware before 5.7), chips using Infineon's cryptographic library | Electromagnetic emissions | ECDSA private key | Yes | [NinjaLab](https://ninjalab.io/eucleak/) (CVE-2024-45678) |
+
+</Compare>
+
+According to the [TPM-FAIL](/guides/tpm-fail/) disclosure, when local attacks were possible, Intel fTPM keys could be extracted in 4 to 20 minutes. According to the EUCLEAK disclosure, the problem was that part of the ECDSA computation was not constant-time, and it went unnoticed for 14 years through about 80 high-level security certifications (Common Criteria). **This shows that even certified chips are not guaranteed to be free of leaks.**
+
+## How do manufacturers protect against it?
+
+Rather than relying on a single countermeasure to stop everything, protections are layered.
+
+### Do not let secrets change timing or flow
+
+Build implementations so that the time, branches and memory access patterns of processing do not change with the values of keys or passwords (constant-time implementation). [CWE](/guides/cwe/) (a list of vulnerability types) classifies flaws where secrets can be learned from timing differences as [CWE-208 (Observable Timing Discrepancy)](https://cwe.mitre.org/data/definitions/208.html). Start by checking things such as not having password or hash comparisons return immediately when the first character differs.
+
+### Decouple leaks from the key
+
+[CWE-1300 (Improper Protection of Physical Side Channels)](https://cwe.mitre.org/data/definitions/1300.html) lists as countermeasures using blinding or masking in cryptographic implementations (techniques that mix a random value into intermediate values on every computation, breaking the relationship between the leak and the key), and making measurement harder with shielding and tamper protection. ST's AN5156 also recommends, as a software countermeasure, using cryptographic libraries that randomize behavior with delays and dummy instructions.
+
+### Choose the chip
+
+ST's AN5156 states that defenses against measurement exist in [secure elements](/guides/secure-element/) (dedicated chips for protecting keys), but general-purpose microcontrollers usually have no effective hardware countermeasures (except for some cryptographic peripherals). It says the level of protection is reflected in the certifications the chip has obtained. Consider keeping important keys in a secure element rather than a general-purpose microcontroller.
+
+### Limit the spread of damage
+
+Use different keys per device and reduce the number of times a single key is used. AN5156 also suggests using random per-session keys where possible and limiting how often a key is used. Even if a key is taken from one unit, it cannot be reused on other devices.
+
+## Where should you start checking your own devices?
+
+<Steps>
+  <Step title="Identify the processing that uses keys">
+    List the processing that uses keys, such as signature verification, cloud authentication and data encryption, along with which chip and library it runs on.
+  </Step>
+
+  <Step title="Check advisories and certifications">
+    Check advisories and [CVEs](/guides/cve/) published by the chip and cryptographic library vendors, and the level of certification obtained.
+  </Step>
+
+  <Step title="Close remotely measurable leaks first">
+    Check whether processing that can be requested over a network (authentication, comparison) has timing differences. Remotely measurable leaks can be targeted by more people.
+  </Step>
+
+  <Step title="Review where keys are kept and how they are separated">
+    Check whether keys are shared across all units, and whether important keys could be placed in a secure element. For key storage, also see "[What are eFuse and readout protection](/guides/efuse-readout-protection/)".
+  </Step>
+
+  <Step title="Measure and check in practice">
+    For products whose threat model includes people who get hold of the device, perform an assessment that actually measures power consumption and electromagnetic emissions to check for leaks correlated with the key.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Side-channel attacks derive keys from leaks in power consumption, electromagnetic emissions and processing time","Even a sound algorithm can be broken depending on the implementation. Leaks have been found even in certified chips","Timing leaks can sometimes be measured remotely","Protect by layering constant-time implementation, masking, chip selection, and designs that use separate keys per device"]} />

@@ -1,0 +1,231 @@
+---
+title: "JC-STAR ★3 network camera requirements, read with a technical eye"
+description: >-
+  The 45 requirements for JC-STAR ★3 network cameras published by IPA in June 2026, grouped into authentication, updates, keys, communication, attack surface and physical protection, with a table of what to check on the actual device.
+definition: >-
+  The JC-STAR ★3 network camera requirements are 45 security requirements set by IPA for network cameras procured by government agencies, critical infrastructure operators and similar organizations. Unlike ★1 and ★2, evaluation by a third-party evaluation body approved by IPA is mandatory.
+keyPoints:
+  - "The ★3 camera requirements consist of three documents, \"Security Requirements\", \"Requirements of Conformance\" and \"Evaluation Guide\", and as of December 2026 the evaluation guide is in preparation"
+  - "There are 45 requirements, S3.2-01 to S3.2-45. They go into the device's internals, covering authentication, updates, key storage, communication, attack surface and physical protection"
+  - "The evaluation body performs penetration testing (an inspection that actually tries attacks), and the label cannot be obtained unless every issue found is fixed"
+  - "Disabling debug ports (UART, JTAG, SWD), secure boot, update anti-rollback and enclosure tamper resistance are requirements unique to ★3 that ★1 does not have"
+  - "AI models are included in the information to be protected as \"program code\", and AI analysis results as \"video and audio information\" or \"alert information\""
+faq:
+  - q: "Can JC-STAR ★3 be obtained by self-declaration of conformity?"
+    a: >-
+      No. ★1 and ★2 are self-declarations of conformity by the product vendor, but ★3 and ★4 require evaluation by a third-party evaluation body approved by IPA (a JC-STAR evaluation body). IPA certifies the product and grants the label based on the evaluation body's conformity evaluation report.
+  - q: "What tests does the evaluation body perform on ★3 network cameras?"
+    a: >-
+      The Requirements of Conformance state that, at a minimum, the evaluation body detects known vulnerabilities on open ports, detects web application vulnerabilities, detects unauthorized outbound communication from the device, inspects dynamic pages using a proxy, and checks whether debugging is possible by connecting to a debug port.
+  - q: "How long is a ★3 label valid?"
+    a: >-
+      Two years from the date of issue. It can be extended by one year at a time, up to three times, for a total of up to five years from the original date of issue. Beyond five years, the product must be certified again.
+  - q: "Are cloud services and smartphone apps also evaluated?"
+    a: >-
+      They are if they are services the camera always uses together with it (essential associated services). For example, if the camera sends video to a specific cloud for storage, the camera, the cloud and the communication path between them are all within the scope of evaluation. The label is attached to the camera.
+  - q: "Are home network cameras also covered by ★3?"
+    a: >-
+      ★3 is intended for cameras procured and installed by government agencies, critical infrastructure operators, local governments and large companies. Products for ordinary households are not envisaged as its main target.
+keywords:
+  - "JC-STAR ★3 network camera"
+  - "JC-STAR ★3 security requirements"
+  - "JC-STAR ★3 camera conformance requirements"
+  - "government procurement camera security"
+  - "JC-STAR evaluation body"
+---
+JC-STAR is Japan's labelling scheme that shows the security of IoT products by a number of stars. It is run by IPA (Information-technology Promotion Agency, Japan). On 12 June 2026, IPA published the ★3 "Requirements of Conformance" for communication equipment and network cameras. This article reads the network camera documents and sets out, for each group of requirements, "which part of the device to check, and how".
+
+The documents read are the following two, found on IPA's [★3 conformity criteria and evaluation procedures page](https://www.ipa.go.jp/security/jc-star/tekigou-kizyun-guide/label3/index.html).
+
+- Network Camera ★3 Security Requirements (JST-SR-03-02-2026, June 2026 edition)
+- Network Camera ★3 Requirements of Conformance (JST-RC-03-02-2026, June 2026 edition)
+
+## What are the JC-STAR ★3 network camera requirements?
+
+The ★3 network camera requirements are 45 requirements for cameras procured by government agencies and similar organizations, and are checked by a third-party evaluation body. ★1 and ★2 use a method where the product vendor assesses and declares conformity itself, but from ★3 onwards the assessment method changes.
+
+The ★3 criteria are made up of three overlapping documents.
+
+<Compare caption="The three documents that make up the ★3 conformity criteria (as of December 2026)">
+
+| Document | Contents | Publication status |
+| --- | --- | --- |
+| ★3 Security Requirements | Measures to be met (S3.2-01 to S3.2-45) | Published in February 2026, updated in June |
+| ★3 Requirements of Conformance | Specifically what to provide for each measure | Published in June 2026 |
+| ★3 Evaluation Guide | How the Requirements of Conformance are evaluated through documents and the actual device | In preparation |
+
+</Compare>
+
+The Security Requirements document states clearly that reading and interpreting it in-house is not enough to obtain the label. The criterion for judgment is the Requirements of Conformance, and the evaluation method is the Evaluation Guide. At the design stage, the shortcut is to **build to the wording of the Requirements of Conformance rather than the Security Requirements**.
+
+<Terms>
+  <Term name="Requirements of Conformance">
+    A concrete description of the functions a device must have, and the measures a manufacturer must take, to claim that a security requirement is met.
+  </Term>
+
+  <Term name="Essential associated services">
+    Cloud services, smartphone apps, APIs and so on that the camera always uses together with it. This refers to those provided under the manufacturer's control, and they fall within the scope of evaluation.
+  </Term>
+
+  <Term name="CSP (Critical Security Parameter)">
+    A secret value whose leakage or modification breaks the protection, such as private keys, passwords and PINs.
+  </Term>
+
+  <Term name="PSP (Public Security Parameter)">
+    A value that may be public but must not be modified, such as the public key used to verify the signature of update files.
+  </Term>
+</Terms>
+
+## How does ★3 differ from ★1?
+
+The biggest difference is that the evaluation body tests attacks on the actual device instead of relying on the manufacturer's self-declaration. The number and content of requirements also increase significantly. The table compares the differences with the [★1 conformity criteria](https://www.ipa.go.jp/security/jc-star/tekigou-kizyun-guide/label1/index.html).
+
+<Compare caption="Main differences between ★1 and ★3 (network cameras) (from IPA's published documents)">
+
+| Point of comparison | ★1 | ★3 (network cameras) |
+| --- | --- | --- |
+| Who assesses | The product vendor itself | A JC-STAR evaluation body approved by IPA |
+| Intended users | IoT products in general | Government agencies, critical infrastructure, local governments, large companies |
+| Number of requirements | 16 (S1.1-01 to 16) | 45 (S3.2-01 to 45) |
+| Initial password (unique per device) | At least 6 characters | At least 8 characters |
+| Severity that must not be left by vulnerability testing | CVSSv3 7.0 or higher | CVSSv3 4.0 or higher |
+| Disabling debug ports | Not required | Required (physically or logically) |
+| Secure boot | Not required | Required |
+| Update anti-rollback | Not required | Required |
+| Enclosure tamper resistance | Not required | Required |
+| Validity period | Up to 2 years | 2 years (extendable one year at a time, up to 5 years in total) |
+
+</Compare>
+
+The lowering of the [CVSS](/guides/cvss/) threshold (a common scale expressing the severity of vulnerabilities as a score from 0 to 10) from 7.0 to 4.0 has a large practical impact. "Medium" severity vulnerabilities that could be left under ★1 cannot be left under ★3.
+
+## Which cameras are covered by ★3?
+
+★3 is intended for cameras procured by government agencies and similar organizations for uses such as intrusion monitoring, remote facility monitoring, managing hazardous areas such as power plants, vehicle entry control and detecting abnormal heat. It covers cameras that communicate over IP and can store or send the video they capture.
+
+### The scope of evaluation is not limited to the camera itself
+
+If the camera sends video to the manufacturer's cloud, the cloud and its communication path are also within the scope of evaluation. Smartphone apps and external APIs are also in scope if they count as essential associated services. On the other hand, recording servers and the like that users manage themselves are treated as "external systems" and are out of scope.
+
+### AI models and analysis results are included in the information to be protected
+
+For ★3 cameras, the information to be protected is defined in a table. Looking at it from the perspective of cameras with AI, the following points stand out.
+
+- The **program code** entry explicitly states "including AI models", and protection when stored on the device (S3.2-15) is required
+- **Video and audio information** includes the results of AI-based person identification and feature analysis
+- **Alert information** includes detection notifications from AI image analysis
+
+The risks of model extraction and replacement are organized layer by layer in the research article "Where are edge AI cameras breached?". The ★3 requirements apply to many of those layers.
+
+## What should be checked on the device for each group of requirements?
+
+The 45 items divide into those met through the manufacturer's organization (accepting vulnerability reports, [SBOM](/guides/sbom/), secure coding and so on) and those met by the device itself. Here, the groups checked with the device in hand are shown in a table.
+
+<Compare caption="★3 network camera requirements and what to check on the actual device">
+
+| Group | Main requirement numbers | What to check on the device |
+| --- | --- | --- |
+| Authentication | S3.2-01 to 07 | Whether every entry point has authentication. How the initial password is created. Limits on brute-force attempts |
+| Updates | S3.2-09 to 11 | Whether signatures are verified before updating. Whether rollback to old versions is blocked |
+| Boot | S3.2-30 | Whether signatures are verified in the boot sequence |
+| Keys and storage | S3.2-15 to 18 | Whether secret values are not embedded in firmware. Whether they differ per device |
+| Communication | S3.2-19, 21 | Whether video and settings are sent encrypted. Whether the other party is verified |
+| Attack surface | S3.2-22 to 23 | Whether unneeded ports are closed. Whether version numbers are hidden without authentication |
+| Physical | S3.2-24, 45 | Whether debug ports are unusable. Whether the enclosure cannot be opened easily |
+| When stopped | S3.2-32 to 34, 44 | Whether settings revert to defaults after a power outage or overload |
+| Logs | S3.2-35 | Whether login failures, time changes and so on are recorded |
+| Input | S3.2-38 | Whether invalid input is rejected on every interface |
+
+</Compare>
+
+### What to look at for authentication (S3.2-01 to 07)
+
+Check whether every entry point has authentication, and whether the [initial password](/guides/iot-default-password/) is weak. The initial password must either be "unique per device and at least 8 characters" or "a change to at least 8 characters is forced at first boot". As a brute-force countermeasure, limits such as stopping or delaying authentication after consecutive failures are required.
+
+When checking, list not only the management interface but every port the camera has open, such as RTSP (a protocol used for streaming video) and ONVIF (a common standard for controlling cameras), and see whether each has authentication. Requiring re-authentication when changing important settings is also part of the requirements.
+
+### What to look at for updates and boot (S3.2-09 to 11, 30)
+
+Check whether the integrity and authenticity of update files are verified, and whether the update is stopped if they do not match. ★3 also requires a function that prevents rollback to old versions (anti-rollback). In the boot sequence, secure boot that verifies software integrity with a digital signature or an equivalent method is mandatory. The cryptography used must be chosen from the "e-Government Recommended Ciphers List" of CRYPTREC (the national cryptography evaluation project).
+
+On the actual device, try installing a tampered update file, or a correctly signed update file for an old version, and check whether it is rejected. Cameras that can update online are also required to have an automatic update function.
+
+### What to look at for keys and storage (S3.2-15 to 18)
+
+Secret values (CSPs) must not be written directly into the [firmware](/guides/what-is-firmware/). Secret values used for verifying updates and protecting communication with the cloud must be unique per device. Video and settings stored on SD cards and the like are also treated as information to be protected.
+
+When firmware is extracted and read, the same private key or certificate is sometimes found on every unit. How to extract it is summarized in the research article "Extracting and reading the firmware of commercial IoT devices".
+
+### What to look at for communication (S3.2-19, 21)
+
+Check whether video, settings, alerts, camera direction control and so on are sent encrypted. Verifying that the other party is legitimate is also required. When TLS (the mechanism that encrypts web and other traffic) is used, a configuration of at least the "recommended security type" in CRYPTREC's "TLS Cipher Suite Configuration Guidelines" is required. Cameras with wireless LAN also need device authentication using IEEE 802.1X (a mechanism for authenticating devices that connect to a network).
+
+### What to look at for the attack surface (S3.2-22 to 23)
+
+Check that unneeded TCP/UDP ports, Bluetooth and USB are closed, and that vulnerability testing raises no problems. The Requirements of Conformance state that no vulnerabilities of CVSSv3 4.0 or higher may be found on open ports, and that for web functions no known vulnerabilities of types such as OS command injection, SQL injection, CSRF, path traversal, cross-site scripting and session fixation may be found.
+
+Another requirement is that, in the initial state, the device's settings, kernel version and software versions are not visible without authentication. Whether version numbers appear on the login screen or in error responses can be checked right away.
+
+### What to look at for physical protection (S3.2-24, 45)
+
+Check whether debug ports are unusable and whether the enclosure cannot be opened easily. The Requirements of Conformance list [JTAG](/guides/jtag-swd/), Compact JTAG, UART, SWD and others as the debug ports in question, and require them to be disabled either physically or logically. For the enclosure, it must either combine impact resistance equivalent to IK10 under IEC 62262 with security screws, or have a mechanism that detects being opened and notifies the user.
+
+It is not unusual for a [UART](/guides/uart-shell/) header to remain on the board and, when connected, present a login prompt or a bootloader console. "It cannot be seen once the cover is closed" alone does not amount to logical disabling.
+
+<Callout kind="warning" title="Only on your own products or devices you have permission to test">
+  Disassembling or analyzing other companies' devices without permission may breach laws or contracts. Use the checking methods described here for advance checks of your own products.
+</Callout>
+
+## What happens in the evaluation body's penetration testing?
+
+As the minimum items set out in the Requirements of Conformance, the evaluation body performs the following five tests.
+
+- Use network assessment tools to look for known vulnerabilities on open ports
+- Use web application assessment tools to look for known vulnerabilities
+- Use traffic capture tools to check for unauthorized outbound communication from the camera
+- Use a tool that sits in the middle of the traffic (a proxy) to look for vulnerabilities in dynamic pages
+- Use tools that connect to debug ports to check whether debugging is possible
+
+The assumed attacker is someone with commonly available tools and specialist knowledge. The Requirements of Conformance assume an attack potential of "Enhanced Basic" as defined in the international evaluation criteria (CC's evaluation methodology, CEM). If the testing finds issues, the manufacturer must fix all of them (S3.2-41).
+
+<Callout kind="info" title="Check once before the evaluation">
+  If issues are first discovered at the evaluation, it takes time to fix them and be evaluated again. If certification is not completed within, in principle, 12 months of the application being accepted, the application is rejected. Checking your own device once from the same angles before submitting it to the evaluation body reduces rework.
+</Callout>
+
+## What are the application flow and costs?
+
+The ★3 flow is: application → review by IPA and the Ministry of Economy, Trade and Industry → payment of fees → evaluation by the evaluation body → certification by IPA → granting of the label. Section 1.3 of the Security Requirements document sets out the procedure in seven steps.
+
+<Steps>
+  <Step title="Apply to IPA and pay the fee">
+    After review by IPA and the Ministry of Economy, Trade and Industry, you receive a "notice of acceptance of application and application fee". Certification work does not begin until the fee is paid.
+  </Step>
+
+  <Step title="Choose an evaluation body and request evaluation">
+    Choose from the JC-STAR evaluation bodies, show the notice of acceptance, and request a conformity evaluation. You can also consult an evaluation body before applying.
+  </Step>
+
+  <Step title="The evaluation body evaluates and issues a report">
+    The evaluation body evaluates according to the Requirements of Conformance and the evaluation procedures, and submits a conformity evaluation report to IPA.
+  </Step>
+
+  <Step title="IPA certifies and grants the label">
+    If there are questions about the report, additional evaluation is requested. If certification is judged possible, the label is granted.
+  </Step>
+</Steps>
+
+Until the accreditation system is in operation, an interim arrangement treats bodies that evaluate software under JISEC (Japan Information Technology Security Evaluation and Certification Scheme) as equivalent to JC-STAR evaluation bodies ([scheme details](https://www.ipa.go.jp/security/jc-star/detail.html)).
+
+## How does it connect to government procurement?
+
+National guidelines state that JC-STAR registration status should be included in the selection criteria when choosing IoT devices for government agencies' information systems. This was added in a partial revision, in September 2025, of the "Guidelines for Formulating Countermeasure Standards for Government Agencies (FY2025 edition)" ([IPA's summary](https://www.ipa.go.jp/security/jc-star/leverage.html)).
+
+According to IPA's summary, for systems of "low" importance, products are to be chosen from those that have obtained ★1, and for systems of "medium to high" importance, products are to be chosen from those that have obtained ★1 or higher, with higher functions matching the importance required. In other words, the current wording of the guidelines does not go so far as to say "★3 is mandatory". Even so, the ★3 requirements serve as a yardstick for measuring these "higher functions". Specifying ★3 requirement numbers in procurement specifications is another possible use.
+
+## Where should manufacturers aiming for ★3 start?
+
+Start by checking on the actual device how far your camera meets the ★3 requirements. Requirements that can be met through documentation (accepting vulnerability reports, SBOM, update policy and so on) can be handled in-house, but debug ports, secure boot and embedded keys sometimes cannot be fixed without changing the design. It is safest to learn the gaps early, in time for the design of your next product.
+
+For products that do not yet have ★1, another approach is to obtain ★1 first and build the ★3 gap on top of it. The ★1 application flow and costs are summarized in "[How to get JC-STAR ★1](/guides/jc-star-level1/)".
+
+<KeyPoints title="Summary" items={["The ★3 camera requirements are 45 items, checked on the actual device by a third-party evaluation body","The criterion for judgment is the Requirements of Conformance. As of December 2026, the evaluation guide is in preparation","Debug ports, secure boot, anti-rollback and tamper resistance are requirements ★1 does not have","AI models and analysis results are also included in the information to be protected","Many requirements must be fixed in the design, so check the gaps on the actual device before submitting for evaluation"]} />

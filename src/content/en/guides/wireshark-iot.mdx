@@ -1,0 +1,118 @@
+---
+title: "IoT analysis with Wireshark: steps and cautions for capturing and reading device traffic"
+description: >-
+  How to analyze IoT device traffic with Wireshark, checked against the official documentation: where to capture, the two kinds of filter for capturing and viewing, reading MQTT and CoAP, and the conditions for decrypting TLS.
+definition: >-
+  Wireshark is an open-source traffic analysis tool that captures packets flowing over a network and breaks them down by protocol so they can be read. In IoT device assessments, it is used to check who a device talks to, what it says, and whether it is encrypted.
+keyPoints:
+  - "Capture IoT device traffic not on the device itself but along the path (router, mirror port, access point)"
+  - "Capture filters and display filters differ in both syntax and function"
+  - "Wireshark can dissect MQTT, CoAP and similar protocols, so if they are in plaintext, contents and topic names can be read directly"
+  - "TLS cannot be read without keys. A private key only works for TLS 1.2 and earlier without (EC)DHE"
+faq:
+  - q: "If I run Wireshark on my own PC, will I see the IoT device's traffic?"
+    a: >-
+      In most cases, no. Modern switches and Wi-Fi do not deliver traffic addressed to other devices to your PC. Capture it on the path between the device and the internet (a router, a switch mirror port, or an access point you set up yourself).
+  - q: "Can Wireshark read TLS-encrypted traffic?"
+    a: >-
+      It can if you have the keys. The official Wireshark wiki lists three methods: a key log file (SSLKEYLOGFILE), the server's RSA private key, and a pre-shared key. However, an RSA private key can only decrypt traffic using TLS 1.2 or earlier without (EC)DHE.
+  - q: "What is the difference between tshark and Wireshark?"
+    a: >-
+      tshark is the command-line version of Wireshark. It uses the same dissection engine and display filters, so it is suited to devices without a screen, long recordings, and exporting only specific fields.
+  - q: "Can it also see Bluetooth or Zigbee traffic?"
+    a: >-
+      Wireshark has dissectors for them, but capturing the radio signals requires separate receiving hardware suited to each. The division of work is that Wireshark is used to read the captured files.
+keywords:
+  - "Wireshark IoT analysis"
+  - "Wireshark MQTT"
+  - "how to use tshark"
+  - "Wireshark TLS decryption"
+---
+Wireshark is an open-source traffic analysis tool that captures packets (the individual units into which communication is divided) flowing over a network and breaks them down by protocol so they can be read. In IoT device assessments, it is one of the first tools for checking "who does this device talk to after it is powered on?" and "is the content encrypted?"
+
+This article explains where to capture IoT device traffic, how to filter it, and what to read. Versions and options were checked against Wireshark's [official download page](https://www.wireshark.org/download.html) and the [tshark manual](https://www.wireshark.org/docs/man-pages/tshark.html) (as of December 2026, the stable release is 5.0.0 and the previous stable release is 4.6.10).
+
+<Terms>
+  <Term name="Packet capture">
+    Recording the packets flowing over a network. The recorded files are often saved in pcap or pcapng format.
+  </Term>
+
+  <Term name="Dissector">
+    A component in Wireshark that breaks packets down into fields for each protocol.
+  </Term>
+
+  <Term name="tshark">
+    The command-line version of Wireshark. It uses the same dissectors and filter syntax.
+  </Term>
+</Terms>
+
+## Where do you capture IoT device traffic?
+
+Capture it outside the device, along the path. Most IoT devices cannot run Wireshark internally, and modern switches and Wi-Fi do not deliver traffic addressed to other devices to an assessment PC. So you either place a PC between the device and the internet, or send a copy of the traffic to the PC.
+
+<Compare caption="Places to capture IoT device traffic">
+
+| Place | How | When it suits |
+| --- | --- | --- |
+| An access point you set up yourself | Make the PC a Wi-Fi access point and connect the device to it | Appliances and cameras that connect over Wi-Fi |
+| A switch mirror port | Send a copy of the traffic on the device's port to the PC's port | Wired devices and business equipment |
+| On the router or gateway | Record on the router and take the file out | When you do not want to change the path |
+| The device running the companion app | Route the smartphone's traffic through the PC | When looking at traffic between the app and the cloud |
+
+</Compare>
+
+The counterparts and contents of traffic change right after power-on, during initial setup, during updates and when operated from the app. Recording each state separately makes them easier to compare later. To read the HTTPS between the companion app and the cloud in full, combine it with an intercepting tool such as [Burp Suite](/guides/burp-iot/).
+
+## How do filters differ between capturing and viewing?
+
+Wireshark has two kinds of filter, with different syntax. In the tshark manual, `-f` is the filter applied when capturing (capture filter), and `-Y` is the filter applied when viewing (display filter).
+
+<Compare caption="Differences between the two filters (compiled from the tshark manual and the user's guide)">
+
+| Item | capture filter | display filter |
+| --- | --- | --- |
+| When it applies | Before recording. Anything that does not match is discarded | After recording. It only hides, and does not delete |
+| Syntax | libpcap syntax (`host`, `port` and so on) | Wireshark syntax (`mqtt.topic` and so on) |
+| Example | `host 192.168.0.50 and port 1883` | `mqtt.msgtype == 3` |
+| tshark option | `-f` | `-Y` |
+
+</Compare>
+
+If in doubt, filter broadly when capturing, to about the target device's IP address, and apply detailed conditions when viewing. Anything discarded during capture cannot be recovered later.
+
+<CodeBlock title="Example: exporting only MQTT topics from a recorded file with tshark">
+
+```sh
+tshark -r device.pcapng -Y "mqtt" -T fields -e ip.dst -e mqtt.topic
+```
+
+</CodeBlock>
+
+`-r` reads a file, and `-T fields` with `-e` exports only specific fields. `-D` lists the interfaces that can be captured, `-i` specifies the interface, and `-w` writes the recording to a file.
+
+## What do you read in IoT device traffic?
+
+Wireshark has dissectors for protocols commonly used in IoT, and displays them broken into fields if they are in plaintext. For example, the [list of MQTT fields](https://www.wireshark.org/docs/dfref/m/mqtt.html) includes `mqtt.topic`, `mqtt.username` and `mqtt.passwd`, and the [CoAP list](https://www.wireshark.org/docs/dfref/c/coap.html) includes `coap.opt.uri_path`.
+
+In an assessment, these are the main points to look at.
+
+- **Counterparts**: from DNS queries and connection destinations, which clouds and which countries it talks to. Whether there are counterparts not in the specification
+- **Encryption**: whether [MQTT](/guides/mqtt-security/), HTTP or proprietary traffic is sent in plaintext. Whether user names, passwords or device identifiers can be read
+- **Updates**: whether [firmware](/guides/what-is-firmware/) is fetched over HTTPS and whether signatures are verified (if the traffic alone does not tell you, look inside the device)
+- **Local traffic**: whether it announces device information to the same network through [UPnP](/guides/upnp-security/), mDNS or similar
+
+## Can TLS-encrypted traffic be read?
+
+Not without the keys. Wireshark's [TLS wiki](https://wiki.wireshark.org/TLS) lists three methods for reading it: a key log file (per-session keys written out by browsers and others when `SSLKEYLOGFILE` is set), the server's RSA private key, and a pre-shared key (PSK). The settings are under "Preferences → Protocols → TLS".
+
+The conditions for decrypting with an RSA private key are limited. According to the wiki, conditions such as the server not choosing (EC)DHE key exchange and the connection being TLS 1.2 or earlier (TLS 1.3 is not possible) must all be met. Most modern devices and clouds use (EC)DHE, so for your own company's devices, the practical approach is to make a development build able to write out a key log.
+
+## How does Wireshark divide work with other tools?
+
+Wireshark is a tool for "seeing what is flowing". Checking which ports are open is done with [nmap](/guides/nmap-iot/), rewriting and resending HTTPS contents is done with Burp Suite, and how to close open entry points is covered in "[Open ports and telnet on IoT devices](/guides/iot-open-ports/)". Bluetooth and Zigbee need separate receiving hardware to capture the radio signals, and Wireshark handles reading those files ([BLE security](/guides/ble-security/), [Zigbee security](/guides/zigbee-security/)).
+
+<Callout kind="warning" title="Only on your own company's devices or networks you are permitted to use">
+  Capturing other people's traffic may breach the law or contracts. Recordings may also contain user information. Do this only with your own company's devices and on networks you manage or have permission to use, and decide where recordings are kept and when they are deleted.
+</Callout>
+
+<KeyPoints title="Summary" items={["Capture IoT device traffic along the path, at an access point, mirror port, router or similar","Capture filters discard before recording, and display filters hide after recording","MQTT, CoAP and similar protocols can be read field by field if in plaintext","TLS requires keys. A private key only works for TLS 1.2 and earlier without (EC)DHE"]} />

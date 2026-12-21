@@ -1,0 +1,104 @@
+---
+title: "IoT web admin interface vulnerabilities: common weaknesses and how to design against them"
+description: >-
+  The web admin interface of routers and cameras is one of the most targeted entry points on IoT devices. This guide covers common weaknesses such as command injection, missing authentication and CSRF, public cases, the design changes recommended by the US CISA, and what to look at during an assessment.
+definition: >-
+  IoT web admin interface vulnerabilities are weaknesses in the web pages used to change a device's settings from a browser. The program behind the interface often runs with high privileges, so a single weakness leads directly to device takeover.
+keyPoints:
+  - "The program behind the admin interface often runs as root, so a mistake in input handling turns straight into device takeover"
+  - "Common weaknesses are command injection, missing authentication, CSRF, path traversal and XSS. All of them are in the CWE Top 25 (2025)"
+  - "CISA recommends design changes such as disabling the admin interface by default, exposing it only on the LAN side, and checking authentication on every page"
+  - "Designing so that input is never mixed into OS command strings eliminates the most severe class of weakness in one go"
+faq:
+  - q: "If the admin interface is only reachable from inside the LAN, is a vulnerability acceptable?"
+    a: >-
+      No. It can be reached if another device on the LAN is compromised, and attacks such as CSRF make the user's browser operate pages inside the LAN. Restricting the interface to the LAN side is a way to reduce damage, not a substitute for fixing the weakness.
+  - q: "What is command injection?"
+    a: >-
+      A weakness where a value received from the interface is mixed directly into an OS command string and executed. Putting special characters into the value causes commands the developer never intended to run. In MITRE's classification it is CWE-78.
+  - q: "Is the admin interface safe if it uses HTTPS?"
+    a: >-
+      HTTPS prevents eavesdropping on and tampering with the traffic, but weaknesses in the program behind the interface remain. HTTPS is one necessary protection, and input handling and authentication design must be checked separately.
+  - q: "Where should we start reviewing our own admin interface?"
+    a: >-
+      Starting with the places that take values from outside and use them in OS commands or file operations, and with any pages that run without checking authentication, makes it easier to find the severe weaknesses first.
+keywords:
+  - "IoT admin interface vulnerability"
+  - "router admin page vulnerability"
+  - "IoT command injection"
+  - "web management interface security"
+---
+
+Many IoT devices, such as routers, cameras, video recorders and printers, have a web admin interface for changing settings from a browser. It is convenient, but it is also one of the most targeted entry points on a device. This article explains the weaknesses commonly found in admin interfaces and how manufacturers can reduce them through design. How to check which port the admin interface is open on is covered in "[Open ports and telnet on IoT devices](/guides/iot-open-ports/)".
+
+## Why are admin interfaces targeted?
+
+Because they are where device settings can be changed, and the program behind the interface often runs with high privileges.
+
+In its November 2023 alert "[How Software Manufacturers Can Shield Web Management Interfaces From Malicious Cyber Activity](https://www.cisa.gov/resources-tools/resources/secure-design-alert-how-software-manufacturers-can-shield-web-management-interfaces-malicious-cyber)", the US CISA (Cybersecurity and Infrastructure Security Agency) pointed out that vulnerabilities in web management interfaces continue to be exploited. It also cited examples from the same year in which admin interface vulnerabilities in Cisco, Zyxel, Ivanti and D-Link products were added to the catalog of actually exploited vulnerabilities ([KEV](/guides/kev/)).
+
+## What are the common weaknesses?
+
+<Compare caption="Common weaknesses in IoT device admin interfaces (ranks from the 2025 CWE Top 25)">
+
+| Weakness | What happens | CWE | Top 25 rank |
+| --- | --- | --- | --- |
+| Command injection | OS commands are executed via values sent from the interface | CWE-78 | 9 |
+| Missing authentication | Some pages or functions can be used without logging in | CWE-306, CWE-862 | 21, 4 |
+| CSRF (forged request submission) | Settings are changed just because the user visited another site | CWE-352 | 3 |
+| Path traversal | Files outside the intended location are read | CWE-22 | 6 |
+| XSS (injection of malicious scripts into pages) | Malicious actions run in the administrator's browser | CWE-79 | 1 |
+
+</Compare>
+
+Ranks are from MITRE's [2025 CWE Top 25](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html). The idea behind CWE is explained in "[What is CWE?](/guides/cwe/)". Other common findings include default passwords shared by every unit ("[Regulation of IoT default passwords](/guides/iot-default-password/)") and communication over unencrypted HTTP.
+
+## Why is command injection so common?
+
+Because embedded admin interfaces are often built to call OS commands using the values they receive. Network configuration, time synchronisation, connectivity checks and many other tasks can be built quickly by calling tools inside the device.
+
+A public example is [CVE-2023-1389](https://www.cve.org/CVERecord?id=CVE-2023-1389) in the TP-Link Archer AX21 router. According to the [CVE](/guides/cve/) record, the country setting value in the admin interface was passed to popen() (a function that executes commands) without validation, allowing an unauthenticated attacker to execute commands as root with a single POST request. CISA added this vulnerability to the [KEV](https://www.cisa.gov/known-exploited-vulnerabilities) catalog on 1 May 2023.
+
+In its July 2024 alert "[Eliminating OS Command Injection Vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities)", CISA recommends the following approaches.
+
+- Do not build commands; use language functions (library functions) that do the same thing
+- If an external command must be called, pass the command and its arguments separately rather than building them by concatenating strings
+- Keep the parts that accept user input to the necessary minimum, and validate the input
+
+## What should change in the design?
+
+Instead of only fixing individual weaknesses, shape the design so weaknesses are less likely to appear. The design changes below draw on two CISA alerts (web management interfaces, November 2023, and [small office and home office devices](https://www.cisa.gov/resources-tools/resources/secure-design-alert-security-design-improvements-soho-device-manufacturers), January 2024) and ETSI [EN 303 645](/guides/etsi-en-303-645/). The final step, CSRF protection, is a method widely used in web development.
+
+<Steps>
+  <Step title="Restrict where it is exposed">
+    Expose the admin interface only on LAN-side ports, and make it unavailable from the WAN (internet) side by default. CISA also mentions disabling the interface entirely by default and providing guidance that explains the risks when it is enabled.
+  </Step>
+
+  <Step title="Check authentication on every page">
+    Rather than writing the authentication check page by page, build it so that every request must pass through a single place. Make configuration-changing functions available only after authentication (ETSI EN 303 645 5.5-5).
+  </Step>
+
+  <Step title="Validate input">
+    Validate values received from the interface or the network on the device side (ETSI EN 303 645 5.13-1A and 5.13-1B). For values with a fixed format, accept only that format.
+  </Step>
+
+  <Step title="Separate privileges">
+    Do not run the program behind the interface as root; delegate only the operations that truly need it, such as writing settings, to a separate small program. How to split them is explained in "[Embedded Linux hardening](/guides/embedded-linux-hardening/)".
+  </Step>
+
+  <Step title="Add CSRF protection">
+    Attach a per-page secret value (token) to configuration-changing requests and check it, so requests sent from other sites are rejected.
+  </Step>
+</Steps>
+
+## What is checked in an assessment?
+
+Combine testing the interface from the outside with extracting the program behind it from the [firmware](/guides/what-is-firmware/) and reading it. In the latter, tracing the paths by which externally received values reach OS commands or file operations is an efficient way to find severe weaknesses. Whether any page runs without checking authentication is confirmed by comparing the list of pages with the paths that pass through the authentication check.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Sending crafted requests to the admin interface of someone else's device can constitute unauthorised access and may also break the device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+An overall map of weaknesses is in "[OWASP IoT Top 10](/guides/owasp-iot-top10/)", and how to rate the severity of weaknesses you find is in "[CVSS](/guides/cvss/)".
+
+<KeyPoints title="Summary" items={["The program behind the admin interface often runs with high privileges, so a single weakness leads directly to takeover","Command injection, missing authentication, CSRF, path traversal and XSS are common","Designing so that input is never mixed into OS command strings eliminates severe weaknesses in one go","Build in LAN-only exposure, a single authentication check, input validation and privilege separation"]} />

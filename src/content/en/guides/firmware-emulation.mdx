@@ -1,0 +1,117 @@
+---
+title: "Firmware emulation: how to run firmware in QEMU, and its limits"
+description: >-
+  Firmware emulation explained through the difference between QEMU user mode and system mode. Why firmware does not behave as it does on the real device, what research on automation has found, and why results must be confirmed on real hardware, based on official documentation and papers.
+definition: >-
+  Firmware emulation means imitating a device's CPU and components in software on a PC so that firmware can run without the real device. QEMU is widely used, and there are two approaches: running a single program, or imitating the whole device.
+keyPoints:
+  - "QEMU has user mode, which runs a single program, and system mode, which imitates a whole device"
+  - "Without device-specific components (such as storage that keeps settings), firmware tends to stop partway"
+  - "Research on automation has raised the success rate from 16.28% to 79.36%"
+  - "Confirm that weaknesses found through emulation also occur on the real device"
+faq:
+  - q: "How do I choose between QEMU user mode and system mode?"
+    a: >-
+      Use user mode when you want to quickly look at how a single program behaves, and system mode when you want to see the boot sequence or how several services connect. System mode is closer to the real device, but takes more effort to set up.
+  - q: "Can any firmware be emulated?"
+    a: >-
+      No. Devices running Linux are relatively easy, but firmware that relies heavily on device-specific components, or microcontroller firmware without an OS, is harder.
+  - q: "Do weaknesses found through emulation also exist on the real device?"
+    a: >-
+      Not necessarily. The emulator imitates missing components and adds settings, so it can behave differently from the real device. Confirm on the real device before reporting.
+  - q: "If I have the real device, do I still need emulation?"
+    a: >-
+      Sometimes. An emulator has advantages: it can be restored if it breaks, you can run as many instances as you like, and you can record internal behavior in detail. Use it alongside the real device.
+keywords:
+  - "firmware emulation QEMU"
+  - "QEMU user mode vs system mode"
+  - "firmware emulation"
+  - "FirmAE Firmadyne"
+---
+
+[Dynamic firmware analysis](/guides/firmware-static-dynamic/) needs an environment in which the firmware can run. Emulation is what you use when you have few real devices, do not want to break them, or want to record internal behavior in detail. This article covers the two commonly used ways of running QEMU, why firmware does not behave as it does on the real device, what research on automation has found, and what to watch out for.
+
+<Terms>
+  <Term name="Emulation">
+    Running another machine's CPU and components by imitating them in software.
+  </Term>
+
+  <Term name="QEMU">
+    An open-source emulator that can imitate many kinds of CPUs and machines.
+  </Term>
+
+  <Term name="NVRAM (Non-Volatile RAM)">
+    Here, the storage area that routers and similar devices use to keep their settings, which is not erased when the power is turned off.
+  </Term>
+</Terms>
+
+## What does firmware emulation involve?
+
+It means imitating a device's CPU and components in software on a PC and running the [firmware](/guides/what-is-firmware/). Routers and cameras often use CPUs of a different type from a PC, such as ARM or MIPS, so the firmware will not run on a PC as is. The emulator bridges that difference.
+
+## What is the difference between QEMU user mode and system mode?
+
+The official QEMU documentation ([About QEMU](https://www.qemu.org/docs/master/about/index.html)) gives two main ways of using QEMU. System emulation builds "a virtual model of an entire machine (CPU, memory and emulated devices)" and runs an OS on it; user mode emulation runs a program built for one CPU on another CPU. User mode works by translating the requests a program makes to the OS (system calls) into calls to the host OS ([User Mode Emulation](https://www.qemu.org/docs/master/user/main.html)).
+
+<Compare caption="QEMU user mode and system mode (how to choose for firmware analysis)">
+
+| Aspect | User mode | System mode |
+| --- | --- | --- |
+| What runs | A single program | The whole device (from the kernel up) |
+| Setup effort | Small | Large (kernel, disk, network) |
+| Suited to | Behavior of a single program, fuzzing | Boot sequence, connections between services, admin interface |
+| Closeness to the real device | Far (the OS is the host's) | Close (but the components are imitated) |
+
+</Compare>
+
+In user mode, you point QEMU at the extracted file system and run a program inside it. For a program built for ARM, for example, it looks like this.
+
+<CodeBlock title="Running a program from an extracted file system in user mode">
+
+```sh
+qemu-arm -L ./rootfs ./rootfs/bin/busybox ls
+```
+
+</CodeBlock>
+
+`-L` gives the prefix under which to look for the mechanism that loads the program (the ELF interpreter); here it points to the extracted file system.
+
+## Why does firmware not behave as it does on the real device?
+
+Because firmware relies on components that exist only on that device.
+
+The [FIRMADYNE paper](https://www.ndss-symposium.org/wp-content/uploads/2017/09/towards-automated-dynamic-analysis-linux-based-embedded-firmware.pdf) (Chen et al., NDSS 2016) reports that of 9,486 firmware images it could extract, at least 52.6% (4,992) read and wrote settings in NVRAM through a shared library called libnvram.so. The emulator lacks that component, so the settings cannot be read and services stop. The paper gets past this by modifying the kernel and providing a library that imitates NVRAM.
+
+Firmware also tends to stop at points like these.
+
+- Processing that assumes device-specific components (buttons, sensors, dedicated chips)
+- Network settings that assume the real device's wiring and components
+- A boot sequence that relies on the [bootloader](/guides/bootloader/) or on component initialization
+
+## How much can be automated?
+
+Research continues on running large numbers of firmware images automatically.
+
+<Compare caption="Examples of research on running firmware automatically (from the papers)">
+
+| Research | Target | Result |
+| --- | --- | --- |
+| FIRMADYNE (NDSS 2016) | Collected 23,035 images from 42 vendors and extracted 9,486 | Tested with 74 exploits; at least 887 images across 89 products were affected |
+| [FirmAE](https://acsac.org/2020/program/final/s313.html) (ACSAC 2020) | 1,124 images from wireless routers and IP cameras | Raised the number that ran from FIRMADYNE's 183 (16.28%) to 892 (79.36%) |
+
+</Compare>
+
+This shows that even as automation improves, around 20% still does not run, and even firmware that runs is not necessarily the same as on the real device.
+
+## What should you watch out for when using emulation?
+
+- **Confirm the weaknesses you find on the real device.** Imitated components or added settings can cause behavior that does not occur on the real device
+- **Record the parts that did not run.** In the report, list processing that did not run separately, as processing that was not checked
+- **Keep a record of what you changed.** Recording which components you imitated and which settings you added lets you reread the results later
+- **Isolate the network.** Run the firmware on a closed network so that it does not communicate externally
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Running and analyzing another company's firmware may breach contracts or laws. Do this only with your own products or within the scope you have permission for.
+</Callout>
+
+<KeyPoints title="Summary" items={["QEMU has user mode, which runs a single program, and system mode, which imitates a whole device","Without device-specific components (such as NVRAM), firmware tends to stop","Research on automation has raised the success rate, but not everything runs","Confirm weaknesses found through emulation on the real device before reporting them"]} />

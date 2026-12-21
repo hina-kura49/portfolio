@@ -1,0 +1,138 @@
+---
+title: "CoAP security basics: protecting with DTLS and OSCORE"
+description: >-
+  Explains CoAP security from RFC 7252 and RFC 8613. Covers the DTLS security modes, OSCORE protection across intermediaries, configuration gaps such as amplification attacks, libcoap CVEs, and what device makers should check.
+definition: >-
+  CoAP security means preventing impersonation, eavesdropping and amplification attacks in CoAP, a communication protocol for small devices, by using DTLS to protect the channel or OSCORE to protect the content. In NoSec mode, where nothing is configured, there is no protection at all.
+keyPoints:
+  - "CoAP runs over UDP, and protection is added with DTLS (coaps, port 5684) or OSCORE"
+  - "DTLS has three security modes, pre-shared key, raw public key and certificate, plus NoSec with no protection"
+  - "DTLS is terminated at intermediaries (proxies). To protect across intermediaries, use OSCORE"
+  - "Unprotected CoAP becomes a stepping stone for amplification attacks, which use small requests to make a device send large responses to someone else"
+  - "Use a separate key for each device, and on devices with weak randomness, generate keys at the factory and load them"
+faq:
+  - q: "Is CoAP encrypted?"
+    a: >-
+      It depends on the configuration. RFC 7252 defines NoSec with no protection, and three modes using DTLS. coap:// on port 5683 is unprotected, and coaps:// on port 5684 uses DTLS.
+  - q: "Should I use DTLS or OSCORE?"
+    a: >-
+      If the device and server connect directly, DTLS is enough. If a proxy or gateway sits in between and you do not want the content visible there, use OSCORE. RFC 7252 states that a proxy is inherently a man in the middle and so breaks DTLS protection.
+  - q: "What is a CoAP amplification attack?"
+    a: >-
+      An attack that uses small requests with a spoofed source to make a device send large responses to someone else. It happens because UDP does not verify the peer. RFC 7252 recommends not returning large responses to unauthenticated requests and not accepting unauthenticated multicast requests.
+  - q: "Can the pre-shared key (PSK) be the same on every device?"
+    a: >-
+      Avoid it. If the key is extracted from one device, every device can be impersonated. RFC 7252 also warns that with a key shared among a group, compromising one device leads to compromising the whole group.
+keywords:
+  - "CoAP security"
+  - "CoAP DTLS"
+  - "OSCORE"
+---
+
+For small devices such as battery-powered sensors, HTTP can be too heavy. That is where CoAP is used. It brings the same GET and POST concepts as the web onto lightweight UDP. However, without any configuration there is no protection, and there are weaknesses specific to UDP. This article summarises CoAP's protection mechanisms and the places where gaps tend to appear, based on IETF RFCs.
+
+<Terms>
+  <Term name="CoAP (Constrained Application Protocol)">
+    A web-like communication protocol for small devices. Defined in IETF RFC 7252 (June 2014). It runs over UDP.
+  </Term>
+
+  <Term name="DTLS (Datagram Transport Layer Security)">
+    TLS that can be used over UDP. It encrypts communication and verifies the peer. The current version is DTLS 1.3 (RFC 9147).
+  </Term>
+
+  <Term name="OSCORE (Object Security for Constrained RESTful Environments)">
+    A mechanism that encrypts the content of CoAP messages themselves. RFC 8613 (July 2019). Protection continues across intermediaries.
+  </Term>
+
+  <Term name="Amplification attack">
+    An attack that sends small requests with a spoofed source to make a device send large responses to someone else.
+  </Term>
+</Terms>
+
+## How does CoAP protection work?
+
+CoAP has two forms of protection: DTLS, which protects the communication channel, and OSCORE, which protects the message content.
+
+Section 9 of [RFC 7252](https://www.rfc-editor.org/rfc/rfc7252.html) defines the security modes when using DTLS. The default ports are UDP 5683 for unprotected `coap` and 5684 for `coaps` using DTLS (6.1, 6.2).
+
+<Compare caption="Security modes in RFC 7252 (compiled from section 9)">
+
+| Mode | How the peer is verified | Mandatory-to-implement cipher suite | Suitable use and points to watch |
+| --- | --- | --- | --- |
+| NoSec | None (DTLS is not used) | None | Only when protected at a lower layer (such as IPsec). Exposed to the internet, it becomes a stepping stone for amplification attacks |
+| PreSharedKey | A shared key distributed in advance | TLS_PSK_WITH_AES_128_CCM_8 | Lightweight. If every device has the same key, compromise spreads from one device to all |
+| RawPublicKey | A public key without a certificate, verified by a separate channel | TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8 | Easy to give each device its own key. You need to decide how to distribute the list of public keys |
+| Certificate | An X.509 certificate signed by a common root certificate | TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8 | Suits large numbers of devices. Certificate expiry and revocation need handling |
+
+</Compare>
+
+### DTLS is terminated at intermediaries
+
+In CoAP, proxies or gateways are often placed along the way. RFC 7252 states that a proxy is inherently a man in the middle and breaks DTLS protection (11.2). If an intermediary device is taken over, the content can be read and modified there.
+
+### OSCORE protects the content end to end
+
+[RFC 8613](https://www.rfc-editor.org/rfc/rfc8613.html) OSCORE encrypts the message content, so protection continues across intermediaries. The key points are as follows.
+
+- The request method (such as GET), the target path (Uri-Path) and the payload are encrypted, and only the fields intermediaries need to see remain outside (section 4)
+- The mandatory-to-implement algorithm is AES-CCM-16-64-128 (section 5)
+- A shared secret (Master Secret) and the sender and recipient IDs must be placed on both sides in advance. From these, the sender and recipient keys are derived with HKDF (a defined computation for deriving keys) (3.2)
+- A counter (Sender Sequence Number) prevents replay of the same message (7.4)
+
+OSCORE protects the content, but not the CoAP messaging layer such as message IDs and tokens (section 1). If you also want channel protection, combine it with DTLS.
+
+## Where are the common configuration gaps?
+
+### Exposed to the internet while still in NoSec
+
+If a device ships still in the NoSec mode used during development, anyone can read and write the device's resources. On top of that, it becomes a stepping stone for amplification attacks. RFC 7252 states that attacks using small requests with a spoofed source to make a device send large responses to someone else are a particular problem for devices accepting NoSec, and recommends not returning large responses to unauthenticated requests and not accepting unauthenticated multicast requests (11.3). How to check what is listening is covered in "[Open ports and telnet on IoT devices](/guides/iot-open-ports/)".
+
+### The same pre-shared key on every device
+
+This is a design in PreSharedKey mode where the same key is put into the [firmware](/guides/what-is-firmware/) of every device. If the key is extracted from one device, every device can be impersonated. RFC 7252 also warns that with a key shared among a group, compromising one device leads to compromising the whole group (11.6). How to distribute keys will be summarised in "[IoT key management](/guides/device-key-management/)".
+
+### Generating keys on devices with weak randomness
+
+RFC 7252 states that devices without a good source of randomness must not generate keys, and that keys should be generated externally and loaded during manufacturing or initial setup (11.6). How weak randomness affects keys is covered in "[Randomness in embedded devices](/guides/embedded-randomness/)".
+
+### Counters rolling back on reboot
+
+In OSCORE, the same number (nonce) must never be used twice with the same key (RFC 8613, 7.2). Devices that keep the counter only in RAM lose it on an unexpected reboot. Section 7.5 of RFC 8613 requires a recovery procedure for this case, such as deriving new keys instead of reusing previous numbers. The more prone a device is to losing power, the more important it is to check this.
+
+## What published weaknesses are there?
+
+libcoap, a widely used C implementation, also has published [CVEs](/guides/cve/).
+
+- [CVE-2025-34468](https://www.cve.org/CVERecord?id=CVE-2025-34468): Up to 4.3.5 (before commit 30db3ea), a name sent by the peer is copied into a fixed 256-byte buffer without checking its length, causing a stack buffer overflow. It is reachable when proxy handling is enabled, and can crash the device and, depending on conditions, may allow code execution
+- [CVE-2025-65498](https://www.cve.org/CVERecord?id=CVE-2025-65498): In 4.3.5, a crafted DTLS handshake (the exchange at the start of a connection) causes the code that creates the DTLS cookie to dereference NULL, which can stop the device
+- [CVE-2026-29013](https://www.cve.org/CVERecord?id=CVE-2026-29013): The code that parses OSCORE CBOR (a data encoding) relied only on `assert()` for range checks, so in release builds where the checks are removed, it can read out of bounds
+
+The third is an example where adding a protection mechanism (OSCORE) itself added a new entry point that parses the peer's input. When you add protection, make that code a target of testing too. Testing by feeding broken input is covered in "[Fuzzing embedded devices](/guides/fuzzing-embedded/)".
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Decide the security mode and do not ship NoSec">
+    Decide whether to protect with coaps (DTLS) or OSCORE. Check that no NoSec listener remains in the firmware you ship.
+  </Step>
+  <Step title="Choose DTLS or OSCORE depending on intermediaries">
+    If traffic crosses gateways or proxies, do not rely only on DTLS, which is terminated at intermediaries; use OSCORE.
+  </Step>
+  <Step title="Use a separate key per device, generated externally and loaded">
+    Give each device its own pre-shared key or public key. On devices with weak randomness, load keys generated externally at the factory or during initial setup.
+  </Step>
+  <Step title="Limit large responses and multicast">
+    Do not return large responses to unauthenticated requests. Limit multicast to the resources that need it.
+  </Step>
+  <Step title="Check counters and implementation versions">
+    Check that OSCORE counters are not reused after a reboot. Upgrade implementations such as libcoap, and remove unused features (such as proxying) at build time.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Sending CoAP requests to other people's devices or trying spoofed-source traffic may break the law and cause trouble for third parties. Check only on your own company's devices or on devices you have permission to test, inside a closed network.
+</Callout>
+
+Protection for MQTT, a protocol over TCP, is covered in "[MQTT security](/guides/mqtt-security/)", and protection for small-device networks in "[Thread security](/guides/thread-security/)" and "[Matter security](/guides/matter-security/)".
+
+<KeyPoints title="Summary" items={["Add CoAP protection with DTLS (coaps, port 5684) or OSCORE. NoSec means no protection","DTLS is terminated at intermediaries, so use OSCORE to protect across them","Unprotected CoAP becomes a stepping stone for amplification attacks. Limit large responses and multicast","Use a separate key per device, and on devices with weak randomness, generate keys externally and load them"]} />

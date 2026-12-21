@@ -1,0 +1,132 @@
+---
+title: "LoRaWAN security: key distribution and the pitfalls of ABP"
+description: >-
+  How LoRaWAN security works, explained through the roles of its two keys, the difference between OTAA and ABP, and the handling of frame counters. Based on the specification, this guide covers common configuration gaps, published vulnerabilities and what device makers should check before shipping.
+definition: >-
+  LoRaWAN security is the mechanism by which LoRaWAN, a long-range, low-power radio network, uses per-device AES-128 keys to detect tampering with messages and encrypt their contents. How strong the protection is depends heavily on how keys are distributed, where they are stored and how frame counters are maintained.
+keyPoints:
+  - "LoRaWAN is protected by two keys: a network key (tamper detection) and an application key (payload encryption)"
+  - "OTAA derives new keys at every join, while ABP uses the same keys for the device's whole life. The specification recommends OTAA for security-sensitive uses"
+  - "The specification forbids ABP devices from resetting their frame counters to 0. Counters must be kept even across battery changes"
+  - "Payloads are encrypted between the device and the application server, but tamper detection covers only the radio link"
+  - "Device makers should check where keys are stored, whether counters are saved, and length checks in receive processing"
+faq:
+  - q: "Should I choose OTAA or ABP?"
+    a: >-
+      If security matters, choose OTAA. The LoRaWAN L2 1.0.4 specification points out that ABP devices use the same keys for their whole life and cannot re-key, and recommends OTAA for security-sensitive uses.
+  - q: "Can the network operator read LoRaWAN traffic?"
+    a: >-
+      According to the specification, the payload is encrypted with the application key, so the network server cannot read it. However, tamper detection covers only the radio link, so the network server could modify the ciphertext. The specification recommends protecting end to end with another mechanism where needed.
+  - q: "Do keys need to be different for each device?"
+    a: >-
+      Yes. The specification defines AppKey as a per-device key. If every unit uses the same key, extracting it from one device means the traffic of other devices can no longer be protected either.
+  - q: "Do LoRaWAN devices have vulnerabilities with CVEs?"
+    a: >-
+      Yes. For example, LoRaMac-node, the reference implementation for end-devices, has CVE-2022-39274, where weak length checks on received radio frames lead to out-of-bounds writes. It was fixed in 4.7.0.
+keywords:
+  - "LoRaWAN security"
+  - "LoRaWAN OTAA vs ABP"
+  - "LoRaWAN AppKey"
+  - "LoRaWAN vulnerability"
+---
+
+LoRaWAN is a low-power radio technology with a range of several kilometres, used for water and gas meters, agricultural sensors, logistics tracking and more. Devices often run on batteries for years, and most are never touched again once installed. This article explains how LoRaWAN is protected and where device makers tend to trip up, based on the LoRa Alliance specification ([LoRaWAN L2 1.0.4](https://resources.lora-alliance.org/technical-specifications/ts001-1-0-4-lorawan-l2-1-0-4-specification)).
+
+<Terms>
+  <Term name="End-device">
+    A field device, such as a sensor, that communicates over LoRaWAN.
+  </Term>
+
+  <Term name="Network Server">
+    The component that collects traffic arriving from gateways and checks that it came from a legitimate device.
+  </Term>
+
+  <Term name="Application Server">
+    The user-side server that receives and uses device data.
+  </Term>
+
+  <Term name="MIC (Message Integrity Code)">
+    A short value used to check that a message has not been modified in transit.
+  </Term>
+</Terms>
+
+## How does LoRaWAN protect traffic, and with what?
+
+A single LoRaWAN message (frame) consists of a header, a payload and a 4-byte MIC. Protection is split across two keys (in version 1.0.4).
+
+<Compare caption="Main keys in LoRaWAN 1.0.4">
+
+| Key | Who holds it | Role |
+| --- | --- | --- |
+| AppKey | The device and the server that accepts joins | The per-device AES-128 root key. It derives the two keys below at join |
+| NwkSKey | The device and the Network Server | Computes the MIC and checks that messages have not been modified |
+| AppSKey | The device and the Application Server | Encrypts the payload (application data) |
+
+</Compare>
+
+The specification (section 6.1.3) states that application data is encrypted between the device and the Application Server, but tamper detection covers only the radio link, not the full path end to end. In other words, even though the network server cannot read the payload, it could still modify the ciphertext. The specification assumes the network server is trusted, while recommending that uses which need it protect end to end with another mechanism. Cryptography basics are explained in "[Embedded cryptography basics](/guides/embedded-crypto-basics/)".
+
+## What is the difference between OTAA and ABP?
+
+There are two ways for a device to join the network.
+
+- **OTAA (Over-the-Air Activation)**: the device holds AppKey, its own identifier (DevEUI) and the identifier of the server that accepts joins (JoinEUI). NwkSKey and AppSKey are derived anew at every join.
+- **ABP (Activation by Personalization)**: NwkSKey and AppSKey are programmed at the factory, and the join procedure is skipped.
+
+The specification (section 6.3 and the note following it) recommends using OTAA for security-sensitive uses, because **ABP devices use the same keys for their whole life and cannot re-key**.
+
+OTAA also has points to watch. In 1.0.4, the 2-byte DevNonce included in a join request is a counter that starts at 0, and the same value must never be reused. Devices that can lose power save DevNonce in non-volatile memory. If they forget to save it and it resets to 0, the server discards the join requests and the device can no longer connect.
+
+## What are the common configuration gaps?
+
+<Compare caption="Gaps often found in LoRaWAN devices">
+
+| Gap | What happens | What the specification says |
+| --- | --- | --- |
+| An ABP device resets its frame counter to 0 on power cycle | The same key and counter pair is used again, breaking the cryptographic assumptions. Replays of old messages also become hard to detect | ABP devices must not reset the counter and must save it in non-volatile memory |
+| The same AppKey or session keys on every unit | If keys are extracted from one device, the traffic of other devices cannot be protected either | AppKey is a per-device key. Even with ABP, use a different key per device that cannot be derived from public information such as the device identifier |
+| Keys stored in plaintext in external flash | Keys are read off the board and leaked | AppSKey is stored so that it cannot be extracted and reused |
+| DevNonce not saved | The device cannot join after a battery change | Devices that can lose power save DevNonce |
+
+</Compare>
+
+Where to store keys is covered in "[Secure elements](/guides/secure-element/)", and programming keys at the factory in "[Factory key provisioning](/guides/factory-key-provisioning/)".
+
+## What published weaknesses are there?
+
+LoRaMac-node, widely used as the reference implementation for LoRaWAN end-devices, has published weaknesses in its receive processing.
+
+- [CVE-2022-39274](https://www.cve.org/CVERecord?id=CVE-2022-39274): weak length checks on received radio frames lead to out-of-bounds writes of up to 65,280 bytes. Versions before 4.7.0 are affected, and it was fixed in 4.7.0. The severity in the CVE record is 7.5 in [CVSS](/guides/cvss/) 3.1
+- [CVE-2020-11068](https://www.cve.org/CVERecord?id=CVE-2020-11068): the length of the received payload is not checked, causing the receive buffer to overflow. It was fixed in 4.4.4
+
+In both cases the cause was not the cryptography but **trusting the length of the incoming data**. Products that include the reference implementation should check that they are keeping up with upstream updates. How to track vulnerabilities in components is explained in "[What is a CVE](/guides/cve/)".
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Choose the join method">
+    Use OTAA as the rule. If you use ABP, accept that keys cannot be re-derived, and always implement per-device keys and saving of frame counters.
+  </Step>
+
+  <Step title="Make keys per-device and store them in a protected place">
+    Generate AppKey per device and store it not in external flash but in a protected area inside the chip or in a secure element. Key management as a whole is covered in "[Device key management](/guides/device-key-management/)".
+  </Step>
+
+  <Step title="Test that counters survive power loss">
+    After removing and reinserting the battery, check that the frame counter and DevNonce continue counting from where they left off.
+  </Step>
+
+  <Step title="Test receive processing with malformed input">
+    Inject frames with invalid lengths and check that no out-of-bounds writes occur ([Embedded fuzzing](/guides/fuzzing-embedded/)).
+  </Step>
+
+  <Step title="Protect important commands end to end">
+    If you send commands such as opening a valve, also check for tampering on the application side, for example with a signature.
+  </Step>
+</Steps>
+
+Test only on your own devices, or on devices and networks you have permission to use. Transmitting to other people's devices over the air may break the law.
+
+Typical LoRaWAN devices are electricity and gas meters. Protecting meters as a whole is covered in "[Smart meter security](/guides/smart-meter-security/)", and the network beyond the gateway in "[IoT gateway security](/guides/iot-gateway-security/)".
+
+<KeyPoints title="Summary" items={["LoRaWAN separates the tamper-detection key from the payload-encryption key","ABP cannot re-key, so the specification recommends OTAA for security-sensitive uses","ABP frame counters and the OTAA DevNonce must be kept across power loss","The published weaknesses came from missing length checks on received data"]} />
