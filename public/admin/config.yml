@@ -15,6 +15,10 @@ backend:
     uploadMedia: '画像を足す: {{path}}'
     deleteMedia: '画像を消す: {{path}}'
 
+# Leave out optional fields that are empty, instead of writing `updated: ''` (which does not parse as a date).
+output:
+  omit_empty_optional_fields: true
+
 site_url: https://hkurashina.dev
 display_url: https://hkurashina.dev
 logo_url: /images/brand/kura-icon-square.svg

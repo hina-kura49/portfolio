@@ -30,7 +30,8 @@ const guides = defineCollection({
     title: z.string(),
     description: z.string(),
     published: z.coerce.date(),
-    updated: z.coerce.date().optional(),
+    // The editor may write an empty field as '' — treat it as not set.
+    updated: z.preprocess(value => (value === '' || value === null ? undefined : value), z.coerce.date().optional()),
     pillar: z.enum(pillarKeys),
     audience: z.array(z.enum(audienceKeys)).default([]),
     tags: z.array(z.string()).default([]),
