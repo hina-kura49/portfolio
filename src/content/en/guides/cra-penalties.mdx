@@ -1,0 +1,108 @@
+---
+title: "CRA penalties: the three tiers of maximum fines, and the path to recall and sales bans"
+description: >-
+  An overview of CRA penalties: the three tiers of maximum fines in Article 64 (EUR 15 million, 10 million and 5 million), how the amount is determined, when fines do not apply, and how withdrawal, recall and sales bans work.
+definition: >-
+  CRA penalties are the administrative fines that EU member states impose on economic operators that infringe the regulation, together with measures such as corrective action, restrictions on making products available, and recalls. Maximum fines are divided into three tiers by type of infringement; the highest is EUR 15 million or 2.5% of worldwide turnover, whichever is higher (Article 64).
+keyPoints:
+  - "There are three tiers of maximum fines. Infringements of the essential requirements and manufacturer obligations are the most serious: EUR 15 million or 2.5% of turnover, whichever is higher"
+  - "Infringements of importer and distributor obligations or CE marking rules carry EUR 10 million or 2%; incorrect information supplied to authorities carries EUR 5 million or 1%"
+  - "The amount is decided by each member state's authorities, taking into account the gravity and duration of the infringement, the size of the company and other factors"
+  - "No fines apply to micro and small enterprises that miss the 24-hour early warning deadline, or to infringements by open-source software stewards"
+  - "Separately from fines, corrective action, restrictions on making products available and recalls may be required"
+faq:
+  - q: "Who imposes CRA fines?"
+    a: >-
+      EU member states. Each member state lays down the rules on penalties, and they are imposed by market surveillance authorities or, in some member states, by courts (Article 64(1) and (8)). The authority that imposes a fine informs the authorities of other member states (Article 64(6)).
+  - q: "Is the 2.5% a share of turnover in the EU?"
+    a: >-
+      The text says 2.5% of "the total worldwide annual turnover for the preceding financial year" (Article 64(2)). It is worldwide turnover, not EU turnover. The maximum is whichever is higher when compared with EUR 15 million.
+  - q: "Do fines apply to small and medium-sized enterprises?"
+    a: >-
+      Yes. However, the size of the company is taken into account when deciding the amount (Article 64(5)). In addition, no fines apply when a manufacturer that is a microenterprise or small enterprise misses the 24-hour early warning deadline for actively exploited vulnerabilities or severe incidents (Article 64(10)).
+  - q: "If we pay the fine, can we keep selling the product?"
+    a: >-
+      Not necessarily. Fines may be imposed in addition to measures such as corrective action or restrictions on making products available (Article 64(9)). For products that present a significant risk, the authority requires corrective action, withdrawal from the market or recall (Article 54).
+keywords:
+  - "CRA penalties"
+  - "CRA fines"
+  - "Cyber Resilience Act fines"
+  - "CRA Article 64"
+  - "CRA product recall"
+---
+CRA penalties are the fines that EU member states impose, and the measures taken against products, when the EU Cyber Resilience Act (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)) is infringed. The maximum fines are in Article 64, and the measures against products are in Articles 54, 58 and elsewhere.
+
+The [CRA compliance article](/guides/cra-overview/) only included the table of maximum fines. This article sets out which infringements fall into which tier, how the amount is determined, and what else happens besides fines. The provisions were checked on [Springlex's Article 64 page](https://www.springlex.eu/en/packages/cra/cra-regulation/article-64/), which reproduces the Official Journal text, and links point to EUR-Lex. This is not legal advice, so please check individual decisions with a specialist.
+
+## What are the maximum CRA fines?
+
+There are three tiers by type of infringement. In every tier, the maximum is **whichever is higher** of a fixed amount and a percentage of the total worldwide annual turnover for the preceding financial year.
+
+<Compare caption="Maximum CRA fines (compiled from Article 64(2)-(4) of the regulation)">
+
+| Tier | Infringement | Maximum |
+| --- | --- | --- |
+| 1 | The Annex I essential requirements, manufacturer obligations (Article 13), reporting obligations (Article 14) | EUR 15 million or 2.5% of turnover |
+| 2 | Obligations of authorised representatives, importers, distributors and others (Articles 18-23), some rules on the EU declaration of conformity, CE marking, technical documentation and conformity assessment (Article 28, Article 30(1)-(4), Article 31(1)-(4), Article 32(1)-(3), Article 33(5)), obligations of notified bodies, and so on | EUR 10 million or 2% of turnover |
+| 3 | Supplying incorrect, incomplete or misleading information to notified bodies or market surveillance authorities in reply to a request | EUR 5 million or 1% of turnover |
+
+</Compare>
+
+For device manufacturers, tier 1 is the main concern. Design problems such as default passwords or unsigned updates ([Annex I](/guides/cra-annex-i-firmware/)), support periods and vulnerability handling (Article 13), and reporting of actively exploited vulnerabilities (Article 14) all fall into tier 1.
+
+## How is the amount determined?
+
+Article 64(5) says that the authority takes all relevant circumstances into account and, in particular, considers the following.
+
+- The nature, gravity and duration of the infringement and its consequences
+- Whether the same operator has already been fined by other authorities for a similar infringement
+- The size of the operator (in particular microenterprises, SMEs and start-ups) and its market share
+
+The maximum is a ceiling on "how much can be imposed", and the actual amount is decided by each member state's authorities. Each member state lays down the rules on penalties and notifies the European Commission (Article 64(1)). Each member state also decides whether fines can be imposed on public bodies (Article 64(7)).
+
+## When do fines not apply?
+
+Article 64(10) says that fines do not apply in two cases.
+
+- When a manufacturer that is a microenterprise or small enterprise misses the deadline for the **24-hour early warning notification** of an actively exploited vulnerability or a severe incident (Article 14(2)(a) and (4)(a))
+- Infringements by open-source software stewards ([CRA and open source](/guides/cra-open-source/))
+
+The first case covers only the 24-hour early warning; delays in the 72-hour notification or the final report are not exempt. The reporting deadlines are summarised in [CRA vulnerability reporting](/guides/cra-vulnerability-reporting/).
+
+## What else happens besides fines?
+
+Separately from fines, market surveillance authorities may require measures against products. Fines may be imposed together with these measures (Article 64(9)).
+
+<Compare caption="Measures against products other than fines (compiled from Articles 54 and 58 of the regulation)">
+
+| Trigger | What the authority requires | Basis |
+| --- | --- | --- |
+| The product presents a significant cybersecurity risk | Corrective action, withdrawal from the market or recall within a reasonable period | Article 54(1) |
+| The above request is not complied with | The authority takes provisional measures to prohibit or restrict making the product available, withdraw it or recall it, and informs the Commission and the other member states | Article 54(5) |
+| CE marking missing or incorrect, declaration of conformity missing or incorrect, technical documentation missing or incomplete | Bring the non-compliance to an end. If it persists, restriction or prohibition of making the product available, recall or withdrawal | Article 58 |
+
+</Compare>
+
+Corrective action covers all products made available in the EU, not just those in the member state concerned (Article 54(4)). Missing technical documentation alone can trigger the measures in Article 58. How to prepare the documentation is covered in [CRA technical documentation](/guides/cra-technical-documentation/).
+
+## What should you prioritise to avoid penalties?
+
+<Steps>
+  <Step title="Get the reporting process running now">
+    The reporting obligations have applied since 11 September 2026. Because they fall under tier 1, set up the contact point and the decision process first.
+  </Step>
+
+  <Step title="Close gaps in the documentation">
+    Missing an EU declaration of conformity, [CE marking](/guides/ce-marking/) or technical documentation is enough to trigger measures. Have them in place for each product by 11 December 2027.
+  </Step>
+
+  <Step title="Check the essential requirements on the real product">
+    The Annex I requirements cannot be demonstrated with paperwork alone. Actually check the [firmware](/guides/what-is-firmware/) and the circuit board, and fix the findings.
+  </Step>
+</Steps>
+
+## Summary
+
+- There are three tiers of maximum CRA fines. The most serious is for infringements of the essential requirements, manufacturer obligations and reporting (EUR 15 million or 2.5% of worldwide turnover, whichever is higher).
+- The amount is decided by each member state's authorities, taking into account the gravity of the infringement and the size of the company. No fines apply to micro and small enterprises that miss the 24-hour early warning, or to infringements by stewards.
+- Besides fines, corrective action, restrictions on making products available and recalls may be required, and missing documentation can also be a trigger.

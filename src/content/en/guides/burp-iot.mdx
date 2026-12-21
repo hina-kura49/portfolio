@@ -1,0 +1,114 @@
+---
+title: "IoT testing with Burp Suite: proxying traffic between apps and devices"
+description: >-
+  How to use Burp Suite in IoT security testing, based on official documentation: what it can proxy, how to route traffic from companion apps and devices through it, how to handle devices with no proxy setting, and what to check with Repeater.
+definition: >-
+  Burp Suite is a security testing tool from PortSwigger for intercepting web traffic in transit so it can be viewed and modified. In IoT testing, it is used to proxy HTTP and WebSocket traffic between companion apps, devices and the cloud, and to examine how authentication and authorization are checked.
+keyPoints:
+  - "Burp Suite is a proxy tool for HTTP and WebSocket. Other protocols such as MQTT are examined with other tools"
+  - "To read a companion app's HTTPS, the Burp CA certificate must be installed on the phone and trusted by the app"
+  - "Apps targeting Android 7.0 or later do not trust user-installed CA certificates by default"
+  - "Devices with no proxy setting are routed through Burp with invisible proxying"
+faq:
+  - q: "Can Burp Suite also show the traffic of the IoT device itself?"
+    a: >-
+      Yes, if the device talks HTTP or WebSocket. Devices often have no proxy setting, so you point name resolution at Burp and receive the traffic on a listener with invisible proxying enabled. MQTT and proprietary protocols are outside Burp's scope; use Wireshark or similar for those.
+  - q: "I installed the Burp certificate on my phone, but I still can't see the app's traffic. Why?"
+    a: >-
+      According to the official Android documentation, apps targeting Android 7.0 (API level 24) or later trust only system CA certificates by default, not user-installed ones. Apps that use certificate pinning also reject the Burp certificate.
+  - q: "Can the Community Edition be used for IoT testing?"
+    a: >-
+      PortSwigger's description of the Community Edition lists the HTTP(S) and WebSocket Proxy and basic tools such as Repeater. Feature differences between editions can change, so check the official information before use.
+  - q: "How can we make our own app trust the Burp certificate during development?"
+    a: >-
+      On Android, one way is to add the testing CA under debug-overrides in the Network Security Configuration. This takes effect only in debuggable builds, not in the builds you ship.
+keywords:
+  - "Burp Suite IoT"
+  - "Burp Suite mobile app traffic"
+  - "Burp invisible proxy"
+  - "Burp Suite Android certificate"
+  - "intercept IoT device traffic"
+---
+Burp Suite is a security testing tool from PortSwigger for intercepting web traffic in transit so it can be viewed and modified. It is best known for sitting between a browser and a web server, but in IoT testing it is also used to examine traffic between companion apps, devices and the cloud.
+
+This article explains, for using Burp Suite in IoT testing, what it can proxy, what is needed to route traffic through it, and what to check. Features were confirmed against PortSwigger's [official documentation](https://portswigger.net/burp/documentation/desktop). Testing companion apps as a whole is covered in "[Testing IoT companion apps](/guides/iot-companion-app/)", so this article focuses on how to use the tool.
+
+<Terms>
+  <Term name="Proxy">
+    A mechanism that sits in the middle of communication and relays it. Burp's Proxy records the requests and responses that pass through and can also hold and modify them.
+  </Term>
+
+  <Term name="CA (Certificate Authority) certificate">
+    The root certificate that vouches for other certificates being genuine. Burp proxies HTTPS by creating certificates with its own CA, so the device or phone must trust it.
+  </Term>
+
+  <Term name="Repeater">
+    One of Burp's tools. It lets you edit HTTP and WebSocket messages by hand and resend them as many times as you like.
+  </Term>
+</Terms>
+
+## Which IoT traffic can Burp Suite handle?
+
+HTTP (including HTTPS) and WebSocket. In addition to HTTP history, Burp's Proxy has a [WebSockets history](https://portswigger.net/burp/documentation/desktop/tools/proxy/websockets-history), and messages can be viewed, held and modified.
+
+<Compare caption="IoT traffic and the main tools for each">
+
+| Traffic | Examples | Visible in Burp? | Other tools |
+| --- | --- | --- | --- |
+| App-to-cloud API | Login, device list, control commands | Yes | — |
+| Device admin interface | Router and camera settings pages | Yes | — |
+| Device-to-cloud HTTPS and WebSocket | Status reports, update checks | Yes, with some proxying tricks | Wireshark |
+| MQTT, CoAP, proprietary protocols | Sensor values, device-to-device communication | Out of scope | Wireshark and others |
+
+</Compare>
+
+To check whether out-of-scope traffic is present, first capture everything with [Wireshark](/guides/wireshark-iot/); this reduces what gets missed.
+
+## How do you route a companion app's traffic through Burp?
+
+PortSwigger's [guide to configuring an Android device](https://portswigger.net/burp/documentation/desktop/mobile/config-android-device) roughly follows these steps.
+
+<Steps>
+  <Step title="Create a listener in Burp">
+    In the Proxy settings, add a listener on a free port and bind it to "All interfaces" so other devices can connect.
+  </Step>
+
+  <Step title="Point the phone's proxy at Burp">
+    In the phone's advanced Wi-Fi settings, enter the address and port of the PC running Burp as a manual proxy.
+  </Step>
+
+  <Step title="Install the Burp CA certificate on the phone">
+    Export the CA certificate from Burp and add it to the phone's trusted certificates. The guide notes that on Android 7 and later, some steps require a rooted device.
+  </Step>
+
+  <Step title="Check that traffic appears in the history">
+    Open an HTTPS page; if it appears in Proxy's HTTP history, traffic is passing through.
+  </Step>
+</Steps>
+
+The most common reason an app's traffic does not appear is certificate trust. According to Android's [Network Security Configuration documentation](https://developer.android.com/privacy-and-security/security-config), apps targeting Android 7.0 (API level 24) or later trust only system CAs by default, not user-installed CAs. Apps that use [certificate pinning](/guides/certificate-pinning/) also reject the Burp certificate. For your own app, `debug-overrides` in the same documentation lets you make only debuggable builds trust the testing CA. Ways to change how shipped builds check certificates are covered in "[Examining IoT apps with Frida](/guides/frida-iot-app/)".
+
+## How do you route devices that have no proxy setting?
+
+IoT devices often have no screen for configuring a proxy, so invisible proxying is used. According to the [official documentation](https://portswigger.net/burp/documentation/desktop/tools/proxy/invisible), the idea is as follows.
+
+- When the device looks up a name, make it get Burp's address instead of the real server's (override name resolution)
+- Create an invisible listener on the port the device uses (443 for HTTPS, etc.). Burp learns the real destination from the request's Host header
+- If Burp itself looks up the destination, it resolves back to itself, so either fix the forwarding address or configure Burp's own name resolution
+
+The documentation also warns that if the device does not send TLS SNI (the field that announces the name it wants to connect to), Burp returns a placeholder self-signed certificate and the connection may fail. If the device verifies certificates properly, stopping here is the correct behavior. Conversely, if the device connects while presenting Burp's certificate, that is a finding: the device does not verify certificates.
+
+## What do you check with Burp?
+
+Once traffic passes through, use Repeater to modify and resend requests and watch how the cloud or device responds. In IoT, the following are commonly checked.
+
+- **Device ID mix-ups**: when the device ID in a request is changed to another device's, can you read or control someone else's device? ([IoT cloud API vulnerabilities](/guides/iot-cloud-api/))
+- **Missing authentication**: does a request still go through when the login token is removed or replaced with an old one?
+- **Device admin interfaces**: are there settings readable, or values writable, before authentication? ([Vulnerabilities in IoT device admin interfaces](/guides/iot-web-admin/))
+- **Certificate verification**: does the device or app simply accept Burp's certificate?
+
+<Callout kind="warning" title="Only on your own devices or what you are authorized to test">
+  Sending modified requests to another company's cloud or app can violate laws or terms of service, or affect other users. Do this only on your own products or within the scope you have permission for, and agree on it in advance before sending to a production environment.
+</Callout>
+
+<KeyPoints title="Summary" items={["Burp Suite is a tool for proxying HTTP and WebSocket; MQTT and the like are examined with other tools","To read an app's HTTPS, the app must be made to trust Burp's CA","Apps targeting Android 7.0 or later do not trust user-installed CAs by default","Devices with no proxy setting are routed through by overriding name resolution and using invisible proxying"]} />

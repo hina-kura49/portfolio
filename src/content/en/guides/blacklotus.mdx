@@ -1,0 +1,107 @@
+---
+title: "What is the BlackLotus UEFI bootkit: lessons from a bootkit used even after the fix"
+description: >-
+  BlackLotus is a UEFI bootkit that ran even on fully up-to-date Windows 11 with Secure Boot enabled. This covers ESET's 2023 disclosure, why an already-fixed flaw kept being used, why revocation is hard, and the lessons for manufacturers.
+definition: >-
+  BlackLotus is a malicious program that lives in the boot stage (a bootkit) and was confirmed to run even on Windows 11 with UEFI Secure Boot enabled. ESET published its analysis in March 2023.
+keyPoints:
+  - "ESET published its analysis on March 1, 2023. The flaw it exploited was CVE-2022-21894, fixed in January 2022"
+  - "Even after the fix, old boot programs with legitimate signatures were still trusted, so they could be brought in and used"
+  - "Truly closing the hole requires revoking the old boot programs (adding them to the DBX), with the side effect that old recovery media stop booting"
+  - "Microsoft rolled out the revocation in stages as CVE-2023-24932"
+  - "Design signing keys and revocation mechanisms before shipping, assuming the day you will need to revoke"
+faq:
+  - q: "Does applying Windows updates protect against BlackLotus?"
+    a: >-
+      According to ESET and the U.S. NSA, updates alone are not enough. Even after the boot program is replaced with a fixed one, if the old version is still trusted by its signature, it can be brought in and used. The old versions also need to be revoked (for example by updating the DBX).
+  - q: "What problems does revocation cause?"
+    a: >-
+      Old recovery USB drives, installation media and old backups may no longer boot. Microsoft also explains that revocation cannot be undone and that media need to be recreated.
+  - q: "Does this affect Linux devices too?"
+    a: >-
+      The NSA guide notes that BlackLotus also bundles Linux boot components (shim and GRUB), so Linux administrators should watch for similar patterns. Devices whose Secure Boot trusts the same certificates share the same considerations.
+keywords:
+  - "BlackLotus UEFI"
+  - "BlackLotus bootkit"
+  - "CVE-2022-21894"
+  - "CVE-2023-24932"
+  - "BlackLotus mitigation"
+---
+BlackLotus is a bootkit (a malicious program that runs before the OS and lives in the boot stage) that was confirmed to run even on Windows 11 with UEFI Secure Boot enabled. The Slovak security company ESET published its analysis on March 1, 2023.
+
+The key point of this case is that **the vulnerability itself had been fixed more than a year earlier, yet it kept being used**. This article covers what happened, where the weakness was, how far the impact spread, the lessons for manufacturers, and what to check on today's devices, based on material from the organizations that published it. How [secure boot](/guides/secure-boot/) itself works and the structure of UEFI keys (PK, KEK, DB, DBX) are covered in the [article on UEFI Secure Boot](/guides/uefi-secure-boot/).
+
+## What happened?
+
+According to [ESET's analysis](https://www.eset.com/blog/en/research/blacklotus-uefi-bootkit-myth-confirmed), BlackLotus had been sold on underground hacking forums for 5,000 dollars since October 6, 2022 at the latest. ESET's analysis confirmed that the features the seller claimed were real.
+
+<Compare caption="Events related to BlackLotus (compiled from ESET, Microsoft and NSA material and CVE records)">
+
+| When | Event |
+| --- | --- |
+| January 11, 2022 | Microsoft fixes [CVE-2022-21894](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-21894) (a Secure Boot bypass) |
+| By October 6, 2022 | BlackLotus starts being sold on underground forums |
+| March 1, 2023 | ESET publishes its analysis |
+| May 9, 2023 | Microsoft begins phased revocation mitigations as [CVE-2023-24932](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-24932) |
+| June 22, 2023 | The U.S. NSA publishes a [mitigation guide](https://media.defense.gov/2023/Jun/22/2003245723/-1/-1/0/CSI_BlackLotus_Mitigation_Guide.PDF) |
+
+</Compare>
+
+According to ESET, BlackLotus could disable BitLocker (Windows disk encryption), HVCI (a mechanism that uses virtualization to protect the integrity of kernel code) and Windows Defender.
+
+## Where was the weakness?
+
+The flaw exploited was CVE-2022-21894, a defect in the Windows boot program. The flaw itself had been fixed in January 2022.
+
+It still worked because **the boot programs from before the fix remained valid, with Microsoft's legitimate signature**. Secure Boot runs "anything signed with a trusted key". The old versions carried signatures from the same key, so by bringing in an old version themselves, attackers could use the flaw even on patched machines. ESET named as the cause the fact that the old versions were not on the UEFI revocation list (DBX: the list of things that must not run).
+
+In other words, the weakness was less a single flaw than the fact that **the signing scheme's means of "invalidating old versions" was not actually being used**.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+
+This article is for understanding how it works and how to defend against it. Run tests that change boot settings only on your own devices or devices you have permission to test, and only after preparing a way to recover.
+
+</Callout>
+
+## Why did revocation take so long?
+
+Adding the old versions to the DBX closes the hole, but then recovery media and backups that rely on the old versions no longer boot. ESET also wrote that this side effect makes revocation take time.
+
+Microsoft's guide [KB5025885](https://support.microsoft.com/en-us/topic/kb5025885-how-to-manage-the-windows-boot-manager-revocations-for-secure-boot-changes-associated-with-cve-2023-24932-41a975df-beb2-40c1-99a3-b3ff139f832d) splits the mitigation into four parts.
+
+1. Add the new certificate (Windows UEFI CA 2023) to the list of trusted items (DB)
+2. Replace the boot program with a version signed with the new certificate
+3. Add the old certificate (Windows Production PCA 2011) to the DBX, so versions signed with it are no longer trusted
+4. Record an SVN (secure version number) in the [firmware](/guides/what-is-firmware/) so that versions older than it do not run
+
+The guide also says that once applied, revocation cannot be undone and is not removed even by reformatting the disk, and that some devices will prompt for BitLocker recovery. It stated that the enforcement phase would not start before January 2026 and that at least six months' notice would be given.
+
+## What are the lessons for manufacturers?
+
+1. **With signing, revoking is harder than adding.** When designing keys and certificates, prepare a means of invalidating old versions (a revocation list, [anti-rollback](/guides/secure-boot/) based on version numbers) before shipping.
+2. **Plan for the side effects of revocation too.** If recovery media or factory flashing tools rely on old versions, you cannot revoke. Decide in advance how to move those to the new keys as well.
+3. **The more widely trusted a key, the bigger the impact.** If many products trust a single certificate, revocation affects all of them. Consider separating keys per product or generation (see the [article on firmware signing](/guides/firmware-signing/)).
+
+## What should be checked on today's devices?
+
+<Steps>
+  <Step title="Is Secure Boot enabled?">
+    Check that Secure Boot is actually enabled on devices at shipment and in operation.
+  </Step>
+
+  <Step title="Are the DBX and certificates up to date?">
+    Check that the DBX update and the new certificates (such as Windows UEFI CA 2023) are installed. Updates may not apply on old firmware, so also check for UEFI updates from the device manufacturer.
+  </Step>
+
+  <Step title="Do recovery methods work with the new keys?">
+    First test on a single unit whether recovery USB drives and the boot media used in factories and repair shops still boot after revocation.
+  </Step>
+
+  <Step title="Monitor the boot partition">
+    In addition to updates, the NSA guide recommends monitoring changes to the contents of the boot partition (ESP).
+  </Step>
+</Steps>
+
+Other boot-stage weaknesses worth reading about are [LogoFAIL](/guides/logofail/) (logo image parsing) and [BootHole](/guides/boothole/).
+
+<KeyPoints title="Summary" items={["BlackLotus is a bootkit that ran even on Windows 11 with Secure Boot enabled","The flaw it exploited, CVE-2022-21894, had been fixed in January 2022","Old versions were still trusted with legitimate signatures and could be brought in and used","Closing the hole requires revocation, with the side effect that recovery media stop booting","Design signing schemes before shipping, assuming the day you will need to revoke"]} />

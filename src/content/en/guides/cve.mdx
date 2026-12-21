@@ -1,0 +1,137 @@
+---
+title: "What is a CVE: how to read the ID, how IDs are assigned, and how it differs from NVD and JVN"
+description: >-
+  A CVE is a globally shared identifier assigned to each publicly disclosed vulnerability. This guide explains how to read the ID, the role of the CNAs that assign IDs, the flow from assignment to publication, and how CVE differs from NVD and JVN, from a device manufacturer's perspective and based on primary sources.
+definition: >-
+  CVE is a globally shared identifier assigned to each publicly disclosed vulnerability, together with the system for recording it. An ID such as "CVE-2021-20161" combines a year and a sequence number, so that manufacturers, researchers and users can refer to the same vulnerability by the same name.
+keyPoints:
+  - "A CVE ID takes the form \"CVE-year-sequence number\". The year is not the year of discovery, but the year of disclosure, publication or reservation"
+  - "IDs are assigned by authorised organisations called CNAs, and in many cases the product's maker gets the first opportunity"
+  - "Once an ID has been disclosed, the CNA must publish the CVE Record within 72 hours"
+  - "NVD and JVN are databases that use CVE IDs and add information such as severity and countermeasures"
+faq:
+  - q: "Is the year in a CVE ID the year the vulnerability was found?"
+    a: >-
+      No. The CNA Operational Rules (version 4.2.1) require the year to be the year the vulnerability was first disclosed, the year the record was first published, or the year the ID was reserved. As a result, a vulnerability found in 2025 may receive a 2026 ID.
+  - q: "Can we assign CVE IDs to vulnerabilities in our own products?"
+    a: >-
+      Yes, if your company becomes a CNA. In Japan, JPCERT/CC has served as a Root (the role that oversees CNAs) since 2018 and recruits new CNAs. If you are not a CNA, you ask a CNA whose scope covers the product.
+  - q: "Is a vulnerability without a CVE not dangerous?"
+    a: >-
+      No. A CVE is an ID given to publicly disclosed vulnerabilities, not a mark of danger. Vulnerabilities that have not been disclosed, or for which nobody has yet requested an ID, do not have one. The absence of an ID is no evidence of safety.
+  - q: "Are CVEs assigned to physical attacks?"
+    a: >-
+      It depends. The Operational Rules state that physical attacks are in principle not considered vulnerabilities, but are considered vulnerabilities when they bypass or weaken a function the product claims to protect (such as booting only with specific components).
+keywords:
+  - "what is a CVE"
+  - "how to read a CVE ID"
+  - "what is a CNA"
+  - "CVE assignment process"
+  - "CVE vs NVD vs JVN"
+---
+CVE (Common Vulnerabilities and Exposures) is a globally shared identifier assigned to each publicly disclosed vulnerability, together with the system for recording it. It acts as the "name" of a vulnerability, so that manufacturers, researchers, users and databases can refer to the same vulnerability by the same ID.
+
+This article covers how to read the ID, the organisations that assign IDs, the flow from assignment to publication, and how CVE differs from NVD and JVN. The rules were checked against the CVE "[CNA Operational Rules 4.2.1](https://www.cve.org/Resources/Roles/Cnas/CNA_Rules_v4.2.1.pdf)" (effective 20 October 2026). If you want to see the terms in one place, see the [glossary](/guides/glossary/).
+
+## How do you read a CVE ID?
+
+A CVE ID takes the form "CVE-year-sequence number". For example, the vulnerability in a TRENDnet router that gave a root shell without a password over UART (a pin on the circuit board for exchanging text) is CVE-2021-20161 (introduced in the [UART article](/guides/uart-shell/)).
+
+<Compare caption="Structure of a CVE ID (compiled from the CVE Record format and the Operational Rules)">
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| Prefix | CVE | Fixed text |
+| Year | 2021 | The year of disclosure, record publication or ID reservation |
+| Sequence number | 20161 | A number of 4 or more digits. The number of digits has no meaning |
+
+</Compare>
+
+**The year is not "the year of discovery".** Rule 4.2.19 of the Operational Rules requires the year to be the year the vulnerability was first disclosed, the year the record was first published, or the year the ID was reserved. Publishing the record in the year after the ID was reserved is also allowed. The [CVE Record format (JSON schema)](https://github.com/CVEProject/cve-schema) specifies that the sequence number has between 4 and 19 digits.
+
+## Who assigns the IDs?
+
+IDs are assigned by organisations called CNAs, which are authorised by the CVE Program.
+
+<Terms>
+  <Term name="CNA (CVE Numbering Authority)">
+    An organisation that assigns CVE IDs and publishes records for vulnerabilities within a defined scope (its own products, a particular field and so on). Product makers are often CNAs.
+  </Term>
+
+  <Term name="Root">
+    An organisation that oversees a number of CNAs, recruits new CNAs and resolves disputes. Above it is the Top-Level Root.
+  </Term>
+
+  <Term name="CNA-LR (CNA of Last Resort)">
+    A CNA that assigns IDs instead when no other CNA's scope fits, or when a CNA does not assign one.
+  </Term>
+
+  <Term name="CVE Record">
+    The record for each ID. It contains the affected products, the type of vulnerability, a description, links to references and so on.
+  </Term>
+</Terms>
+
+Rule 4.2.1 of the Operational Rules requires that **the CNA with the most appropriate scope be given the first opportunity to assign an ID**. In many cases that is the product's maker. If that CNA declines or does not respond within 72 hours, the Root decides whether it is a vulnerability and has another CNA assign the ID.
+
+In Japan, JPCERT/CC (the organisation responsible for coordinating vulnerabilities in Japan) has [served as a Root since 2018](https://blogs.jpcert.or.jp/en/2020/12/cna-2cna.html). According to the Operational Rules, MITRE (the US non-profit that started the CVE Program) currently acts as the Secretariat, the Top-Level Root and the CNA-LR.
+
+## What is the flow from assignment to publication?
+
+The main steps, taken from the Operational Rules, are as follows.
+
+<Steps>
+  <Step title="Decide whether it is a vulnerability">
+    The CNA checks whether there is a security impact. If the maker judges it to be a vulnerability, the CNA should in principle follow that judgement (4.1.1).
+  </Step>
+
+  <Step title="Assign an ID">
+    An ID is assigned to a vulnerability that is expected to be publicly disclosed. An assigned ID must either be disclosed or, if it will not be used, rejected (4.2.4). IDs are not assigned to vulnerabilities that will not be disclosed.
+  </Step>
+
+  <Step title="Disclose the vulnerability">
+    The vulnerability and its ID are disclosed, for example in the maker's advisory. The ID is assigned whether or not a fix exists (4.2.7).
+  </Step>
+
+  <Step title="Publish the record within 72 hours">
+    Once the ID has been disclosed, the CVE Record is published within 72 hours (4.5.1.4). If this deadline is missed, the Root may have the CNA-LR publish it.
+  </Step>
+</Steps>
+
+A record contains at least the following (rule 5.1 of the Operational Rules): one or more affected products, the vulnerability type or root cause (preferably using [CWE](/guides/cwe/)), a prose description, and one or more public references other than the record itself. A severity score ([CVSS](/guides/cvss/)) is optional in the format.
+
+## What gets a single CVE?
+
+One ID is assigned to one "independently fixable" vulnerability (4.2.11). Here are the rules that are useful for device manufacturers to know.
+
+- **If the code is shared, there is one ID.** If multiple products are affected because of the same component code, the IDs are not split (4.2.13). This is why devices using the same chip or the same SDK (a set of development components) share a single CVE.
+- **Updating a component is not in itself a new vulnerability.** A product updated to fix a vulnerability in a library does not get a new ID, but references the library's ID (4.1.11).
+- **The end of support alone is not a vulnerability** (4.1.12).
+- **Physical attacks are in scope when there is a function the product claims to protect.** Touching components on the board is not in itself considered a vulnerability, but bypassing or weakening protections the product provides, such as a mechanism that boots only with specific components, is considered a vulnerability (4.1.4). This is why bypasses of [secure boot](/guides/secure-boot/) and [readout protection](/guides/efuse-readout-protection/) receive CVEs.
+
+## How does CVE differ from NVD and JVN?
+
+CVE is an ID and a minimal record. NVD and JVN are databases that add information to it and deliver it.
+
+<Compare caption="Differences between CVE, NVD and JVN (compiled from each organisation's materials)">
+
+| Name | Operated by | Role |
+| --- | --- | --- |
+| CVE | The CVE Program (CNAs assign IDs, MITRE is the Secretariat) | Assigns IDs and publishes minimal records |
+| NVD | US NIST (National Institute of Standards and Technology) | Adds severity, lists of affected products and so on to CVE Records |
+| JVN | JPCERT/CC and IPA | Publishes information on vulnerabilities coordinated in Japan, in Japanese |
+
+</Compare>
+
+From 15 April 2026, NVD narrowed the set of records it enriches. According to [NIST's announcement](https://www.nist.gov/news-events/news/2026/04/nist-updates-nvd-operations-address-record-cve-growth), it prioritises three groups: those listed in CISA's [KEV](/guides/kev/) (the catalogue of vulnerabilities confirmed to be exploited), software used by the US government, and critical software. Everything else is treated as "not the highest priority" and is not enriched right away. Where a CNA has already provided a severity score, NVD now generally does not add its own. **The absence of an NVD score is no sign that a vulnerability is harmless.** You also need to check the advisories of the maker and the CNA.
+
+[JVN](https://jvn.jp/nav/jvnhelp.html) publishes cases from the Information Security Early Warning Partnership, received by IPA and coordinated by JPCERT/CC, with a "JVN#" number, and cases with overseas coordination bodies with a "JVNVU#" number. According to JVN, since October 2024 it has, in principle, listed only CVEs assigned by JPCERT/CC in the related documents field.
+
+## How should device manufacturers use CVEs?
+
+There are two main uses.
+
+The first is **tracking CVEs in the components inside your own products**. Matching the versions in an [SBOM](/guides/sbom/) (a list of the components in a product) against CVEs lets you quickly narrow down which products are affected. Annex I of the CRA (the EU [Cyber Resilience Act](/guides/cra-overview/)) also requires products to be made available on the market without known exploitable vulnerabilities ([Annex I article](/guides/cra-annex-i-firmware/)).
+
+The second is **assigning CVEs to vulnerabilities in your own products and disclosing them**. With an ID, users and business partners can more easily check the impact on their own environments. Running the process from receiving a report to requesting an ID and disclosing it is the job of a [PSIRT](/guides/psirt/) (a product vulnerability response team). If the vulnerability is being exploited, the CRA reporting deadlines also come into play ([CRA vulnerability reporting article](/guides/cra-vulnerability-reporting/)).
+
+<KeyPoints title="Summary" items={["A CVE is a globally shared ID assigned to each publicly disclosed vulnerability","The year is not the year of discovery, but the year of disclosure, publication or reservation","IDs are assigned by CNAs, and the maker gets the first opportunity","NVD and JVN are databases that add information to CVE IDs and deliver it","No ID or no score is no evidence of safety"]} />

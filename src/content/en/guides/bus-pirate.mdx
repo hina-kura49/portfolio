@@ -1,0 +1,127 @@
+---
+title: "How to use the Bus Pirate: talk to chips from a terminal and check how they behave"
+description: >-
+  How to use the Bus Pirate, based on the official site and firmware repository. Covers the differences between versions, supported protocols and voltages, the power supply output, what it is used to check in an assessment, precautions before connecting, and how it compares with other tools.
+definition: >-
+  The Bus Pirate is a general-purpose tool that lets you communicate directly with I2C, SPI, UART, 1-Wire and other parts using simple commands typed into a terminal on a PC.
+keyPoints:
+  - "The Bus Pirate lets you talk to parts with terminal commands, without writing a program"
+  - "The Bus Pirate 5 runs on an RP2040 chip, and the 5XL and 6 run on an RP2350"
+  - "According to the official description, its 8 I/O lines support 1.2-5 V, and it can supply 1-5 V of power"
+  - "It is better suited to checking how parts behave interactively than to reading out entire contents"
+faq:
+  - q: "What is the difference between a Bus Pirate and a logic analyzer?"
+    a: >-
+      A logic analyzer is a tool for recording and reading the signals that flow. The Bus Pirate is a tool for talking to parts yourself and seeing their responses. You can also connect both and use the logic analyzer to check the signals the Bus Pirate sends.
+  - q: "Do descriptions of older Bus Pirate versions apply to the current versions?"
+    a: >-
+      The design has changed a lot, so they do not apply as is. From the Bus Pirate 5 onward, it has a new chip and a screen. Read the official documentation for the version you use.
+  - q: "Is it safe to supply power to a board?"
+    a: >-
+      According to the official description, it can supply 1-5 V, and the current limit can be set between 0 and 500 mA. Checking the board's voltage and setting a low limit before supplying power reduces the risk of damage.
+keywords:
+  - "how to use Bus Pirate"
+  - "what is Bus Pirate"
+  - "Bus Pirate 5"
+---
+
+Even after reading a datasheet, you do not know whether a part really behaves as described until you talk to it. The Bus Pirate is a tool for typing simple commands into a terminal on a PC and communicating directly with [I2C](/guides/i2c-eeprom/), SPI, UART and other parts. The [official site](https://buspirate.com/) describes it as a tool to "see how a chip works before you write a line of code".
+
+<Terms>
+  <Term name="I2C (Inter-Integrated Circuit)">
+    A protocol that communicates with multiple parts over two wires. Often used for EEPROMs and sensors.
+  </Term>
+
+  <Term name="1-Wire">
+    A protocol that communicates over a single data line. Used for temperature sensors and ID chips.
+  </Term>
+
+  <Term name="Terminal">
+    Software for communicating with a device by typing text. When the Bus Pirate is connected over USB, it can be operated from a terminal.
+  </Term>
+</Terms>
+
+## What kind of tool is the Bus Pirate?
+
+The Bus Pirate is a Dangerous Prototypes project and a tool that has been in use for a long time. The current versions are the Bus Pirate 5 and 6, and the [official firmware repository](https://github.com/DangerousPrototypes/BusPirate5-firmware) describes it as "the latest edition of the universal serial interface tool". The [firmware](/guides/what-is-firmware/) is published under the MIT license.
+
+<Compare caption="Current Bus Pirate versions (compiled from the official repository)">
+
+| Version | Chip inside |
+| --- | --- |
+| Bus Pirate 5 (REV8, REV10) | RP2040 |
+| Bus Pirate 5XL | RP2350 |
+| Bus Pirate 6 | RP2350 |
+
+</Compare>
+
+The main specifications listed in the official repository are as follows.
+
+- Supported protocols are 1-Wire, I2C, SPI, UART, MIDI and serial LEDs (with more to be added, it says)
+- 8 I/O lines that can communicate with parts at 1.2-5 V
+- Can supply 1-5 V of power, with a current limit settable between 0 and 500 mA, and can measure the current flowing
+- A 240×320 color screen shows the voltage on each line and the current of the power supply
+
+## What is it used to check in an assessment?
+
+It is better suited to checking "what this part is and how it responds" interactively than to quickly reading out entire contents.
+
+<Compare caption="Examples of what to check with the Bus Pirate">
+
+| Target | What to check | Related article |
+| --- | --- | --- |
+| I2C parts | Which addresses have parts on them, whether EEPROM contents can be read | [Reading an I2C EEPROM](/guides/i2c-eeprom/) |
+| SPI flash | Whether it responds to the command that returns its part number, how protection is configured | [What is SPI flash](/guides/spi-flash/) |
+| UART | Whether a boot log is output, what speed it communicates at | [Getting a shell over UART](/guides/uart-shell/) |
+| 1-Wire parts | Whether there is a part that returns an ID | — |
+
+</Compare>
+
+For example, with I2C you search for parts connected to the bus, send a read command to a part you find, and look at the response. Because you can try the commands in the datasheet one at a time, it can also give clues when a part's markings have been removed.
+
+## In what order do you proceed when using it?
+
+<Steps>
+  <Step title="Check the board's voltage and ground">
+    Measure the board's voltage with a multimeter and connect the Bus Pirate's ground to the board's ground.
+  </Step>
+
+  <Step title="Decide whether to supply power">
+    If the board is already powered, do not supply power from the Bus Pirate. When running a part on its own, match the voltage and set a low current limit before supplying power.
+  </Step>
+
+  <Step title="Select a mode and talk to the part">
+    In the terminal, select a mode such as I2C or SPI and send commands to search for parts or read from them. Follow the [official documentation](https://docs.buspirate.com/) for the version you use for command syntax.
+  </Step>
+
+  <Step title="Record the exchange">
+    Keep the commands you sent and the responses you got as a terminal log. This lets you check later whether you get the same results.
+  </Step>
+</Steps>
+
+<Callout kind="tip" title="Also look at the signals with a logic analyzer">
+
+When the Bus Pirate's response is not what you expect, connecting a [logic analyzer](/guides/logic-analyzer/) to the same lines and checking what is actually flowing lets you tell whether it is a wiring mistake or the part's behavior.
+
+</Callout>
+
+## What do you look at when there is no response?
+
+When a part does not respond, check the following before deciding it is broken.
+
+- **Voltage and ground**: whether the part's voltage matches the Bus Pirate's settings, and whether the grounds are connected
+- **I2C pull-up resistors**: I2C does not work without resistors that pull the lines up toward the supply (pull-ups). Add them if the board does not have them
+- **Speed**: whether you are talking to the part faster than it supports. Try slowing down
+- **Other parts on the board**: when talking to a part while it is still on the board, the main chip may be using the same lines and cause conflicts. Stop the main chip (hold it in reset) or remove the part and read it
+
+Record what you found here together with what you changed and in what order. This helps the next person investigating the same part avoid the same pitfalls.
+
+## How does it compare with other tools?
+
+[Tigard](/guides/tigard/) is designed to provide an interface for OpenOCD and [flashrom](/guides/flashrom/) running on the PC. The Bus Pirate is designed so that its own firmware handles the communication and you interact with it from a terminal. Tasks such as reading an entire large SPI flash, or halting a chip over JTAG or SWD, are easier to set up with Tigard or a dedicated debugger, while checking a part's responses one at a time is easier with the Bus Pirate. Neither is better; choose by purpose.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Talking to the parts of another company's device to read or modify their contents can violate laws or contracts. Getting power or voltage wrong can also damage the device. Do this only on your own devices or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["The Bus Pirate is a tool for talking to I2C, SPI, UART, 1-Wire and other parts with terminal commands","The current versions are the Bus Pirate 5 (RP2040) and the 5XL and 6 (RP2350)","Its 8 lines support 1.2-5 V, and it can also supply power with a current limit","It is suited to checking how parts behave interactively; for full readouts, use other tools as appropriate"]} />

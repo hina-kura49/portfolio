@@ -1,0 +1,94 @@
+---
+title: "What is BlueBorne: a case where Bluetooth was attacked before pairing"
+description: >-
+  BlueBorne is a set of eight vulnerabilities found in the Bluetooth implementations of Android, Linux, Windows and iOS. This covers what happened in 2017, where the weaknesses were, and what device manufacturers should check today.
+definition: >-
+  BlueBorne is the collective name for eight vulnerabilities in the Bluetooth implementations of Android, Linux, Windows and iOS, disclosed by Armis in September 2017. An unauthenticated attacker within radio range could potentially steal information or run programs on the device.
+keyPoints:
+  - "The implementations of Bluetooth's lower layers (L2CAP, SDP, BNEP, PAN) had eight weaknesses, including out-of-bounds memory reads and writes"
+  - "CERT/CC wrote that an unauthenticated attacker could potentially obtain information or execute arbitrary code"
+  - "The Linux kernel and BlueZ were also affected, so embedded Linux devices using Bluetooth were in scope too"
+  - "The countermeasure was updating, and for devices that could not be updated, turning off Bluetooth when not needed was recommended"
+faq:
+  - q: "Is BlueBorne a BLE vulnerability?"
+    a: >-
+      It is mainly a set of weaknesses in the implementations of L2CAP, SDP, BNEP and PAN, which are used in traditional Bluetooth (Classic). The iOS CVE-2017-14315 is a weakness in the handling of Apple's LE Audio Protocol (LEAP). Weaknesses common in BLE devices are covered in the article "BLE security vulnerabilities".
+  - q: "Could devices be attacked without being touched?"
+    a: >-
+      The CERT/CC note says that an unauthenticated remote attacker could potentially obtain information or execute code. "Remote" here means within Bluetooth radio range, not over the internet.
+  - q: "Do we still need to worry about BlueBorne today?"
+    a: >-
+      By 2017, each OS had released updates. However, embedded devices still running old Linux kernels or BlueZ without updates may still be affected. It is important to check the versions inside your products.
+keywords:
+  - "BlueBorne"
+  - "BlueBorne vulnerability"
+  - "Bluetooth vulnerability case study"
+  - "BlueBorne CVE-2017-1000251"
+  - "BlueZ vulnerability"
+---
+BlueBorne is the collective name for eight vulnerabilities in Bluetooth implementations, disclosed by the U.S. company Armis in September 2017. Weaknesses were found at the same time in the Bluetooth components of the major operating systems: Android, Linux, Windows and iOS. What made this case alarming was that, as long as Bluetooth radio could reach it, even a device that was not connected could be reached.
+
+This article covers what was confirmed in the note [VU#240311](https://www.kb.cert.org/vuls/id/240311) from CERT/CC (the U.S. vulnerability coordination center). BLE (low-energy Bluetooth) pairing and how to protect GATT are covered in "[BLE security vulnerabilities](/guides/ble-security/)".
+
+## What happened?
+
+On September 12, 2017, CERT/CC published a note titled "Multiple Bluetooth implementation vulnerabilities affect many devices". The affected devices were those running Windows, iOS, and the Linux kernel, including Android and Tizen.
+
+<Compare caption="The eight BlueBorne vulnerabilities (based on CERT/CC VU#240311)">
+
+| CVE | Affected | Weakness type | Location |
+| --- | --- | --- | --- |
+| CVE-2017-1000251 | Linux kernel 3.3-rc1 and later | Stack overflow | L2CAP configuration response |
+| CVE-2017-1000250 | Linux BlueZ (all versions) | Out-of-bounds read | SDP (service discovery) |
+| CVE-2017-0785 | Android (before the September 9, 2017 update) | Out-of-bounds read | SDP |
+| CVE-2017-0781 | Android (same as above) | Heap overflow | BNEP (networking over Bluetooth) |
+| CVE-2017-0782 | Android (same as above) | Integer underflow | BNEP control |
+| CVE-2017-0783 | Android (same as above) | Man-in-the-middle | PAN security level setting |
+| CVE-2017-8628 | Windows Vista to 10 | Man-in-the-middle | PAN security level setting |
+| CVE-2017-14315 | iOS 9.3.5 and earlier, tvOS 7.2.2 and earlier | Heap overflow | LEAP (Apple's LE Audio Protocol) |
+
+</Compare>
+
+## Where were the weaknesses?
+
+Bluetooth communication is built from several stacked layers. L2CAP is the base that carries data for the upper layers, SDP is used to ask which services the other side offers, and BNEP and PAN are mechanisms for connecting to a network over Bluetooth.
+
+Most of BlueBorne came from the implementations of these layers **copying received data into memory or reading it without checking its length or contents**. In terms of [CWE](/guides/cwe/) (a classification of weakness types), these are buffer overflows (CWE-120, 122), out-of-bounds reads (CWE-125) and integer underflows (CWE-191). The remaining two were cases where the security level required for PAN was not set correctly, allowing someone in the middle to see the traffic.
+
+What made them serious is that these layers **process data arriving from outside before pairing (registering devices with each other) or any user action**. CERT/CC wrote that an unauthenticated attacker could potentially obtain information or execute arbitrary code. Concrete exploitation steps are not covered here.
+
+## How far did the impact spread?
+
+Each OS released updates, and CERT/CC recommended applying them, and turning Bluetooth off if no update was available and Bluetooth was not needed. CERT/CC also warned that updates for Android devices in the U.S. might be delayed or never arrive.
+
+What matters for embedded device manufacturers is that the Linux kernel and BlueZ were affected. Embedded Linux devices that use Bluetooth keep the same weaknesses unless their kernel and BlueZ are updated.
+
+## What can manufacturers learn?
+
+- **Code that runs before authentication is the most targeted.** Be especially strict about length and range checks in layers that accept data from anyone ([Memory safety in embedded devices](/guides/memory-safety-embedded/)).
+- **Do not include or run features you do not use.** Removing Bluetooth features the product does not use, such as BNEP and PAN, reduces what can be targeted ([Hardening embedded Linux](/guides/embedded-linux-hardening/)).
+- **Have a way to deliver OS component updates to your products.** A fix to the kernel or BlueZ means nothing unless it gets into the product ([IoT patch management](/guides/iot-patch-management/)).
+- **Check wireless entry points with fuzzing.** Tests that send large amounts of malformed data are well suited to finding missing length checks ([Fuzzing embedded devices](/guides/fuzzing-embedded/)).
+
+## What should be checked on today's devices?
+
+<Steps>
+  <Step title="Find the versions of the Bluetooth components">
+    Check the versions of the Linux kernel, BlueZ and the Bluetooth chip's [firmware](/guides/what-is-firmware/) using the SBOM or the actual device.
+  </Step>
+  <Step title="Check whether the eight fixes are included">
+    Using OS and vendor advisories, confirm that the versions you use are newer than the versions that fixed the [CVEs](/guides/cve/) listed in the CERT/CC note.
+  </Step>
+  <Step title="Identify enabled features">
+    Check what is exposed through SDP, whether unused features such as BNEP and PAN are enabled, and whether the device is always discoverable.
+  </Step>
+  <Step title="Check that it can be turned off when not needed">
+    Confirm that the device is designed so the radio can be stopped in situations where Bluetooth is not used.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Run tests that send crafted data to Bluetooth entry points only on your own products or devices you have permission to test, in an environment where the radio does not reach nearby devices. Sending it to other people's devices can be against the law.
+</Callout>
+
+<KeyPoints title="Summary" items={["BlueBorne is the collective name for eight vulnerabilities in the Bluetooth implementations of the major operating systems","Most were missing length checks in layers that run before pairing","The Linux kernel and BlueZ were also in scope, so embedded Linux devices were affected","Remove unused features, and have a way to deliver OS component updates to products"]} />

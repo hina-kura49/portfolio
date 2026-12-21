@@ -1,0 +1,103 @@
+---
+title: "What is GPU confidential computing: hiding AI workloads from administrators"
+description: >-
+  GPU confidential computing keeps AI models and data inside a protected region even while they are in use. Using NVIDIA Hopper and Blackwell as examples, this guide sets out what it protects and what it does not, based on official documentation.
+definition: >-
+  GPU confidential computing extends the CPU's trusted execution environment (TEE) to the GPU so that AI models and data cannot be read by infrastructure administrators or host software, even while computation is running.
+keyPoints:
+  - "Confidential computing protects data \"in use\", in addition to data at rest and in transit"
+  - "At NVIDIA, the H100 (Hopper) was the first to support it, and Hopper and Blackwell are currently covered"
+  - "On the CPU side, it is combined with confidential virtual machines using AMD SEV-SNP or Intel TDX"
+  - "Before secrets are released, attestation verifies that the GPU is genuine and correctly configured"
+  - "NVIDIA itself states that risks from shared components, physical attacks and side channels remain"
+faq:
+  - q: "Does confidential computing make a GPU server secure?"
+    a: >-
+      It protects against specific parties. NVIDIA's documentation says that it isolates workloads from host software and infrastructure administrators, but does not eliminate risks from shared components, physical attacks and side channels. It also does not protect users' data from the model owner.
+  - q: "Does it reduce performance?"
+    a: >-
+      According to NVIDIA's explanation, GPU compute speed and GPU memory bandwidth do not change, but transfers between the CPU and GPU slow down because of encryption. Workloads that move more data in and out are affected more.
+  - q: "Can it be used on edge devices?"
+    a: >-
+      NVIDIA's confidential computing documentation covers servers that combine Hopper or Blackwell data center GPUs with SEV-SNP or TDX CPUs. For edge devices, consider a different design that protects keys and models with TrustZone or similar.
+keywords:
+  - "GPU confidential computing"
+  - "NVIDIA Confidential Computing"
+  - "H100 confidential computing"
+  - "GPU attestation"
+---
+
+Data protection is often considered in two parts: "at rest" and "in transit". Both can be protected with encryption. However, to compute on data, it has to be placed in memory as plaintext. Protecting this "in use" state is what **confidential computing** does.
+
+In AI, trained models (company assets) and personal information fed into inference are increasingly processed in the cloud or on other companies' infrastructure. This creates a need to hide workloads even from infrastructure administrators and host software. GPU confidential computing is the mechanism that extends this to the GPU. Weaknesses of GPUs in general are covered in "[GPU security](/guides/gpu-security/)".
+
+## What does GPU confidential computing protect?
+
+According to [NVIDIA's confidential computing overview](https://docs.nvidia.com/confidential-computing/overview), the protection boundary depends on who operates the infrastructure. For example, in the confidential virtual machine model, workloads are isolated from highly privileged host software.
+
+<Terms>
+  <Term name="TEE (Trusted Execution Environment)">
+    An execution region isolated from other software by hardware mechanisms. Data inside cannot be read from outside.
+  </Term>
+
+  <Term name="Confidential VM">
+    A virtual machine whose contents cannot be read by the host OS or the virtualisation layer. AMD SEV-SNP and Intel TDX create these.
+  </Term>
+
+  <Term name="Attestation">
+    A device showing, with a signature, that it is genuine and running specified software and settings. The other party verifies this before releasing secrets.
+  </Term>
+</Terms>
+
+## How does it protect everything from the CPU to the GPU?
+
+According to NVIDIA's article "[Confidential Computing on NVIDIA H100 GPUs](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)", the H100 is the first GPU to support confidential computing. The current [confidential virtual machine documentation](https://docs.nvidia.com/confidential-computing/virtual-machines) covers Hopper and Blackwell, and states that on the CPU side they are combined with AMD SEV-SNP or Intel TDX confidential virtual machines.
+
+<Steps>
+  <Step title="Verify that the GPU is genuine">
+    The GPU chip contains a [root of trust](/guides/root-of-trust/), which measures and records what is loaded at boot. The GPU issues a signed report using a certificate key that chains to NVIDIA's certificate authority.
+  </Step>
+
+  <Step title="Create an encrypted channel between the CPU and GPU">
+    The driver inside the confidential virtual machine and the GPU connect using SPDM (a protocol for authentication and key agreement between devices) and agree on a shared key.
+  </Step>
+
+  <Step title="Encrypt data as it is passed over">
+    The driver inside the virtual machine encrypts data and places it in a staging area in shared memory (the bounce buffer). Command buffers and CUDA programs are also encrypted and signed before crossing PCIe (the link between the CPU and GPU).
+  </Step>
+
+  <Step title="Verify before releasing secrets">
+    The attestation result is checked against a defined policy, and if it matches, secrets such as model keys are released.
+  </Step>
+</Steps>
+
+According to the same article, GPU compute speed and GPU memory (HBM) bandwidth do not change. On the other hand, traffic between the CPU and GPU is bound by the CPU's encryption speed, with an upper limit of about 4 GB/s. Workloads that move a lot of data in and out with little computation slow down the most.
+
+## What is not protected?
+
+**Confidential computing is not a mechanism that stops every attack.** NVIDIA's overview says that what can be protected differs by deployment model, and that it does not eliminate risks from shared components, connected networks, physical attacks and [side channels](/guides/side-channel-attack/).
+
+<Compare caption="What is and is not protected (compiled from NVIDIA's official documentation)">
+
+| Party or attack | Protected? | Notes |
+| --- | --- | --- |
+| Host OS and virtualisation layer | Protected (confidential VM model) | The main target of protection |
+| Snooping on data over PCIe | Protected | Data is encrypted and signed in transit |
+| Physical attacks on GPU memory (HBM) | Partly | HBM is not encrypted; being in the same package is said to make it resistant to attacks with ordinary tools |
+| Side channels using performance counters | Partly | Counters are disabled in confidential mode |
+| Protecting users' data from the model owner | Not protected | A separate mechanism is needed |
+
+</Compare>
+
+Physical attacks on GPU memory and bit flips are an area of ongoing research, such as "[GPUHammer](/guides/gpu-rowhammer/)". NVIDIA's overview also states that attestation is input for deciding "whether to trust", and **does not replace the policy for releasing secrets itself**. Mistakes in the policy become holes in the protection.
+
+## What should you check before deploying it?
+
+- **Decide whom you want to protect against.** Infrastructure administrators, other users on the same server, or people with physical access. Confidential computing is mainly effective against the first two
+- **Decide who verifies attestation.** NVIDIA's confidential virtual machine documentation states that GPU attestation is performed by the user of the infrastructure, not the side renting it out
+- **Write the policy for releasing secrets.** Which GPUs, which [firmware](/guides/what-is-firmware/) versions and which settings qualify to receive keys
+- **Measure performance.** Workloads that move a lot of data in and out incur delays from encryption
+
+For edge devices, instead of this mechanism, consider a design that protects keys and models in a protected region such as [TrustZone](/guides/trustzone/) (see "[AI model encryption and on-device protection](/guides/on-device-model-protection/)").
+
+<KeyPoints title="Summary" items={["Confidential computing protects data \"in use\"","At NVIDIA, Hopper and Blackwell are covered, combined with SEV-SNP or TDX","Verify the GPU with attestation before releasing secrets","Risks from physical attacks, side channels and shared components remain"]} />

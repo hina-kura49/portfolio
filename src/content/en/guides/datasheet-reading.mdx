@@ -1,0 +1,105 @@
+---
+title: "How to read a datasheet: finding pins, voltages and commands when analysing a device"
+description: >-
+  How to read a datasheet, focused on device analysis and security checks: which sections to read first, the difference between absolute maximum ratings and recommended operating conditions, when to use the reference manual or errata instead, and how to find security features.
+definition: >-
+  A datasheet is a document a semiconductor manufacturer publishes for each part, setting out specifications such as the pinout, voltages, speeds and commands. In device analysis, it is the starting point for learning what a chip on the board does, how it is connected and what security features it has.
+keyPoints:
+  - "Read the part number from the marking on the chip on the board, and look for the datasheet on the manufacturer's official site"
+  - "Read three things first: the overview, the pinout and the recommended operating conditions. There is no need to read it all from the start"
+  - "Absolute maximum ratings are \"the limits beyond which the part may be damaged\", not the range for normal use"
+  - "Detailed register usage is often in a separate document called the reference manual, and known defects in another called the errata"
+  - "Note the revision number and date, and use the latest version"
+faq:
+  - q: "Do I have to read the whole datasheet?"
+    a: >-
+      No. Many run to hundreds of pages, so read only the sections you need. For analysis, the shortcut is to start with the overview, the pinout, the voltage conditions, the communication commands and the security features.
+  - q: "Is it fine to use a part right up to its absolute maximum ratings?"
+    a: >-
+      No. Absolute maximum ratings are limit values beyond which the part may be damaged. Operation at those values is not guaranteed. In normal use, stay within the recommended operating conditions.
+  - q: "What should I do if I cannot find a datasheet for a chip?"
+    a: >-
+      First suspect a misread part number (confusing similar-looking characters). If you still cannot find it, look for clues in documents for other part numbers in the same family, or in the manufacturer's product list. Do not try to obtain unpublished documents by improper means.
+keywords:
+  - "how to read a datasheet"
+  - "absolute maximum ratings vs recommended operating conditions"
+  - "reference manual vs datasheet"
+---
+
+A chip on a board tells you nothing beyond the small marking on its surface. The document that tells you what is inside the part from that part number is the datasheet. This article explains where to start and what not to overlook when reading a datasheet for device analysis or security checks. The overall learning path is covered in "[How to learn hardware security](/guides/learn-hardware-security/)".
+
+## What is in a datasheet?
+
+A datasheet is the part's "instruction manual". Section names vary by manufacturer and part, but most are made up of sections like the following.
+
+<Compare caption="Common datasheet sections and what to look at during analysis">
+
+| Section (common name) | What it covers | What to look at during analysis |
+| --- | --- | --- |
+| Features / Overview | The part's role, memory size, speed and main functions | Get a grasp of what the part is |
+| Pin Description | Pin numbers and names, and the role of each | Find the power, GND, communication and debug pins |
+| Absolute Maximum Ratings | Limits beyond which the part may be damaged | Check that the tools you connect will not exceed them |
+| Recommended operating conditions / electrical characteristics | The voltage range for normal use, input and output voltages | Match the voltage of the tools you connect |
+| AC Characteristics (timing) | Communication speed and wait times | Set the upper limit on readout speed |
+| Instructions / Registers | Commands to send and where settings live | Learn the readout commands and protection settings |
+| Package | Outline, pin pitch and how to read the marking | Check the part number and the orientation of pin numbering |
+| Revision History | Changes in each version | Check whether your copy is up to date |
+
+</Compare>
+
+## In what order should you read it?
+
+There is no need to read it all from the start. For analysis, reading in the following order makes it easier not to get lost.
+
+<Steps>
+  <Step title="Read the part number from the marking and search the official site">
+    Read the marking on the surface of the chip with a magnifier or from a photo. Once you know the manufacturer's logo and the part number, get the datasheet from the manufacturer's official site. Prefer the manufacturer's latest version over copies posted on parts distributor sites.
+  </Step>
+
+  <Step title="Use the overview to grasp the part's role">
+    Check whether it is a memory part, a communication part or the main chip. If it is a memory part, look at its size and communication method (SPI, I2C and so on).
+  </Step>
+
+  <Step title="Check the pinout and the location of pin 1">
+    In the package section, check the pin 1 marker (such as a round dimple) and match it against the pinout section. Mark the power, GND and communication pins.
+  </Step>
+
+  <Step title="Check the voltage conditions and match the tools you connect">
+    Check the supply voltage range in the recommended operating conditions and match the voltage of the tools you connect. Also check the actual voltage on the board with a multimeter or an [oscilloscope](/guides/oscilloscope-basics/).
+  </Step>
+
+  <Step title="Read the sections on commands and security features">
+    Look for sections on readout commands, write protection, readout protection and how to disable the debug port.
+  </Step>
+</Steps>
+
+## What is the difference between absolute maximum ratings and recommended operating conditions?
+
+These are often confused. **Absolute maximum ratings are "the limits beyond which the part may be damaged", and operation at those values is not guaranteed**. The range for normal use is given in the recommended operating conditions or electrical characteristics tables.
+
+For example, the datasheet for Winbond's SPI flash W25Q128JV gives a supply voltage range of 2.7–3.6 V (introduced in the [SPI flash article](/guides/spi-flash/)). Connecting a 5 V tool directly to this part may damage it. Even similar part numbers can have different conditions, so it is important to read the part number correctly to the last character and check the documents for that exact part number.
+
+## What documents do you read besides the datasheet?
+
+The datasheet alone is often not enough. Especially for the main chip (a microcontroller or SoC), the information is split across several documents.
+
+- **Reference manual (Technical Reference Manual)**: detailed usage of registers and peripherals. For example, Espressif publishes the [ESP32](/guides/esp32-security/) Technical Reference Manual separately from the datasheet, as a document that "provides detailed and complete information on how to use the ESP32 memory and peripherals" ([Espressif technical documents list](https://www.espressif.com/en/support/documents/technical-documents); the version checked on 14 December 2026 was v5.9)
+- **Errata**: defects found after shipment and their workarounds. Defects in security features sometimes appear here
+- **Application notes**: usage examples and design recommendations. These sometimes describe the correct procedure for enabling security features
+
+## What do you look for from a security perspective?
+
+When a device manufacturer checks its own product, it picks out the following points from the datasheet.
+
+- **Debug ports**: where the [JTAG or SWD](/guides/jtag-swd/) pins are brought out, and whether there is a way to disable them at shipment
+- **Boot mode selection pins**: whether the voltage on certain pins changes how the chip boots (for example into a programming mode)
+- **Readout protection and where keys are stored**: whether there is [eFuse or readout protection](/guides/efuse-readout-protection/), and whether it cannot be reverted once enabled
+- **Scope of write protection**: on many parts, protection only blocks writes and does not block reads
+
+When the datasheet and the actual part differ, also consider the possibility of a [counterfeit part](/guides/counterfeit-chips/).
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Reading a datasheet is not a problem in itself, but using that information to analyse another company's devices without permission may violate laws or contracts. Do this only on your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A datasheet is the part's instruction manual; search for it on the official site using the part number from the marking","Start with the overview, the pinout and the recommended operating conditions, and do not read it all","Absolute maximum ratings are the damage limits, not the range for normal use","Registers are often in the reference manual, and known defects in the errata","From a security perspective, pick out debug ports, boot pins and readout protection"]} />

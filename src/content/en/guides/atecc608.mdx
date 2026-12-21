@@ -1,0 +1,185 @@
+---
+title: "How to use the ATECC608: thinking about slots and locking, and what to watch in mass production"
+description: >-
+  How to use Microchip's ATECC608, based on official documents: the 16 slots and the order of locking, SlotConfig and KeyConfig, the I/O protection key, use with AWS IoT, published weaknesses, and what is often missed in mass production.
+definition: >-
+  The ATECC608 is a small security chip from Microchip that keeps a device's private keys locked in 16 slots and performs ECDSA P-256 signing, ECDH key agreement and random number generation inside the chip. It connects to the microcontroller over I2C or similar, and the keys themselves are used without ever leaving the chip.
+keyPoints:
+  - "The ATECC608 stores keys in 16 slots and performs signing and key agreement inside the chip. Devices can be authenticated without the keys leaving it"
+  - "The core of using it is writing the per-slot rules into the configuration zone and locking it. Locking cannot be undone"
+  - "The ATECC608A, B and C are revisions of the same part. They are told apart by the value returned by the Info command, and new designs should use B or later"
+  - "Without the I/O protection key, shared keys and other values can be read from the I2C traffic between the chip and the microcontroller"
+  - "Common gaps in mass production are forgetting to lock, leaving secret slots readable, and missing protections on the microcontroller side"
+faq:
+  - q: "Can the ATECC608 configuration zone be unlocked after locking?"
+    a: >-
+      No. CryptoAuthLib's official documentation also says that once locked, it cannot be changed. Do prototyping in a form where chips can be swapped, such as a socket board, and lock production chips only after the configuration is settled.
+  - q: "How can you tell the ATECC608A and ATECC608B apart?"
+    a: >-
+      According to Microchip's migration document, they cannot be told apart by the package marking; you use the value returned by the Revision mode of the Info command. The ATECC608A returns 0x00 0x00 0x60 0x02 and the ATECC608B returns 0x00 0x00 0x60 0x03 (the fourth byte may change in the future).
+  - q: "Which should I choose: Trust&GO, TrustFLEX or TrustCUSTOM?"
+    a: >-
+      Trust&GO arrives with its configuration and certificates already in place and is used as is. TrustFLEX is preconfigured for specific use cases, and you can replace the certificates with your own certificate chain. With TrustCUSTOM, you decide everything starting from the configuration. Choose based on whether you use your own certificate authority and how many units you make.
+  - q: "Is mounting an ATECC608 enough to protect a device?"
+    a: >-
+      No. The chip protects the keys inside it, but if the microcontroller's firmware is modified, the chip can be asked to produce forged signatures. Combine it with secure boot and closed debug interfaces on the microcontroller side.
+keywords:
+  - "ATECC608 tutorial"
+  - "ATECC608B"
+  - "CryptoAuthLib"
+  - "ATECC608 lock configuration zone"
+  - "ATECC608 slot config"
+---
+
+When connecting IoT devices to the cloud, the question is where to keep each device's private key. If it sits in the microcontroller's flash, it can be carried off along with everything else through [firmware extraction](/guides/firmware-extraction/). This is where a [secure element](/guides/secure-element/) such as Microchip's ATECC608 comes in. This article covers how to use the ATECC608 when designing it in, and what is often missed in mass production.
+
+<Terms>
+  <Term name="Slot">
+    One of 16 partitions in the ATECC608's data zone that hold keys and certificates. For each slot, you decide whether it can be read, whether it can be written, and what it can be used for.
+  </Term>
+
+  <Term name="Configuration zone">
+    Where the per-slot rules (SlotConfig, KeyConfig) and chip-wide settings are written. Once locked, it cannot be changed.
+  </Term>
+
+  <Term name="I/O protection key">
+    A secret key shared by the microcontroller and the ATECC608. It is used to encrypt values the chip returns to the microcontroller and to detect tampering with them.
+  </Term>
+</Terms>
+
+## What is the ATECC608, and what does it do?
+
+The ATECC608 is a chip that stores keys securely and performs cryptographic operations on the host's behalf. The table below groups the features listed in Microchip's "[ATECC608B Summary Data Sheet](https://onlinedocs.microchip.com/oxy/GUID-5C346303-A9CB-4341-B67F-4354AB92FE04-en-US-3/GUID-7BD9A337-4F8E-4D6B-9EE3-80FBBD24BA4B.html)" (Rev. B, October 2021) by protective role. The complete data sheet with the full specification is distributed only to those who have signed a non-disclosure agreement (NDA).
+
+<Compare caption="Security features of the ATECC608B (organized from the Summary Data Sheet)">
+
+| Feature | Details | What it protects |
+| --- | --- | --- |
+| Key storage | Up to 16 keys, certificates or data items | Keeps keys from leaving the chip |
+| Signing | ECDSA (FIPS 186-3), P-256 curve | Device authentication. The private key stays inside the chip |
+| Key agreement | ECDH (NIST SP 800-56A) | Creates keys for communication such as TLS |
+| Random numbers | Random number generator following NIST SP 800-90A/B/C | Source of keys and nonces (single-use values) |
+| Symmetric cryptography | AES-128, SHA-256 and HMAC, TLS 1.2/1.3 key derivation | Encrypting small messages and detecting tampering |
+| Secure boot support | The chip verifies the signature of the microcontroller's code | Correctness of the microcontroller's boot |
+| Communication protection | Encryption and authentication of values returned to the microcontroller | Eavesdropping and substitution on the board's I2C |
+| Other | Two monotonic counters, 72-bit serial number | Usage limits, device identification |
+
+</Compare>
+
+It connects to the microcontroller over I2C (up to 1 MHz) or the single-wire SWI. On the microcontroller side, you use it by calling functions such as `atcab_sign` and `atcab_random` from the official library [CryptoAuthLib](https://github.com/MicrochipTech/cryptoauthlib). The ATECC608 itself has no mechanisms for "closing things off", such as debug ports or readout protection. Those are the microcontroller's job ("[JTAG and SWD](/guides/jtag-swd/)").
+
+## How do the ATECC608A and ATECC608B differ?
+
+The ATECC608B is a revision of the ATECC608A, with the same pinout and the same commands. Microchip's "[Migrating from the ATECC608A to the ATECC608B](https://onlinedocs.microchip.com/oxy/GUID-91D4A0CB-3AFD-443D-B23E-4D22AD0B49DB-en-US-1/GUID-46FD2FED-DEA0-4C69-B301-DDD5359198AD.html)" says the following.
+
+- As a result of security enhancements, the execution time of some commands increased (reading the data zone takes about twice as long, Lock about 30% longer)
+- The ATECC608A had a bug where, when I2C was used at 300 kHz or below with other parts on the same bus, it could respond by mistake and corrupt data. The circuit was fixed in the ATECC608B
+- They cannot be told apart by the marking. Use the value returned by the Info command (A returns `00 00 60 02`, B returns `00 00 60 03`)
+
+The document does not say which attacks the enhancements address. The revision came out after research on inducing faults with a laser, described below, was published against the ATECC608A. There is now also a newer version, the ATECC608C, and Microchip's [ATECC608C document](https://onlinedocs.microchip.com/oxy/GUID-37C348DA-53FC-45CB-A3A3-9163D81C42E4-en-US-2/GUID-D3C8D47D-7211-4AE3-A929-BC3A69F63F84.html) states that it received a JIL "High" rating from a third-party evaluation lab.
+
+## How do Trust&GO, TrustFLEX and TrustCUSTOM differ?
+
+The same ATECC608B comes in three variants depending on the state it arrives in. The following is organized from [Chapter 3 of the ATECC608B Summary Data Sheet](https://onlinedocs.microchip.com/oxy/GUID-5C346303-A9CB-4341-B67F-4354AB92FE04-en-US-3/GUID-67185155-9838-416B-8F46-33923D075394.html).
+
+<Compare caption="The three ATECC608B variants">
+
+| Variant | Example part numbers | State on arrival | Best suited when |
+| --- | --- | --- | --- |
+| Trust&GO | ATECC608B-TNGTLSU / TNGTLSS | Configuration, keys and certificates installed, and locked | You have no certificate authority of your own and use it as is for a set use case |
+| TrustFLEX | ATECC608B-TFLXTLSU / TFLXTLSS | Preconfigured per use case. Certificates can be replaced with your own | You want to use your own certificate chain |
+| TrustCUSTOM | ATECC608B-TCSMU / TCSMS | Configuration and key provisioning done to your specification | You want to decide how slots are used from the start |
+
+</Compare>
+
+The [slot list for the Trust&GO ATECC608B-TNGTLS](https://onlinedocs.microchip.com/oxy/GUID-59F7F830-64CA-4EE1-A21D-C5745DEC9509-en-US-2/GUID-5118176F-10E9-41D3-9FDD-E36F38172F9F.html) shows the approach. Slot 0 is the main private key used for device authentication and cannot be rewritten; slot 6 is the I/O protection key, "not readable, writable, lockable later"; and slots 10 to 12 hold certificates and the certificate authority's public key, "readable, not writable".
+
+## How should slots and locking be thought about?
+
+The core of using the ATECC608 is writing the rules for each slot into the configuration zone and fixing them by locking. The rules are mainly SlotConfig and KeyConfig, and the field names are in CryptoAuthLib's [`calib_device.h`](https://github.com/MicrochipTech/cryptoauthlib/blob/main/lib/calib/calib_device.h).
+
+<Compare caption="Main fields of SlotConfig and KeyConfig">
+
+| Field | Meaning | What to watch |
+| --- | --- | --- |
+| IsSecret (SlotConfig) | Treat the contents as secret | Always enable for private keys and shared secrets |
+| EncryptRead, ReadKey | Encrypt reads, and set the slot holding that key | Do not leave secrets readable |
+| WriteConfig, WriteKey | Conditions for writing, and the key for it | "Writable at any time" is a way in for swapping keys |
+| Private (KeyConfig) | Treat as an elliptic-curve private key | Enable on private key slots |
+| Lockable | The slot can be locked individually later | Lock the slot too once the key is in |
+| ReqRandom, ReqAuth, AuthKey | Require a random value or authentication with another key before use | Reduce situations where anyone can request a signature |
+
+</Compare>
+
+Locking happens in stages. According to CryptoAuthLib's [`calib_lock.c`](https://github.com/MicrochipTech/cryptoauthlib/blob/main/lib/calib/calib_lock.c), the configuration zone is locked first, then the data zone (slots and OTP). The data zone cannot be locked unless the configuration zone is already locked. When locking, you pass a CRC of the contents (a value for detecting errors), and the lock fails if it does not match the value the chip calculates. In addition, slots marked Lockable can be locked one at a time.
+
+<Callout kind="warning" title="Locking cannot be undone">
+
+CryptoAuthLib's [README](https://github.com/MicrochipTech/cryptoauthlib) warns that once locked, it cannot be changed, and recommends testing on a socket board until the configuration is settled.
+
+</Callout>
+
+## What do the I/O protection key and secure boot support do?
+
+The migration document from the ATECC508A to the ATECC608B ([AN3539](https://onlinedocs.microchip.com/oxy/GUID-D7090430-8C77-4611-BE14-1E6C9D0B117F-en-US-1/GUID-2E17671C-2D47-4CE2-826C-C219323F6C69.html)) describes the I/O protection key as "a randomly generated secret key shared by the microcontroller and the chip". When keys produced by ECDH or KDF results are returned to the microcontroller, they are encrypted with this key. For Verify and secure boot commands, the result is returned with a MAC (a value for detecting tampering) attached. In CryptoAuthLib, `atcab_ecdh_ioenc` and `atcab_secureboot_mac` correspond to this.
+
+Without it, anyone who puts a probe on the I2C lines can see shared keys in plaintext. There is also a risk that a "signature is valid" response is replaced by a fake part.
+
+In [secure boot](/guides/secure-boot/) support, the microcontroller's boot code sends the hash and signature of its own [firmware](/guides/what-is-firmware/) to the chip, and the chip verifies them with the public key it holds ([AN3539, 1.1.1](https://onlinedocs.microchip.com/oxy/GUID-D7090430-8C77-4611-BE14-1E6C9D0B117F-en-US-1/GUID-86E0B958-71E5-42A9-B31F-8CE732884708.html)). The verification logic itself lives in the microcontroller's code, so it means little if the microcontroller's boot code is not protected. By tying a key to the Persistent Latch (a flag set when verification passes), you can also make that key unusable until the boot check passes.
+
+## How is it used for cloud authentication?
+
+The device's private key is used for TLS client authentication, and the cloud verifies the other side using the [device certificate](/guides/device-certificates/). For AWS IoT Core, an [announcement](https://aws.amazon.com/about-aws/whats-new/2020/04/simplify-iot-device-registration-and-easily-move-devices-between-aws-accounts-with-aws-iot-core-multi-account-registration/) in April 2020 introduced Multi-Account Registration, which lets device certificates be registered without registering a certificate authority, and the ATECC608A was listed as a supported part. With Trust&GO, devices are registered in bulk using the list of certificates (manifest) delivered by Microchip.
+
+The approach for writing keys yourself is covered in "[Key provisioning in the factory](/guides/factory-key-provisioning/)".
+
+## In what order should pre-shipment configuration proceed?
+
+<Steps>
+  <Step title="Write the slot allocation down on paper">
+    Make a table of what goes in each slot, who can read it, who can write it, and what it can be used for. Separate private keys, the I/O protection key, certificates and public keys.
+  </Step>
+  <Step title="Test with replaceable chips">
+    On a socket board or similar, write and lock the configuration zone, and confirm that signing, ECDH and secure boot support work as expected from the microcontroller.
+  </Step>
+  <Step title="Lock the configuration zone">
+    Check the configuration CRC, then lock. From then on, the slot rules cannot be changed.
+  </Step>
+  <Step title="Generate keys and lock the data zone">
+    The basic approach is to generate private keys inside the chip (GenKey). Write the same I/O protection key value as the microcontroller. Write the certificates, lock the data zone, and lock individual slots as needed.
+  </Step>
+  <Step title="Confirm the state in pre-shipment inspection">
+    For each unit, check the configuration and data locks, the Info revision, and that the public key and certificate match, and keep a record.
+  </Step>
+</Steps>
+
+## What weaknesses have been published?
+
+<Compare caption="Published weaknesses in the ATECC508A, 608A and 608B and CryptoAuthLib">
+
+| Target | Details | Source |
+| --- | --- | --- |
+| ATECC508A | A single laser-induced fault bypassed authentication and allowed a secret data slot to be read. The real-world example was a hardware wallet's PIN and seed | [SSTIC 2020 (Hériveaux)](https://sstic.org/2020/presentation/blackbox_laser_fault_injection_on_a_secure_memory/) |
+| ATECC608A | Two faults within a single command bypassed two checks and allowed the same kind of slot to be read | [SSTIC 2021 (Hériveaux)](https://sstic.org/2021/presentation/defeating_a_secure_element_with_multiple_laser_fault_injections/) |
+| CryptoAuthLib (before 20191122) | Buffer overflows in the library (three published together: CVE-2019-16127, 16128 and 16129). Fixed in version 20191122 | [CVE-2019-16129](https://www.cve.org/CVERecord?id=CVE-2019-16129), [oss-security](http://www.openwall.com/lists/oss-security/2020/10/22/1) |
+
+</Compare>
+
+The laser research involves decapping the chip and uses specialized equipment and a lot of time. It is suited to taking secrets from a single unit, not to spreading across many devices at once. For fault attacks as a whole, see "[Fault injection](/guides/fault-injection/)".
+
+## What is often missed in mass production?
+
+- **Forgetting to lock.** If the configuration zone or data zone is not locked, the slot rules and keys can be rewritten later. Check the results of `atcab_is_config_locked` and `atcab_is_data_locked` in pre-shipment inspection.
+- **Secrets left readable.** For example, placing shared secrets or the I/O protection key in slots readable in plaintext, without setting IsSecret or EncryptRead.
+- **The same key on every unit.** If the I/O protection key or symmetric keys are shared across all units, a key taken from one unit works on other devices too.
+- **Not using the I/O protection key.** ECDH results and secure boot verdicts can be sniffed and substituted on the I2C lines.
+- **Gaps in protection on the microcontroller side.** If the microcontroller's firmware can be modified, the chip can be made to sign anything. If the I/O protection key is also kept in the microcontroller's flash, [readout protection](/guides/efuse-readout-protection/) is needed.
+- **Old libraries or older chip revisions.** Keep CryptoAuthLib up to date, and avoid the ATECC508A and 608A in new designs.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Reading board-level communication on another company's devices or analyzing their chips can violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+How it compares with other places to store keys is explained in "[Secure elements](/guides/secure-element/)" and "[Root of Trust](/guides/root-of-trust/)".
+
+<KeyPoints title="Summary" items={["The ATECC608 keeps keys locked in 16 slots and performs signing, ECDH and random number generation inside the chip","The core of using it is deciding SlotConfig and KeyConfig and locking the configuration zone, then the data zone. Locking cannot be undone","Tell the ATECC608A and B apart by the Info value, and use B or later for new designs","Without combining the I/O protection key and protections on the microcontroller side, secrets can be pulled from outside the chip"]} />

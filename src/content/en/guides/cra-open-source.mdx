@@ -1,0 +1,109 @@
+---
+title: "The CRA and open source: when it applies, and device manufacturers' responsibilities"
+description: >-
+  How the CRA treats open source: where the line on commercial activity is drawn, the light-touch obligations of open-source software stewards, and the responsibilities of device manufacturers that integrate open-source software, checked against the regulation and European Commission documents.
+definition: >-
+  The CRA's approach to open source is that only free and open-source software made available on the market in the course of a commercial activity falls within the scope of the CRA, while foundations and others that support it are subject only to light-touch obligations. Device manufacturers that sell products integrating open-source software are responsible for the product, including the open-source parts.
+keyPoints:
+  - "The CRA applies only to open-source software made available on the market in the course of a commercial activity. Software that its developers do not monetise is excluded"
+  - "Developers who merely contribute code to other people's projects are not covered by the CRA"
+  - "Open-source software stewards such as foundations have only light-touch obligations: a policy, cooperation with authorities and reporting. Administrative fines do not apply to them"
+  - "Device manufacturers that integrate open-source software into products they sell bear responsibility for the whole product as manufacturers"
+  - "When they identify a vulnerability in a component, they are obliged to report it to the person or entity maintaining that component"
+faq:
+  - q: "Does the CRA apply to a personal library I publish on GitHub?"
+    a: >-
+      If the developer does not monetise it, it is not a commercial activity and is not covered by the CRA (recital 18). Charging a price, or earning from technical support beyond recovering costs, may count as commercial activity (recital 15).
+  - q: "Who fixes vulnerabilities in open-source software included in a device?"
+    a: >-
+      The product's manufacturer handles vulnerabilities, including those in the open-source parts, during the support period (Article 13(8)). Vulnerabilities it identifies are reported to the maintainer of the open-source software, and if it fixes them itself, it shares that code as well (Article 13(6)).
+  - q: "Who is an open-source software steward?"
+    a: >-
+      A legal person, other than a manufacturer, that has the purpose or objective of systematically providing support on a sustained basis for the development of open-source software intended for commercial activities, and that ensures the viability of that software (Article 3(14)). Recital 19 gives certain foundations, and entities including not-for-profit organisations, as examples.
+  - q: "Does open-source software published by a steward carry CE marking?"
+    a: >-
+      No. A steward is not in the position of placing products on the market and is not able to affix CE marking to the software it supports (recital 19). The device manufacturer that integrates it checks it under its own responsibility.
+keywords:
+  - "CRA open source"
+  - "CRA open-source software steward"
+  - "CRA commercial activity open source"
+  - "Cyber Resilience Act open source"
+  - "CRA Article 24"
+---
+
+How the CRA relates to open source depends on "who handles the open-source software, and in what role". The EU [Cyber Resilience Act](/guides/cra-overview/) (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)) covers only open-source software made available on the market in the course of a commercial activity, and imposes only light-touch obligations on foundations and others that support it.
+
+What matters for device manufacturers is that when they integrate open-source software such as Linux, BusyBox or OpenSSL into products they sell, they are also responsible for those parts. This article sets out where the line is drawn and what integrators need to do. In addition to the articles and recitals, it was checked against the European Commission's [CRA and open source page](https://digital-strategy.ec.europa.eu/en/policies/cra-open-source) and the [CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331). This is not legal advice, so confirm individual decisions with a specialist.
+
+## When is open source covered by the CRA?
+
+The answer is when it is made available on the market in the course of a commercial activity. Recitals 15 and 18 give indications of which side a case falls on.
+
+<Compare caption="Indications of whether open-source software counts as commercial activity (compiled from recitals 15, 18 and 19 of the regulation)">
+
+| May count as commercial activity | Does not count as commercial activity |
+| --- | --- |
+| Charging a price for the software | The developers do not monetise it |
+| Earning from technical support beyond recovering costs | It merely receives financial support or contributions from manufacturers |
+| Monetising it through other services | It merely has regular releases |
+| Making use conditional on processing personal data for purposes other than security or compatibility | It is developed by a not-for-profit organisation that uses all earnings for not-for-profit objectives |
+| — | Contributing code to a project one is not responsible for |
+
+</Compare>
+
+Developers of open-source software made available on the market as a commercial activity are "manufacturers", just as with any other product. The European Commission's page states that providing open-source software without monetising it is not a commercial activity, and refers to Section 3 of the Commission's guidance (under Article 26) for the finer details of where the line lies.
+
+## What is required of open-source software stewards?
+
+A steward is a legal person, other than a manufacturer, that systematically provides support on a sustained basis for the development of open-source software intended for commercial activities (Article 3(14)). Recital 19 gives certain foundations, and entities including not-for-profit organisations, as examples, and cites hosting and managing collaboration platforms or code repositories and governing development as examples of support.
+
+A steward's obligations are limited to the "light-touch and tailored" regime in Article 24.
+
+<Compare caption="Differences between the obligations of manufacturers and stewards (compiled from Articles 13, 14, 24 and 64 of the regulation)">
+
+| Item | Manufacturer | Steward |
+| --- | --- | --- |
+| Annex I essential requirements | Must meet them | Do not apply |
+| Conformity assessment and CE marking | Required | Do not apply (cannot be affixed) |
+| Cybersecurity policy | A vulnerability handling policy is required | Put in place and document a policy in a verifiable manner (Article 24(1)) |
+| Cooperation with authorities | Required | Provide the policy documentation on request (Article 24(2)) |
+| Reporting of actively exploited vulnerabilities and similar | All of Article 14 | Article 14(1), (3) and (8), to the extent involved in development (Article 24(3)) |
+| Administrative fines | Apply | Do not apply (Article 64(10)) |
+
+</Compare>
+
+According to the FAQ (5.5), stewards' reporting obligations (Article 24(3)) apply from 11 December 2027. They start later than manufacturers' reporting obligations (from 11 September 2026).
+
+## What should device manufacturers that integrate open-source software do?
+
+Manufacturers selling devices that integrate open-source software bear responsibility for the whole product as manufacturers. Open-source parts may be integrated and used even if they are outside the scope of the CRA or published by a steward (FAQ 4.4.4). In return, the following is required.
+
+<Steps>
+  <Step title="Exercise due diligence when integrating">
+    Take care that components sourced from third parties do not compromise the security of the product. This includes open-source software (Article 13(5)). How far to check depends on the risk of the component (FAQ 4.4.2).
+  </Step>
+
+  <Step title="Make a list of components">
+    Part II of [Annex I](/guides/cra-annex-i-firmware/) requires an SBOM (software bill of materials; see [What is an SBOM](/guides/sbom/)). Identify the open-source software and versions in the [firmware](/guides/what-is-firmware/).
+  </Step>
+
+  <Step title="Report identified vulnerabilities to the maintainer">
+    When you identify a vulnerability in a component, report it to the person or entity maintaining that component, and if you fix it yourself, share the code and documentation (Article 13(6)).
+  </Step>
+
+  <Step title="Be able to fix things yourself during the support period">
+    Even if maintenance of the open-source software stops, the responsibility to fix it remains for the product's support period. Plan for replacing it or fixing it in-house.
+  </Step>
+</Steps>
+
+The European Commission can establish, by delegated act, voluntary security attestation programmes for checking whether open-source software meets the requirements (Article 25). If these are established, checking should become easier for integrators (FAQ 4.4.4).
+
+## How are open-source important products assessed?
+
+Open-source software that falls into an Annex III category (important products, Class I or II) can use any of the procedures, including self-assessment, provided that the technical documentation is made available to the public when it is placed on the market (Article 32(5)). How to tell the categories apart is covered in [CRA important product classes](/guides/cra-product-classes/), and the assessment procedures in [CRA conformity assessment](/guides/cra-conformity-assessment/).
+
+## Summary
+
+- The CRA applies only to open-source software made available on the market in the course of a commercial activity. Open-source software that is not monetised, and developers who only contribute code, are excluded.
+- Stewards such as foundations have only light-touch obligations covering a policy, cooperation and reporting, and administrative fines do not apply to them.
+- Device manufacturers that integrate open-source software into products they sell are responsible, including for the open-source parts, for the SBOM, vulnerability handling and reporting to maintainers.

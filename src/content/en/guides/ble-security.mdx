@@ -1,0 +1,142 @@
+---
+title: "BLE security vulnerabilities: choosing a pairing method and protecting GATT"
+description: >-
+  Explains the vulnerabilities common in BLE security through pairing methods, security levels and GATT permissions. Covers the limits of Just Works, why to choose LE Secure Connections, and examples of published CVEs.
+definition: >-
+  BLE security is the set of mechanisms and design choices that prevent impersonation, eavesdropping and unauthorised operation between a device and a smartphone connected over Bluetooth Low Energy (low-power short-range wireless). Even though the standard's cryptography is strong, the strength of protection varies greatly depending on the pairing method and on which operations are designed to require protection.
+keyPoints:
+  - "BLE protection is determined by the pairing method and by the security level required for each GATT item"
+  - "Just Works is convenient but cannot prevent man-in-the-middle attacks (an attacker inserting themselves between the two sides)"
+  - "LE Secure Connections, introduced in Bluetooth 4.2, uses elliptic-curve key agreement and resists eavesdropping. NIST strongly recommends Mode 1 Level 4"
+  - "CVEs often arise not from the design of the standard but from implementation errors in chip SDKs and apps"
+  - "In production devices, disable development services (update and debug) and review the permissions of each item"
+faq:
+  - q: "Isn't BLE secure because it is encrypted?"
+    a: >-
+      The encryption itself (AES-CCM) is strong, but if the pairing that establishes the key is weak, the key itself can be stolen or an attacker can insert themselves in the middle. In addition, GATT items that do not require encryption can be read and written by anyone who connects. Rather than whether encryption exists, check which level of protection is required for which operation.
+  - q: "Can a device with no screen or buttons only use Just Works?"
+    a: >-
+      Even if numeric comparison and passkey entry are not possible, OOB (passing key material over a channel other than Bluetooth, such as NFC or a QR code) may be available. If it is not, assume the weakness of Just Works and add protections such as authentication in the app or limiting the time window in which pairing is accepted.
+  - q: "Where are BLE vulnerabilities most often found?"
+    a: >-
+      They are more often found in the implementations of chip SDKs, device firmware and smartphone operating systems than in the standard itself. For example, CVE-2019-19194 was an error in which a BLE SDK installed an all-zero key when it received requests in a particular order. Compare the SDK version you use against published CVEs.
+  - q: "What is checked in a BLE assessment?"
+    a: >-
+      The pairing method and security level, the permissions of each GATT item, whether update or debug services remain, what is included in advertisements, and whether the address changes. The data the companion app sends over BLE is also examined.
+keywords:
+  - "BLE security vulnerabilities"
+  - "Bluetooth Low Energy security"
+  - "BLE pairing Just Works"
+  - "LE Secure Connections"
+  - "GATT security"
+---
+
+Scales, locks, monitoring sensors, medical devices. Many small devices that connect to smartphones talk over BLE. Although BLE's cryptography is strong as a standard, assessments often produce [findings](/guides/findings-management/) such as "anyone can write to it" or "the settings can be eavesdropped". This article explains where BLE protection is determined and where it tends to fail.
+
+<Terms>
+  <Term name="BLE (Bluetooth Low Energy)">
+    A low-power wireless technology introduced in Bluetooth 4.0 for running on batteries for a long time. It is a separate design from classic Bluetooth (BR/EDR).
+  </Term>
+
+  <Term name="Pairing">
+    The procedure in which two devices create and exchange the keys used for encryption. Storing the keys for later use is called bonding.
+  </Term>
+
+  <Term name="GATT (Generic Attribute Profile)">
+    The way data on a BLE device is organised. "Characteristics" (single values that can be read or written) are arranged inside "services".
+  </Term>
+
+  <Term name="MITM (Man-in-the-Middle attack)">
+    An attack in which the attacker inserts themselves between two devices, impersonates both, and reads or modifies their communication.
+  </Term>
+</Terms>
+
+## Where is BLE security determined?
+
+It is determined in three main places: which pairing method is used, which security level is required for each GATT item, and whether the implementation is free of errors.
+
+The "[Guide to Bluetooth Security](https://csrc.nist.gov/pubs/sp/800/121/r2/upd1/final)" (SP 800-121 Rev. 2, updated 2022) from NIST, the US standards body, organises the BLE security levels as follows (3.2.1).
+
+<Compare caption="Levels of BLE Security Mode 1 (summarised from NIST SP 800-121 Rev. 2)">
+
+| Level | Requirement | NIST's position |
+| --- | --- | --- |
+| Level 1 | No authentication and no encryption | The weakest. Should not be used |
+| Level 2 | Encryption with unauthenticated pairing | Encrypted, but impersonation cannot be prevented |
+| Level 3 | Encryption with authenticated pairing | Strongly recommended for 4.0 and 4.1 devices |
+| Level 4 | Encryption with authenticated LE Secure Connections (added in 4.2) | The strongest. Strongly recommended for all connections from 4.2 onwards |
+
+</Compare>
+
+This level is not a single setting for the whole device; it can be set per service or per request. In other words, it is possible for "the device can pair, but the important items are still at Level 1".
+
+## What changes with the pairing method?
+
+### Why is Just Works weak?
+
+Just Works is a method in which devices connect without the user confirming anything. The NIST guide says that because Just Works does not confirm the computed values on both devices, it cannot prevent man-in-the-middle attacks. It is often used on devices with no screen or buttons, but it leaves room for a nearby attacker to get in between at the moment of pairing.
+
+### The weakness of older pairing (LE Legacy Pairing)
+
+BLE pairing from Bluetooth 4.0 and 4.1 was renamed "LE Legacy Pairing" in 4.2. In this method, one device creates the key (LTK) and sends it to the other. The NIST guide warns that the authenticated level without ECDH (Level 3) offers limited protection against eavesdropping because of its weak cryptography.
+
+### Why choose LE Secure Connections
+
+LE Secure Connections, introduced in 4.2, uses elliptic-curve key agreement (ECDH) on the P-256 curve so that each device creates the same key independently. The key itself is never sent over the air. Silicon Labs' [official documentation](https://docs.silabs.com/bluetooth/11.1.0/bluetooth-le-fundamentals/08-bluetooth-smart-security) also explains that ECDH resists eavesdropping. However, if the method is still Just Works, the man-in-the-middle weakness remains. Verify the other side with numeric comparison, passkey entry or OOB.
+
+## What vulnerabilities are common in BLE devices?
+
+<Compare caption="Common weaknesses in BLE devices and defences">
+
+| Weakness | What happens | Example defences |
+| --- | --- | --- |
+| Important items do not require protection | Anyone who connects can read and write settings or operate the device | Require Level 3 or higher for each item |
+| Important operations are allowed with Just Works alone | An attacker inserts themselves during pairing | Use an authenticated method, or add authentication in the app |
+| Development update or debug services remain | Fake firmware is written to the device | Disable them in production devices. Require signatures for updates |
+| Advertising continuously with a fixed address | The owner's location is tracked | Use a changing address (RPA) |
+| Implementation errors in the SDK or stack | Wrong keys, device crashes and so on | Manage versions and track published CVEs |
+
+</Compare>
+
+The European consumer IoT standard [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf) (V3.1.3) requires unused interfaces to be disabled (5.6-1), and gives as an example "disabling, in the product, the firmware update service over BLE used during development". This is because a BLE update mechanism is itself an entry point for rewriting the [firmware](/guides/what-is-firmware/).
+
+### Examples of implementation errors that became CVEs
+
+Even if the standard is correct, implementation errors open holes. Here are two examples from published [CVE](/guides/cve/) records.
+
+- **[CVE-2019-19194](https://www.cve.org/CVERecord?id=CVE-2019-19194)**: An error in Telink Semiconductor's BLE SDK (versions before November 2019) that installed an all-zero key when it received an out-of-order encryption request during Secure Connections pairing. An attacker within radio range could potentially read and write protected GATT values
+- **[CVE-2020-9770](https://www.cve.org/CVERecord?id=CVE-2020-9770)**: A state management error fixed in iOS 13.4 and iPadOS 13.4. An attacker in a privileged network position could potentially intercept Bluetooth traffic
+
+The first is an error in a device chip SDK, the second in a smartphone operating system. This shows that not only the device side but also the side it connects to is part of the defence.
+
+### Being tracked through the address
+
+A BLE device broadcasts "advertisements" over the air to announce its presence to its surroundings. The NIST guide says that remaining discoverable with a fixed address makes it easier for the device's location to be tracked. BLE has a mechanism using an address that changes at regular intervals (RPA) and a key (IRK) that lets only paired devices resolve it back. Enable it on devices people carry around.
+
+## How should manufacturers protect BLE?
+
+<Steps>
+  <Step title="Decide the protection needed for each item">
+    List the GATT services and characteristics and divide them into those that only need to be read, those that change settings, and those that operate the device. Require authenticated encryption for those that change settings or operate the device.
+  </Step>
+
+  <Step title="Choose the pairing method">
+    From 4.2 onwards, use LE Secure Connections and prevent fallback to Legacy Pairing. If there is no screen or buttons, consider whether OOB can be used. If only Just Works is possible, limit the time window in which pairing is accepted, for example to a short period after a button is pressed.
+  </Step>
+
+  <Step title="Close development entry points">
+    Remove debug services and update services that do not verify signatures from production devices. Combine BLE updates with signature verification.
+  </Step>
+
+  <Step title="Manage SDK and stack versions">
+    Record the version of the chip vendor's SDK, track published vulnerabilities, and make sure you can distribute updates.
+  </Step>
+</Steps>
+
+BLE is only usable once connected to an app, so look at how the app is built too. How to check companion apps is covered in "[Assessing IoT companion apps](/guides/iot-companion-app/)", and mechanisms that use BLE to pass Wi-Fi settings in "[Wi-Fi provisioning security](/guides/wifi-provisioning/)".
+
+<Callout kind="warning" title="Only on your own devices or authorised devices">
+  Intercepting the communications of other people's devices, or connecting to and operating them without permission, may violate the law. Carry out BLE checks only on your own products or devices you have permission to test, in a place where other people's devices will not be affected.
+</Callout>
+
+<KeyPoints title="Summary" items={["BLE protection is determined by the pairing method and the security level of each GATT item","Just Works cannot prevent man-in-the-middle attacks. From 4.2 onwards, choose LE Secure Connections with an authenticated method","Disable development update and debug services in production devices","Implementation errors in SDKs and operating systems also become CVEs. Manage and track versions"]} />

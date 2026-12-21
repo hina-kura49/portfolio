@@ -1,0 +1,112 @@
+---
+title: "CRA support period: how to set at least five years, and how to show it to buyers"
+description: >-
+  Under the CRA, the support period is in principle at least five years. Based on the regulation and the European Commission's FAQ, this guide covers what to consider when setting it, how to treat long-lived devices such as routers, the end month and year to show at the time of purchase, and the update and document retention rules that continue after the period ends.
+definition: >-
+  The CRA support period is the period during which a manufacturer is required to keep handling vulnerabilities in a product in accordance with Annex I, Part II (Article 3(20)). It is set to reflect the length of time the product is expected to be in use, and is in principle at least five years.
+keyPoints:
+  - "The support period is in principle at least five years. Only where the product is expected to be in use for less than five years can it correspond to that period"
+  - "For products used for a long time, such as routers and industrial equipment, it must be longer than five years"
+  - "The end date (at least the month and year) must be shown so that it is clear at the time of purchase"
+  - "Security updates that have been issued must remain available for 10 years or the remainder of the support period, whichever is longer"
+  - "The basis for the decision is recorded in the technical documentation"
+faq:
+  - q: "Is setting the CRA support period to five years enough?"
+    a: >-
+      Not always. The European Commission's CRA FAQ (4.5.2) says that five years is a minimum, and that for products used for longer than five years, such as routers, modems, switches, operating systems and industrial control equipment, it should be longer accordingly.
+  - q: "Can products whose support period has ended no longer be sold?"
+    a: >-
+      Units already placed on the market can continue to be sold by distributors after the period ends. However, for units of the same model newly placed on the market, a support period starting from that point must be determined (FAQ 4.5.3).
+  - q: "What happens if support for a component we use ends first?"
+    a: >-
+      During the product's support period, you are responsible for handling vulnerabilities in the product as a whole, including its components. If the component's maker does not fix a vulnerability and it cannot be mitigated by other means, you are expected to replace the component or fix it yourself (FAQ 4.3.7).
+  - q: "Where should the end of the support period be shown?"
+    a: >-
+      So that it is clear at the time of purchase, show at least the month and year and, where applicable, on the product, its packaging or by digital means (Article 13(19)). The end date is also included in the information and instructions to the user (Annex II).
+keywords:
+  - "CRA support period"
+  - "CRA five years support"
+  - "CRA security update period"
+  - "end of support period date labelling"
+  - "CRA Article 13(8)"
+---
+The CRA support period is the period during which a manufacturer keeps handling vulnerabilities in a product in accordance with the rules in [Annex I](/guides/cra-annex-i-firmware/), Part II ([Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng), Article 3(20)). During that time, the manufacturer receives and fixes vulnerabilities and keeps issuing security updates free of charge.
+
+The [CRA compliance article](/guides/cra-overview/) only said "in principle at least five years". This article sets out how to decide the number of years, how to show it to buyers, and the obligations that remain after the period. The provisions were checked against Article 13(8), (9) and (19), and the practice against the European Commission's [CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (4.5). This is not legal advice, so please check decisions for each product with a specialist.
+
+## How many years should the support period be?
+
+The answer is "the length of time the product is expected to be in use, but not less than five years".
+
+Article 13(8) sets the support period at **at least five years** in principle, and allows it to correspond to the expected use time only where the product is expected to be in use for less than five years. The FAQ (4.5.2) says that five years is merely a minimum, and that products used for a long time should have longer periods. The examples given are motherboards and microprocessors, routers, modems and switches, operating systems, and industrial control equipment.
+
+As examples where it can be shorter than five years, the FAQ gives contact-tracing apps used only during an epidemic, and subscription-based software that can no longer be used once the subscription ends. Embedded devices that keep running for years in homes and factories should hardly ever fall into this category.
+
+In addition, the European Commission can, by delegated act, specify a minimum support period for product categories where market surveillance data shows that support periods are not being determined appropriately (Article 13(8)).
+
+## What should you consider when deciding?
+
+The regulation distinguishes between what must be taken into account and what may be taken into account.
+
+<Compare caption="What to consider when setting the support period (compiled from Article 13(8) and FAQ 4.5.1)">
+
+| Type | Details |
+| --- | --- |
+| Must take into account | Reasonable user expectations / the nature of the product, including its intended purpose / relevant Union law determining the lifetime of products |
+| May take into account | The support periods of similar products from other manufacturers / the availability of the operating environment (such as the OS) / the support periods of integrated third-party components that provide core functions / guidance from ADCO (the forum for cooperation between member state authorities) and the Commission |
+
+</Compare>
+
+These are considered in a proportionate way. The information used to decide is recorded in the technical documentation (Article 13(8) and Annex VII, point 4). How to write it is covered in [CRA technical documentation](/guides/cra-technical-documentation/).
+
+In embedded devices, support for external components, such as the chip vendor's SDK or the Linux kernel version, often ends first. Knowing the end of maintenance for each component from the SBOM, a list of components ([What is an SBOM](/guides/sbom/)), makes it easier to document the basis for the period.
+
+## How do you show it to buyers?
+
+Article 13(19) requires the end date of the support period, including **at least the month and year**, to be clearly specified at the time of purchase. Where applicable, it is shown on the product, its packaging or by digital means. Where technically feasible, users are notified when the period ends.
+
+The information and instructions to the user (Annex II, point 7) also include the type of technical security support offered and the end date.
+
+## What remains after the support period?
+
+Not all obligations disappear when the support period ends. The period is counted for each individual unit of the product.
+
+<Compare caption="The support period and the periods that continue afterwards (compiled from Articles 13 and 19 of the regulation)">
+
+| Item | How long it continues | Basis |
+| --- | --- | --- |
+| Handling vulnerabilities | The support period | Article 13(8) |
+| Keeping issued security updates available | 10 years from issue, or the remainder of the support period, whichever is longer | Article 13(9) |
+| Keeping the technical documentation and EU declaration of conformity | 10 years from placing on the market, or the support period, whichever is longer | Article 13(13) |
+| Information and instructions to the user | 10 years, or the support period, whichever is longer | Article 13(18) |
+| Importer's copy of the declaration of conformity | 10 years, or the support period, whichever is longer | Article 19(6) |
+
+</Compare>
+
+In the FAQ (4.5.3) example, if 10,000 units are placed on the market in January 2028 with a five-year period, unsold units can still be sold after January 2033. On the other hand, if another 5,000 units of the same model are placed on the market in January 2030, a new support period is determined for those units.
+
+## Where should you start?
+
+<Steps>
+  <Step title="Estimate the years of use for each product">
+    Work out the expected years of use from replacement cycles, warranty periods and how users use the product.
+  </Step>
+
+  <Step title="List the end of support for components">
+    Based on the SBOM, list the end of maintenance for the OS, SDK, communication modules and so on, and decide how to cover the gaps (replacement or fixing them yourself).
+  </Step>
+
+  <Step title="Decide the setup for continuing to issue updates">
+    Decide who is responsible for everything from receiving reports to distributing fixes. How to set up the contact point is covered in [What is a PSIRT](/guides/psirt/).
+  </Step>
+
+  <Step title="Prepare how it is shown and recorded">
+    Put the end month and year on the packaging, website and instructions, and record the basis for the decision in the technical documentation.
+  </Step>
+</Steps>
+
+## Summary
+
+- The support period is set to reflect the length of time the product is expected to be in use, and is in principle at least five years. For long-lived devices, make it longer.
+- Show the end month and year at the time of purchase, and record the basis for the decision in the technical documentation.
+- Providing updates and keeping documents continue for 10 years or the support period, whichever is longer.

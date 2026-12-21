@@ -1,0 +1,153 @@
+---
+title: "Analysing firmware with EMBA: installation, running scans and reading the results"
+description: >-
+  How to analyse firmware with EMBA, checked against the official README and wiki (v2.0.5). Covers system requirements, installation, choosing a scan profile, producing the web report and SBOM, and reading the results.
+definition: >-
+  EMBA is an open-source analysis tool that extracts embedded device firmware, performs static analysis and dynamic analysis through emulation (running it on a PC), and automatically produces an SBOM and a web report.
+keyPoints:
+  - "EMBA performs extraction, static analysis, emulation, SBOM generation and reporting in a single pipeline. As of December 2026, the latest version is v2.0.5"
+  - "The official wiki strongly recommends running it in a Kali Linux or Ubuntu virtual machine using the default Docker mode"
+  - "As a guide, you need at least 16 GB of RAM and 30-100 GB of free disk space. The Docker image alone is about 20 GB"
+  - "Choose a scan profile with -p, depending on whether you want analysis, an SBOM, or analysis with emulation"
+  - "The results are a list of candidates. The README also says that verifying and interpreting them is the user's responsibility"
+faq:
+  - q: "Is EMBA free to use?"
+    a: >-
+      Yes. EMBA is an open-source tool released under GPLv3. The copyright notices in the source name Siemens AG and Siemens Energy AG.
+  - q: "Does it run on macOS or Windows?"
+    a: >-
+      The official wiki recommends using a Kali Linux or Ubuntu (22.04 or 24.04) virtual machine and warns that other Linux distributions will not work out of the box. The wiki has separate pages with instructions for WSL on Windows (experimental support) and for ARM Macs.
+  - q: "Can EMBA's results be used as-is in a report?"
+    a: >-
+      No. What EMBA produces is a set of potential weaknesses and material for verifying them. The README also says that verifying and interpreting the results is the user's responsibility. Remove false positives and re-rate severity according to how the device is actually used.
+  - q: "Is it safe to enable emulation?"
+    a: >-
+      The argument descriptions in the official wiki warn that the automated QEMU emulation tests (-E and -Q) could harm the host machine. Run it inside the default Docker setup and use a virtual machine dedicated to analysis.
+keywords:
+  - "EMBA firmware analysis"
+  - "how to use EMBA"
+  - "what is EMBA"
+  - "automated firmware analysis tool"
+  - "EMBA SBOM"
+---
+
+Even examining a single piece of [firmware](/guides/what-is-firmware/) takes many steps: extracting it, looking through the file system, searching for outdated components, checking settings and passwords, and so on. EMBA is a tool that automates this whole process. This article explains how to install EMBA, how to run it, and how to read the results.
+
+The content was checked against the README in [EMBA's GitHub repository](https://github.com/e-m-b-a/emba) and the official wiki (Installation, Usage, SBOM-environment, and the chapters of the EMBA book).
+
+<Terms>
+  <Term name="Emulation">
+    Running a program built for a different CPU on a PC by imitating that CPU. EMBA uses QEMU.
+  </Term>
+
+  <Term name="Scan profile">
+    A file that defines which modules (analysis components) to run and with which settings.
+  </Term>
+
+  <Term name="SBOM (Software Bill of Materials)">
+    A parts list for software. A list of which components, in which versions, are included.
+  </Term>
+</Terms>
+
+## What does EMBA do?
+
+The README describes EMBA as "the central firmware analysis and SBOM tool for penetration testers, product security teams, developers and responsible product managers". It covers everything from firmware extraction to static analysis, dynamic analysis through emulation, SBOM generation and a web report in a single pipeline. Examples of what it finds include insecure binaries, outdated components, potentially vulnerable scripts and hard-coded passwords.
+
+As of December 2026, the latest release is v2.0.5 (3 November 2026). According to the EMBA book (wiki), modules are grouped by role with a prefix letter.
+
+<Compare caption="How EMBA modules are grouped (from the EMBA book in the wiki)">
+
+| Prefix | Role | Example |
+| --- | --- | --- |
+| P | Preparation (extraction and so on) | Extracts the firmware |
+| S | Static analysis | Examines files without running them and looks for known weaknesses |
+| L | Live analysis | Runs the firmware in emulation and tests the web interface and so on |
+| D | Version diffing | Finds files that differ between two versions |
+| F | Finishing | Produces the summary and SBOM |
+| Q | AI (experimental) | Asks an AI about suspicious code |
+
+</Compare>
+
+## What environment does it run in?
+
+The Installation page of the official wiki requires the following environment.
+
+- A virtual machine running a current version of Kali Linux (recommended) or Ubuntu 22.04 or 24.04. Other Linux distributions will not work out of the box
+- At least 16 GB of RAM. As a minimum, twice the number of CPU cores in GB (at least 24 GB for 12 cores)
+- 30-100 GB of free disk space
+- Use the default Docker mode. The Docker image is about 20 GB (about 10 GB compressed to download)
+
+**Preparing a virtual machine dedicated to analysis** is a prerequisite. Because EMBA may run programs inside the firmware being examined, keep it separate from the PC you use day to day.
+
+## How do you install and run it?
+
+The steps in the README are as follows. `installer.sh -d` installs the components needed on the host and downloads the EMBA Docker image.
+
+<CodeBlock title="Installation (from the README)">
+
+```sh
+git clone https://github.com/e-m-b-a/emba.git
+cd emba
+sudo ./installer.sh -d
+```
+
+</CodeBlock>
+
+To run it, pass the output location with `-l`, the firmware with `-f` and the profile with `-p`.
+
+<CodeBlock title="Running with a chosen profile (from the README)">
+
+```sh
+# Default analysis
+sudo ./emba -l ~/log -f ~/firmware -p ./scan-profiles/default-scan.emba
+
+# SBOM-focused analysis
+sudo ./emba -l ~/log -f ~/firmware -p ./scan-profiles/default-sbom.emba
+
+# Analysis including system emulation
+sudo ./emba -l ~/log -f ~/firmware -p ./scan-profiles/default-scan-emulation.emba
+```
+
+</CodeBlock>
+
+<Compare caption="When to use each profile">
+
+| Profile | Best for |
+| --- | --- |
+| `default-scan.emba` | A first look at everything. Also produces an SBOM |
+| `default-sbom.emba` | When the main goal is a list of components |
+| `default-scan-emulation.emba` | When you want to look at things you can only see by running the firmware (such as the web interface) |
+
+</Compare>
+
+Other options include `-W` to create a web report, `-o` to compare two versions and `-y` to overwrite the output folder (see the argument list on the wiki's Usage page). **The wiki warns that the automated QEMU emulation tests (`-E` and `-Q`) could harm the host machine.**
+
+## How should you read the results?
+
+The results are stored in the folder specified with `-l`, as per-module logs, a summary, an SBOM and (when `-W` is given) a web report. The following order makes them easier to read.
+
+<Steps>
+  <Step title="Check whether extraction succeeded">
+    In the logs of the preparation modules, check whether the root file system was extracted. If extraction failed, the later analysis will be almost empty. Encrypted firmware stops here. For how extraction itself works, see "[How to use binwalk](/guides/binwalk/)".
+  </Step>
+
+  <Step title="Look at components and known vulnerabilities">
+    Look at the components and versions found, and the [CVEs](/guides/cve/) linked to them. Version identification is sometimes an estimate, so check whether it really is that version and whether the vulnerable feature is actually used.
+  </Step>
+
+  <Step title="Look at settings and embedded secrets">
+    Check passwords, keys, services started at boot and so on. Use the configuration files and startup scripts to trace whether they are actually used on the device.
+  </Step>
+</Steps>
+
+The README says that EMBA outputs as much information about weaknesses as possible, and that **verifying and interpreting it is the user's responsibility**. Do not be swayed by the sheer number of results; compare them with how the device is used and pick out what is truly dangerous.
+
+## What does EMBA build its SBOM from?
+
+According to the wiki's SBOM-environment page, EMBA identifies components not only from package management information but also by analysing binaries and libraries. Embedded firmware contains many components that never pass through a package manager, so this "identification from binaries" is useful. The contents and formats of an SBOM are covered in "[What is an SBOM](/guides/sbom/)", and other tools for creating one in "[SBOM tools](/guides/sbom-tools/)".
+
+<Callout kind="warning" title="Only on your own products or authorised targets">
+  Analysing another company's firmware may be restricted by terms of use, contracts and, in some countries, law. Only do it on your own products or on targets you have permission to analyse. Run emulation inside a virtual machine dedicated to analysis.
+</Callout>
+
+<KeyPoints title="Summary" items={["EMBA is a firmware analysis tool that automates everything from extraction to the SBOM and report","Run it in a Kali Linux or Ubuntu virtual machine using the default Docker mode","Use -p profiles to choose between analysis, SBOM and emulation","The results are a list of candidates. Verify them by hand, starting with whether extraction succeeded"]} />

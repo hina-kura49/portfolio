@@ -1,0 +1,112 @@
+---
+title: "Drone security and vulnerabilities: where the airframe, control link and GPS are attacked"
+description: >-
+  An overview of drone security vulnerabilities across five areas: the airframe firmware, control and video links, smartphone apps, GPS and Remote ID. Based on peer-reviewed research and official specifications, it covers what can happen and what manufacturers should check.
+definition: >-
+  Drone security means protecting unmanned aircraft, and the transmitters, apps and ground stations used to control them, from hijacking, crashes and information leaks. Because the aircraft connects over radio and relies on GPS to fly, attacks on wireless links and positioning are added to the entry points of an ordinary IoT device.
+keyPoints:
+  - "A drone's attack surface has five areas: firmware, control and video links, apps, GPS and Remote ID"
+  - "Research presented at NDSS 2023 found 16 vulnerabilities in two DJI models and a remote controller, 14 of which could be triggered remotely via a smartphone"
+  - "The same research showed that DJI's DroneID signal is not encrypted and can be read by anyone"
+  - "The widely used MAVLink 2 has a signing mechanism, but it is not encryption and does nothing unless enabled"
+faq:
+  - q: "Can a drone be hijacked while it is flying?"
+    a: >-
+      Under some conditions, yes. Research presented at NDSS 2023 found 16 vulnerabilities in two DJI models and a remote controller; 14 of them could be triggered remotely through the pilot's smartphone, and some could bring down an aircraft in flight.
+  - q: "Is MAVLink communication encrypted?"
+    a: >-
+      MAVLink 2's signing mechanism verifies that the sender is genuine and prevents replay of old messages. The official documentation makes no mention of encryption, and the contents are not hidden. Signing also does nothing unless it is configured and enabled.
+  - q: "Can Remote ID reveal the pilot's personal information?"
+    a: >-
+      For Remote ID in Japan, the Ministry of Land, Infrastructure, Transport and Tourism states that the broadcast information does not include personal information. On the other hand, for manufacturer-specific mechanisms, the NDSS 2023 research showed that DJI's DroneID sent the positions of the aircraft and pilot unencrypted.
+  - q: "What happens if GPS is spoofed?"
+    a: >-
+      There is an attack (spoofing) that uses fake satellite signals to make the aircraft misjudge its own position. The aircraft may try to return to a set location, or may misjudge whether it is in a no-fly area. This is covered in detail in the GPS spoofing article.
+keywords:
+  - "drone security vulnerabilities"
+  - "drone hijacking"
+  - "MAVLink security"
+---
+
+Drones are used more and more widely, for inspection, surveying, logistics and filming. A drone is also a flying Physical AI device that uses AI to avoid obstacles and track objects. This article divides the parts of a drone that are targeted by attacks into five areas and, based on peer-reviewed research and official specifications, sets out what manufacturers should check. The overall picture of AI-equipped devices is covered in "[What is Physical AI security](/guides/physical-ai-security/)".
+
+## What attack surfaces does a drone have?
+
+<Compare caption="Drone attack surfaces and main defences">
+
+| Area | What can happen | Main defences |
+| --- | --- | --- |
+| Airframe firmware | It is rewritten, or accessed through debug ports | [Secure boot](/guides/secure-boot/), [signed updates](/guides/ota-update-security/) |
+| Control and video links | Control is taken over, video is viewed, communication is jammed | Peer authentication, encryption, defined behaviour on link loss |
+| Smartphone apps | Crafted commands are sent to the aircraft from the app | Command validation, authentication between app and aircraft |
+| GPS (satellite positioning) | Fake signals make it misjudge its position | Cross-checking multiple positioning sources and sensors |
+| Remote ID and other broadcasts | The positions of the aircraft and pilot are read | Limiting what is sent to what is necessary |
+
+</Compare>
+
+## What has research found?
+
+A large-scale study of drone defences is "[Drone Security and the Mysterious Case of DJI's DroneID](https://www.ndss-symposium.org/ndss-paper/drone-security-and-the-mysterious-case-of-djis-droneid/)" by Schiller et al., presented at NDSS 2023. The points below are taken from the paper's abstract.
+
+- Targeting two DJI models and a remote controller, it combined [firmware](/guides/what-is-firmware/) analysis, fuzzing tailored to DJI's protocols (a method of finding bugs by sending large amounts of malformed input) and hardware analysis
+- It found 16 vulnerabilities, ranging from denial of service to arbitrary code execution
+- 14 of the 16 could be triggered remotely through the pilot's smartphone, and some could bring down an aircraft in flight
+- The DroneID signal that DJI sends to report the positions of the aircraft and pilot was not encrypted and could be read by anyone with cheap off-the-shelf equipment
+
+There are two lessons. One is that **the pilot's smartphone app is also an entry point to the aircraft**. The other is to decide what to send on the assumption that **position-reporting mechanisms can be read by anyone, not just defenders**.
+
+## How is the control link protected?
+
+MAVLink is a protocol widely used in home-built and industrial aircraft. MAVLink 2 has a mechanism for signing messages. The points below are taken from the [official MAVLink documentation](https://mavlink.io/en/guide/message_signing.html).
+
+<Compare caption="What MAVLink 2 signing can and cannot do (summarised from the official documentation)">
+
+| Item | Details |
+| --- | --- |
+| Purpose | Verifies that messages come from a trusted sender |
+| Key | A 32-byte secret key held on both sides |
+| Signature | The first 48 bits of a SHA-256 hash computed from the message, the timestamp and the key |
+| Replay protection | The timestamp must keep increasing with each message, and messages with old timestamps are rejected |
+| What it cannot do | The official documentation makes no mention of encryption, and the contents are not hidden |
+
+</Compare>
+
+Signing does nothing unless it is configured and enabled. Make sure the key cannot be read from outside as an aircraft log file or a setting value. The official documentation also says the key must not be exposed in MAVLink parameters or log files.
+
+Another important point is **how the aircraft behaves when the link is lost or unexpected commands arrive**. Whether it hovers in place, returns to a set location or lands should be decided as part of its defences.
+
+## How are GPS and Remote ID targeted?
+
+### GPS spoofing
+
+Most drones determine their position using satellite positioning (GNSS; GPS is one such system). Satellite signals are very weak, so if fake signals are transmitted nearby, the aircraft will misjudge its position. Its judgement of the return location and of no-fly areas will also be off. The defence is to cross-check against other clues, such as accelerometers, orientation sensors and cameras. This is covered in detail in "[GPS spoofing](/guides/gnss-spoofing/)" and "[Sensor spoofing](/guides/sensor-spoofing/)".
+
+### Remote ID
+
+In Japan, according to the [Ministry of Land, Infrastructure, Transport and Tourism](https://www.mlit.go.jp/koku/drone/), registration of unmanned aircraft weighing 100 g or more became mandatory on 20 June 2022, and a Remote ID device broadcasts the aircraft's identification information over radio. The ministry states that the broadcast information does not include personal information. On the other hand, information a manufacturer sends on its own may, as in the DroneID example above, be unencrypted and readable by anyone. It is important that manufacturers themselves know what they are sending.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Check the firmware of the aircraft and remote controller">
+    Check whether signatures are verified at boot and at update time, and whether debug ports are closed off.
+  </Step>
+  <Step title="Check the control and video links">
+    Check whether there is peer authentication and encryption, whether signing is enabled if MAVLink is used, and where the key is stored.
+  </Step>
+  <Step title="Check commands from the app to the aircraft">
+    Check whether the aircraft verifies the commands the app sends, and whether malformed input crashes the aircraft's processing.
+  </Step>
+  <Step title="Check behaviour on link loss or abnormal positioning">
+    Check whether it chooses a safe behaviour when it detects a lost link or a sudden jump in position.
+  </Step>
+  <Step title="Check the information sent out">
+    Write down what is sent over Remote ID and proprietary radio signals, and whether it is encrypted.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own or authorised aircraft, and within the rules">
+  Intercepting another person's drone communications or transmitting fake GPS signals may violate laws (such as the Radio Act and the Civil Aeronautics Act) and also risks a crash. Test only on your own aircraft or aircraft you have permission to test, in an environment where no signals escape, and follow the flight rules.
+</Callout>
+
+<KeyPoints title="Summary" items={["A drone's attack surface has five areas: firmware, links, apps, GPS and Remote ID","Research has found vulnerabilities that let an attacker bring down an aircraft remotely via a smartphone","MAVLink 2 signing verifies the sender; it is not encryption and does nothing unless enabled","Cross-check GPS against other sensors, and decide how the aircraft behaves when the link is lost"]} />
