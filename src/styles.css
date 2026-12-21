@@ -1335,10 +1335,15 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .page-toc li.d3 a { padding-left: 26px; font-size: 12.5px; }
 .page-toc li a:hover { color: var(--ink); }
 .page-toc li a.on { color: var(--blue); border-left-color: var(--blue); font-weight: 600; }
+/* Wide screens: "on this page" on the left, the text in the very middle (an empty column of the same width on the right). */
 @media (min-width: 1200px) {
-  .read-grid { grid-template-columns: minmax(0, 720px) 220px; justify-content: center; }
+  .read-grid { grid-template-columns: 220px minmax(0, 720px) 220px; justify-content: center; }
+  .read-grid > .read-body { grid-column: 2; grid-row: 1; }
+  .read-grid > .page-toc { grid-column: 1; grid-row: 1; }
   .read-grid:not(:has(.page-toc)) { grid-template-columns: minmax(0, 720px); }
+  .read-grid:not(:has(.page-toc)) > .read-body { grid-column: 1; }
   .page-toc { position: sticky; top: 32px; display: block; align-self: start; max-height: calc(100vh - 64px); overflow-y: auto; }
+  .read-grid:has(.page-toc) .inline-toc { display: none; }
 }
 
 @media (max-width: 1000px) { .article-list.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
