@@ -1,0 +1,107 @@
+---
+title: "What is Physical AI security: how to protect robots and edge AI"
+description: >-
+  What Physical AI security is, organized around the attack entry points shared by robots, drones and edge AI cameras. For each of four layers (device, communication, AI model and sensors), it covers what happens, how to protect it, and where to read more.
+definition: >-
+  Physical AI security is the practice of protecting devices that carry AI and act in the real world, such as robots, drones and edge AI cameras, from takeover, malfunction and theft of their AI models. It adds defenses against attacks on AI models and sensors to the usual protections for IoT devices.
+keyPoints:
+  - "Physical AI devices are attacked at four layers: device, communication, AI model and sensors"
+  - "When taken over, the device does not just leak data; it moves in the real world"
+  - "The AI model ends up in the other party's hands along with the product, so protect it on the assumption that it will be extracted or replaced"
+  - "Attacks that tamper with the input to cameras and sensors cannot be fully prevented by software fixes alone"
+  - "Protection combines measures for each layer and is verified on the whole machine"
+faq:
+  - q: "How are Physical AI devices different from ordinary IoT devices?"
+    a: >-
+      AI models and sensors are added to what needs protecting, and when the device is taken over, it moves in the real world. Firmware and communication still need protecting just as with ordinary IoT devices, but that alone is not enough.
+  - q: "What kinds of attacks are there on AI models?"
+    a: >-
+      The main ones are extracting the model, replacing the model, tampering with input to make it err (adversarial examples), and poisoning the training data. NIST AI 100-2 E2025 sets out a classification and terminology for these attacks.
+  - q: "Which layer should we start protecting first?"
+    a: >-
+      The device and communication layers. If firmware can be rewritten or remote control works without authentication, the whole machine can be taken over no matter how well the AI model and sensors are protected. After that, check where the model is stored and how the sensors can be attacked.
+  - q: "Are there legal requirements?"
+    a: >-
+      The EU AI Act requires high-risk AI systems to have cybersecurity, including resilience against adversarial examples and data poisoning (Article 15). Whether a product is covered depends on its use, so check each case individually.
+keywords:
+  - "physical AI security"
+  - "physical AI vulnerabilities"
+  - "AI-enabled device security"
+  - "robot and edge AI security"
+---
+
+A robot arm working in a factory, an autonomous mobile robot moving through a warehouse, a drone in the sky, an AI camera that recognizes people and cars. These "devices that carry AI and act in the real world" are called Physical AI. This article lays out the big picture of Physical AI device security, where they are attacked and how to protect them, and serves as an entry point to the detailed articles on each topic.
+
+## What does Physical AI security protect?
+
+Physical AI devices are, underneath, embedded devices running on [firmware](/guides/what-is-firmware/). So the board, firmware and communication need protecting just as with ordinary IoT devices. Two more things are added on top.
+
+One is the **AI model**. A model that was expensive to train ends up in the other party's hands along with the product. The other is the **sensors**. Cameras, LiDAR (a sensor that measures distance with light), GPS and so on, the very inputs through which the device perceives the world, become targets themselves.
+
+The consequences of a takeover are also more serious. With a network camera, the damage often stops at leaked video, but robots and drones move in the real world at the attacker's command. For devices that operate near people, a security hole leads directly to a safety problem.
+
+## Where are they attacked: four layers
+
+<Compare caption="The four layers of Physical AI devices, with their main attacks and protections">
+
+| Layer | Main attacks | Main protections | Detailed articles |
+| --- | --- | --- | --- |
+| Device (board and firmware) | Entry through debug interfaces, rewriting firmware | [Secure boot](/guides/secure-boot/), sealing interfaces | [Robot vulnerabilities](/guides/robot-security/) |
+| Communication and control | Remote control without authentication, entry through the wireless setup channel | Authentication and encryption, separation of privileges | [ROS 2](/guides/ros2-security/), [Drones](/guides/drone-security/) |
+| AI model | Extraction, replacement | Encryption, where keys are stored, verification on load | [Model extraction](/guides/edge-ai-model-extraction/), [Model protection](/guides/on-device-model-protection/) |
+| Sensors and input | Adversarial examples, spoofed signals | Cross-checking multiple sensors, robust training | [Physical adversarial examples](/guides/adversarial-examples-physical/), [Sensor spoofing](/guides/sensor-spoofing/) |
+
+</Compare>
+
+### The device and communication layers
+
+These layers are, in fact, the ones broken most often. For example, the vulnerabilities in Unitree robots (Go2, G1, H1, B2) disclosed in 2025 were that the [BLE](/guides/ble-security/) (short-range wireless) mechanism used to set up Wi-Fi had an encryption key shared by every unit embedded in it ([CVE-2025-60250](https://www.cve.org/CVERecord?id=CVE-2025-60250)), and that commands could be run with root privileges through a setting value ([CVE-2025-35027](https://www.cve.org/CVERecord?id=CVE-2025-35027)). These are old kinds of holes that have nothing to do with AI. They are covered in detail in the [robot article](/guides/robot-security/).
+
+### The AI model layer
+
+A model loaded onto a device is stored as a file in storage and expanded into memory while running. If it is not encrypted, simply [extracting the firmware](/guides/firmware-extraction/) gets you the model too. Once extracted, it can be used to build counterfeits with the same performance, or examined locally to find ways to make it err.
+
+### The sensor and input layer
+
+Peer-reviewed research has shown that simply putting a pattern on an object in view of a camera can change an AI's decision. In the study by Eykholt et al. presented at CVPR 2018, just placing black and white stickers on a stop sign made a sign recognition model err in the intended way ([paper](https://arxiv.org/abs/1707.08945)). This kind of attack cannot be fully prevented by software fixes alone.
+
+## How are AI-specific attacks classified?
+
+A classification of attacks on AI is set out in [NIST AI 100-2 E2025](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) (March 2025) by NIST (the U.S. National Institute of Standards and Technology). Restated from a device perspective, these four are central.
+
+- **Evasion**: tamper with input to make a running model err. Adversarial examples are this
+- **Poisoning**: contaminate training data or components used in training to plant a backdoor in the model ([backdoors in image recognition](/guides/vision-model-backdoor/))
+- **Extraction**: obtain the model's contents, or a copy that does the same job
+- **Uses close to takeover**: slip instructions into a robot that acts on language ([prompt injection against robots](/guides/llm-robot-prompt-injection/))
+
+The EU AI Act ([Regulation (EU) 2024/1689](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)) also requires, in Article 15, that high-risk AI systems be resilient against data poisoning, model poisoning, adversarial examples and attacks on confidentiality. How this relates to devices is covered in the [article on the EU AI Act and hardware](/guides/eu-ai-act-hardware/). This article is not legal advice.
+
+## How should Physical AI devices be protected?
+
+<Steps>
+  <Step title="Map the machine's components and paths">
+    Put the computers on the device (main SoC, AI chip, control microcontroller), the communication between them, and the wireless, network, app and cloud connections to the outside into a single diagram.
+  </Step>
+  <Step title="Secure the device and communication layers first">
+    Verify signatures at boot, seal debug interfaces, authenticate remote operation, and eliminate keys and passwords shared by every unit. If these are broken, the protections in the layers above lose their meaning.
+  </Step>
+  <Step title="Decide where the AI model and its keys are stored">
+    Encrypt the model, keep the key in a protected area inside the chip, and verify the signature when loading it. Also check that no plaintext model remains in memory while running.
+  </Step>
+  <Step title="Design with attacks on sensors in mind">
+    Make sure the device does not make dangerous moves based on the decision of a single sensor alone. For example, cross-check the results of the camera and the distance sensor, and stop when confidence is low.
+  </Step>
+  <Step title="Verify on the whole machine">
+    Testing each component separately does not tell you whether the protections in each layer connect. On the actual device, trace each way in from the outside in turn.
+  </Step>
+</Steps>
+
+Other topics are covered in their own articles: protecting devices with GPUs ([GPU vulnerabilities](/guides/gpu-security/), [Jetson](/guides/jetson-security/)), AI cameras ([AI camera security](/guides/ai-camera-security/)), language models running on devices ([on-device LLMs](/guides/on-device-llm-security/)), and the difference between safety and security ([robot safety vs. security](/guides/robot-safety-vs-security/)).
+
+When I assess robots and edge AI devices, I can often get in through the device or communication layer before ever reaching the AI model. Before thinking about protecting the AI model, I recommend securing the device and communication layers first.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Analyzing another company's robots or drones, or intercepting their communication, can violate laws or contracts. Testing machines that move also carries a risk of injury or accidents. Do it only on your own products or on devices you have permission to test, and make sure it is done safely.
+</Callout>
+
+<KeyPoints title="Summary" items={["Physical AI devices are attacked at four layers: device, communication, AI model and sensors","Holes actually disclosed are more common in the device and communication layers than in AI","Design AI model protection, down to where the keys are stored, on the assumption it will be extracted or replaced","Prepare for attacks on sensors through design, such as cross-checking multiple sensors","Verify on the whole machine that the protections in each layer connect"]} />

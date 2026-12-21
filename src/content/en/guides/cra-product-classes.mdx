@@ -1,0 +1,113 @@
+---
+title: "CRA important product classes: how to tell Class I, Class II and critical products apart"
+description: >-
+  CRA important products (Class I and II) and critical products, organized using the technical descriptions in the 2025 implementing regulation. Covers how routers, cameras, microcontrollers and secure elements are treated, and how to decide based on core functionality.
+definition: >-
+  CRA important products are products listed in Annex III of the regulation because their core functionality affects the security of other products or networks. They are divided into Class I and Class II, and which one a product falls into determines whether a third party is needed for conformity assessment.
+keyPoints:
+  - "CRA products fall into four categories: general products, important products Class I, Class II, and critical products (Annex IV)"
+  - "Which one applies is decided by the product's core functionality. Merely integrating one as a component does not move the product into that category"
+  - "The technical description of each category is in Implementing Regulation (EU) 2025/2392 (28 November 2025)"
+  - "Routers, switches, security cameras, baby monitors, smart locks and microcontrollers with security functions are Class I"
+  - "Tamper-resistant microcontrollers are Class II; secure elements and TPMs are critical products"
+faq:
+  - q: "If a router has a firewall function, does it become Class II?"
+    a: >-
+      Not on that basis alone. Recital (4) of Implementing Regulation (EU) 2025/2392 gives the example that a router with an integrated firewall function still has the core functionality of a router. Routers are Class I.
+  - q: "Does a device with a secure element become a critical product?"
+    a: >-
+      Not just by including one. The European Commission's CRA FAQ (3.2) states that integrating a secure element into a laptop does not make the laptop subject to the procedures for critical products. The category is determined by the core functionality of the device as a whole.
+  - q: "If our product is not an important product, is there less security work?"
+    a: >-
+      The conformity assessment procedure is lighter, but risk assessment and the essential requirements of Annex I apply to every product. The FAQ (3.3) requires the requirements to be met in a way proportionate to the risk, regardless of category.
+  - q: "Will the list of important products change in the future?"
+    a: >-
+      It may. The European Commission can add, move or remove categories in Annex III by delegated act, and in that case a transition period of, in principle, at least 12 months is to be provided (Article 7(3)).
+keywords:
+  - "CRA important products classes"
+  - "CRA Class I Class II"
+  - "CRA critical products"
+  - "Implementing Regulation 2025/2392"
+  - "CRA Annex III"
+---
+CRA important products are products listed in Annex III of the EU Cyber Resilience Act (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)) because their core functionality affects the security of other products or networks. Which category a product falls into determines whether you can complete conformity assessment on your own or need an assessment by a notified body.
+
+The overall CRA process is covered in the [article on CRA compliance](/guides/cra-overview/). This article focuses on a single question, "which category is our product in?", and describes what was checked against [Implementing Regulation (EU) 2025/2392](https://eur-lex.europa.eu/eli/reg_impl/2025/2392/oj/eng) (the technical descriptions of each category), published in the Official Journal on 1 December 2025. This is not legal advice, so make the final decision together with experts.
+
+## How many categories are CRA products divided into?
+
+Four. The category determines which conformity assessment procedures you can use (Article 32).
+
+<Compare caption="CRA product categories (based on Articles 7, 8 and 32 of the regulation)">
+
+| Category | Basis | Conformity assessment |
+| --- | --- | --- |
+| General products | Products that do not fall into the three below | Self-assessment (Module A) is sufficient |
+| Important products Class I | Annex III (19 categories) | Self-assessment if harmonised standards etc. are applied in full. Otherwise assessment by a notified body (B+C or H) |
+| Important products Class II | Annex III (4 categories) | Assessment by a notified body (B+C or H), or European cybersecurity certification |
+| Critical products | Annex IV (3 categories) | European certification once set by delegated act. Until then, the same as Class II |
+
+</Compare>
+
+The details of the assessment procedures are in [CRA conformity assessment](/guides/cra-conformity-assessment/), and the relationship with CE marking is in [What is CE marking](/guides/ce-marking/).
+
+## What does deciding by "core functionality" mean?
+
+The category is decided by the product's **core functionality** (Article 7(1) and Article 8(1)). The recitals of the implementing regulation and the European Commission's [CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (3.1–3.4) give examples such as the following.
+
+- Integrating an important product as a component does not, by itself, move the whole product into that category. A news app with an embedded browser does not fall into the browser category.
+- Having other functions does not change the core functionality. A router with a firewall function stays in the router category.
+- Merely being able to perform the function of a category does not make it fall into that category. A smartphone has OS and password management functions, but those are not its core functionality.
+
+However, even if the category does not move, the manufacturer remains responsible for the whole product, including integrated components, meeting the essential requirements.
+
+## How are the categories relevant to device manufacturers described?
+
+Below are the categories likely to be relevant to embedded devices, taken from the descriptions in Annexes I and II of the implementing regulation (summarized).
+
+<Compare caption="Technical descriptions of categories relevant to embedded devices (summarized from Implementing Regulation (EU) 2025/2392)">
+
+| Category | Class | Summary of the description and examples |
+| --- | --- | --- |
+| Boot managers | I | Software that initializes the machine after power-on and hands control to the OS. Includes UEFI firmware and single-stage and multi-stage loaders |
+| Operating systems | I | Abstracts the machine and manages program execution. Includes real-time OSes |
+| Routers, modems intended for connection to the internet, and switches | I | Wired, wireless and virtual routers. Fiber, DSL, cable, satellite and cellular modems. Managed switches. Also includes bridges such as wireless access points |
+| Microcontrollers, microprocessors, ASICs and FPGAs with security-related functionalities | I | Those that protect products or networks outside the chip through cryptography, authentication, key storage, random number generation, trusted execution environments and the like (such as a secure boot chain) |
+| Smart home products with security functionalities | I | Products that protect the physical security of the home and can be operated remotely. Includes smart locks, security cameras, baby monitors and alarm systems, as well as devices and software that control them together |
+| Internet-connected toys | I | Toys that talk or record through microphones, speakers, cameras and the like, and toys that track location. Merely sensing nearby people or toys does not count as location tracking |
+| Wearables | I | Devices not covered by medical device regulations that measure health-related values (activity trackers, smartwatches, etc.), and devices worn by children under 14 |
+| Tamper-resistant microcontrollers and microprocessors | II | Class I microcontrollers etc. that have tamper detection, resistance and response, and are designed to target a level of protection of AVA_VAN 2 or 3 |
+| Hardware devices with security boxes | Critical product | Devices in enclosures with countermeasures against physical attacks. Payment terminals, HSMs (devices that generate and protect keys), tachographs |
+| Smart cards and secure elements | Critical product | Secure elements targeting a level of protection of at least AVA_VAN.4. Includes TPMs and SIMs (UICC) |
+
+</Compare>
+
+AVA_VAN is the level in Common Criteria (the international standard for evaluating the security of IT products) that expresses how far a product resists attack. Recital (8) of the implementing regulation explains that the tamper-resistant category and [secure elements](/guides/secure-element/) were separated using this level. Approaches to protecting chips are also covered in [What is secure boot](/guides/secure-boot/) and [eFuses and readout protection](/guides/efuse-readout-protection/).
+
+## How should you decide your product's category?
+
+<Steps>
+  <Step title="Write the product's core functionality in one sentence">
+    Write it in terms of what users buy it for, such as "locks and unlocks the front door of a home remotely". Do not include secondary functions.
+  </Step>
+
+  <Step title="Compare it with the descriptions in the implementing regulation">
+    Read not only the category names in Annexes III and IV, but also the technical descriptions and examples in the implementing regulation. If none applies, it is a general product.
+  </Step>
+
+  <Step title="List the categories of integrated components separately">
+    Record whether components such as microcontrollers and secure elements are important products. The category does not move, but this provides the basis for due diligence in selecting components (Article 13(5)).
+  </Step>
+
+  <Step title="Record the reasoning in the technical documentation">
+    Write down the category and the reasons for it so that you can explain them if asked by the authorities. For the contents, see [CRA technical documentation](/guides/cra-technical-documentation/).
+  </Step>
+</Steps>
+
+**When you are unsure of the category**, check what the product is mainly sold for (its core functionality) from the user manual and sales descriptions. This kind of uncertainty tends to arise with products that have several functions, such as an intercom with a camera. If you still cannot decide, preparing on the assumption of the stricter category reduces rework if the category is raised later. Either way, record the reasons for your decision in the technical documentation.
+
+## Summary
+
+- CRA products are divided into four categories, and the category is decided by the product's core functionality.
+- Routers, security cameras, baby monitors, smart locks and microcontrollers with security functions are Class I, [tamper](/guides/tamper-resistance/)-resistant microcontrollers are Class II, and secure elements are critical products.
+- The technical descriptions of the categories are in Implementing Regulation (EU) 2025/2392. Record the reasons for your decision in the technical documentation.
