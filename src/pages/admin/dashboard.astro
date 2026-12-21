@@ -23,9 +23,10 @@ const items: Item[] = [
     draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`, blocked: unfinished(article.body),
   })),
 ]
+const builtNow = Date.now()
 for (const queue of ['guides', 'articles'] as const) {
   const mine = items.filter(item => item.queue === queue)
-  const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date, blocked: item.blocked })))
+  const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date, blocked: item.blocked })), builtNow, queues[queue].perDay)
   for (const item of mine) item.day = days.get(item.id)
 }
 const builtAt = new Date()
@@ -104,7 +105,7 @@ const views = [
     <header class="appbar">
       <a href="#home" class="appbar-logo" aria-label="ホームへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /><span>管理画面</span></a>
       <div class="appbar-where"><span class="small muted">hkurashina.dev</span><b id="view-title">ホーム</b></div>
-      <span class="appbar-note small muted hide-sm">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に 1 本ずつ公開</span>
+      <span class="appbar-note small muted hide-sm">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides 3 本・記事 1 本を公開</span>
       <a class="icon-btn" href="/" target="_blank" rel="noopener" title="サイトを開く" aria-label="サイトを開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg></a>
     </header>
 

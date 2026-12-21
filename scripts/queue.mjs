@@ -1,10 +1,10 @@
-// The publishing queues: one guide and one article go live each day (see scripts/queue-core.mjs).
+// The publishing queues: three guides and one article go live each day (see scripts/queue-core.mjs).
 //
 //   npm run queue -- list [guides|articles]   each queue in order, with the day each piece goes live
 //   npm run queue -- add <name>...            put pieces at the end of their queue (<name> or <queue>/<name>)
 //   npm run queue -- add <name> --next        put a piece at the front (it goes live the next day)
 //   npm run queue -- remove <name>...         take pieces out of the queue (they stay drafts)
-//   npm run queue -- publish-next             the daily workflow: publish the first of each queue
+//   npm run queue -- publish-next             the daily workflow: publish the first of each queue (up to its per-day count)
 //   npm run queue -- plan                     renumber the queues 1, 2, 3… and write `status` for the editor
 //
 // <name> is the file name without the extension (for articles, the slug).
@@ -69,8 +69,8 @@ const find = given => {
 /** Renumbers each queue 1, 2, 3… and writes each piece's `status` line. */
 function writePlan() {
   let changed = 0
-  for (const items of Object.values(all)) {
-    const days = plan(items.map(asPlanItem))
+  for (const [queue, items] of Object.entries(all)) {
+    const days = plan(items.map(asPlanItem), Date.now(), queues[queue].perDay)
     ordered(items).forEach((item, index) => { item.queueNumber = index + 1 })
     for (const item of items) {
       const waits = item.draft && item.queueNumber !== undefined
@@ -84,14 +84,15 @@ if (command === 'publish-next') {
   const today = japanDay()
   const published = []
   for (const [queue, items] of Object.entries(all)) {
-    const next = ordered(items).find(item => !unfinished(item.body))
-    if (items.some(item => !item.draft && item.date === today)) console.log(`${queue} ${today}: already has one; nothing to publish`)
-    else if (!next) console.log(`${queue} ${today}: the queue is empty`)
-    else {
-      write(next, { draft: false, queue: undefined, updated: undefined, [queues[queue].dateField]: today })
-      Object.assign(next, { draft: false, queueNumber: undefined, date: today })
-      published.push(next.id)
-      console.log(`${queue} ${today}: published ${next.id} (${next.title})`)
+    const room = queues[queue].perDay - items.filter(item => !item.draft && item.date === today).length
+    const next = ordered(items).filter(item => !unfinished(item.body)).slice(0, Math.max(0, room))
+    if (room <= 0) console.log(`${queue} ${today}: already has ${queues[queue].perDay}; nothing to publish`)
+    else if (!next.length) console.log(`${queue} ${today}: the queue is empty`)
+    for (const item of next) {
+      write(item, { draft: false, queue: undefined, updated: undefined, [queues[queue].dateField]: today })
+      Object.assign(item, { draft: false, queueNumber: undefined, date: today })
+      published.push(item.id)
+      console.log(`${queue} ${today}: published ${item.id} (${item.title})`)
     }
   }
   writePlan()
@@ -101,7 +102,7 @@ if (command === 'publish-next') {
 } else if (command === 'list') {
   for (const [queue, items] of Object.entries(all)) {
     if (names.length && !names.includes(queue)) continue
-    const days = plan(items.map(asPlanItem))
+    const days = plan(items.map(asPlanItem), Date.now(), queues[queue].perDay)
     const list = ordered(items)
     console.log(`\n# ${queues[queue].label}（公開待ち ${list.length} 本・列の外の下書き ${items.filter(item => item.draft && item.queueNumber === undefined).length} 本・公開済み ${items.filter(item => !item.draft).length} 本）`)
     for (const [index, item] of list.entries()) console.log(`${String(index + 1).padStart(3)}  ${days.get(item.id) ?? '書きかけ  '}  ${item.id}  ${item.title}`)

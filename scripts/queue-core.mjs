@@ -1,9 +1,9 @@
 // The publishing queues, shared by the command (scripts/queue.mjs) and the dashboard (/admin/dashboard/).
 //
-// There are two queues, each putting out at most one piece a day: the guides (src/content/guides/)
-// and the articles (src/content/articles/: writeups, blog posts, news, interviews).
+// There are two queues: the guides (src/content/guides/), three a day, and the articles
+// (src/content/articles/: writeups, blog posts, news, interviews), one a day (`perDay`).
 // A piece waiting in a queue is a draft with a `queue:` number; the smallest number goes first.
-// A day that already has a published piece in that queue is skipped.
+// A day that already has `perDay` published pieces in that queue is full.
 // A waiting piece whose body still has a `<!-- … -->` note (a part left for the author to write) keeps its place
 // but is passed over: it gets no day and is not published until the note is gone.
 
@@ -11,8 +11,8 @@
 export const japanDay = (offset = 0, now = Date.now()) => new Date(now + 9 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10)
 
 export const queues = {
-  guides: { label: 'Guides', dir: 'src/content/guides', ext: '.mdx', dateField: 'published', cms: 'guides' },
-  articles: { label: '記事', dir: 'src/content/articles', ext: '.md', dateField: 'date', cms: null },
+  guides: { label: 'Guides', dir: 'src/content/guides', ext: '.mdx', dateField: 'published', cms: 'guides', perDay: 3 },
+  articles: { label: '記事', dir: 'src/content/articles', ext: '.md', dateField: 'date', cms: null, perDay: 1 },
 }
 
 /** Whether a body still has a part left for the author to write. */
@@ -23,14 +23,17 @@ export const waiting = items => items.filter(item => item.draft && item.queue !=
   .sort((a, b) => a.queue - b.queue || a.id.localeCompare(b.id))
 
 /** The day each waiting piece is expected to go live: Map(id → YYYY-MM-DD). */
-export function plan(items, now = Date.now()) {
-  const taken = new Set(items.filter(item => !item.draft).map(item => item.date))
+export function plan(items, now = Date.now(), perDay = 1) {
+  const used = new Map()
+  for (const item of items.filter(item => !item.draft)) used.set(item.date, (used.get(item.date) ?? 0) + 1)
   const days = new Map()
   // The daily run (00:00 in Japan) has already happened today, so the first free day is tomorrow.
   let offset = 1
   for (const item of waiting(items).filter(item => !item.blocked)) {
-    while (taken.has(japanDay(offset, now))) offset++
-    days.set(item.id, japanDay(offset++, now))
+    while ((used.get(japanDay(offset, now)) ?? 0) >= perDay) offset++
+    const day = japanDay(offset, now)
+    used.set(day, (used.get(day) ?? 0) + 1)
+    days.set(item.id, day)
   }
   return days
 }
