@@ -4,7 +4,7 @@
 // JavaScript origin) is public by design. Leave either value empty and the page shows the setup steps instead.
 export const analytics = {
   /** GA4 property ID (a number, from Admin → Property details). Measurement ID: G-9LRR33GY6T */
-  propertyId: '',
-  /** OAuth 2.0 client ID, ending in .apps.googleusercontent.com */
-  clientId: '',
+  propertyId: '571063278',
+  /** OAuth 2.0 client ID (Google Cloud project hkurashina-dev, personal account). Its secret is not used. */
+  clientId: '552009730777-iqjaq19s17v1fq5b82o7ro2ma57ickoq.apps.googleusercontent.com',
 }
