@@ -7,7 +7,7 @@ field: security
 summary: "32 バイトの name に 48 バイト読み込む、スタックのあふれの入門問題。戻り先には触らず、すぐ隣にある変数 admin を 0 以外に書き換えて win() を呼ばせるまでの記録。"
 draft: true
 status: "⏳ 2027/01/25 公開予定"
-queue: 47
+queue: 46
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyBof」の writeup。スタックのあふれで、戻り先ではなく隣の変数を書き換える。

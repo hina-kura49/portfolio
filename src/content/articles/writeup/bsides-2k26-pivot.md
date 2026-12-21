@@ -1,13 +1,12 @@
 ---
 title: "....// でパスのすり抜け（途中まで）｜BSides Algiers 2k26 Pivot writeup"
 slug: bsides-2k26-pivot
-date: 2026-12-19
+date: 2026-12-22
 kind: writeup
 field: security
 summary: "解き切れていない問題の、途中までの記録。read の相対パスの抜け道でファイルを読み、fetch の宛先検査の甘さと、中で待ち受ける管理用アプリを見つけたところで中断した。"
-draft: true
-status: "⏳ 2026/12/22 公開予定"
-queue: 1
+draft: false
+status: "🟢 公開中（2026/12/22）"
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Pivot」の writeup。解き切れていない。途中までの記録で、ファイルを読める穴と宛先検査の甘さを確かめたところまでを書く。

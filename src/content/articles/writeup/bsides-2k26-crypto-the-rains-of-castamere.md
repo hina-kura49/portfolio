@@ -7,7 +7,7 @@ field: security
 summary: "線形の式の値の真ん中 59 ビットだけが、5 回もらえる問題。法が 2^127 − 1 なのでビットを回して未知を 1 かたまりにし、差を取って b を消し、8 次元の格子で近い点を数え上げて秘密を戻した記録。"
 draft: true
 status: "⏳ 2026/12/26 公開予定"
-queue: 6
+queue: 5
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「The Rains of Castamere」の writeup。真ん中のビットだけが分かる 5 本の式から、格子で秘密を戻す隠れ数問題。

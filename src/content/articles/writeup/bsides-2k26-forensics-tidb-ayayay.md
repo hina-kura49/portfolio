@@ -7,7 +7,7 @@ field: security
 summary: "共有の TiDB に、誰も作っていない全権限のアカウントができた事件を pcap とログから追う問題。認証に失敗した COM_CHANGE_USER のあと権限確認が効かなくなる欠陥を使った顧客と、書き換えられたサイトを特定した記録。"
 draft: true
 status: "⏳ 2027/01/10 公開予定"
-queue: 27
+queue: 26
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「tidb ayayay」の writeup。失敗したユーザー切り替えのあとに権限確認が効かなくなる TiDB の欠陥を使った侵害を、pcap とログからたどる。

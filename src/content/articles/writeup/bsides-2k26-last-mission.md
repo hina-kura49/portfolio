@@ -7,7 +7,7 @@ field: security
 summary: "Qt の画面アプリが入った AppImage から、写真に隠されたフラグを取り出す問題。Linux の実機も upx も無い Mac の上で、AppImage を動かさずに開き、UPX を自前で展開して解いた記録。"
 draft: true
 status: "⏳ 2027/01/12 公開予定"
-queue: 29
+queue: 28
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「LastMission」の writeup。想定の道具が手元に無かったので、形式を読んで自分で展開する、という回り道をした。
