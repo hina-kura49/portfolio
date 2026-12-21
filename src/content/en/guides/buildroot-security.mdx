@@ -1,0 +1,105 @@
+---
+title: "Buildroot security: hardening options, LTS and checking CVEs"
+description: >-
+  This guide sets out how to secure embedded Linux built with Buildroot, based on the official manual and configuration files. It covers compiler hardening, the empty root password, the 3-year LTS, and checking CVEs with pkg-stats.
+definition: >-
+  Buildroot security means building hardening settings into the product image with Buildroot, the build system for small embedded Linux systems, checking the components you use for vulnerabilities, and staying on releases that continue to receive fixes.
+keyPoints:
+  - "Stack protection, RELRO, FORTIFY_SOURCE and PIE can be selected in the menu configuration and are also enabled by default"
+  - "In the default configuration the root password is empty and you can log in without a password. Always change this for products"
+  - "From 2025.02, the February release of each odd-numbered year is a 3-year LTS. Non-LTS releases are maintained only until the next release"
+  - "make pkg-stats shows whether the components in the current configuration have CVEs"
+faq:
+  - q: "What is Buildroot's default root password?"
+    a: >-
+      The default is empty. According to the configuration help, if it is left empty no root password is set and you can log in without a password. For products, disable root password login or set a different value on each unit.
+  - q: "How long is a Buildroot LTS?"
+    a: >-
+      According to the official manual, from 2025.02 the first release of each odd-numbered year (2025.02, 2027.02 and so on) is an LTS and is maintained for 3 years, overlapping the next LTS by 1 year. Non-LTS releases are maintained only until the next release.
+  - q: "CVEs we have fixed keep showing up in pkg-stats."
+    a: >-
+      If you list the CVE IDs in the package's IGNORE_CVES setting, Buildroot's CVE tracking tools ignore them. The manual says to use this when a patch fixes the issue or when the configuration is not affected. Record the reason in the patch or a comment.
+keywords:
+  - "Buildroot security"
+  - "Buildroot CVE"
+  - "Buildroot LTS"
+---
+Buildroot builds everything from the cross-compiler to the Linux image in one go, from settings chosen in a menu. Because it is simple to use and produces small images, it is widely used for small devices such as cameras and gateways.
+
+This article uses the [Buildroot manual](https://buildroot.org/downloads/manual/manual.html) and the [official configuration file](https://gitlab.com/buildroot.org/buildroot/-/blob/master/Config.in) to set out its hardening features, how to think about production builds, how to track vulnerabilities, and common gaps. Reviewing general Linux settings is covered in [Embedded Linux security hardening](/guides/embedded-linux-hardening/), and SBOM tools in [SBOM generation tools](/guides/sbom-tools/).
+
+## What hardening settings does Buildroot have?
+
+In Buildroot, compiler hardening is grouped under the "Build options" menu. The defaults on the main development branch as of December 2026 are listed below.
+
+<Compare caption="Buildroot compiler hardening settings (compiled from the official Config.in)">
+
+| Protection | Setting name | Default |
+| --- | --- | --- |
+| PIC/PIE (lets the program be placed at a different location each time) | `BR2_PIC_PIE` | Enabled |
+| Stack protection | `BR2_SSP_*` | strong if the compiler supports it, otherwise regular |
+| RELRO (makes tables harder to overwrite after loading) | `BR2_RELRO_*` | Full if PIE is supported, otherwise partial |
+| FORTIFY_SOURCE (detects dangerous use of functions) | `BR2_FORTIFY_SOURCE_*` | Conservative (level 1) |
+
+</Compare>
+
+[SELinux](/guides/selinux-embedded/) (mandatory access control) can also be used. According to the manual, the policy defaults to refpolicy, a public reference policy.
+
+## What should be reviewed for production builds?
+
+The most important thing is the **login settings**. According to `system/Config.in`, `BR2_TARGET_ENABLE_ROOT_LOGIN` (login with the root password) is enabled by default, and `BR2_TARGET_GENERIC_ROOT_PASSWD` (the root password) is empty by default. The help text says that if it is left empty, root can log in without a password.
+
+<Steps>
+  <Step title="Decide on root login">
+    Disable root password login, or set a different value on each unit at the factory. Writing the same value for every unit into the configuration file leads to the same thing as the [default password problem](/guides/iot-default-password/).
+  </Step>
+
+  <Step title="Check compiler hardening">
+    It is enabled by default, but drops a level if the compiler you use does not support it. Also decide whether to raise the FORTIFY_SOURCE level.
+  </Step>
+
+  <Step title="Remove debug settings">
+    Remove debug components added during development, and login terminals (getty), from the product configuration.
+  </Step>
+
+  <Step title="Align on an LTS release">
+    Choose an LTS release with its maintenance period in mind (see the next section).
+  </Step>
+</Steps>
+
+## How should vulnerability information be tracked?
+
+According to the manual, Buildroot makes a release every 3 months (February, May, August and November) and a bug-fix release every month. From 2025.02, **the first release of each odd-numbered year is a 3-year LTS**.
+
+<Compare caption="Buildroot releases and maintenance periods (compiled from the official manual)">
+
+| Type | Examples | Maintenance |
+| --- | --- | --- |
+| LTS | 2025.02, 2027.02, 2029.02 | 3 years (overlaps the next LTS by 1 year) |
+| Non-LTS releases | 2025.05, 2025.08, 2025.11 | Until the next release |
+| Bug-fix releases | 2025.02.1, 2025.02.2 | For the maintenance period of the base release |
+
+</Compare>
+
+According to the [LTS page](https://buildroot.org/lts.html), LTS releases get weekly maintenance, vulnerability tracking at security.buildroot.org, and backports of fixes from the main branch.
+
+Check the components in your own product with the build tools.
+
+- **`make pkg-stats`**: Outputs, as HTML and JSON, whether known [CVEs](/guides/cve/) apply to the components in the current configuration and whether newer versions exist
+- **Check from the SBOM**: Generate a CycloneDX [SBOM](/guides/sbom/) from the output of `make show-info`, and compare it with NVD (the US vulnerability database) data using `support/scripts/cve-check`
+- **Exclude CVEs that do not apply**: List them in the package's `IGNORE_CVES`. Use this when a patch fixes the issue or when the configuration is not affected
+- **Get the names right**: Matching against CVEs uses CPE (a standard format for identifying products). If it does not match, fix the `CPE_ID` settings
+
+## What are the common gaps?
+
+- **Shipping with an empty root password.** Because that is the default, it remains unless you consciously change it
+- **Staying on a non-LTS release.** Maintenance ends as soon as the next release comes out
+- **Packages you added yourself have no CPE.** They cannot be matched against CVEs, and getting no results is misread as "safe"
+- **Not recording reasons in IGNORE_CVES.** The reason for excluding a CVE is lost and cannot be re-checked later
+- **Not tracking the kernel and bootloader separately.** Vendor kernels and U-Boot brought in from outside Buildroot must be tracked yourself ([U-Boot secure boot](/guides/uboot-secure-boot/))
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to use">
+  Check logins and settings only on your own company's devices or on devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["Compiler hardening is enabled by default. It may drop a level depending on compiler support","The default root password is empty. Always change it for products","From 2025.02, the February release of each odd-numbered year is a 3-year LTS","Check CVEs with make pkg-stats and the SBOM, and record reasons in IGNORE_CVES"]} />

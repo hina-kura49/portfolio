@@ -1,0 +1,130 @@
+---
+title: "3D printer security: protecting a device with heat and motion from remote attack"
+description: >-
+  3D printer security, explained from the characteristics of a device that has heaters and motors and receives print instructions over the network. This guide covers the most targeted entry points, cases published as CVEs, the protections that prevent fires, and what manufacturers and users should check.
+definition: >-
+  3D printer security means protecting 3D printers, which have heaters and motors and receive print instructions over the network, from being operated by others or having their print data stolen. It considers not only information leaks but also harm to physical safety, such as fire.
+keyPoints:
+  - "A 3D printer has a hot heater and moving motors. If it is taken over, physical safety is at stake"
+  - "The most targeted entry points are the web management interface, remote operation mechanisms, print files, and firmware updates"
+  - "Published cases include CSRF in the management interface and a gap that, depending on settings, lets authentication be bypassed"
+  - "The firmware's thermal protection (thermal runaway protection) also serves as a last line of defense for security"
+faq:
+  - q: "What happens if a 3D printer is taken over?"
+    a: >-
+      Prints can be started or stopped without permission, and print data (design information) may be stolen. If the firmware is also rewritten, the heater's thermal protection can be removed, which could lead to a fire.
+  - q: "Is it fine to expose OctoPrint directly to the internet?"
+    a: >-
+      OctoPrint's official blog clearly advises against exposing it directly to the internet. It recommends using it remotely through a VPN or another mechanism with authentication.
+  - q: "Are print files distributed online safe?"
+    a: >-
+      A G-code file is itself a set of commands to the printer. It also contains temperature and motion commands, so it is safer to get it from a trusted source and re-slice it (convert it into commands) yourself.
+keywords:
+  - "3D printer security"
+  - "3D printer vulnerability"
+  - "OctoPrint security"
+---
+
+A 3D printer is a device that builds objects from design data by layering resin or other materials. Recent models connect to Wi-Fi, so you can start prints from a smartphone or the cloud and watch progress through a camera. What sets them apart from other home appliances is that they have a hot heater for melting the resin and moving motors. This article explains the entry points most targeted on 3D printers, published cases, and what manufacturers and users should check.
+
+<Terms>
+  <Term name="G-code">
+    A format for writing commands to 3D printers and machine tools. It lists things such as where to move and what temperature to heat to.
+  </Term>
+
+  <Term name="Slicer">
+    Software that converts 3D shape data into G-code layer by layer.
+  </Term>
+
+  <Term name="OctoPrint">
+    Open-source software for operating a 3D printer from a web interface. It is installed on a small computer connected to the printer.
+  </Term>
+
+  <Term name="CSRF (Cross-Site Request Forgery)">
+    An attack that, simply by having a user open another site, makes the device receive commands sent with that user's privileges.
+  </Term>
+</Terms>
+
+## Why do 3D printers need more care than other home appliances?
+
+The problems caused when a 3D printer is taken over fall into three types.
+
+<Compare caption="Types of harm that can occur with 3D printers">
+
+| Type | Examples |
+| --- | --- |
+| Physical safety | Keeping the heater on without stopping, moving parts when someone has a hand inside |
+| Information | Print data (design information) or camera video being stolen |
+| Work | Prints being stopped, or parts deliberately made weak |
+
+</Compare>
+
+When a company uses them for prototyping or manufacturing parts, the print data itself is valuable design information. Even at home, the camera video can show what a room looks like.
+
+## Which entry points are most targeted?
+
+- **The web management interface**: The interface of the printer itself or of control software such as OctoPrint. This is covered in detail in "[Vulnerabilities in IoT device management interfaces](/guides/iot-web-admin/)"
+- **Remote operation mechanisms**: The cloud, apps, and settings for connecting from outside the home
+- **Print files**: G-code, and 3D data opened in a slicer
+- **[Firmware](/guides/what-is-firmware/) updates**: The mechanism that rewrites the software inside the printer
+
+## What do published cases show?
+
+Here are examples of different types from NVD records. The purpose is not to blame any particular company or software, but to understand which types of weakness tend to appear.
+
+### CSRF in the management interface
+
+[CVE-2021-34086](https://nvd.nist.gov/vuln/detail/CVE-2021-34086) is a record that, on 3D printers such as the Ultimaker S3 and S5, the API of the web server inside the printer was vulnerable to CSRF and did not verify incoming requests. Someone on the same network could send commands to the printer through the user's browser.
+
+### Depending on settings, authentication can be bypassed
+
+[CVE-2024-32977](https://nvd.nist.gov/vuln/detail/CVE-2024-32977) is a record that, in OctoPrint versions up to 1.10.0, if the setting that logs in automatically from inside the home (autologinLocal) was enabled, authentication could be bypassed even from outside by spoofing the source IP address. OctoPrint issued an [official advisory](https://github.com/OctoPrint/OctoPrint/security/advisories/GHSA-2vjq-hg5w-5gm7) and released a fixed version.
+
+The assumption that "it's safe because it's inside the home" collapses as soon as the system is exposed to the outside. OctoPrint's official blog ([A Guide To Safe Remote Access of OctoPrint](https://octoprint.org/blog/2018/09/03/safe-remote-access/)) also strongly advises against exposing it directly to the internet. As the reason, it explains that the printer has heaters and motors, and if it is taken over, firmware without thermal protection could be flashed onto it, which could lead to a fire.
+
+### Commands inside the print process
+
+[CVE-2023-41047](https://nvd.nist.gov/vuln/detail/CVE-2023-41047) is a record that, in OctoPrint versions up to 1.9.2, a malicious administrator could craft a G-code script to run code on the computer running OctoPrint. It is an example of how print commands can contain mechanisms that reach beyond the printer.
+
+## Why does thermal protection matter?
+
+Many 3D printers have thermal protection in their firmware called "thermal runaway protection". The [official documentation](https://marlinfw.org/docs/features/thermal_protection.html) of the open-source firmware Marlin describes it as a mechanism that watches for the case where the temperature sensor stops returning correct values, the firmware leaves the heater on, and a fire could result. The same documentation also says that you must not disable the protection to clear errors.
+
+From a security perspective, this protection is the "last line of defense". Even if the network protections are broken, damage can be limited as long as the firmware's thermal protection remains. That is exactly why preventing firmware from being rewritten (updates that verify [signatures](/guides/firmware-signing/)) matters.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Add authentication and CSRF countermeasures to the management interface">
+    Check that the printer's web interface and API have login, and countermeasures against CSRF and clickjacking.
+  </Step>
+
+  <Step title="Stop trusting things because they are inside the home">
+    Do not skip authentication based only on the source IP address or on whether a request comes from the home network.
+  </Step>
+
+  <Step title="Sign firmware updates">
+    Verify signatures in the [update mechanism](/guides/ota-update-security/) so that firmware with the thermal protection removed cannot be installed.
+  </Step>
+
+  <Step title="Have thermal protection in both software and hardware">
+    In addition to the firmware's thermal protection, consider protection from components that work even if the software is taken over, such as a thermal fuse.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Examining another company's devices without permission can violate laws or contracts. Tests that remove the thermal protection carry a risk of fire, so set up a test environment and supervision, and do them only on your own products or on devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Update the printer itself and the control software
+- Do not expose the management interface directly to the internet. When using it from outside the home, go through the manufacturer's cloud or a VPN
+- While printing, stay nearby as much as possible or watch through a camera. Install a smoke detector nearby
+- Get print files from trusted sources
+
+## Which regulations apply?
+
+Internet-connected consumer 3D printers may fall under Japan's [JC-STAR ★1](/guides/jc-star-level1/), the EU [CRA](/guides/cra-overview/) and [EN 18031](/guides/en-18031/), the UK [PSTI Act](/guides/uk-psti/), and others. For industrial printers used in factories, also see "[Industrial IoT security](/guides/industrial-iot-security/)".
+
+<KeyPoints title="Summary" items={["A 3D printer has a heater and motors, and if it is taken over, physical safety is at stake","The entry points are the management interface, remote operation mechanisms, print files and firmware updates","Published cases include CSRF in the management interface and a gap that, depending on settings, lets authentication be bypassed","The firmware's thermal protection is the last line of defense. Prevent it from being rewritten with signatures"]} />

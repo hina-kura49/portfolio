@@ -1,0 +1,114 @@
+---
+title: "What is security.txt: location, every field, signing, and common mistakes"
+description: >-
+  security.txt is a small file that puts your vulnerability contact details at a fixed location on your site. This covers where and how RFC 9116 says to serve it, the eight fields plus the CSAF field, signing and expiry in practice, and common mistakes.
+definition: >-
+  security.txt is a text file placed at /.well-known/security.txt on a site, listing contact details and the location of the disclosure policy so that people who find vulnerabilities can reach the maker. Its format is defined in RFC 9116.
+keyPoints:
+  - "The location is /.well-known/security.txt. Serve it over HTTPS as text/plain with utf-8"
+  - "Only two fields are required: Contact and Expires. Expires is recommended to be no more than a year ahead"
+  - "The file applies only to the domain it was fetched from. It does not apply to subdomains"
+  - "Combining an OpenPGP signature with Canonical lets you notice tampering or a misrepresented location"
+  - "Having the file does not mean you have authorized testing or investigation"
+faq:
+  - q: "Is it illegal not to publish security.txt?"
+    a: >-
+      ETSI EN 303 645 and the CRA require you to make a vulnerability contact available, but they do not name the security.txt format. security.txt is commonly used as a way to make that contact easy to find. This is not legal advice, so confirm decisions for each product with a specialist.
+  - q: "What happens when Expires passes?"
+    a: >-
+      Under RFC 9116, a file past its expiry is treated as stale. Outdated contact details mislead reporters, so the RFC says that in some cases having no file is better than having outdated information. Decide who is responsible for updating it.
+  - q: "Does it need to be placed for each product or each domain?"
+    a: >-
+      The file applies only to the domain it was fetched from, so place it on every domain reporters will look at, such as product sites and the APIs of companion apps. The contents can be the same.
+  - q: "What is the CSAF field in security.txt for?"
+    a: >-
+      It is for makers that publish machine-readable advisories (CSAF) to point to the entry point of their advisory list (provider-metadata.json). The CSAF 2.0 standard requires it of makers that distribute CSAF.
+keywords:
+  - "what is security.txt"
+  - "security.txt example"
+  - "RFC 9116"
+  - "security.txt Expires field"
+  - "security.txt well-known location"
+---
+security.txt is a text file placed at a fixed location on a site, listing contact details and the location of the disclosure policy so that people who find vulnerabilities can reach the maker. Its format is defined in [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html) (April 2022) from the IETF (the body that sets technical standards for the internet).
+
+The main fields and a short example were introduced in the [article on PSIRTs](/guides/psirt/). This article covers what was left out there: the rules for where and how to serve the file, every field, signing and expiry in practice, and common mistakes. The "content of the commitment" that the file points to is covered in the [article on vulnerability disclosure policies](/guides/vulnerability-disclosure-policy/).
+
+## Where and how should it be placed?
+
+Here are the rules in RFC 9116. All of them exist so that reporters and parsing tools can find the file without confusion.
+
+<Compare caption="Where and how to serve security.txt (compiled from sections 3 and 4 of RFC 9116)">
+
+| Rule | Details |
+| --- | --- |
+| Location | Place it at `/.well-known/security.txt` (required) |
+| Legacy location | `/security.txt` at the top level may also be used for backward compatibility. If both exist, the one under `/.well-known/` is used |
+| Transport | Serve it over HTTPS (required) |
+| Format | `text/plain`, with the charset declared as `utf-8` (required) |
+| Scope | Only the domain or IP address it was fetched from. It does not apply to subdomains or parent domains |
+
+</Compare>
+
+What device manufacturers most often miss is **scope**. Placing it on the corporate site does not cover the product site or the domain of the cloud API that companion apps talk to. Place it on each domain reporters are likely to look at. If you want to describe scope in more detail, the RFC recommends doing so on the page the Policy field points to.
+
+## What fields are there?
+
+RFC 9116 created an IANA (the organization that manages numbers and names on the internet) registry of "security.txt fields". The following eight were registered initially. Only Contact and Expires are required; the rest are optional.
+
+<Compare caption="security.txt fields (compiled from sections 2.5 and 6.2 of RFC 9116)">
+
+| Field | Required? | Can appear more than once? | Contents |
+| --- | --- | --- | --- |
+| Contact | Required | Yes | Contact method (email, phone, web page). List in order of preference |
+| Expires | Required | Once only | The date and time after which this file is stale. Recommended to be no more than a year ahead |
+| Policy | Optional | Yes | The [disclosure policy](/guides/vulnerability-disclosure-policy/) page |
+| Encryption | Optional | Yes | Location of a key for encrypting reports |
+| Acknowledgments | Optional | Yes | A page thanking reporters |
+| Preferred-Languages | Optional | Once only | Languages you would like reporters to use. If absent, English is assumed |
+| Canonical | Optional | Yes | The URL where this file is meant to be located |
+| Hiring | Optional | Yes | A page for security job openings |
+
+</Compare>
+
+Fields are added to the registry over time. For example, OASIS's advisory format [CSAF 2.0](https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html) requires makers that distribute CSAF to include at least one `CSAF` field in security.txt pointing to the entry point of their advisory list (`provider-metadata.json`) (section 7.1.8). If you publish machine-readable advisories or [VEX](/guides/vex/), this is the entry point.
+
+If Preferred-Languages is omitted, English is assumed, so if you want to receive reports in Japanese, write something like `ja, en`.
+
+## What are signing and Canonical for?
+
+If a site is compromised, the contact details in security.txt could be rewritten to point to the attacker (section 5.1 of the RFC). So that this can be noticed, the RFC recommends signing the file with an OpenPGP (a signing and encryption scheme used for email and more) **cleartext signature**.
+
+A signature alone does not tell you "where the file is supposed to be located". That is why Canonical holds the intended URL. The RFC says that if the URL the file was fetched from is not among the Canonical values, its contents should not be trusted. Using both a signature and Canonical makes it easier to spot files copied to another location or files that have been altered.
+
+## How should Expires be managed?
+
+Expires is required, and a file past it is treated as stale (section 2.5.5). The RFC recommends not setting it more than a year ahead.
+
+<Steps>
+  <Step title="Set a fairly short expiry">
+    Keep it within a year and align it with your review cycle. For example, if you review every six months, set the expiry a little over six months ahead.
+  </Step>
+
+  <Step title="Decide who updates it and when">
+    Do not rely on a single person; put it on the team's schedule. Make sure a reminder arrives before it expires.
+  </Step>
+
+  <Step title="Review the contents at every update">
+    Check that the contact is still read, that the Policy URL is not broken, and that the key is not outdated, then sign it again.
+  </Step>
+</Steps>
+
+Section 5.3 of the RFC goes as far as saying that outdated contact details mislead reporters, so in some cases **having no file is better than having outdated information**. After publishing it, keep reviewing it as part of running your contact point.
+
+## What are the common mistakes?
+
+- **Expires is missing or has passed.** It is a required field.
+- **It is placed only at the top-level `/security.txt`.** The defined location is `/.well-known/`.
+- **The Content-Type is `text/html`.** Depending on how the site is built, a "not found" page may be returned with 200 (the status code for success), so an HTML page appears to be security.txt.
+- **Contact is a personal address.** It stops working when that person leaves.
+- **It is not placed on other domains.** Product sites and API domains are often missed.
+
+Also, section 5.5 of the RFC says that **the existence of the file neither grants nor denies permission for testing or investigation**. What may be tested is written in the disclosure policy. Investigate other people's systems only within the scope you are authorized for.
+
+<KeyPoints title="Summary" items={["Place security.txt at /.well-known/security.txt, served over HTTPS as text/plain with utf-8","Contact and Expires are required. Keep Expires within a year","It applies only to the domain it was fetched from, so place it on product and API domains too","A signature and Canonical let you notice tampering or a misrepresented location","The file is not permission to investigate. Write what may be tested in the disclosure policy"]} />

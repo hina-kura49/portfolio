@@ -1,0 +1,84 @@
+---
+title: "What is AMNESIA:33: 33 flaws in open-source TCP/IP stacks"
+description: >-
+  AMNESIA:33 is a set of 33 vulnerabilities, disclosed in December 2020, in four open-source TCP/IP stacks including uIP and picoTCP. This guide covers what happened, where the weaknesses were, and what manufacturers should check.
+definition: >-
+  AMNESIA:33 is the collective name for 33 vulnerabilities, disclosed by Forescout in December 2020, in four open-source TCP/IP stacks used in embedded devices. Most are memory handling errors that could lead to remote denial of service or code execution.
+keyPoints:
+  - "Affected are four stacks, uIP, picoTCP, FNET and Nut/Net, and those derived from them"
+  - "CERT/CC's vulnerability note VU#815128 was published on 8 December 2020, and JVN's JVNVU#96491057 on 9 December"
+  - "Almost all are caused by memory handling errors, and Forescout rates four of them as critical"
+  - "Some stacks are no longer developed, and where no fixed version will be released, migration to a different stack is needed"
+faq:
+  - q: "What is the difference between AMNESIA:33 and Ripple20?"
+    a: >-
+      Ripple20 is a set of flaws in a single commercial stack from Treck, while AMNESIA:33 is a set of flaws in four open-source stacks. Both are caused by memory handling errors in TCP/IP stacks, and both spread to many products through those components.
+  - q: "If it is an open-source component, can't we just fix it ourselves?"
+    a: >-
+      You can, but if development of the original component has ended, you will have to keep maintaining the fixed version yourself. JVN notes that because development of uIP, Contiki-OS and picoTCP has ended, migration to a successor also needs to be considered.
+  - q: "How can we check whether our devices are affected?"
+    a: >-
+      Find the name and version of the TCP/IP stack included in the firmware, and compare it with the versions in the JVN and CERT/CC notes. Forescout has also published a tool for finding affected components.
+keywords:
+  - "AMNESIA:33"
+  - "uIP picoTCP vulnerability"
+  - "open-source TCP/IP stack vulnerability"
+---
+AMNESIA:33 is the collective name for 33 vulnerabilities in four open-source TCP/IP components, disclosed in December 2020 by the US security company Forescout. A TCP/IP component (stack) is the software that handles the lowest layer a device uses to communicate over a network. Components built to run even on small microcontrollers were widely embedded in sensors, control equipment, network equipment and more.
+
+This article covers what happened, where the weaknesses were, how far the impact spread, lessons for manufacturers, and what to check on today's devices. The case of a commercial component disclosed half a year earlier is covered in [Ripple20](/guides/ripple20/).
+
+## What happened with AMNESIA:33?
+
+CERT/CC published vulnerability note [VU#815128](https://kb.cert.org/vuls/id/815128) on 8 December 2020, and Japan's JVN published [JVNVU#96491057](https://jvn.jp/vu/JVNVU96491057/) on 9 December. The flaws were found by Jos Wetzels, Stanislav Dashevskyi, Amine Amri and Daniel dos Santos of Forescout.
+
+<Compare caption="Components affected by AMNESIA:33 (compiled from JVNVU#96491057)">
+
+| Component | Affected versions | Main use |
+| --- | --- | --- |
+| uIP (including the versions in Contiki-OS and Contiki-NG) | uIP 1.0 and earlier, Contiki-OS 3.0 and earlier, Contiki-NG 4.5 and earlier | Small microcontrollers |
+| picoTCP, picoTCP-NG | picoTCP 1.7.0 and earlier, picoTCP-NG 2.0.0 and earlier | Embedded |
+| FNET | 4.6.3 | Microcontrollers |
+| Nut/Net | 5.1 and earlier | Networking component of Nut/OS |
+
+</Compare>
+
+CERT/CC notes that other projects that inherited code from these components, such as Apache NuttX and open-iscsi, also inherited some of the flaws. Forescout's [public page](https://www.forescout.com/research-labs/amnesia33/) rates four of the 33 as critical and estimates that products from more than 150 vendors are affected.
+
+## Where were the weaknesses?
+
+Both CERT/CC and JVN summarize the cause as "memory handling errors". For example, uIP's [CVE-2020-13987](https://www.cve.org/CVERecord?id=CVE-2020-13987) is an error that reads outside the allocated buffer when computing the checksum value used to verify IP traffic.
+
+The networking component is the first to receive traffic arriving from outside. If it reads or writes without checking the length or contents of the incoming traffic, the following can happen.
+
+- **Reading out of bounds.** The device stops, or internal information leaks.
+- **Writing out of bounds.** The device's behavior may be hijacked.
+- **Processing never finishes because of unexpected values.** The device stops responding (denial of service).
+
+Devices built on small microcontrollers often lack the memory protection mechanisms found on PCs, so a single error tends to be severe. Ways to reduce these kinds of errors in C are covered in [Memory safety in embedded systems](/guides/memory-safety-embedded/).
+
+## Why did the impact spread?
+
+Anyone can freely incorporate open-source components. As a result, branches form: one company modifies the original component, and another company uses that modified version. Even when a fix goes into the original component, it does not automatically reach the branches.
+
+In addition, JVN notes that because development of uIP, Contiki-OS and picoTCP has ended, migration to successor products also needs to be considered. CERT/CC's vulnerability note also lists vendors that replied that their products were out of support and would not be fixed. This is an example of how **the end of a component's development leads to products that cannot be fixed**.
+
+## What should manufacturers learn?
+
+1. **Manage versions and origins for open-source components too.** In the [SBOM](/guides/sbom/) (list of components), if you modified a component, record the original version it was based on as well.
+2. **Choose components that are still being developed.** When choosing, check whether fixed versions will continue to be released and whether there is a vulnerability contact.
+3. **For modified components, decide on a process for pulling in upstream fixes.** Regularly compare against fixes to the original component.
+4. **Consider the product's [support period](/guides/cra-support-period/) together with the component's support period.** If the component's support ends first, plan the migration in advance.
+
+## What to check on today's devices
+
+| Point to check | Where to look |
+| --- | --- |
+| Identifying the component | Whether the firmware includes uIP, picoTCP, FNET, Nut/Net or a derivative of them |
+| Version | Whether it is newer than the affected versions in the notes. If it is a modified version, whether the fixes have been pulled in |
+| Component lifetime | Whether development of the original component is continuing. If it has ended, whether there is a migration plan |
+| Robustness against malformed traffic | Whether it stops on traffic with abnormal length or contents ([Fuzzing embedded systems](/guides/fuzzing-embedded/)) |
+
+Test network traffic only on your own devices or devices you have permission to test, on a network isolated from everything else.
+
+<KeyPoints title="Summary" items={["AMNESIA:33 is a set of 33 vulnerabilities in four open-source TCP/IP components","Almost all are caused by memory handling errors that do not check incoming traffic","Because of modifications and derivative branches, fixed versions had trouble reaching products","Components whose development has ended get no fixed versions, so migration is needed","Manage component versions, origins and lifetimes together with the SBOM"]} />

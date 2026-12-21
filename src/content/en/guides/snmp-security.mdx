@@ -1,0 +1,106 @@
+---
+title: "SNMP security: why a device's monitoring interface leaks information and settings"
+description: >-
+  SNMP security for devices, explained through the difference between v1/v2c community strings and v3 authentication and encryption, common configuration gaps, a CISA alert, and a vulnerability listed in KEV. A summary, based on RFCs and government documents, of what device manufacturers should check before shipping.
+definition: >-
+  SNMP security means protecting the mechanism used to read the state of network devices and change their settings (SNMP) so that it does not become a channel for information leaks or takeovers. Because v1 and v2c send their shared secret in plain text, the key is to use SNMPv3, which has authentication and encryption, and to limit what information is exposed and who can reach it.
+keyPoints:
+  - "SNMP v1 and v2c allow reads and writes based on a shared secret called a community string, which travels across the network in plain text"
+  - "SNMPv3 has per-user authentication and encryption, but switching to v3 alone is not enough; you also need to limit what is exposed and who can reach it"
+  - "Leaving the default community string, enabling writes, and being reachable from outside are common configuration gaps on devices"
+  - "In 2025, a vulnerability in SNMP processing (CVE-2025-20352) was exploited and added to CISA's KEV"
+faq:
+  - q: "If we do not use SNMP, can we turn it off?"
+    a: >-
+      Turning it off is the safe choice. An SNMP listener not used for monitoring should be off in the shipped state, with the design letting those who need it turn it on.
+  - q: "Is switching to SNMPv3 enough to be secure?"
+    a: >-
+      Not by itself. The CISA alert (TA17-156A) recommends using only v3 with both authentication and encryption enabled, limiting the exposed information with views, and restricting who can reach the device with ACLs. Even v3 does not protect against vulnerabilities in SNMP processing itself.
+  - q: "If only the read-only community string leaks, is there any harm?"
+    a: >-
+      There can be. The device's model number, serial number, network configuration and so on can be read. For printers, there is a case where the default password could be derived from the serial number, and with the 2025 Cisco vulnerability, the read-only community string alone was enough to make the device reboot.
+keywords:
+  - "SNMP security device"
+  - "SNMPv3 configuration"
+  - "SNMP community string risk"
+  - "SNMP vulnerability"
+---
+
+Many network-connected devices, such as routers, switches, printers, UPSs and cameras, can be monitored through a mechanism called SNMP. It is essential for monitoring, but **SNMP is an interface that exposes a device's information all in one place, and it can also be an interface for changing settings**. This article covers how SNMP is protected, common configuration gaps, published weaknesses, and what manufacturers should check.
+
+<Terms>
+  <Term name="SNMP (Simple Network Management Protocol)">
+    A communication protocol for reading the state of network devices and changing their settings. Devices usually listen on UDP port 161, and notifications (traps) are sent to port 162.
+  </Term>
+
+  <Term name="MIB and OID (Management Information Base / Object Identifier)">
+    The list of information a device exposes (MIB), and the number attached to each item in it (OID).
+  </Term>
+
+  <Term name="Community string">
+    The shared secret used in v1 and v2c to allow reads and writes. Separate ones are set for reading and writing.
+  </Term>
+</Terms>
+
+## How is SNMP protected?
+
+SNMP has three main versions, and the strength of their protection differs greatly.
+
+<Compare caption="SNMP versions and how their protection differs">
+
+| Version | Verifying the other party | Encryption | Main weaknesses |
+| --- | --- | --- | --- |
+| v1, v2c | Community string (shared secret) | None | The secret travels in plain text and can be learned by sniffing |
+| v3 (authentication only) | Per-user keys to detect tampering | None | The contents can be read |
+| v3 (authentication and encryption) | Per-user keys | Yes | Depends on configuration and implementation |
+
+</Compare>
+
+SNMPv3 protection is defined by the User-based Security Model (USM) in the IETF's [RFC 3414](https://www.rfc-editor.org/rfc/rfc3414) (December 2002). In addition to detecting message tampering, verifying the sender, and keeping contents confidential, it guards against resending (replay) by using the device's boot count and time to reject old messages that fall outside a 150-second time window.
+
+However, the methods originally defined in RFC 3414 were HMAC-MD5-96 and HMAC-SHA-96 for authentication and DES for encryption. Since then, methods using [AES](/guides/aes-embedded/) for encryption ([RFC 3826](https://www.rfc-editor.org/rfc/rfc3826)) and SHA-2 for authentication ([RFC 7860](https://www.rfc-editor.org/rfc/rfc7860), April 2016) have been added. RFC 7860 makes the SHA-256 method mandatory to implement. **In newly built devices, make these newer methods available, not just the old ones.**
+
+## Where are the common configuration gaps?
+
+- **Shipping with the default community string.** Widely known strings such as "public", or strings that are the same on every unit, should be assumed to be known to attackers. Rules for default credentials are covered in "[Regulation of default passwords on IoT devices](/guides/iot-default-password/)".
+- **Writes are enabled.** If the write community string is learned, settings can be changed. If it is only for monitoring, make it read-only.
+- **Only v1 and v2c are available.** The secret travels across the network in plain text.
+- **It is reachable from outside.** Devices whose port 161 can be reached from the internet are searched for from all over the world. How to check open interfaces is covered in "[Open ports on IoT devices](/guides/iot-open-ports/)".
+- **Exposed information is not limited.** Serial numbers, or values that lead to credentials for other functions, can sometimes be read from the MIB. The [printer example](/guides/printer-security/) introduces a case (CVE-2024-51978) where the default administrator password could be derived from a serial number obtained through an SNMP query.
+
+## Published weaknesses and government advisories
+
+The US CISA, in its 5 June 2017 alert "[TA17-156A: Reducing the Risk of SNMP Abuse](https://www.cisa.gov/ncas/alerts/TA17-156A)", warned that in v1 and v2 the community string travels in plain text and can be abused after being sniffed, and recommended the following.
+
+- Use only SNMPv3, with both authentication and encryption enabled
+- Use different passwords for authentication and encryption, and separate read and write privileges
+- Limit the OIDs exposed to only those needed, using views
+- Restrict who can reach the device with ACLs, and separate management traffic onto a different network
+
+On 24 September 2025, Cisco disclosed a stack overflow (a bug that writes past a fixed size in memory, [CVE-2025-20352](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-snmp-x4LPhte)) in the SNMP processing of IOS and IOS XE. According to Cisco's advisory, all versions of SNMP were affected: with a read-only community string or v3 credentials, an attacker could make the device reboot, and with administrator credentials as well, could run code as root on IOS XE. Exploitation was confirmed, and according to the [NVD record](https://nvd.nist.gov/vuln/detail/CVE-2025-20352) it was added to CISA's [KEV](/guides/kev/) on 29 September 2025. This is an example showing that **even using v3 does not protect against vulnerabilities in SNMP processing itself**.
+
+## What should device manufacturers check?
+
+<Steps>
+  <Step title="Keep it off in the shipped state">
+    For devices where many users do not use SNMP, keep it off by default and let those who need it turn it on. When it is enabled, always require the user to set a community string or v3 credentials.
+  </Step>
+
+  <Step title="Make the newer v3 methods available">
+    Make SHA-2 available for authentication and AES for encryption, and allow v1 and v2c to be turned off.
+  </Step>
+
+  <Step title="Review the exposed information">
+    Read through the MIB and check that there are no values that would be harmful to expose, such as serial numbers, credentials, or internal network information. Keep writable OIDs to a minimum.
+  </Step>
+
+  <Step title="Test SNMP processing">
+    Parsing incoming SNMP packets includes processing that runs before authentication. Include it in testing that sends malformed packets ([fuzzing](/guides/fuzzing-embedded/)).
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Sending SNMP queries to other people's devices or trying to guess their community strings can be against the law. Do these checks only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["In SNMP v1 and v2c the community string travels in plain text; v3 has per-user authentication and encryption","For v3, make SHA-2 available for authentication and AES for encryption","Default community strings, enabled writes, reachability from outside and overexposure are common configuration gaps","CVE-2025-20352 showed that even v3 does not protect against vulnerabilities in SNMP processing"]} />

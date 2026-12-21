@@ -1,0 +1,103 @@
+---
+title: "What is an image recognition backdoor: a hidden trigger that lets one sticker change an AI's decision"
+description: >-
+  An image recognition backdoor is planted in a model during training and changes its decision only when a specific mark, such as a sticker or an everyday object, appears. Drawing on research such as BadNets, this guide covers how backdoors are planted, why they are hard to find, and how device manufacturers can prepare.
+definition: >-
+  An image recognition backdoor is a hidden way in, created by tampering with training data or a model, so that the model normally classifies correctly but gives the attacker's chosen result only when a specific mark (the trigger) appears.
+keyPoints:
+  - "Normal accuracy barely drops, so ordinary testing rarely finds it"
+  - "BadNets made a stop sign with a sticker on it be classified as a speed limit sign"
+  - "For physical backdoors that use everyday objects as triggers, four existing defenses were reported not to work"
+  - "The ways in are outsourced training, other people's pre-trained models, and collected data"
+  - "Prepare by recording where models and data come from, inspecting for backdoors, and designing so the system does not rely solely on the model's decision"
+faq:
+  - q: "What is the difference between a backdoor and an adversarial example?"
+    a: >-
+      An adversarial example exploits weaknesses in an ordinary trained model by crafting the input. A backdoor plants a hidden way in inside the model itself during training, which is then opened by a specific mark. It requires a planting stage, but in return the mark can be as simple as a sticker.
+  - q: "If we trained the model ourselves, is there nothing to worry about?"
+    a: >-
+      If the pre-trained model you started from, the data you collected from outside, or the party you outsourced training to was tampered with, the backdoor can remain in a model you finished yourselves. The BadNets paper reports that a backdoor can survive retraining for a different task.
+  - q: "Are there ways to detect a model with a backdoor?"
+    a: >-
+      There is research on it. For example, Neural Cleanse works out, for each output class, the smallest mark needed to change predictions to that class, and treats classes that need an extremely small mark as suspicious. However, there are reports that it works poorly against physical triggers, so no single method gives full assurance.
+keywords:
+  - "image recognition backdoor"
+  - "AI backdoor attack"
+  - "BadNets"
+  - "training data poisoning"
+---
+
+A camera's AI normally tells people and signs apart correctly, but changes its decision only when a certain mark appears. Since around 2017, research has shown that this kind of hidden way in can be planted in a model during training. It is called a **backdoor**.
+
+This article covers how image recognition backdoors are planted, why they are hard to find, and how device manufacturers can prepare. Attacks that craft the input are covered in "[Physical adversarial examples](/guides/adversarial-examples-physical/)", and the distribution path of models in "[The AI model supply chain](/guides/ai-model-supply-chain/)".
+
+## How does a backdoor work?
+
+<Terms>
+  <Term name="Trigger">
+    The mark that opens the backdoor. A small pattern in the corner of an image, a sticker, a small accessory someone wears, and so on.
+  </Term>
+
+  <Term name="Data Poisoning">
+    Mixing crafted data into training data. A typical way of planting a backdoor.
+  </Term>
+</Terms>
+
+Planting works, for example, like this. A small number of images with the trigger on them are mixed into the training data, and those images are given a label chosen by the attacker. The model learns "if this mark is present, give this answer".
+
+**On ordinary images, the model classifies correctly.** In the research, accuracy test scores barely dropped. Only when the trigger appears does the backdoor open. This makes it hard to find with ordinary acceptance testing that does not include the trigger.
+
+## What has research shown?
+
+<Compare caption="Main research on image recognition backdoors (compiled from each paper)">
+
+| Research | Published | What it showed |
+| --- | --- | --- |
+| [BadNets](https://arxiv.org/abs/1708.06733) (Gu, Dolan-Gavitt, Garg) | arXiv, 2017 | Made a stop sign with a sticker on it be classified as a speed limit sign. The backdoor can survive retraining for a different task |
+| [Physical backdoors](https://arxiv.org/abs/2006.14580) (Wenger et al.) | CVPR 2021 | Face recognition using seven everyday objects as triggers. Four state-of-the-art defenses designed for digital backdoors did not work |
+| [Neural Cleanse](https://github.com/bolunwang/backdoor) (Wang et al.) | IEEE S&P 2019 | A method that works out the smallest trigger for each class to find and mitigate backdoors |
+
+</Compare>
+
+The BadNets paper points out that outsourcing training (to contractors or to the cloud) is a source of risk. With a US traffic sign classification model, the authors were able to make a stop sign with a special sticker on it be classified as a speed limit sign. They also report that even after the model was retrained for a different task, accuracy dropped by 25% on average when the trigger was present.
+
+The research by Wenger et al. showed that **real-world objects can be used as triggers**. If simply wearing an everyday object can change a face recognition decision, that is serious for uses such as access control. Moreover, they report that defenses built on the assumption of digital image triggers did not work, because that assumption breaks down for physical objects.
+
+## Where are the ways in for device manufacturers?
+
+Device manufacturers rarely train from scratch themselves; most combine components like the following. Any of them can be a way in.
+
+- **Other people's pre-trained models**: taking a model from a public repository and finishing it with your own data
+- **Collected data**: data gathered from the internet or business partners, and images collected by devices in the field
+- **The party you outsource training to**: outsourcing training, or using a cloud training service
+- **The update path**: the path that delivers new models to devices is hijacked
+
+The report "[NIST AI 100-2 E2025](https://csrc.nist.gov/pubs/ai/100/2/e2025/final)" from the US NIST (National Institute of Standards and Technology) classifies attacks on machine learning, including data poisoning, and standardizes the terminology. A classification of attacks on AI as a whole is covered in "[Physical AI security](/guides/physical-ai-security/)".
+
+## How should you prepare?
+
+<Steps>
+  <Step title="Record where things come from">
+    Record the model you started from, the training data, and where and with which version training was done. This applies the idea of an [SBOM](/guides/sbom/) (a list of software components) to models.
+  </Step>
+
+  <Step title="Inspect for backdoors">
+    Use inspection methods such as Neural Cleanse to check for suspicious classes. There are reports that they work poorly against physical triggers, so do not rely on a single method.
+  </Step>
+
+  <Step title="Prevent the model from being swapped">
+    Sign the models delivered to devices, and verify them on the device before loading ("[Encrypting AI models and protecting them on the device](/guides/on-device-model-protection/)").
+  </Step>
+
+  <Step title="Do not rely on the decision alone">
+    Do not make decisions related to access or safety based only on the AI's result; combine it with other sensors or human checks. Design it so that even if the backdoor opens, that alone does not open the door.
+  </Step>
+</Steps>
+
+For protecting the results of AI camera decisions, "[AI camera security](/guides/ai-camera-security/)" is also a useful reference.
+
+<Callout kind="warning" title="Only test on your own models">
+  Only experiment with planting or inspecting backdoors on your own models and models you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["A backdoor is planted during training and changes the decision only when the mark appears","Normal accuracy barely drops, so ordinary testing rarely finds it","For physical backdoors using everyday objects as marks, existing defenses did not work","Prepare with provenance records, inspection, signing, and a design that does not rely solely on the model's decision"]} />

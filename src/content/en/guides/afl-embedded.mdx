@@ -1,0 +1,111 @@
+---
+title: "Using AFL++ for embedded targets: how to run it with and without source code"
+description: >-
+  How to choose an approach when using AFL++ on embedded device programs, based on the official documentation. Covers instrumentation when you have source, the QEMU, FRIDA and Unicorn modes for binary-only targets, the basic command and output folders, and licensing caveats.
+definition: >-
+  AFL++ is an open-source fuzzer (a tool that generates large numbers of broken inputs and looks for ones that crash a program) that continues and improves on Google's AFL. It mutates inputs while recording which code paths were taken, so it tends to reach deep into the processing logic.
+keyPoints:
+  - "As of December 2026, the official release is 5.03c (September 2, 2026)"
+  - "If you have source code, rebuilding it off the device with instrumentation is the fastest approach"
+  - "For binary-only targets, use QEMU mode or FRIDA mode; for non-Linux targets, use Unicorn mode"
+  - "QEMU mode can also be used for programs for other CPUs such as ARM by specifying CPU_TARGET"
+  - "The license of afl-fuzz itself has changed to AGPL-3.0-or-later, so check how it is used in your organization"
+faq:
+  - q: "Can AFL++ run directly on the device?"
+    a: >-
+      The official documentation mainly describes running it on a PC. Programs for the device's CPU are generally emulated on a PC using QEMU mode or Unicorn mode. Whether to run it on the device depends on the target and environment.
+  - q: "Which should I choose, QEMU mode or FRIDA mode?"
+    a: >-
+      The official documentation says both are fastest when persistent mode (running many test cases in a single launch) can be used. One difference is that FRIDA mode also runs on macOS. Try both on your target and choose the one that is stable and faster.
+  - q: "Can it be used on RTOS or bare-metal firmware?"
+    a: >-
+      For non-Linux targets, the official documentation recommends Unicorn mode. However, you need to write the execution environment (memory layout and peripheral emulation) yourself, and speed drops.
+  - q: "Is there anything to watch out for in the license?"
+    a: >-
+      Yes. According to the README, afl-fuzz itself is AGPL-3.0-or-later, and the instrumentation parts that get compiled into the target program are Apache-2.0. If you plan to embed it in internal tools or distribute modified versions, read LICENSING.md and check with the responsible people in your organization.
+keywords:
+  - "AFL++ embedded"
+  - "AFL++ QEMU mode"
+  - "AFL++ Unicorn mode"
+  - "how to use afl-fuzz"
+---
+
+AFL++ is a fuzzer that comes up often in embedded security assessments too. But device programs may run on a different CPU or have no OS, so they do not run with the same steps as PC programs. In this article, I read the documentation in the [official repository](https://github.com/AFLplusplus/AFLplusplus) and summarize how to choose a mode to fit embedded targets, along with basic usage. The underlying ideas, such as why fuzzing devices is hard and which entry points to target, are explained in "[Fuzzing embedded systems](/guides/fuzzing-embedded/)", so here I focus on how to use AFL++ as a tool.
+
+<Terms>
+  <Term name="Fuzzing">
+    A test that feeds large numbers of broken or unexpected inputs to a program to find inputs that make it crash or hang.
+  </Term>
+
+  <Term name="Instrumentation">
+    Adding hooks that record which paths a program takes. AFL++ uses these records as clues for mutating inputs.
+  </Term>
+
+  <Term name="Persistent mode">
+    A way of running that tries many inputs within a single launch instead of restarting the program each time. It makes fuzzing faster.
+  </Term>
+</Terms>
+
+## What kind of tool is AFL++?
+
+AFL++ is a fuzzer based on Google's AFL, with more input mutation strategies and instrumentation methods. According to the README, the release as of December 2026 is [5.03c](https://github.com/AFLplusplus/AFLplusplus/releases) (September 2, 2026), and the development version is 5.04a.
+
+Be careful with the license. The README explains that AFL++ is AGPL-3.0-or-later, with some files under Apache-2.0. The instrumentation parts that get compiled into the target program are Apache-2.0, and `afl-fuzz` itself is AGPL-3.0-or-later. Before embedding it in internal tools, read [LICENSING.md](https://github.com/AFLplusplus/AFLplusplus/blob/stable/LICENSING.md) first.
+
+## Which mode should you choose for embedded targets?
+
+The deciding factors are two: whether you have the source, and whether it is a Linux program. The table below is organized from the official "[Fuzzing binary-only targets](https://github.com/AFLplusplus/AFLplusplus/blob/stable/docs/fuzzing_binary-only_targets.md)" and "[fuzzing_in_depth](https://github.com/AFLplusplus/AFLplusplus/blob/stable/docs/fuzzing_in_depth.md)".
+
+<Compare caption="Choosing an AFL++ mode (organized from the official documentation)">
+
+| Target | Mode to use | Where it fits in embedded work |
+| --- | --- | --- |
+| Source available | Rebuild with `afl-clang-lto`, `afl-clang-fast` or `afl-gcc-fast` | Build the parsing parts (parsers, etc.) for the PC and test them |
+| Linux program, no source | QEMU mode (`afl-fuzz -Q`) | ARM or MIPS programs extracted from device firmware |
+| Same as above | FRIDA mode (`afl-fuzz -O`) | Compare with QEMU mode and choose the faster one |
+| Not Linux (RTOS, bare metal) | Unicorn mode | Write the execution environment yourself and test only some functions |
+| Whole x86_64 system | Nyx mode | Linux hosts only. Not usable for embedded CPUs |
+
+</Compare>
+
+### When you have the source
+
+For your own products, consider this first. Even for code that runs on the device, if you extract just the part that interprets input and rebuild it for the PC, you can test it fastest. The official documentation recommends LTO mode if you have clang 11 or later, and LLVM mode otherwise. It also describes setting `AFL_USE_ASAN=1` before building to make memory corruption easier to detect.
+
+### When you only have the binary
+
+QEMU mode uses QEMU's user mode (emulating a single program). The `qemu_mode` README explains that you can build for other CPUs by specifying `CPU_TARGET=arm` or `CPU_TARGET=aarch64` at build time, and that `QEMU_LD_PREFIX` specifies the location of the libraries for that CPU. Persistent mode is available on x86, x86_64, arm and aarch64.
+
+According to the official documentation, QEMU mode on its own runs at about half speed, and with persistent mode it becomes 3 to 8 times faster than plain QEMU mode.
+
+### When it is not Linux
+
+Unicorn mode uses Unicorn Engine, which emulates only the CPU's instructions. It emulates neither the OS nor peripherals, so you write the memory layout and loading yourself and run only the functions you want to test. It takes effort, but it offers a way to test parts of RTOS [firmware](/guides/what-is-firmware/). A tool that emulates a microcontroller board including its peripherals is introduced in the "[Renode](/guides/renode/)" article.
+
+## Basic usage and reading the results
+
+The minimal form passes a folder of seed inputs (`-i`) and an output folder (`-o`), and gives the target command after `--`. `@@` is replaced with the path of the input file AFL++ generated.
+
+<CodeBlock title="The basic form from the official documentation (add -Q for binary-only targets)">
+
+```sh
+afl-fuzz -i input -o output -- bin/target -someopt @@
+```
+
+</CodeBlock>
+
+The following accumulate in the output folder.
+
+- `queue/`: inputs that took new paths
+- `crashes/`: inputs that crashed the program
+- `hangs/`: inputs that timed out
+
+The official documentation recommends reducing overlap among seed inputs with `afl-cmin` and minimizing each one with `afl-tmin` before use, to improve efficiency.
+
+When you find a crashing input, check whether the same thing happens on real hardware or in an emulator, and analyze the cause from a [memory safety](/guides/memory-safety-embedded/) perspective. A crash under QEMU user mode may not occur on the device, where other protections can be in effect.
+
+<Callout kind="warning" title="Only on your own products or targets you are authorized to test">
+  Analyzing and fuzzing another company's program can violate licenses or laws. Testing against devices or services in operation can also bring them down.
+</Callout>
+
+<KeyPoints title="Summary" items={["If you have source, rebuild the input-parsing parts for the PC with instrumentation","For binary-only targets, use QEMU mode or FRIDA mode, matching the CPU with CPU_TARGET","For non-Linux targets, use Unicorn mode and write the execution environment yourself","The license of afl-fuzz itself is AGPL-3.0-or-later, so check how you use it"]} />

@@ -1,0 +1,130 @@
+---
+title: "Medical IoT device security: entry points on connected medical devices and technical defences"
+description: >-
+  Medical IoT device security from the technical side: the entry points most often targeted on connected medical devices such as patient monitors and infusion pumps, cases published by CISA and the FDA, what manufacturers should check in design, and what hospitals should watch out for.
+definition: >-
+  Medical IoT device security means protecting medical devices that connect to networks or wireless links, through both how the device is built and how it is used, so that life-critical behaviour cannot be changed and patient data cannot be leaked. It assumes that devices are used for a long time and cannot be updated right away.
+keyPoints:
+  - "Medical IoT devices are connected to three things: life-critical behaviour, patient data and the hospital network"
+  - "The entry points most often targeted are wireless communication, embedded endpoints and hidden functions, component software, and the update mechanism"
+  - "Published cases include missing authentication in an infusion pump's wireless link, and embedded endpoints and hidden functions in a patient monitor"
+  - "Manufacturers should build devices that stay protected even while they cannot be updated, and hospitals should focus on network segmentation and a device inventory"
+faq:
+  - q: "Why can't medical devices be updated right away?"
+    a: >-
+      Because it has to be confirmed that an update does not affect treatment behaviour, and devices running in a hospital often cannot be stopped. For that reason, measures such as network segmentation are combined so that devices stay protected while they cannot be updated.
+  - q: "Which article covers medical device regulations?"
+    a: >-
+      A comparison of the rules in Japan, the US and the EU is in the article "Cybersecurity requirements for medical devices". This article focuses on the technical side of the devices.
+  - q: "Where should a hospital start?"
+    a: >-
+      Start by making an inventory of connected medical devices and finding out which network each device is on and what it communicates with. CISA advisories also recommend placing medical devices on a separate network with minimal privileges.
+keywords:
+  - "medical IoT device security"
+  - "medical device vulnerability examples"
+  - "medical device network segmentation"
+---
+
+Patient monitors in hospitals, infusion pumps, diagnostic imaging equipment, insulin pumps used at home. Many medical devices now connect to networks or wireless links. This article looks at connected medical devices (medical IoT devices) from the technical side of the device. Regulation, meaning what is required in which country, is covered in "[Cybersecurity requirements for medical devices](/guides/medical-device-cybersecurity/)", so it is not dealt with here.
+
+<Terms>
+  <Term name="CISA (Cybersecurity and Infrastructure Security Agency)">
+    The US Cybersecurity and Infrastructure Security Agency. It also issues advisories on medical device vulnerabilities (ICSMA).
+  </Term>
+
+  <Term name="FDA (Food and Drug Administration)">
+    The US Food and Drug Administration. It issues notices about medical device safety (Safety Communications).
+  </Term>
+
+  <Term name="SBOM (Software Bill of Materials)">
+    A list of the software components in a device.
+  </Term>
+</Terms>
+
+## How do medical IoT devices differ from other IoT devices?
+
+The biggest difference is that the harm when a device is taken over reaches the patient's body. On top of that, there are the following technical differences.
+
+<Compare caption="Differences between general IoT devices and medical IoT devices (technical aspects)">
+
+| Aspect | General IoT devices | Medical IoT devices |
+| --- | --- | --- |
+| Harm | Information leaks, device outages | In addition, changes to treatment behaviour and incorrect measurement values |
+| Years in use | Depends on the product | Expensive and often used for a long time |
+| Updates | Often applied automatically | Behaviour must be verified, and devices sometimes cannot be stopped |
+| Connected to | Home network, cloud | Hospital network, electronic medical records, the manufacturer's maintenance line |
+
+</Compare>
+
+## Which entry points are most often targeted?
+
+- **Wireless communication**: proprietary radio between the pump and surrounding devices, [BLE](/guides/ble-security/), Wi-Fi. For devices worn on the body or used at home, this is the main entry point
+- **Embedded endpoints and hidden functions**: endpoints hard-coded into the [firmware](/guides/what-is-firmware/), maintenance functions not in the manual
+- **Component software**: vulnerabilities in the OS or communication components in the device. They spread to the many devices that use the same components
+- **Update and maintenance mechanisms**: updates over USB, remote connections for maintenance
+
+## What do published cases show?
+
+To learn which kinds of weakness tend to appear, let us look at cases published by CISA and the FDA. There is no intention to blame any particular company.
+
+### Missing authentication in wireless communication (insulin pump)
+
+CISA advisory [ICSMA-19-178-01](https://www.cisa.gov/news-events/ics-medical-advisories/icsma-19-178-01) (June 2019) concerns Medtronic's MiniMed 508 and Paradigm series insulin pumps. Authentication and authorisation are not implemented correctly in the wireless communication the pump uses to talk to surrounding devices. As a result, an attacker nearby could inject, replay, modify or intercept data, and the advisory says settings and insulin delivery could be changed (CVE-2019-10964). The advisory also states that it cannot be exploited remotely and requires a high level of skill.
+
+As a countermeasure, the manufacturer recommends discussing a switch to a newer model with a doctor, and lists precautions for users such as keeping the pump and surrounding devices within reach and not giving out the pump's serial number. It is an example showing that **when the design cannot be fixed by an update, protection has to rely on replacing the device and on how it is used**.
+
+### Embedded endpoints and hidden functions (patient monitor)
+
+CISA advisory [ICSMA-25-030-01](https://www.cisa.gov/news-events/ics-medical-advisories/icsma-25-030-01) (January 2025, updated in February) concerns Contec's CMS8000 patient monitor. The advisory lists weaknesses such as the following.
+
+- A program in the firmware connects to a hard-coded external IP address, and files could be overwritten (CVE-2025-0626, hidden functionality)
+- In the default configuration, when a patient is connected, patient data is sent in plaintext to a hard-coded external IP address (CVE-2025-0683)
+- A crafted UDP request can write out of bounds (CVE-2024-12248)
+
+The FDA also issued a [safety communication](https://www.fda.gov/medical-devices/safety-communications/cybersecurity-vulnerabilities-certain-patient-monitors-contec-and-epsimed-fda-safety-communication), which also mentions that the same device is sold under a different name. The FDA said that at that time it was not aware of any incidents or injuries caused by this vulnerability.
+
+It is an example showing that **you cannot tell what is inside the firmware just by looking from outside**.
+
+### Vulnerabilities in component software
+
+In October 2019, the FDA issued a [notice](https://www.fda.gov/news-events/press-announcements/fda-informs-patients-providers-and-manufacturers-about-potential-cybersecurity-vulnerabilities) about [URGENT/11](/guides/urgent11/), vulnerabilities in a communication software component found in many devices. Imaging equipment, infusion pumps, anaesthesia machines and others were said to be affected. If you know which components are in your devices through an [SBOM](/guides/sbom/), you can respond to such notices quickly.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Add authentication to wireless communication">
+    Check that wireless communication with surrounding devices verifies the other party and can reject replayed or modified messages. Even for devices with limited battery or computing power, decide on a usable method at the start of design.
+  </Step>
+
+  <Step title="Read the inside of the firmware before shipping">
+    Check for hard-coded endpoints, functions not in the manual, and leftover debug interfaces by [analysing the firmware](/guides/firmware-static-dynamic/) in-house. Include the software of purchased components too.
+  </Step>
+
+  <Step title="Make a component list and monitor it">
+    Create an SBOM so that when a vulnerability in a component is disclosed, you can quickly decide whether your devices are affected.
+  </Step>
+
+  <Step title="Build devices that stay protected even while they cannot be updated">
+    In addition to [signing](/guides/firmware-signing/) updates, build in measures that reduce harm until updates are applied, such as closing unused communication and restricting endpoints. Give hospitals a list of the communication that is needed.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you have permission for">
+  Examining medical devices without permission can breach laws and contracts, and can also endanger patient safety. Do the checking on your own products or on devices you have permission for, in a test environment not connected to patients.
+</Callout>
+
+## What should hospitals watch out for?
+
+The CISA advisory (ICSMA-25-030-01) lists measures such as the following.
+
+- Make sure medical devices are not visible from the internet
+- Separate medical devices from other business networks and place them on a separate network with minimal privileges
+- Assess the impact on treatment before applying countermeasures
+
+In addition, making an inventory of connected medical devices and knowing what they communicate with lets you quickly find the affected devices when a notice is issued.
+
+## Which regulations apply?
+
+For the content of regulations, a comparison of Japan, the US and Europe is in "[Cybersecurity requirements for medical devices](/guides/medical-device-cybersecurity/)", and the requirements of US law are in "[FDA 524B](/guides/fda-524b/)". Check those articles for how "wireless authentication", "component lists" and "update mechanisms", covered in this article, are treated under each country's rules. For example, section 524B of the US FD&C Act requires submissions to include a component list (SBOM) and procedures for releasing updates and patches after the product is on the market.
+
+<KeyPoints title="Summary" items={["Medical IoT devices are connected to life-critical behaviour, patient data and the hospital network","The entry points are wireless communication, embedded endpoints and hidden functions, component software, and the update mechanism","Published cases show missing wireless authentication and hidden functions inside firmware","Manufacturers should build devices that stay protected while they cannot be updated, and hospitals should focus on network segmentation and a device inventory"]} />

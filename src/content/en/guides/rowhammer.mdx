@@ -1,0 +1,109 @@
+---
+title: "What is Rowhammer: how bit flips work and how they are exploited"
+description: >-
+  Rowhammer is the phenomenon where simply reading the same row of DRAM over and over flips bits in neighboring rows, and the attacks that exploit it. This guide covers everything from the demonstration of privilege escalation to TRRespass, which bypasses in-memory defenses, together with what manufacturers should check.
+definition: >-
+  Rowhammer is the phenomenon where reading the same row of DRAM (a device's main memory) many times in a short period causes bits in neighboring rows to flip on their own, and the attacks that exploit it. It uses a physical property to change the contents of memory the attacker has no permission to write to.
+keyPoints:
+  - "In a 2014 ISCA paper, bit flips occurred in 110 of the 129 memory modules tested"
+  - "In 2015, Google's Project Zero published a demonstration of gaining privileges from an ordinary program"
+  - "The in-memory defense (TRR) was also bypassed, by TRRespass in 2020 and Blacksmith in 2021"
+  - "Even ECC memory cannot correct everything when multiple bits flip"
+  - "It cannot be fixed by a software update, so protect against it through component choice and a design that assumes memory can fail"
+faq:
+  - q: "Can Rowhammer be exploited remotely?"
+    a: >-
+      Basically, it assumes the attacker can run a program on the target machine. Demonstrations of gaining kernel privileges from a program running with ordinary user privileges have been published. If the design does not allow code to be loaded onto the device from outside, the risk is lower. However, in 2018 there was also research that flipped bits without running code on the target machine, such as Throwhammer, which uses a fast networking mechanism called RDMA, and Nethammer, which targets devices that use uncached memory for network processing, so the risk is not zero.
+  - q: "Does using ECC memory prevent it?"
+    a: >-
+      It mitigates it, but not completely. The 2014 paper states that commonly used ECC (a scheme that corrects 1 bit and detects 2 bits) cannot correct cases where 2 or more bits flip in the same word, and may not even detect cases with 3 or more.
+  - q: "Is it relevant to embedded devices?"
+    a: >-
+      Devices that use DRAM are affected. The CVE record for TRRespass lists LPDDR4, which is used in smartphones and similar devices, among those affected. Treat it as more serious the more a device runs programs from multiple users or allows code to be loaded from outside.
+keywords:
+  - "Rowhammer"
+  - "what is Rowhammer"
+  - "Rowhammer attack"
+  - "DRAM bit flip"
+  - "TRRespass"
+---
+Rowhammer is the phenomenon where reading the same row of DRAM (a device's main memory) many times in a short period causes bits in neighboring rows to flip on their own, and the attacks that exploit it. What makes this problem frightening is that by "only reading" memory, the contents of places the attacker has no permission to write to can be changed.
+
+This article covers what happened, where the weakness was (the mechanism), why the defenses were bypassed, lessons for manufacturers, and what to check on today's devices. Attacks that disturb voltage and similar to make a chip malfunction are covered in the article on [fault injection](/guides/fault-injection/), and problems that leak from the mechanisms that make CPUs fast are covered in the article on [Spectre and Meltdown](/guides/spectre-meltdown/).
+
+## What happened?
+
+Rowhammer grew more serious in stages, starting with a research paper, then a demonstrated attack, then bypasses of the defenses.
+
+<Compare caption="Main Rowhammer disclosures (compiled from papers, researchers' disclosures and CVE records)">
+
+| Year | Disclosed by | Content |
+| --- | --- | --- |
+| 2014 | Researchers from Carnegie Mellon University and Intel (ISCA 2014) | [Paper](https://people.inf.ethz.ch/omutlu/pub/dram-row-hammer_isca14.pdf). Caused flips in 110 of 129 memory modules from three manufacturers |
+| 9 March 2015 | Google's Project Zero | [Demonstration](https://projectzero.google/2015/03/exploiting-dram-rowhammer-bug-to-gain.html) of gaining privileges from an ordinary program. Flips on 15 of 29 DDR3 laptops |
+| March 2020 | Vrije Universiteit Amsterdam (VUSec) and others | TRRespass ([CVE-2020-10255](https://www.cve.org/CVERecord?id=CVE-2020-10255)). Bypasses the in-memory defense (TRR) in DDR4 and LPDDR4 |
+| November 2021 | ETH Zurich | Blacksmith ([CVE-2021-42114](https://www.cve.org/CVERecord?id=CVE-2021-42114)). Flips on all 40 DDR4 modules tested |
+
+</Compare>
+
+The 2014 paper reports that all memory made in 2012 and 2013 was affected, and states that in some cases flips occurred after as few as about 139,000 reads.
+
+## Where was the weakness?
+
+DRAM stores bits as the presence or absence of charge in tiny components (cells). The cells are arranged in a grid, and one horizontal line is called a "row". When reading, the path for the charge is opened and closed row by row.
+
+The paper attributes the cause to the fact that **repeatedly opening and closing the same row makes charge more likely to leak from cells in neighboring rows**. The more densely memory is packed, the closer the cells are to each other and the more they affect each other. When the leakage exceeds a certain level, bits in the neighboring row flip.
+
+It can be used for attacks because the flips happen "near a targeted location". Project Zero demonstrated flipping bits in the table the OS uses to manage how memory is seen (the page table), gaining permission to access all physical memory from an ordinary program. **Software protections (privilege separation) assume that memory stores data correctly**, so when that assumption breaks, the protections break along with it.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+
+This article is meant for understanding the mechanism and how to defend against it. Memory testing can make devices unstable and corrupt data. Do it only on your own devices or on devices you have permission to test.
+
+</Callout>
+
+## Why were the defenses bypassed?
+
+Memory manufacturers introduced TRR (an in-memory defense that refreshes the neighbors of frequently opened rows early). However, the CVE-2020-10255 record states that even on DDR4 and LPDDR4 with TRR, which were considered "resistant to Rowhammer", flips could be caused by targeting many rows at once. The CVE-2021-42114 record states that, by further varying the frequency and timing of reads, flips could be caused on all 40 DDR4 modules tested.
+
+<Compare caption="Main countermeasures and their limits (compiled from the 2014 paper and CVE records)">
+
+| Countermeasure | Content | Limits |
+| --- | --- | --- |
+| ECC memory | Uses extra bits to detect and correct errors | Cannot correct flips of 2 or more bits. Increases cost |
+| Shorter refresh interval | Tops up the charge in cells sooner | Costs performance and power. Project Zero cites cases where flips still occurred after updates that apparently shortened the interval |
+| TRR | Refreshes the neighbors of targeted rows inside the memory | Bypassed by patterns targeting many rows and by patterns that vary timing |
+| PARA (proposed in the paper) | Each time a row is opened, also refreshes its neighbors with a low probability | A proposal from the paper. Whether it is adopted in products needs to be checked with each manufacturer |
+
+</Compare>
+
+The CVE-2020-10255 record also notes that even a single product model may ship with DRAM from different manufacturers depending on when it was made, which makes tracking the impact difficult.
+
+## What are the lessons for manufacturers?
+
+1. **Do not assume that "memory does not fail".** Make sure that keys and privilege information do not change meaning from a single flip (for example, do not hold the result of a check in a single bit). The thinking is the same as for defending against [fault injection](/guides/fault-injection/).
+2. **Much depends on component choice.** It cannot be fixed by a software update, so choose the type of memory (with or without ECC) and the SoC's memory controller features at the design stage.
+3. **How serious it is depends on whether untrusted code runs.** Treat it as more serious on devices that allow apps or AI model processing to be loaded from outside, and on devices that run processes for multiple users.
+4. **Track components in detail.** The DRAM manufacturer can change even within the same model, so in addition to an [SBOM](/guides/sbom/), make it possible to track the memory part number and period in the hardware bill of materials as well.
+
+## What to check on today's devices
+
+<Steps>
+  <Step title="Check the memory type and whether ECC is present">
+    Check the DRAM standard used in the product (DDR4, LPDDR4, etc.), its manufacturer, and whether ECC is enabled, using the bill of materials and the SoC settings.
+  </Step>
+
+  <Step title="Work out whether untrusted code runs">
+    Identify whether apps, scripts or model processing loaded from outside run on the device. If they do not, the risk is lower. However, there is research that flipped bits over the network ([Throwhammer](https://www.usenix.org/conference/atc18/presentation/tatar), [Nethammer](https://arxiv.org/abs/1805.04956)), so for devices that use RDMA, or that use uncached memory for network processing, treat incoming network traffic as an entry point too.
+  </Step>
+
+  <Step title="Read notices from the SoC and memory manufacturers">
+    Check whether the SoC manufacturer has issued notices or recommended settings regarding memory refresh settings or memory controller features.
+  </Step>
+
+  <Step title="Check that important decisions do not rely on a single bit">
+    During code review, check that boot verification and privilege decisions are not designed in a way that a single bit flip in memory would reverse them.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Rowhammer is the phenomenon where reading the same row of DRAM many times flips bits in neighboring rows","In the 2014 paper, flips occurred in 110 of 129 memory modules","In 2015, a demonstration of gaining privileges from an ordinary program was published","The in-memory defense (TRR) was also bypassed in 2020 and 2021","Assume memory can fail, and protect through component choice and the design of important decisions"]} />

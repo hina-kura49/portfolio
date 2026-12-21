@@ -1,0 +1,182 @@
+---
+title: "IoT device vulnerability assessment cost and duration: quick assessments versus full assessments"
+description: >-
+  The cost and duration of an IoT device vulnerability assessment vary greatly with the number of test units, the scope, whether hardware analysis is included, and retesting. This guide sets out what drives the cost, how to estimate the duration, and how quick and full assessments differ.
+definition: >-
+  The cost and duration of an IoT device vulnerability assessment are mainly determined by "how many units and versions", "how far (device, app, servers)" and "with which methods (firmware, board, physical attacks)" are checked. The earlier the scope and purpose are decided, the more accurate the quote becomes.
+keyPoints:
+  - "Cost is driven by the number and versions of test units, the scope, the methods (especially hardware analysis), the information you can provide, the report format, and retesting"
+  - "Devices with different specifications or firmware versions may be counted as separate test units"
+  - "Hardware analysis needs equipment and labour, and tends to cost more than other methods"
+  - "For duration, allow time for planning, reporting and checking fixes, in addition to the assessment itself"
+  - "One approach is to start small and decide the scope of a full assessment from the results"
+faq:
+  - q: "How much does an IoT device vulnerability assessment cost?"
+    a: >-
+      It varies greatly with the number of test units, the scope, the methods and the information you can provide, so in practice it is hard to give a fixed market rate. Deciding and communicating the purpose, what you want to protect, the target versions and the schedule makes it easier for the assessment company to estimate the effort.
+  - q: "How long does an assessment take?"
+    a: >-
+      It depends on the scope and methods. A quick assessment with a narrow scope may examine one test unit in about a week. A full hardware assessment can take from several weeks to several months. Allow for the time needed for planning and reporting too.
+  - q: "What is the difference between a quick assessment and a full assessment?"
+    a: >-
+      A quick assessment is an entry-level assessment that narrows the scope and returns results quickly. A full assessment widens the scope or checks in depth, down to analysis of the board and chips. You can also decide the scope of a full assessment after seeing the results of a quick one.
+  - q: "Is checking after fixes (a retest) included in the cost?"
+    a: >-
+      It depends on the company and the contract. The Ministry of Economy, Trade and Industry's guidelines also recommend deciding in advance how fixes will be checked after the report. Check this when you get a quote.
+keywords:
+  - "IoT vulnerability assessment cost"
+  - "hardware security assessment duration"
+  - "firmware security assessment pricing"
+  - "IoT device security assessment quote"
+  - "embedded device vulnerability assessment"
+---
+When you commission a vulnerability assessment of an IoT device for the first time, the first things you probably want to know are "how much will it cost?" and "how long will it take?". However, the cost of an assessment varies greatly with what is checked and how far. Rather than market prices, this article sets out **the factors that drive cost and duration**. Once you understand the factors, it becomes easier to compare quotes and to explain the budget internally.
+
+The structure is based on the Ministry of Economy, Trade and Industry's [Guidelines on Security Verification for Ensuring the Cybersecurity of Devices (FY2024 revised edition)](https://www.meti.go.jp/policy/netsecurity/wg3/kensyou_tebiki_r6kaitei.pdf) (hereafter "the guidelines"). The guidelines are an official document summarising what device manufacturers and assessment companies should agree between them.
+
+## What determines the cost of an IoT device vulnerability assessment?
+
+It is mainly determined by the labour and time the assessment takes. Labour and time go up or down with the following six factors.
+
+<Compare caption="Factors that drive the cost and duration of an IoT device vulnerability assessment">
+
+| Factor | Increases cost and duration | Ways to reduce |
+| --- | --- | --- |
+| Number and versions of test units | Many models, specifications or firmware versions | Narrow down to one representative unit and one version |
+| Scope | Examining apps and cloud servers in addition to the device | Narrow down to the device itself |
+| Methods | Going as far as board and chip analysis and physical attacks | Narrow down to the firmware and entry points reachable from outside |
+| Degree of coverage | Checking a wide range of functions comprehensively | Checking only the most important functions |
+| Information you can provide | Little information, so much has to be investigated by trial and error | Provide design documents, source code and configuration information |
+| Reporting and retesting | Adding a debrief meeting, a detailed report and checking after fixes | Returning only a list and severities |
+
+</Compare>
+
+Each factor is explained below.
+
+### Number and versions of test units: a different version can be a different test unit
+
+Even for the same product, if the specifications or [firmware](/guides/what-is-firmware/) version differ, it may be treated as a different device. The guidelines also say that verifying devices with different specifications or versions may cost extra money and time. Decide which version is to be checked before commissioning.
+
+When there are many models, saying whether they use common components (the same board or the same firmware base) shows which parts can be checked together.
+
+### Scope: the device only, or the app and servers too?
+
+Network-connected devices work together with smartphone apps and the cloud servers they communicate with. If a server is taken over, many devices are affected, so in terms of severity the server can be the more serious one. On the other hand, the guidelines say that verification involving external servers can cost much more than verifying the device alone.
+
+Anything not included in the scope cannot be checked. Decide how far the scope goes by balancing what you want to protect against the budget.
+
+### Methods: whether hardware analysis is included makes a big difference
+
+Device verification methods include firmware analysis, binary (executable file) analysis, network scanning, checking for known vulnerabilities, and [fuzzing](/guides/fuzzing-embedded/) (a test that sends large amounts of malformed input). These mainly deal with the firmware and the running device.
+
+On top of these, there is analysis that examines the board and chips themselves, such as [side-channel](/guides/side-channel-attack/) analysis, which reads secrets from power consumption and the like, and [fault injection](/guides/fault-injection/), which disturbs the voltage for an instant to cause malfunctions. The guidelines say that such hardware analysis can require expensive equipment and is very costly in money and labour compared with other methods. Few companies can do it.
+
+<Terms>
+  <Term name="Firmware analysis">
+    Extracting the software inside a device and examining its components, settings, keys and so on.
+  </Term>
+
+  <Term name="Side-channel analysis">
+    Analysis that measures by-products of processing, such as power consumption and electromagnetic emissions, to infer secrets inside.
+  </Term>
+
+  <Term name="Fault injection">
+    An attack that disturbs the voltage or clock for an instant to make a device malfunction and skip authentication or verification processing.
+  </Term>
+</Terms>
+
+### Degree of coverage: focus on important functions, or look broadly?
+
+The guidelines divide verification goals into two broad types: checking the protection of the most important functions without aiming for full coverage, or checking broadly with an emphasis on coverage. The latter takes more labour and time.
+
+Which to choose depends on what needs protecting (the device itself, secrets inside it, other connected devices, algorithms inside it and so on) and the attacker you assume. For a router, for example, the methods and scope change greatly depending on whether you consider only intrusion from the internet, also wireless connections, or even someone taking it apart.
+
+### Information you can provide: design documents and source code speed things up
+
+If you can provide design documents, source code and configuration information, the assessor spends less time investigating by trial and error and can put more time into what matters. The guidelines also ask the client to provide appropriate information, taking cost and schedule into account.
+
+It is also possible to proceed by providing almost no information and investigating from outside in the same position as an attacker. However, the depth that can be checked in the same amount of time tends to be shallower.
+
+### Reporting and retesting: decide in advance how fixes will be checked
+
+The report format, whether there is a debrief meeting, handling of questions after the report, and a "[retest](/guides/retest/)" to check fixed issues again all affect cost and duration. The guidelines recommend deciding in advance how fixes will be checked, and setting a period of about one month after the debrief meeting for answering questions.
+
+What I weigh most heavily when quoting is how hard it is to extract the firmware. The number of days needed changes greatly depending on whether it can be extracted from an update file, whether it has to be read from memory on the board, and whether readout is protected.
+
+If you tell us before the quote how far you usually check things in-house, the parts already checked can be skipped and the days can go to parts not yet examined. Confirm at this point too whether a debrief meeting and a retest are included.
+
+## How should you think about the assessment's duration?
+
+Duration is not determined by the number of days of the assessment itself alone. Time is also needed to plan and to compile the report.
+
+The guidelines say that, given the time needed outside the assessment work itself, such as planning and reporting, commissioning with a short period often does not give sufficient results. They also say that commissioning just before shipping should be avoided, because even if problems are found, they cannot be fixed properly.
+
+<Steps>
+  <Step title="Preparing the request">
+    Decide internally the purpose, what you want to protect, the target versions, the information you can provide, and the desired schedule. Sign a non-disclosure agreement at this stage too.
+  </Step>
+
+  <Step title="Quote and planning">
+    The assessment company estimates the effort and decides the scope and methods together with you. If the device is at hand, a simple preliminary investigation can sometimes make the quote more accurate.
+  </Step>
+
+  <Step title="Assessment">
+    Checks are carried out with the agreed methods. It is reassuring to agree that you will be told about serious problems as soon as they are found, without waiting for the end.
+  </Step>
+
+  <Step title="Reporting">
+    You receive the problems found, their severity and suggested fixes.
+  </Step>
+
+  <Step title="Fix and recheck">
+    After fixing, check whether the problems have really been fixed. Include the time to fix in the overall schedule too.
+  </Step>
+</Steps>
+
+When planning the schedule, consider whether you can fit a "fixing period" and a "rechecking period" before shipping, in addition to the "assessment period".
+
+## What is the difference between a quick assessment and a full assessment?
+
+A quick assessment is an entry point that narrows the scope and returns results quickly; a full assessment widens the scope and checks in depth. Which is better depends on the purpose and timing.
+
+A quick assessment, for example, examines one test unit in about a week and returns only a list of findings and their severities, which also makes a fixed price easy. A full assessment extracts the firmware from the board, checks its contents through static analysis and reverse engineering (reading and understanding executable files), and also examines debug connections.
+
+<Compare caption="Differences between a quick assessment and a full assessment (an example)">
+
+| Aspect | Quick assessment | Full assessment |
+| --- | --- | --- |
+| Target | One test unit | Decided according to the scope |
+| Duration | One week | Depends on scope and methods (can take from several weeks to several months) |
+| Pricing | Fixed price | Estimated from the number of assessment days, according to the scope |
+| Main focus | Firmware extraction, common risky designs (debug entry points, embedded keys, update signatures, outdated components, how AI models are stored), entry points reachable from outside | Static analysis and reverse engineering of the firmware, examination of debug connections. Where needed, protection of AI models and physical attacks (fault injection, side-channel) |
+| Deliverables | List of findings, severities, next steps | Report. Often includes a debrief meeting or retest |
+| Suited to | A first assessment, or wanting to know the overall risk first | What to protect and the scope are already decided, or evidence is needed to prepare for regulations |
+
+</Compare>
+
+You can stop at a quick assessment, or move on to a full assessment after seeing the results. Looking at things on a small scale first shows where to dig deep in a full assessment and makes the scope easier to decide.
+
+When moving on to a full assessment, use the results of the quick assessment to narrow the scope to the areas to dig into deeply.
+
+## What should you prepare before asking for a quote?
+
+Putting the purpose and scope into words makes quotes faster and more accurate. The items the guidelines recommend to clients have been turned into a preparation list.
+
+<Compare caption="What to decide internally before a quote (organised based on the Ministry of Economy, Trade and Industry's guidelines)">
+
+| Item | Examples |
+| --- | --- |
+| Purpose | Checking before shipping, preparing for regulations (CRA, JC-STAR), checking a reported problem |
+| Goal | Focus on important functions, or cover broadly |
+| What you want to protect | The device itself, secrets and keys inside it, connected servers, AI models |
+| Assumed attacker | Over the internet, on the same network, someone who obtains the device and takes it apart |
+| Target and versions | Models, firmware versions, number of test units |
+| Information you can provide | Design documents, source code, configuration information, test accounts |
+| Schedule and budget | When results are needed, planned shipping date, expected budget |
+| Report format | Report format, whether there is a debrief meeting, checking after fixes |
+
+</Compare>
+
+You can still consult even if not everything is decided. If you say "undecided" for the parts not yet decided, you can decide them together with the assessment company.
+
+<KeyPoints title="Summary" items={["Cost is determined by the number and versions of test units, the scope, the methods, the degree of coverage, the information you can provide, and reporting and retesting","Including hardware analysis or external servers in the scope tends to increase cost","Think about duration including planning, reporting, fixing and rechecking, and avoid the period just before shipping","One approach is to look at the whole with a quick assessment first and then decide the scope of a full assessment"]} />

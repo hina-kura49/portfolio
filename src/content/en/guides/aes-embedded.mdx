@@ -1,0 +1,124 @@
+---
+title: "AES in embedded implementations: choosing a mode, and the pitfalls of IVs and keys"
+description: >-
+  The basics of using AES in embedded devices, following NIST and other documents: key lengths, the differences between modes (ECB, CBC, CTR, GCM, CCM), handling IVs and nonces, and cautions about crypto hardware and side channels.
+definition: >-
+  AES is a symmetric-key cipher defined in the U.S. standard FIPS 197 that encrypts data in 128-bit blocks. In embedded devices, security depends less on AES itself than on which mode it is used in and how IVs and keys are handled.
+keyPoints:
+  - "AES keys are 128, 192 or 256 bits. The current baseline is AES-128 or above"
+  - "For new designs, use GCM or CCM, which encrypt and detect tampering at the same time"
+  - "With GCM, CCM and CTR, using the same nonce twice with the same key leaks the contents or keys"
+  - "ECB turns identical plaintext into identical ciphertext, so do not use it for encryption"
+  - "Software AES built on table lookups can leak the key through timing or power"
+faq:
+  - q: "Should I choose AES-128 or AES-256?"
+    a: >-
+      AES-128 meets the current baseline of 128-bit security. For devices used for a long time, or when preparing for quantum computers is a priority, choose AES-256. CRYPTREC's post-quantum list includes AES-192 and AES-256.
+  - q: "Is AES-CBC not good enough?"
+    a: >-
+      CBC only hides the contents; it cannot detect tampering. If you use it, it needs to be combined with something like HMAC, and that combination is easy to get wrong, so for new designs GCM or CCM is recommended.
+  - q: "Is it enough to make the IV random?"
+    a: >-
+      It depends on the mode. CBC needs an unpredictable IV. For GCM and CCM, the most important thing is that values never repeat under the same key. Generating them with a counter is the reliable approach; if they are random, NIST sets an upper limit on the number of encryptions under the same key.
+  - q: "Is it secure if I use the microcontroller's AES hardware?"
+    a: >-
+      It has advantages in speed and power, and depending on the design it may include side-channel countermeasures. However, hardware cannot prevent mistakes in choosing a mode or handling nonces. Check the manufacturer's documentation for whether countermeasures are present.
+keywords:
+  - "AES embedded implementation"
+  - "AES-GCM nonce"
+  - "AES modes comparison"
+---
+
+AES is the most widely used cipher in embedded devices. Many microcontrollers have AES hardware, and calling a library function makes it work. Yet most of the crypto mistakes found in assessments lie not in AES itself but in how it is used. This article explains, in order, what to decide and where people stumble when using AES on devices. An overall map of cryptography is in "[Embedded cryptography basics](/guides/embedded-crypto-basics/)".
+
+<Terms>
+  <Term name="Mode of operation">
+    The rule for how AES encrypts data longer than 128 bits in sequence. Examples include ECB, CBC, CTR, GCM and CCM.
+  </Term>
+
+  <Term name="Initialization vector / Number used once (IV / nonce)">
+    A value supplied with each encryption, used so that the ciphertext differs even for the same contents. Nonce means "a number used only once".
+  </Term>
+
+  <Term name="Authenticated encryption (AEAD)">
+    A scheme that hides the contents and at the same time attaches a mark (tag) for detecting tampering. Examples include GCM, CCM and ChaCha20-Poly1305.
+  </Term>
+</Terms>
+
+## What kind of cipher is AES?
+
+AES is a symmetric-key cipher defined in [FIPS 197](https://csrc.nist.gov/pubs/fips/197/final). It encrypts data in 128-bit (16-byte) blocks, with three key sizes, 128, 192 and 256 bits, which use 10, 12 and 14 rounds respectively. It is also recommended in Japan's [CRYPTREC Ciphers List](https://www.cryptrec.go.jp/list.html).
+
+As for key length, AES-128 meets the current baseline of 128-bit security. For devices used for a long time, there is also the option of choosing AES-256. CRYPTREC's post-quantum list includes AES-192 and AES-256.
+
+## Which mode should you choose?
+
+AES only handles 16 bytes at a time, so for longer data it is combined with a "mode". **For new designs, the basic choice is GCM or CCM, which hide the contents and detect tampering at the same time.**
+
+<Compare caption="Differences between the main modes">
+
+| Mode | Hides | Detects tampering | What to watch out for |
+| --- | --- | --- | --- |
+| ECB | Weakly | No | Identical 16-byte blocks give identical ciphertext, so patterns show through. Do not use for encryption |
+| CBC | Yes | No | The IV must be unpredictable. Tamper detection is needed separately |
+| CTR | Yes | No | Using the same counter twice with the same key leaks the contents |
+| GCM | Yes | Yes | Reusing a nonce leaks the contents and the authentication key ([SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final)) |
+| CCM | Yes | Yes | Needs two passes, so it is slower than GCM, but the implementation is small. Used in BLE and IEEE 802.15.4 |
+
+</Compare>
+
+NIST's [draft SP 800-131A Rev. 3](https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd) (October 2024, not yet final) proposes retiring ECB for confidentiality. The CRYPTREC Ciphers List names CCM and GCM as authenticated modes, and recommends a 96-bit initialization vector length for GCM.
+
+### Alternatives to AES
+
+On microcontrollers without AES hardware, ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439.html)) runs fast even in software alone. It is also on the CRYPTREC Ciphers List. For even smaller devices, NIST standardized Ascon as [SP 800-232](https://csrc.nist.gov/pubs/sp/800/232/final) in August 2025.
+
+## How should IVs and nonces be handled?
+
+This is the biggest pitfall. With GCM, CCM and CTR, **using the same nonce twice with the same key leaks the relationship between the two contents**. With GCM, in addition, even the key used to create tags can be derived, which may allow forged messages to be created.
+
+Generate nonces in one of the following ways.
+
+<Steps>
+  <Step title="Generate them with a counter">
+    Increment by one for each message. So that the value does not go back after a power cycle, save the incremented value before using it. Also check that it does not roll back through a factory reset function or flash write-back.
+  </Step>
+
+  <Step title="Generate them randomly">
+    Generate them from sufficient randomness. NIST SP 800-38D requires that, when IVs are generated randomly, encryptions under the same key be limited to 2 to the power of 32. For how to generate random numbers, see "Random numbers in embedded devices".
+  </Step>
+
+  <Step title="Rotate the key">
+    Before the count approaches the limit, or when nonce collisions cannot be avoided, replace the key itself.
+  </Step>
+</Steps>
+
+On devices with weak randomness, nonces are more likely to collide. How to obtain random numbers is explained in "[Random numbers in embedded devices](/guides/embedded-randomness/)". For situations where nonce collisions cannot be completely avoided, there is also AES-GCM-SIV ([RFC 8452](https://www.rfc-editor.org/rfc/rfc8452.html)), which limits the damage when they do collide.
+
+### Common mistakes
+
+- The IV is a fixed value in the code
+- The counter goes back to 0 at every boot
+- All units use the same key and count the same way
+- Decrypted contents are used before the tag is verified
+- The tag is truncated too short (BSI's [TR-02102-1](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.html) recommends GCM tags of at least 96 bits for general use)
+
+## How does crypto hardware differ from a software implementation?
+
+Many microcontrollers have AES hardware (an accelerator). It is fast and uses little power. When AES is written purely in software, designs that speed it up with table lookups can vary in processing time and power consumption depending on where in the table they look, and the key can be derived from that. The mechanism is covered in "[Side-channel attacks](/guides/side-channel-attack/)" and "[Power analysis attacks](/guides/power-analysis/)", and how to write code in "[Constant-time implementation](/guides/constant-time-code/)".
+
+Even when using the hardware, check where the key lives. If the design keeps the key in plain text in memory and passes it to the hardware, reading the memory is game over. Some chips can keep the key in a protected area inside the chip and pass it to the hardware without software ever being able to read it. How to think about where keys are stored is explained in "[Device key management](/guides/device-key-management/)".
+
+## Where to start checking your own implementation
+
+1. List the modes in use. Are any ECB, or CBC or CTR without tamper detection, still left?
+2. Check how nonces and IVs are generated. Are they fixed, rolled back at every boot, or the same across all units?
+3. Where is the key, and is it different on every unit?
+4. Is the tag verified before the contents are used?
+5. If AES is in software, is it built on table lookups?
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Analyzing the crypto implementation of another company's devices can violate laws or contracts. Check only your own products or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Use AES-128 or above for keys, and consider AES-256 for long-lived devices","For new designs, use GCM or CCM. Do not use ECB for encryption","Never use a nonce twice with the same key. Generate them with a counter, or respect the limit on the number of encryptions","With software AES, watch out for timing and power leaks"]} />

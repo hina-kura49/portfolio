@@ -1,0 +1,97 @@
+---
+title: "What is PSA Certified: certification levels for IoT devices and chips, and how to choose"
+description: >-
+  What PSA Certified is, explained through Levels 1 to 4, which of chips, software and devices get certified, and how it relates to SESIP. Based on official materials, including the 2025 move of its governance to GlobalPlatform.
+definition: >-
+  PSA Certified is a certification scheme in which a third party evaluates and recognizes, level by level, the security of IoT devices and of their components such as chips and software. Arm and partner companies started it in 2019, and its governance moved to GlobalPlatform in 2025.
+keyPoints:
+  - "Level 1 is evaluated through answers to a questionnaire; Level 2 and above involve vulnerability testing at an evaluation lab"
+  - "Level 2 checks resistance to software attacks, and Level 3 checks resistance to hardware and software attacks"
+  - "Device makers can reduce their own evaluation effort by building on certified chips and software"
+  - "The evaluation methodology for Levels 2 and 3 is based on SESIP (EN 17927)"
+faq:
+  - q: "Can PSA Certified only be obtained for Arm chips?"
+    a: >-
+      The official guidance divides applicants into chip vendors, system software vendors, device makers and IP providers, and does not say it is limited to Arm chips. However, the rules for evaluating a chip's Root of Trust (the SESIP profiles) assume a design that follows the PSA approach. The safest course is to confirm with an evaluation lab before applying.
+  - q: "Does obtaining PSA Certified mean compliance with the EU CRA?"
+    a: >-
+      Obtaining it alone does not mean compliance. CRA conformity is demonstrated through the procedure defined for each product. GlobalPlatform explains that SESIP helps demonstrate compliance with new regulations such as the CRA, but how far it can be used needs to be checked case by case.
+  - q: "Which level should a device maker go for?"
+    a: >-
+      According to the official guidance, device makers and software vendors can start at Level 1. Level 2 and above are mainly for evaluating a chip's Root of Trust. A common approach is to combine choosing a certified chip with getting Level 1 for your own device.
+  - q: "How much does it cost?"
+    a: >-
+      The official guidance says each evaluation lab sets its own prices, and advises choosing a lab and getting a quote. Costs vary greatly by level and target.
+keywords:
+  - "what is PSA Certified"
+  - "PSA Certified levels"
+  - "SESIP vs PSA Certified"
+---
+
+There are several schemes for having the security of IoT devices evaluated by a third party, but what sets PSA Certified apart is that it aligns its levels on the same yardstick from chips to devices. This article explains the levels of PSA Certified, who gets what certified, and how it connects to other standards. It touches on regulation, but it is not legal advice. For individual decisions, check with experts or evaluation labs.
+
+<Terms>
+  <Term name="Platform Security Architecture (PSA)">
+    A framework from Arm for how to build security into IoT devices. The name survives in the certification.
+  </Term>
+
+  <Term name="PSA Root of Trust (PSA-RoT)">
+    The part of a chip that is the starting point of the device's protection. It handles key storage, boot verification, cryptographic processing and so on.
+  </Term>
+
+  <Term name="Security Evaluation Standard for IoT Platforms (SESIP)">
+    A methodology for evaluating the security of IoT components. It has become the European standard EN 17927 and is maintained by GlobalPlatform.
+  </Term>
+</Terms>
+
+## What is PSA Certified, and who runs it?
+
+PSA Certified is a certification scheme started in 2019 by Arm and partner companies. GlobalPlatform (an industry body that develops security standards for smart cards and chips) announced on September 16, 2025 ([GlobalPlatform to Drive Next Phase of Growth for PSA Certified](https://globalplatform.org/latest-news/globalplatform-to-drive-next-phase-of-growth-for-psa-certified-accelerating-security-adoption/)) that it would take over the governance of PSA Certified. The same announcement states that more than 250 products, across chips, software and devices, have been certified.
+
+In addition, on June 23, 2026, it was [announced](https://globalplatform.org/latest-news/globalplatform-takes-on-governance-of-psa-certified-apis-expanding-standardized-security-across-connected-devices/) that governance of the API specifications for using a chip's security functions (cryptography, secure storage, device attestation, etc.) would also move to GlobalPlatform.
+
+## What levels does PSA Certified have?
+
+Based on the [official guidance](https://www.psacertified.org/getting-certified/), the levels are summarized in the table below.
+
+<Compare caption="PSA Certified levels (organized from the official guidance)">
+
+| Level | Mainly for | What it checks | How it is evaluated |
+| --- | --- | --- | --- |
+| Level 1 | Device, software and chip makers | Whether basic security principles are followed | Answering a questionnaire, reviewed by an evaluation lab |
+| Level 2 | Chip makers | Whether the PSA-RoT withstands scalable software attacks launched remotely | Vulnerability testing at an evaluation lab |
+| Level 3 | Chip makers | Whether the PSA-RoT withstands hardware and software attacks | Vulnerability testing at an evaluation lab |
+| Level 4 (iSE/SE) | Chip makers | Whether an integrated or external secure element strongly withstands physical and software attacks | Vulnerability testing at an evaluation lab |
+| RoT Component (Level 2, 3) | IP providers | A component that handles part of the PSA-RoT's functions | Vulnerability testing at an evaluation lab |
+
+</Compare>
+
+Levels 2 and 3 also have a "+ Secure Element" addition, which additionally recognizes that keys and cryptographic processing are strongly protected, including physically. The evaluation documents (the Level 1 questionnaire, the SESIP profiles for each level, the attack methodology documents, etc.) are published on the [certification resources page](https://www.psacertified.org/development-resources/certification-resources/).
+
+### What attacks are considered at Level 3?
+
+The official guidance only says "hardware and software attacks". Hardware attacks generally include [side-channel attacks](/guides/side-channel-attack/), which read secrets from power consumption and similar signals, and [fault injection](/guides/fault-injection/), which disturbs voltage or clocks to cause malfunctions.
+
+## How does it help device makers?
+
+Evaluating the starting point of a device's protection (its [Root of Trust](/guides/root-of-trust/)) from scratch is a lot of work for a device maker. By choosing a chip certified at Level 2 or 3, you can use existing evaluation results for the chip's protection. You can then focus on the software built on top and on the design of the device.
+
+For device makers, the official guidance cites the U.S. NIST IR 8259A and the European [ETSI EN 303 645](/guides/etsi-en-303-645/) as ways to show regulatory compliance and good practice.
+
+<Steps>
+  <Step title="Check the certification of the chip you use">
+    In the [list of certified products](https://products.psacertified.org/), check which level the chip you use has, and with which version of which software combination.
+  </Step>
+  <Step title="Set a target for your own device">
+    Based on the regulations of the countries you sell in and the level customers require, decide whether to get Level 1 for your own device.
+  </Step>
+  <Step title="Talk to evaluation labs">
+    Prices and processes differ between evaluation labs, so get quotes from several.
+  </Step>
+</Steps>
+
+## How does it connect to other standards and regulations?
+
+Levels 2 and 3 of PSA Certified base their evaluation methodology on SESIP. GlobalPlatform explains that SESIP helps demonstrate compliance with new regulations such as the EU CRA ([Cyber Resilience Act](/guides/cra-overview/)). However, the procedure required under the CRA depends on the product category. For how certification can be used for CRA conformity, also check "[CRA conformity assessment](/guides/cra-conformity-assessment/)" and "[Harmonised standards](/guides/harmonised-standards/)".
+
+<KeyPoints title="Summary" items={["PSA Certified is a certification scheme that evaluates everything from chips to devices in levels (since 2019)","Its governance moved to GlobalPlatform in 2025","Level 1 uses a questionnaire; Level 2 and above involve vulnerability testing at an evaluation lab","Choosing a certified chip reduces a device maker's evaluation effort"]} />

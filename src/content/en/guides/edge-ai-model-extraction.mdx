@@ -1,0 +1,113 @@
+---
+title: "Edge AI model extraction: three ways AI models are pulled out of devices"
+description: >-
+  What edge AI model extraction is, explained through three paths: taking files from storage, reading memory at runtime, and inferring the model from queries or electromagnetic emissions. Based on published research, it covers what goes wrong when a model is stolen and where manufacturers should check.
+definition: >-
+  Edge AI model extraction is an attacker obtaining the contents (architecture and weights) of an AI model running on a device such as a camera or robot, or a copy that does the same job. Anyone who holds the device can target it through three routes: storage, memory at runtime, and behavior visible from outside.
+keyPoints:
+  - "A model deployed on a device ends up in the hands of whoever has the product. Design protection on the assumption that it will be extracted"
+  - "There are three extraction paths: stored files, memory at runtime, and inference from queries or electromagnetic emissions"
+  - "A large study of smartphone apps found that 41% of apps using AI did not protect their models at all"
+  - "An extracted model is used not only to build knock-offs but also as a guide for finding ways to make the model fail"
+faq:
+  - q: "If the model is encrypted, can it still be extracted?"
+    a: >-
+      Encryption alone is sometimes not enough. In a study presented at USENIX Security 2021, models could be extracted from 66% of the apps that protected them, using relatively simple dynamic analysis (examining the app while it runs). What matters is where the key is kept and where the model sits after decryption.
+  - q: "Can a model be extracted without touching the device?"
+    a: >-
+      There are attacks that build a model that does the same job using only the answers to queries. Research by Tramèr et al., presented at USENIX Security 2016, showed that a model can be copied with nearly the same accuracy using only queries to a prediction API (an interface queried from outside).
+  - q: "What can be done with an extracted model?"
+    a: >-
+      A product with the same performance can be built without paying the training costs. And because the model can be examined freely at hand, it becomes easier to create patterns that make a camera fail (adversarial examples).
+  - q: "Where should we start protecting?"
+    a: >-
+      First, check whether the model is stored in plaintext in the firmware or storage. Then check where the key is kept and what is in memory at runtime. Protection methods are covered in the article on AI model encryption.
+keywords:
+  - "edge AI model extraction"
+  - "model extraction attack"
+  - "AI model theft prevention"
+  - "on-device model stealing"
+  - "TFLite model extraction"
+---
+
+With AI that runs in the cloud, the model sits deep inside a server. But with AI that runs inside cameras and robots (edge AI), the model goes into the customer's hands along with the product. And attackers can buy the same product. This article divides the ways AI models are extracted from devices into three, and explains what happens in each and where manufacturers should check. The big picture is covered in "[What is Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="Model">
+    A mechanism created by training that produces answers from inputs. It consists of an arrangement of layers (architecture) and a large set of numbers determined by training (weights).
+  </Term>
+
+  <Term name="Inference">
+    Giving input to a trained model and having it produce an answer. This is what edge AI devices normally do.
+  </Term>
+
+  <Term name="Model extraction">
+    An attack that obtains the contents of a model or a copy that does the same job. Also called model theft.
+  </Term>
+</Terms>
+
+## Why are edge AI models easy to extract?
+
+Because whoever holds the device can try as many times as they like, for as long as they like. Opening the board and reading the storage, looking at the memory of a running device, measuring power consumption or electromagnetic emissions: unlike a model inside a server, all of this can be done at hand.
+
+For smartphone apps, research has shown that many models are unprotected. The study by Sun et al., "[Mind Your Weight(s)](https://www.usenix.org/conference/usenixsecurity21/presentation/sun-zhichuang)", presented at USENIX Security 2021, examined 46,753 apps from the US and China and found 1,468 apps that use AI. Of these, **41% applied no protection at all to their models**, and the models could be taken straight out of the app packages. Even among apps that did protect their models, it reports that models could be extracted from 66% using relatively simple dynamic analysis. The extracted models included many commercial ones, such as face recognition, identity verification (detecting impersonation) and ID document reading.
+
+The study covered smartphone apps, but edge AI devices are built the same way: model files are placed in the device's storage and used for inference.
+
+## Three ways models are extracted
+
+<Compare caption="Ways edge AI models are extracted (compiled from papers and published research)">
+
+| Path | What is done | What the attacker needs | Main protections |
+| --- | --- | --- | --- |
+| Stored files | Take the model file out of the firmware or storage | The device, tools to read the storage | Model encryption, keeping keys inside the chip |
+| Memory at runtime | Read the decrypted model out of memory | Privileges to run code on the device, or a debug port | Privilege separation, locking down debug, execution in a secure area |
+| Inference from outside | Infer the model from query responses, or from electromagnetic emissions and processing time | Many queries, or measurement tools | Query limits, side-channel countermeasures |
+
+</Compare>
+
+### 1. Extraction from stored files
+
+This is the easiest path. If you [extract the firmware](/guides/firmware-extraction/) and list the files inside, you can sometimes find the model files (in formats such as TFLite or ONNX) as they are. Even if they are encrypted, if the decryption key is stored inside the [firmware](/guides/what-is-firmware/), the key is read along with them. For key handling, "[Firmware encryption](/guides/firmware-encryption/)" is also useful.
+
+### 2. Extraction from memory at runtime
+
+To run inference, the model has to be decrypted somewhere. If the decrypted model sits in memory that other processes or debugging tools can read, it can be extracted from there. The way Sun et al. extracted models from protected apps was also by examining them while running (dynamic analysis). On devices, the same thing happens if [JTAG/SWD](/guides/jtag-swd/) (debug ports for development) are open.
+
+### 3. Inference from outside
+
+There are also ways to infer the model from its behavior without opening the device.
+
+- **From queries**: Research by Tramèr et al. at USENIX Security 2016 ([paper](https://arxiv.org/abs/1609.02943)) showed that a model can be copied with nearly the same accuracy by sending inputs to a prediction API and using only the returned answers and confidence scores. It notes that not returning confidence scores does not fully prevent this.
+- **From electromagnetic emissions and processing time**: Research by Batina et al. at USENIX Security 2019, "[CSI NN](https://www.usenix.org/conference/usenixsecurity19/presentation/batina)", showed that from a neural network running on an ARM Cortex-M3 microcontroller, the type of activation function, the number of layers and of neurons in each layer, the number of output classes, and the weights could be recovered just by measuring electromagnetic emissions and processing time. This is a kind of [side-channel attack](/guides/side-channel-attack/). The same type of attack on AI chips is covered in "[Side channels in AI accelerators](/guides/ai-accelerator-side-channel/)".
+
+## What goes wrong when a model is extracted?
+
+One problem is that **the cost and time spent on training are handed straight to another company**. A model built by collecting data, labeling it and running training can be used by the other side simply by extracting it.
+
+The other is that **it becomes preparation for attacks**. With the model at hand, an attacker can create patterns that make a camera fail, trying again and again ([adversarial examples in the physical world](/guides/adversarial-examples-physical/)). When an attacker can run the model at hand, the defender is at a large disadvantage.
+
+## Where should manufacturers check?
+
+<Steps>
+  <Step title="See in what form the model is stored">
+    Check whether model files are stored in plaintext in the firmware or storage. Look inside update files too.
+  </Step>
+  <Step title="See where the key is kept">
+    If you encrypt, check where the decryption key is and who can read it. If the key is stored inside the firmware, encryption means little.
+  </Step>
+  <Step title="Look at memory at runtime">
+    Check whether, during inference, the decrypted model appears somewhere that other processes or debug ports can read.
+  </Step>
+  <Step title="Look at external interfaces">
+    If there is an API that returns inference results, check how much of the confidence scores it returns and whether the number of queries is limited.
+  </Step>
+</Steps>
+
+Protection methods are explained in detail in "[AI model encryption and on-device protection](/guides/on-device-model-protection/)".
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Extracting models from other companies' products can violate copyright, unfair competition law, terms of use and so on. The explanation here is for checking the protection of your own products. Do it only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Design protection for on-device models on the assumption that they will be extracted","There are three extraction paths: stored files, memory at runtime, and inference from outside","In the app study, 41% were unprotected, and 66% of protected ones were still extracted","Beyond encryption, check where the key is kept and where the model sits after decryption"]} />

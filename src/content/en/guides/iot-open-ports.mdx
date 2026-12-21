@@ -1,0 +1,116 @@
+---
+title: "Open ports and telnet on IoT devices: entry points that tend to be left open, and how to close them"
+description: >-
+  Ports left open on IoT devices, telnet in particular, have long been a way in for takeovers. This guide covers what open ports are, why telnet is targeted, the listeners that tend to be left behind, what standards and Japanese rules require, and how to check for and close them.
+definition: >-
+  An open port on an IoT device is an entry point where the device waits to accept connections from the network. If unused entry points, or old ones such as telnet that do not use encryption, are left open, they can lead to a takeover when combined with default passwords or vulnerabilities.
+keyPoints:
+  - "An open port is itself an entry point that can be reached from outside the device. The more there are, the more places need protecting"
+  - "Mirai searched for telnet on ports 23 and 2323, logged in with default passwords, and spread to up to about 600,000 devices"
+  - "ETSI EN 303 645 makes disabling unused network interfaces mandatory, and an amendment to Japan's Terminal Equipment Regulations requiring measures for interfaces was promulgated on 24 September 2026 and takes effect on 1 April 2027"
+  - "When checking, use both a list from inside the device and a scan from outside, and look at TCP and UDP, IPv4 and IPv6"
+  - "When closing, do not just stop the service in the settings; remove unneeded programs from the image"
+faq:
+  - q: "If we do not use telnet, is it fine for it to be open?"
+    a: >-
+      No. If it is open, attackers can use it. Telnet does not encrypt traffic, so even when it is used, passwords can be sniffed. In production builds, the basic rule is to remove the program entirely.
+  - q: "Is it fine to leave SSH open?"
+    a: >-
+      You may keep it if it helps users or maintenance, but check the authentication method, whether there are keys or passwords shared by all units, and whether there is protection against brute force. If you do not use it, close it.
+  - q: "Should we care about ports that are only open on the inside of a home LAN?"
+    a: >-
+      Yes. If another device on the same LAN is taken over, it can reach them from there. ETSI EN 303 645 also gives the example of making a management interface used from the LAN unavailable from the WAN side by default, so decide consciously which side each port is open to.
+  - q: "Can we scan ports ourselves?"
+    a: >-
+      There is no problem doing so against your own products or devices you have permission to test. Do not scan other people's devices or networks without permission.
+keywords:
+  - "IoT open ports telnet"
+  - "close unnecessary ports IoT"
+  - "telnet vulnerability IoT"
+  - "port scan own product"
+---
+
+One of the first things to check in an IoT device assessment is "which ports are open". An open port is itself an entry point that can be reached from outside the device. Telnet in particular is at the center of the history of IoT device takeovers. This article explains the risks of open ports and how to check for and close them.
+
+<Terms>
+  <Term name="Port">
+    A number that separates which service to connect to within a single device. Commonly used numbers are fixed, such as 80 for the web and 23 for telnet.
+  </Term>
+
+  <Term name="Open port">
+    A port on which a device is waiting to accept connections (listening).
+  </Term>
+
+  <Term name="Telnet">
+    An old mechanism for logging in to and operating a device over the network. It does not encrypt traffic.
+  </Term>
+</Terms>
+
+## Why is telnet targeted?
+
+Because once logged in, you can operate the device freely, and it was open on many devices.
+
+According to an analysis of [Mirai](/guides/mirai-botnet/), which spread in 2016 ([Understanding the Mirai Botnet, USENIX Security 2017](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/antonakakis)), Mirai probed randomly chosen IPv4 addresses for telnet on ports 23 and 2323, and when it found one, tried to log in using a list of 62 username and password pairs. Infections peaked at about 600,000 devices. The default password problem is covered in "[Regulation of default passwords on IoT devices](/guides/iot-default-password/)".
+
+Cases combining fixed passwords and telnet have also been published. In [CVE-2021-37555](https://www.cve.org/CVERecord?id=CVE-2021-37555), for an automatic pet feeder, it was possible to log in to telnet on port 23 as root with a fixed password and copy out the entire file system. Fixed passwords are covered in "[Hardcoded credentials](/guides/hardcoded-credentials/)".
+
+Telnet has one more weakness. Because it does not encrypt traffic, anyone on the same network can read login passwords and the content of operations as they are. ETSI [EN 303 645](/guides/etsi-en-303-645/) requires devices to communicate securely using best-practice cryptography (5.5-1), and also makes it mandatory to protect the confidentiality of critical security parameters sent over the network (5.5-7). If remote login is truly needed for maintenance, consider dropping telnet, replacing it with a method that has authentication and encryption, and enabling it only when it is used.
+
+## Which entry points tend to be left open?
+
+<Compare caption="Examples of listeners that tend to be left open on IoT devices">
+
+| Entry point | Common numbers | What is the problem |
+| --- | --- | --- |
+| Telnet | 23 (sometimes placed on other numbers) | No encryption. Tends to be left in for development or maintenance |
+| FTP | 21 | No encryption. Files can sometimes be read and written |
+| SSH | 22 | Keys or passwords shared by all units are sometimes left in |
+| Web management interface | 80, 443, 8080, etc. | Device settings can be changed. Many vulnerabilities |
+| Remote management (TR-069 CWMP) | 7547 | An interface carriers use to manage devices remotely. Reachable from outside |
+| Product-specific services | Varies by product | Not documented, and sometimes not even known to the manufacturer |
+
+</Compare>
+
+The last row is especially easy to overlook. For example, [CVE-2017-17215](https://www.cve.org/CVERecord?id=CVE-2017-17215) was a vulnerability where sending a crafted packet to port 37215 on a router let an authenticated attacker run arbitrary code. A document from Japan's Ministry of Internal Affairs and Communications (the "current state and issues in light of the study results" in the [outline of the amendment](https://www.soumu.go.jp/main_content/001070355.pdf)) also points out that devices may have communication functions (including not only physical connectors but also ports and the like) that even the manufacturer is not aware of. Weaknesses in web management interfaces are explained in "[Vulnerabilities in IoT device management interfaces](/guides/iot-web-admin/)".
+
+## What do standards and schemes require?
+
+- **ETSI EN 303 645** ([V3.1.3](https://www.etsi.org/deliver/etsi_en/303600_303699/303645/03.01.03_60/en_303645v030103p.pdf)): Unused network interfaces, and unused logical interfaces reachable over the network, shall be disabled (5.6-1, mandatory). In the initialized state, reduce the security-relevant information disclosed before authentication (such as software and kernel versions) (5.6-2, mandatory). Enable only the services needed for the intended use (5.6-5, recommended)
+- **Japan's JC-STAR ★1**: Close unneeded ports, Bluetooth and USB, and confirm through testing on the actual device that a vulnerability scan finds no problems (S1.1-13). For details, see "[How to obtain JC-STAR ★1](/guides/jc-star-level1/)"
+- **Amendment to Japan's Terminal Equipment Regulations**: The amendment promulgated on 24 September 2026 ([text of the ministerial ordinance](https://www.soumu.go.jp/main_content/001092632.pdf), in force from 1 April 2027) added to the mandatory standards a requirement to take the measures specified by the Minister for Internal Affairs and Communications by public notice for a device's communication interfaces (Article 34-10, item 4). The Ministry of Internal Affairs and Communications' April 2026 [outline of the amendment](https://www.soumu.go.jp/main_content/001070355.pdf) indicates that, in substance, this points toward disabling all communication functions other than those the manufacturer intends to provide
+
+## How do you check?
+
+<Steps>
+  <Step title="List them from inside the device">
+    On a development build, or inside an actual device you have permission to test, list the listening ports along with their programs and the users they run as. Look at the running state, not the configuration files.
+  </Step>
+
+  <Step title="Scan from outside">
+    From another device on the same network, scan all TCP ports (1-65535) and commonly used UDP ports. Do the same with the IPv6 address, because a port may be closed on IPv4 but open on IPv6.
+  </Step>
+
+  <Step title="Repeat in different states">
+    Check whether the open ports change between the factory state, after initial setup, after a reset, and after an update. Some entry points are open only partway through boot.
+  </Step>
+
+  <Step title="Check what each entry point does">
+    For each entry point found, check whether it has authentication, what it returns before authentication, and what can be done through it, and compare against the specification to decide whether it is needed.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Scanning other people's devices or networks can violate laws or contracts, or even bring down their devices. Do this only on your own products or on devices and networks you have permission to test.
+</Callout>
+
+## How should you close them?
+
+1. **Remove unneeded entry points along with their programs**: If you only stop them in the settings, another bug or operation can start them again. How to review embedded Linux is covered in "[Security configuration for embedded Linux](/guides/embedded-linux-hardening/)"
+2. **Restrict which side needed entry points are open to**: Open them only on the side where their users are, for example making the management interface LAN-only
+3. **Put authentication on entry points you keep**: Authenticate with per-device values or values set by the user, and add protection against brute force
+4. **Reduce the information returned before authentication**: Do not return the product name or version number, for example in the greeting string (banner) sent first on connection
+5. **Include it in pre-shipment testing**: Take a list of ports for every build, and automatically compare whether any have been added since the previous build
+
+Port scanning is one of the basic tasks of a vulnerability assessment. The differences between types of assessment are explained in "[Penetration testing vs. vulnerability assessment](/guides/pentest-vs-vulnerability-assessment/)".
+
+<KeyPoints title="Summary" items={["An open port is itself an entry point reachable from outside the device","Telnet has no encryption, and combined with default passwords it was used for large-scale takeovers","ETSI EN 303 645 makes disabling unused interfaces mandatory, and an amendment to Japanese rules in the same direction takes effect on 1 April 2027","Check from both inside and outside, covering TCP, UDP and IPv6, and remove unneeded entry points along with their programs"]} />

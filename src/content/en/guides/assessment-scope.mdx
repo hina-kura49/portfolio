@@ -1,0 +1,112 @@
+---
+title: "Scoping an IoT vulnerability assessment: what to cover, from the device to the cloud"
+description: >-
+  Scoping an IoT vulnerability assessment means deciding up front what to examine, how, and how deep. This guide covers how to decide which of the board and firmware, communications, companion app and cloud to include, the steps for narrowing the scope, and how to write down what is out of scope.
+definition: >-
+  The scope of an IoT vulnerability assessment is a written statement, agreed before commissioning, of the targets to be checked (which of the device, communications, apps and cloud), the methods to be used, the depth of checking, and the conditions to be observed. The results of the assessment say nothing about anything outside the scope.
+keyPoints:
+  - "Decide the scope by four things: target, method, depth and conditions. Deciding only the target is not enough"
+  - "The attack surface of an IoT device spans hardware, firmware, communications, apps and the cloud"
+  - "Work back from what you want to protect and where the attacker stands to prioritise the entry points"
+  - "Record what is out of scope as \"not examined\". It does not mean safe"
+  - "Do not bring clouds or services owned by other companies into scope without the owner's permission"
+faq:
+  - q: "Should an IoT device assessment also include the cloud and the smartphone app in scope?"
+    a: >-
+      If the device and the cloud work as a set, consider them as candidates. However, you do not need to examine everything at once. You can prioritise based on what you want to protect and where the attacker stands, and split the work, for example the device only this time and the cloud next time.
+  - q: "Does narrowing the scope make the assessment less meaningful?"
+    a: >-
+      Even with a narrow scope, results from checking in depth are meaningful. What matters is recording what is out of scope in the report as "not examined", so that it is not taken to be safe.
+  - q: "Who decides the scope?"
+    a: >-
+      The client and the assessor decide it together. The client knows the product and business circumstances best, and the assessor knows best where the attack entry points are likely to be, so both bring their information.
+  - q: "If we use another company's cloud service, can that service be assessed too?"
+    a: >-
+      You need the owner's permission. Cloud providers sometimes publish rules for testing, so follow them. If you cannot get permission, limit the assessment to what can be seen from the device and app side.
+keywords:
+  - "IoT vulnerability assessment scope"
+  - "how to scope a security assessment"
+  - "IoT attack surface"
+---
+
+When you commission a vulnerability assessment of an IoT device, the first thing to decide is the "scope". If you start with the scope left vague, important entry points get missed, or cost and duration balloon. This article explains what the scope decides, which parts of an IoT device are candidates for the scope, and how to narrow it down. Guidance on cost and duration is in a separate article, "[IoT device vulnerability assessment cost and duration](/guides/iot-assessment-cost/)".
+
+## What does the "scope" of an assessment decide?
+
+Scope tends to bring to mind only "which device to examine", but in practice you decide the following four things.
+
+<Compare caption="The four things decided in an assessment scope">
+
+| What to decide | Content | Examples |
+| --- | --- | --- |
+| Target | Which devices, functions and components to examine | Mass-production version of model A, Android version of the companion app, the update mechanism |
+| Method | How to check | Firmware analysis, observing communications, checking debug connections, fault injection |
+| Depth | How far to dig | Stop when a weakness is found, or chain weaknesses and test deeper |
+| Conditions | What to observe while working | Whether test units may be destroyed, available dates, servers that may be touched |
+
+</Compare>
+
+"Depth" also relates to the difference between a vulnerability assessment and a penetration test. Whether you identify weaknesses broadly or test whether a goal can be reached changes how the scope is written, even for the same device ("[Penetration testing versus vulnerability assessment](/guides/pentest-vs-vulnerability-assessment/)"). Whether to hand over design documents and source code is also decided as part of the method.
+
+## Which parts of an IoT device are candidates for the scope?
+
+An IoT device is not self-contained. OWASP's "[IoT Security Verification Standard](https://github.com/OWASP/IoT-Security-Verification-Standard-ISVS)" (ISVS, a list of security requirements for IoT, currently at a release candidate version, 1.0.0-RC2) divides its requirements into five chapters: ecosystem, applications running on the device, software platform, communication, and hardware. This division can be used to identify candidates for the scope.
+
+<Compare caption="Candidates for the scope of an IoT device assessment (organised based on the ISVS chapters)">
+
+| Group | Candidate examples | Related articles |
+| --- | --- | --- |
+| Hardware | Debug connections, flash chips, readout protection | [UART](/guides/uart-shell/), [JTAG/SWD](/guides/jtag-swd/), [SPI flash](/guides/spi-flash/) |
+| Software platform | Bootloader, OS, boot protection, update mechanism | [Secure boot](/guides/secure-boot/), [OTA updates](/guides/ota-update-security/) |
+| Applications running on the device | Admin screens, listening services, embedded keys and passwords | [Hardcoded credentials](/guides/hardcoded-credentials/) |
+| Communication | Wi-Fi, BLE and wired communication, use of cryptography | [BLE](/guides/ble-security/), [Wi-Fi provisioning](/guides/wifi-provisioning/) |
+| Ecosystem | Cloud APIs, smartphone companion apps, the initial registration flow | [Cloud APIs](/guides/iot-cloud-api/), [Companion apps](/guides/iot-companion-app/) |
+
+</Compare>
+
+Analysing the [firmware](/guides/what-is-firmware/) also reveals the cloud endpoints it connects to and how it talks to the app. For that reason, an approach that puts the firmware at the core of the scope and expands to the entry points it reveals works well. The steps for firmware assessment are set out in OWASP's "[Firmware Security Testing Methodology](https://github.com/scriptingxss/owasp-fstm)" (FSTM).
+
+## How should the scope be narrowed down?
+
+Including every candidate makes both cost and duration large. Narrow it down in the following order.
+
+<Steps>
+  <Step title="List what you want to protect">
+    List the things that would be a problem if compromised, such as keys inside the device, user data, effects on other devices, and safety-related behaviour. How to identify them is covered in "[IoT threat modeling](/guides/threat-modeling-iot/)".
+  </Step>
+
+  <Step title="Decide where the attacker stands">
+    The entry points to examine change depending on whether you assume someone over the internet, someone on the same network, or someone who can obtain and take apart the device.
+  </Step>
+
+  <Step title="Prioritise the entry points">
+    Order them starting with the entry points that reach what you want to protect. Entry points that lead to weaknesses where one unit affects all units (such as a key shared by all units) go near the top.
+  </Step>
+
+  <Step title="Write down what is out of scope">
+    Write down what will not be examined this time, with the reasons, such as "to be examined in the next assessment" or "examined by another company".
+  </Step>
+</Steps>
+
+## What should you watch out for when deciding the scope?
+
+- **Match the versions.** If the firmware version of the test unit differs from that of the product being shipped, the results cannot be used as they are. Write the version down as part of the scope.
+- **Check that you have the owner's permission.** Clouds and services run by other companies cannot be tested without the owner's permission, even if they look like part of your product. Assessments are carried out only on your own devices or on devices and services you have permission for.
+- **Out of scope is not "safe".** If nothing is written in the report about an out-of-scope area, it is because it was not examined. Make sure this is not misunderstood when communicating the results internally.
+- **Decide where to stop in depth.** Deciding in advance whether test units may be destroyed and how far to go before stopping avoids hesitation partway through the assessment.
+
+## In what form should the scope be recorded?
+
+Summarise the agreed scope in a short document before the quote and the contract. For example, it could be written like this.
+
+- Target: mass-production test units of model A (firmware 1.4.2), Android companion app 2.1
+- Method: firmware extraction and analysis, checking debug connections, observing communications between the device and the app
+- Depth: up to finding weaknesses and confirming their impact. No probing into the cloud
+- Conditions: one test unit may be destroyed. Test accounts are used
+- Out of scope: cloud APIs (to be examined in the next assessment), [fault injection](/guides/fault-injection/)
+
+Writing it this way lets readers of the report immediately grasp "what the results were based on examining".
+
+What I value most when deciding a scope is clearly fixing the test units and the deadline. If the version of the test unit changes or the scope expands partway through, it becomes unclear how far things were checked.
+
+<KeyPoints title="Summary" items={["Decide the scope by four things: target, method, depth and conditions","The attack surface of an IoT device spans from the hardware to the cloud","Prioritise entry points based on what you want to protect and where the attacker stands","Record what is out of scope as not examined","Do not bring other companies' clouds into scope without the owner's permission"]} />

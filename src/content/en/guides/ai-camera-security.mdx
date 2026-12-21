@@ -1,0 +1,129 @@
+---
+title: "AI camera security: why there is more to protect than in an ordinary camera"
+description: >-
+  This guide explains AI camera security by comparing AI cameras with ordinary network cameras. It covers what adding AI brings into scope (the on-device model, the inference results derived from video, facial feature data and the cloud connection) and how to check each, based on public sources.
+definition: >-
+  AI camera security means protecting the device, the model, the inference results and the cloud together, for cameras that do not just capture and send video but run an AI model on the device to recognise people and objects. On top of what an ordinary network camera needs, the model and the inference results become assets to protect.
+keyPoints:
+  - "An AI camera keeps all the weak points of an ordinary network camera (admin interface, passwords, updates, cloud) and adds more assets to protect"
+  - "The added assets are three: the AI model on the device, the inference results the model produces, and reference data such as facial features"
+  - "Inference results often drive other systems, such as opening doors or raising alerts. Tampering with or forging them can be more serious than a video leak"
+  - "Facial feature data is personal information, and the impact of a leak is large. Decide where it is stored and how it is deleted from the start"
+faq:
+  - q: "How does security differ between an AI camera and an ordinary network camera?"
+    a: >-
+      The weak points of an ordinary camera remain, and more assets are added: the AI model running on the device, the inference results the model produces (a person is present, a registered face matched, and so on), and reference data such as facial features. If the inference results drive other systems, the path they travel is also in scope.
+  - q: "Can an AI camera's model be stolen?"
+    a: >-
+      Yes. The model is often stored as a file in the device's flash memory or similar, and if it is not encrypted, anyone who has the device can extract it. An extracted model not only saves the effort of rebuilding it but also serves as a starting point for crafting images that fool it.
+  - q: "Is facial feature data personal information?"
+    a: >-
+      Q1-14 of the Personal Information Protection Commission's FAQ states that handling camera images or facial feature data that can identify a specific individual counts as handling personal information. It is important for device makers to build products so that users can follow the rules on where data is stored, how it is protected and how it is deleted.
+  - q: "Where should an AI camera assessment start?"
+    a: >-
+      The recommended order is to first check the same things as for an ordinary network camera (admin interface, open ports, passwords, updates, cloud), then check where the model file is stored and how it is protected, the path of the inference results, and where the reference data is stored.
+keywords:
+  - "AI camera security"
+  - "AI camera vulnerabilities"
+  - "edge AI camera security measures"
+---
+
+Products that run AI inside the camera are on the rise: counting store visitors, watching for intrusions in factories, doors that open by face recognition. Compared with ordinary cameras that just capture and send video, these AI cameras have several more things to protect. This article sets out what adding AI brings and where to check. The bigger picture, including robots and drones, is covered in "[Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="Edge AI">
+    Running an AI model and making decisions on the device instead of sending data to the cloud. For a camera, this means recognising what is in the video on the device.
+  </Term>
+
+  <Term name="Inference">
+    Feeding video or other input into a trained model to get an answer (such as "a person is present").
+  </Term>
+
+  <Term name="NPU (Neural Processing Unit)">
+    A dedicated circuit for running AI computations quickly and with little power. It is often built into camera chips.
+  </Term>
+</Terms>
+
+## How does AI camera security differ from that of an ordinary camera?
+
+The weak points of an ordinary network camera all remain in an AI camera: the admin interface, open ports, passwords, the update mechanism and the cloud management console. On top of that, adding AI brings the following three assets to protect.
+
+1. **The AI model on the device.** It is the maker's asset, with money spent on training it.
+2. **The inference results the model produces.** Answers such as "a person is present" or "a registered face matched", which may drive doors, alarms or alerts.
+3. **Reference data.** Registered data such as facial features, which is mostly personal information.
+
+<Compare caption="Assets to protect in an ordinary network camera and an AI camera">
+
+| Asset | Ordinary network camera | AI camera |
+| --- | --- | --- |
+| Video and audio | Yes | Yes |
+| Admin interface and accounts | Yes | Yes |
+| Firmware and updates | Yes | Yes (model updates may be added) |
+| AI model | No | Yes (a file on the device) |
+| Inference results | No | Yes (drive other systems) |
+| Reference data | No | Yes (facial features and similar) |
+
+</Compare>
+
+Japanese schemes are also aware of this difference. In the [JC-STAR](/guides/jc-star-level1/) ★3 requirements for network cameras, the AI model is treated as part of the "program code" to protect, and AI analysis results are treated as part of "video and audio information" and "alert information". These are examined in detail in "[JC-STAR ★3 network camera requirements](/guides/jc-star-level3-camera/)".
+
+## Are the weak points shared with ordinary cameras still being targeted?
+
+They are. Secure these first, before the AI parts.
+
+For example, some Hikvision products had a vulnerability where the device's web server lacked input validation, allowing commands to be executed with a crafted request ([CVE-2021-36260](https://www.cve.org/CVERecord?id=CVE-2021-36260), published September 2021). The US government cybersecurity agency CISA added this vulnerability to its list of vulnerabilities confirmed to be actively exploited ([Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)) on 10 January 2022. If an attacker can execute commands on the device, both the AI model running on it and its inference results fall into the attacker's hands.
+
+Protecting the cloud side matters just as much. On 30 August 2024, the US Federal Trade Commission (FTC) alleged that Verkada, a cloud-managed security camera company, had inadequate password rules, encryption and network protection, and that in a March 2021 intrusion, live video from more than 150,000 cameras was accessed ([FTC announcement](https://www.ftc.gov/node/86202); the company settled without admitting the allegations). These basics are covered in "[IoT web admin interface vulnerabilities](/guides/iot-web-admin/)" and "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)".
+
+## How are AI camera models targeted?
+
+There are two main ways a model is targeted.
+
+The first is **extraction**. The model is often stored as a file in the device's [flash memory](/guides/spi-flash/) or [firmware](/guides/what-is-firmware/). If it is not encrypted, anyone who has the device can extract it. How extraction works and how to make it harder are explained separately in "[Extracting edge AI models](/guides/edge-ai-model-extraction/)" and "[Protecting AI models on the device](/guides/on-device-model-protection/)".
+
+The second is **deceptive images**. Stickers or clothing with patterns that are hard to notice by eye can be used to deliberately make the model's decision fail. The US NIST (National Institute of Standards and Technology) classifies such attacks in "[Adversarial Machine Learning](https://csrc.nist.gov/pubs/ai/100/2/e2025/final)" (NIST AI 100-2 E2025, March 2025) into attacks that poison training data, attacks that evade decisions, attacks that extract internal information, and so on. Having an extracted model makes it easier to create deceptive patterns, so the first and second are connected. Attacks carried out in front of the camera are covered in "[Physical adversarial examples](/guides/adversarial-examples-physical/)".
+
+## How should inference results and reference data be protected?
+
+### Protect the path of the inference results
+
+Inference results are smaller than video, but they drive other systems. For a door that opens by face, forging a "matched" message opens the door. So check the following.
+
+- Whether the receiver of the inference results verifies that the sender is a genuine camera (per-device keys and certificates, for example)
+- Whether the path is encrypted and cannot be altered in transit
+- Whether results can be injected into the receiving endpoint (API) without authentication
+- Whether anyone can change the model or the decision threshold (the boundary for treating a result as a match) from the admin interface
+
+### Decide where reference data is stored and how it is deleted
+
+Facial feature data is mostly personal information. [FAQ Q1-14](https://www.ppc.go.jp/all_faq_index/faq1-q1-14_) of the Personal Information Protection Commission states that handling camera images or facial feature data that can identify a specific individual counts as handling personal information, and asks, among other things, that the criteria for registering data in a matching database be decided in advance. So that camera users can comply, makers should provide designs such as the following.
+
+- Store reference data encrypted on the device, with the key in a protected area of the chip
+- Allow only authorised people to register and delete data, and keep a log
+- Make it possible to reliably erase reference data when the device is disposed of or sent for repair
+
+## In what order should AI camera security be checked?
+
+<Steps>
+  <Step title="Check the same things as for an ordinary camera">
+    Check the admin interface, open ports, default passwords, the update mechanism and the cloud management console. If these are broken, protecting the AI parts loses its meaning.
+  </Step>
+
+  <Step title="Check boot and update protection">
+    Check whether signatures are verified at boot ([secure boot](/guides/secure-boot/)), and whether unsigned or older versions can be installed, including model updates.
+  </Step>
+
+  <Step title="Check where the model is stored and how it is protected">
+    Check where the model file is, whether it is encrypted and where the key is. Also check whether the board's debug ports (such as [UART](/guides/uart-shell/)) give access to the inside.
+  </Step>
+
+  <Step title="Check the flow of inference results and reference data">
+    Check where the inference results are sent and whether the receiver verifies the sender, and where reference data is stored and how it can be deleted.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Extracting the contents of another company's camera, or trying attacks on its admin interface or endpoints, may violate laws or contracts. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["An AI camera keeps all the weak points of an ordinary network camera and adds more assets to protect","The additions are three: the model on the device, the inference results and the reference data","Inference results drive other systems, so sender verification and path protection are needed","Facial feature data is personal information. Decide storage location, permissions and deletion at the design stage"]} />

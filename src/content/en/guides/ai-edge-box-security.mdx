@@ -1,0 +1,97 @@
+---
+title: "Edge AI box security: protecting the box that processes camera video"
+description: >-
+  An edge AI box is a small unit that collects camera video in stores and factories and runs AI on it on site. This guide covers what is targeted through each of its five entry points (cameras, admin interface, containers, models and updates) and what to check before shipping.
+definition: >-
+  Edge AI box security means protecting a small computing box that collects video from multiple cameras and runs AI on it on site, so that video, models and camera credentials do not leak and the box is not used as a foothold for attacks.
+keyPoints:
+  - "An AI box easily becomes a \"bridge\" connected to both the camera network and the corporate network"
+  - "The entry points are five: camera communication, the admin interface, containers, model files and updates"
+  - "Camera passwords are collected inside the box, so if one box is breached, the compromise spreads to every camera"
+  - "If the inference app runs in containers, also track the versions of components such as the NVIDIA Container Toolkit"
+faq:
+  - q: "Is protecting an AI box different from protecting an AI camera?"
+    a: >-
+      An AI camera captures and runs inference in a single unit, whereas an AI box collects video from multiple cameras. As a result, the passwords and video of multiple cameras are gathered inside the box, and the damage when one box is breached is greater. Another difference is that on the network it tends to sit at the point connecting the camera network and the corporate network.
+  - q: "If it is placed on a closed network, does it still need protection?"
+    a: >-
+      Even on a closed network, attacks can arrive from maintenance staff's PCs or from anyone who can get onto the camera network. Remote access is also often left open for maintenance, and that entry point becomes a path to the outside.
+  - q: "What is the minimum to check before shipping?"
+    a: >-
+      Start with five things: whether the admin interface's default password differs for each box, whether unused ports are closed, whether camera passwords are stored in plain text, whether the inference and container components are up to date, and whether updates are verified by signature.
+keywords:
+  - "edge AI box security"
+  - "edge AI device vulnerabilities"
+  - "AI box camera video analytics security"
+---
+
+Counting customers in a store, watching work procedures in a factory, reading licence plates in a car park. For uses like these, **small computing boxes that collect video from multiple cameras and run AI on it on site** are being used. In this article, these are called edge AI boxes.
+
+Inside, many of them combine a computing module such as Jetson (NVIDIA's AI computing board for embedded use; see "[Jetson security](/guides/jetson-security/)") with Linux and an inference app. Devices where a single camera handles everything up to inference are covered in "[AI camera security](/guides/ai-camera-security/)".
+
+## Why are AI boxes easy targets?
+
+The reasons lie in where they are placed and what is gathered inside them.
+
+- **They bridge two networks.** They connect to both the camera network and the corporate network (or cloud) that results are sent to. Taking over the box lets an attacker cross from the camera network to the corporate network, or the other way round
+- **Credentials are gathered.** To ingest video, they hold the passwords and RTSP (a protocol for streaming video) addresses of every connected camera
+- **Important data is gathered.** Video showing people's faces and licence plates, and the inference results on it, are collected
+- **They are out of sight.** They are placed above store ceilings or inside cabinets, and may go years without updates
+
+## Where are the entry points? The five entry points
+
+<Compare caption="Entry points of an AI box and common weak points (compiled from a defensive view)">
+
+| Entry point | Common weak points | Related article |
+| --- | --- | --- |
+| Camera communication | Video and passwords sent in plain text, cameras' default passwords | [Network cameras](/guides/network-camera-security/) |
+| Admin interface | A default password shared by all units, APIs without authentication | [IoT web admin interfaces](/guides/iot-web-admin/) |
+| Containers | Holes in the component that exposes the GPU, running as root | [NVIDIA Container Toolkit](/guides/nvidia-container-toolkit/) |
+| Model files | Crafted models attacking the component that loads them, models being extracted | [ONNX and TFLite vulnerabilities](/guides/model-file-parsing/) |
+| Updates | Signatures not verified, rollback to older versions possible | [OTA updates](/guides/ota-update-security/) |
+
+</Compare>
+
+### Keep tracking the versions of container components
+
+Distributing the inference app as containers (a mechanism that runs apps isolated from the OS) makes updates easier and is becoming more common in AI boxes too. However, the component that lets containers use the GPU sits on the boundary between the container and the host.
+
+For example, the following have been published for the NVIDIA Container Toolkit: [CVE-2024-0132](https://www.cve.org/CVERecord?id=CVE-2024-0132) (fixed in 1.16.2), where a crafted container image can reach files on the host, and [CVE-2025-23266](https://www.cve.org/CVERecord?id=CVE-2025-23266) (fixed in 1.17.8; [NVIDIA security bulletin](https://github.com/NVIDIA/product-security/blob/main/2025/5659/5659.md)), where arbitrary code can run with elevated privileges. This matters especially for boxes where users or business partners can add apps.
+
+### How camera passwords are stored
+
+Camera passwords inside the box tend to be stored in plain text in configuration files or databases. Anyone who extracts the box's [firmware](/guides/what-is-firmware/) (see "[Firmware extraction](/guides/firmware-extraction/)") gets the credentials for every camera. If they must be stored, encrypt them and keep the key in a protected component such as a [TPM](/guides/tpm/) (see "[Secure storage in embedded devices](/guides/secure-storage-embedded/)").
+
+## What should be checked before shipping?
+
+The basic order is from what is reachable from outside towards the inside. Fixing a box after installation takes effort, so do as much as possible before shipping.
+
+<Steps>
+  <Step title="Count the open ports">
+    List the ports visible from outside the box and close the ones that are not needed (development SSH, debug pages and so on) (see "[Open ports on IoT devices](/guides/iot-open-ports/)").
+  </Step>
+
+  <Step title="Make default passwords unique per box">
+    Check that the default passwords for the admin interface and the OS are not shared by all units (see "[IoT default passwords](/guides/iot-default-password/)").
+  </Step>
+
+  <Step title="List component versions">
+    Put the versions of the OS, inference components, container components and GPU driver into an [SBOM](/guides/sbom/) and compare them against [CVEs](/guides/cve/).
+  </Step>
+
+  <Step title="Separate the camera network from the corporate network">
+    Check that the box does not relay traffic between the two networks and does not open unneeded paths.
+  </Step>
+
+  <Step title="Check updates and model replacement">
+    Check that firmware and model updates are signed and that the box verifies the signatures, and that it cannot be rolled back to older versions.
+  </Step>
+</Steps>
+
+In Japan, [JC-STAR](/guides/jc-star-level1/), a security labelling scheme for IoT devices, has started (see "[What is JC-STAR](/guides/jc-star-overview/)"). Whether an AI box falls into one of its covered categories is checked against the product type and how it is used.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Investigate the communication of boxes and cameras only on your own company's devices or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["An AI box easily becomes a bridge between the camera network and the corporate network","The credentials and video of every camera are gathered inside the box","The entry points are five: cameras, the admin interface, containers, models and updates","Keep tracking the versions of container and inference components"]} />

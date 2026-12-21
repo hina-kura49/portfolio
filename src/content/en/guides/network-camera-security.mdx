@@ -1,0 +1,119 @@
+---
+title: "Network camera vulnerabilities and hijacking: the entry points of IP cameras and how to counter them"
+description: >-
+  When their vulnerabilities are exploited, network cameras (IP cameras) do not just leak video; they are also hijacked and used as stepping stones for attacks. This covers the entry points most often targeted, published CVEs and exploitation cases, and countermeasures for manufacturers and users.
+definition: >-
+  Network camera security means protecting networked cameras and video recorders from video leaks, hijacking, and being used as stepping stones for attacks. Because they handle a private asset of the user (video) and run connected to the internet for long periods, the impact of a weakness is large.
+keyPoints:
+  - "Cameras handle a private asset, video, and once hijacked they also become stepping stones for attacks"
+  - "Entry points often targeted are the web admin interface, default passwords, and the relay (P2P) mechanism for viewing from a smartphone"
+  - "The web server command injection CVE-2021-36260 is on the US CISA list of vulnerabilities known to be exploited (KEV)"
+  - "Cameras for government and critical infrastructure have JC-STAR ★3 requirements, which are read in a separate article"
+faq:
+  - q: "Why are network cameras so easily hijacked?"
+    a: >-
+      Because they run connected to the internet for years, and users rarely open the settings screen. If they are reachable from outside with the default password still set, or their firmware is outdated, attackers get in through publicly known weaknesses.
+  - q: "Does using an app to view video remotely make things riskier?"
+    a: >-
+      It depends on how the mechanism is built. Many cameras connect to smartphones through a relay such as the manufacturer's server (a P2P mechanism). As with CVE-2021-28372, there have been cases where a weakness in the relay mechanism could have allowed devices to be impersonated. Manufacturers should check the version and configuration of the relay component.
+  - q: "What should I do first with a camera used at home?"
+    a: >-
+      Three things: change the default password, update the firmware to the latest version, and make sure the router does not let traffic from outside reach the camera directly. Turn off remote features you do not use, and consider replacing models whose support has ended.
+  - q: "Which cameras does JC-STAR ★3 cover?"
+    a: >-
+      It is intended for cameras procured and installed by government agencies, critical infrastructure operators and similar organizations. The contents of its 45 requirements are read in "Reading the JC-STAR ★3 network camera requirements from a technical perspective".
+keywords:
+  - "network camera vulnerability"
+  - "IP camera security"
+  - "security camera hacked"
+  - "IP camera vulnerability"
+  - "CVE-2021-36260"
+---
+
+Network cameras (cameras connected to a network, and the recorders that store their video) are installed in many places: homes, shops, offices, factories. If they have weaknesses, not only can video leak out, but the camera itself can be hijacked and used as a stepping stone to attack others. This article goes through, in order, the entry points most often targeted on cameras, published cases, what manufacturers should check, what users should watch out for, and the regulations that apply.
+
+## Why are network cameras targeted?
+
+Cameras have long been popular with attackers for the following reasons.
+
+- **There are many of them, and some are exposed to the internet.** Router ports are sometimes left open so that video can be viewed from outside
+- **They are left alone for a long time.** After installation, people often only watch recordings and do not update the settings or the [firmware](/guides/what-is-firmware/) (the software running inside the device)
+- **Inside, they are small Linux computers.** Once hijacked, they can be used to attack others
+
+[Mirai](/guides/mirai-botnet/), which spread in 2016, logged in using a list of default IDs and passwords for routers, recorders and cameras, and infected up to about 600,000 devices ([Understanding the Mirai Botnet, USENIX Security 2017](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/antonakakis)).
+
+## Which entry points on cameras are most often targeted?
+
+<Compare caption="Entry points most often targeted on network cameras">
+
+| Entry point | Common weaknesses | Impact |
+| --- | --- | --- |
+| Web admin interface | Passing input straight into commands, missing authentication | Device takeover |
+| Default ID and password | Same on all units, used without being changed | Video viewed, takeover |
+| Video streaming (RTSP, etc.) | No or weak authentication, no encryption | Video snooping |
+| Relay (P2P) mechanism for viewing from a smartphone | Impersonation possible with only the device number | Video snooping, leaks of user information |
+| Debug ports on the board | UART and JTAG left open | Reading and modifying the contents |
+
+</Compare>
+
+Weaknesses in admin interfaces are covered in detail in "[Vulnerabilities in IoT device admin interfaces](/guides/iot-web-admin/)", weaknesses in relays and the cloud in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)", and board ports in "[Getting a shell over UART](/guides/uart-shell/)".
+
+## What published cases are there?
+
+### Command injection in the web server
+
+[CVE-2021-36260](https://nvd.nist.gov/vuln/detail/CVE-2021-36260) is a weakness in the web server of some products from one manufacturer, where insufficient input validation allowed commands to be run with crafted requests ([Hikvision advisory](https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-notification-command-injection-vulnerability-in-some-hikvision-products/)). According to the [report](https://watchfulip.github.io/2021/09/18/Hikvision-IP-Camera-Unauthenticated-RCE.html) by the researcher who found it, it could be exploited without any ID or password, as long as the web server port (usually 80 or 443) was reachable. The US CISA added it to [KEV](https://www.cisa.gov/known-exploited-vulnerabilities) (the list of vulnerabilities known to be exploited) on January 10, 2022. Weaknesses in processing reachable before authentication can be exploited without knowing the password, so the impact is large for cameras exposed to the internet. This case will be covered in detail in the article "[CVE-2021-36260](/guides/hikvision-cve-2021-36260/)".
+
+### Device impersonation in the relay mechanism
+
+Many cameras connect to smartphone apps through a relay on servers run by the manufacturer or a component vendor. [CVE-2021-28372](https://www.cve.org/CVERecord?id=CVE-2021-28372) is a weakness in one P2P mechanism where an attacker who knew the number assigned to a device (UID) could impersonate that device. Components of the same mechanism are built into many products, so a weakness in the component spreads across products.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Identify processing reachable before authentication">
+    List the processing reachable before login in the web admin interface, video streaming, ONVIF (a common standard for controlling cameras) and so on, and check how input is handled.
+  </Step>
+  <Step title="Check the relay components and their configuration">
+    Check the versions of the P2P and cloud components, and whether their encryption and authentication features are enabled. Even if a feature exists, a configuration that does not enable it does not protect anything.
+  </Step>
+  <Step title="Check the initial setup and updates">
+    Check whether passwords differ per device, whether users are made to change them on first use, whether update files are signed, and whether the support period is stated.
+  </Step>
+  <Step title="Check the board and the contents">
+    Check whether debug ports are closed on production units, and whether keys or passwords are included as-is in the firmware.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Trying to view someone else's camera video or get into its admin interface breaks the law. Check only your own products or devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Change the default ID and password to ones that are hard to guess
+- Update the firmware to the latest version. Enable automatic updates if available
+- Do not open router ports so that the camera can be reached directly from outside. To view from outside, use the manufacturer's mechanism or a VPN
+- Turn off features you do not use (remote management, streaming methods you do not use)
+- For models whose support has ended, consider replacing them, since no fixes will be released
+- When pointing a camera at a place where people appear, decide in advance what area is captured and how long video is kept
+
+Protection on the router side is covered in "[Router security and vulnerabilities](/guides/router-security/)".
+
+## Which regulations apply to cameras?
+
+<Compare caption="Main regulations and schemes relating to network cameras">
+
+| Regulation or scheme | How it applies to cameras | Detailed article |
+| --- | --- | --- |
+| Japan's Terminal Equipment Regulations | Rules on default passwords for devices whose settings can be changed over the network | [Regulations on IoT default passwords](/guides/iot-default-password/) |
+| JC-STAR ★1 | 16 requirements common to IoT products | [How to obtain JC-STAR ★1](/guides/jc-star-level1/) |
+| JC-STAR ★3 | 45 requirements for cameras procured by government agencies and similar organizations. Third-party assessment is required | [JC-STAR ★3 network camera requirements](/guides/jc-star-level3-camera/) |
+| EU CRA | Smart home products with security functions, such as security cameras, are Class I "important products" | [Important products under the CRA](/guides/cra-product-classes/) |
+| EU RED delegated act | Applies to cameras that connect to the internet wirelessly, from August 1, 2025 | [RED delegated act](/guides/red-delegated-act/) |
+
+</Compare>
+
+Reading the ★3 requirements (disabling debug ports, [secure boot](/guides/secure-boot/), rollback prevention, tamper resistance of the enclosure and so on) item by item is left to "[Reading the JC-STAR ★3 network camera requirements from a technical perspective](/guides/jc-star-level3-camera/)".
+
+<KeyPoints title="Summary" items={["Cameras handle a private asset, video, and once hijacked they also become stepping stones","The main entry points are the admin interface, default passwords, video streaming, the relay mechanism and debug ports","CVE-2021-36260 is an example of a pre-authentication weakness listed in the CISA KEV","For users, the basics are passwords, updates, and not letting the camera be reached directly from outside"]} />
