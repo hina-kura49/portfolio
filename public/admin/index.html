@@ -12,6 +12,14 @@
     <link rel="stylesheet" href="/admin/theme.css" />
   </head>
   <body>
+    <script>
+      // The editor lives inside the admin screen (/admin/dashboard/#edit), next to the same rail as the dashboard.
+      // Opened on its own, it moves there and keeps the place: /admin/#/collections/x -> /admin/dashboard/#edit/collections/x.
+      // /admin/?solo opens it alone, as a way out if the frame ever gets in the way.
+      if (window.top === window && !location.search.includes('solo')) {
+        location.replace('/admin/dashboard/#edit' + location.hash.replace(/^#/, ''))
+      }
+    </script>
     <!-- Sveltia CMS (MIT). The editor runs in the browser and saves straight to the GitHub repository. -->
     <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
     <script src="/admin/ripple.js"></script>
@@ -19,7 +27,7 @@
       // A link to the dashboard in the editor's top bar, next to the Contents / Assets switch.
       // The editor redraws its bar, so the link is put back whenever it goes missing.
       const addDashboardLink = () => {
-        if (document.querySelector('.kura-dash')) return
+        if (window.top !== window || document.querySelector('.kura-dash')) return
         const group = document.querySelector('[role="toolbar"] .select-button-group')
         const place = group && (group.closest('.wrapper') || group)
         if (!place) return

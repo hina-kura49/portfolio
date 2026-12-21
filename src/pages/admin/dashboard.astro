@@ -36,7 +36,7 @@ const drafts = (item: Item) => item.draft && item.day === undefined
 const summary = (['guides', 'articles'] as const).map(queue => {
   const mine = items.filter(item => item.queue === queue)
   const upcoming = mine.filter(waiting).sort((a, b) => a.day!.localeCompare(b.day!))
-  return { queue, label: queues[queue].label, live: mine.filter(live).length, waiting: upcoming.length, drafts: mine.filter(drafts).length, next: upcoming[0], last: upcoming.at(-1) }
+  return { queue, label: queues[queue].label, live: mine.filter(live).length, waiting: upcoming.length + mine.filter(item => drafts(item) && item.order !== undefined).length, drafts: mine.filter(item => drafts(item) && item.order === undefined).length, next: upcoming[0], last: upcoming.at(-1) }
 })
 // The next 14 days, one row a day, with what each queue puts out.
 const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86400e3).toISOString().slice(0, 10)
@@ -61,10 +61,14 @@ const lists = (['guides', 'articles'] as const).flatMap(queue => {
   const label = queues[queue].label
   const mine = items.filter(item => item.queue === queue)
   return [
-    { id: `${queue}-waiting`, label: `${label}の公開待ち`, waiting: true, items: mine.filter(waiting).sort(byDay) },
-    { id: `${queue}-drafts`, label: `${label}の下書き`, waiting: false, items: mine.filter(drafts) },
+    { id: `${queue}-waiting`, label: `${label}の公開待ち`, waiting: true, items: [...mine.filter(waiting).sort(byDay), ...mine.filter(item => drafts(item) && item.order !== undefined)] },
+    { id: `${queue}-drafts`, label: `${label}の下書き`, waiting: false, items: mine.filter(item => drafts(item) && item.order === undefined) },
   ]
 })
+const weekPeak = Math.max(1, ...weeks.map(week => week.guides + week.articles))
+const weekStep = weekPeak <= 4 ? 1 : weekPeak <= 10 ? 2 : weekPeak <= 20 ? 5 : 10
+const weekTop = Math.ceil(weekPeak / weekStep) * weekStep
+const weekTicks = Array.from({ length: weekTop / weekStep + 1 }, (_, n) => n * weekStep)
 // Material icons (24px paths).
 const icons = {
   dashboard: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
@@ -73,8 +77,16 @@ const icons = {
   list: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
   edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
   open: 'M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+  arrow: 'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z',
+  home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
 }
+const views = [
+  { id: 'home', label: 'ホーム', icon: icons.home, count: undefined as number | undefined },
+  { id: 'schedule', label: '公開の予定', icon: icons.calendar, count: undefined as number | undefined },
+  { id: 'queue', label: '公開待ちと下書き', icon: icons.list, count: lists.filter(list => list.waiting).reduce((n, list) => n + list.items.length, 0) as number | undefined },
+  { id: 'edit', label: '編集', icon: icons.edit, count: undefined as number | undefined },
+]
 ---
 <!doctype html>
 <html lang="ja">
@@ -86,97 +98,102 @@ const icons = {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" />
-    <title>ダッシュボード — hkurashina.dev</title>
+    <title>管理画面 — hkurashina.dev</title>
   </head>
-  <body class="md">
-    <header class="bar">
-      <div class="bar-in">
-        <a href="/" aria-label="hkurashina.dev のトップへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /></a>
-        <div class="bar-title">
-          <b>ダッシュボード</b>
-          <span class="small muted">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides と記事が 1 本ずつ公開</span>
-        </div>
-        <a class="btn btn-text" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg>サイト</a>
-        <a class="btn btn-filled" href="/admin/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.edit} /></svg>編集画面</a>
-      </div>
+  <body class="md shell">
+    <header class="appbar">
+      <a href="#home" class="appbar-logo" aria-label="ホームへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /><span>管理画面</span></a>
+      <div class="appbar-where"><span class="small muted">hkurashina.dev</span><b id="view-title">ホーム</b></div>
+      <span class="appbar-note small muted hide-sm">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に 1 本ずつ公開</span>
+      <a class="icon-btn" href="/" target="_blank" rel="noopener" title="サイトを開く" aria-label="サイトを開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg></a>
     </header>
 
-    <main class="wrap">
-      <section class="card" aria-labelledby="h-status">
-        <div class="card-head"><div><h2 id="h-status">公開の状況</h2><p class="small muted">公開待ちの列から、1 日 1 本ずつ出ていきます</p></div></div>
-        <div class="scroll">
-          <table class="status">
-            <thead><tr><th>種類</th><th class="n-col">公開中</th><th class="n-col">公開待ち</th><th class="n-col">下書き</th><th class="hide-sm">次に公開</th><th class="hide-sm num">列の最後</th></tr></thead>
-            <tbody>
-              {summary.map(row => (
-                <tr>
-                  <td class="kind">{row.label}</td>
-                  <td class="n-col"><span class={`n ${row.live ? '' : 'zero'}`}>{row.live}</span></td>
-                  <td class="n-col"><span class={`n ${row.waiting ? 'wait' : 'zero'}`}>{row.waiting}</span></td>
-                  <td class="n-col"><span class={`n ${row.drafts ? '' : 'zero'}`}>{row.drafts}</span></td>
-                  <td class="hide-sm" style="max-width: 0; width: 100%">
-                    {row.next
-                      ? <div class="next"><span class="when">{short(row.next.day!)}（{weekday(row.next.day!)}）</span><a href={row.next.edit}>{row.next.title}</a></div>
-                      : <span class="small muted">公開待ちはありません（下書きに「公開待ちの順番」を入れると列に入ります）</span>}
-                  </td>
-                  <td class="hide-sm num muted">{row.last ? row.last.day!.replaceAll('-', '/') : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
+    <nav class="rail" aria-label="メニュー">
+      {views.map(view => (
+        <a class="rail-item" href={`#${view.id}`} data-view={view.id}><span class="rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={view.icon} /></svg></span><span class="rail-label">{view.label}</span>{view.count !== undefined && <span class="rail-badge">{view.count}</span>}</a>
+      ))}
+      <span class="rail-space"></span>
+      <a class="rail-item" href="/" target="_blank" rel="noopener"><span class="rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg></span><span class="rail-label">サイトを開く</span></a>
+    </nav>
+
+    <main class="wrap view" id="view-home" data-title="ホーム">
+      <h1 class="page-title">ホーム</h1>
+      <div class="row-ga">
+        <section class="card" aria-label="アクセス（Google アナリティクス）">
+          {analytics.propertyId && analytics.clientId ? (
+            <div id="ga" data-property={analytics.propertyId} data-client={analytics.clientId}>
+              <div class="mtabs" role="tablist" aria-label="グラフにする数字">
+                {[['pv', 'ページビュー'], ['users', 'ユーザー'], ['guides', 'Guides の PV'], ['articles', '記事の PV']].map(([key, label], index) => (
+                  <button type="button" class="mtab" role="tab" data-metric={key} aria-selected={String(index === 0)}>
+                    <span class="ml">{label}</span>
+                    <span class="mv" id={`k-${key}`}>—</span>
+                    <span class="dl" id={`k-${key}-d`}>&nbsp;</span>
+                  </button>
+                ))}
+              </div>
+              <div class="signin" id="ga-signin">
+                <p class="lead">数字を見るには Google でログインします</p>
+                <p class="small muted">読むだけの許可です。このタブを閉じるまで有効で、秘密の値はどこにも残しません。</p>
+                <button type="button" class="btn btn-filled" id="ga-login">Google でログインして読む</button>
+                <p class="err small" id="ga-err" hidden></p>
+              </div>
+              <div id="ga-body" hidden>
+                <div class="lc" id="ga-chart"><div class="lc-tip" id="ga-tip" hidden></div></div>
+                <p class="lc-legend small muted"><span><i class="solid"></i><span id="ga-legend-now">過去 28 日間</span></span><span><i class="dashed"></i>前の期間</span></p>
+              </div>
+              <div class="ga-foot">
+                <label class="range"><span class="sr">期間</span>
+                  <select id="ga-range">{[7, 28, 90].map(n => <option value={n} selected={n === 28}>過去 {n} 日間</option>)}</select>
+                </label>
+                <a class="link-arrow" href={`https://analytics.google.com/analytics/web/#/p${analytics.propertyId}/reports/intelligenthome`} target="_blank" rel="noopener">Google アナリティクスで開く<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.arrow} /></svg></a>
+              </div>
+            </div>
+          ) : (
+            <div class="card-body" style="padding-top: 24px"><p class="muted">まだ Google アナリティクスにつないでいません。<code>src/data/dashboard.ts</code> に GA4 のプロパティ ID と OAuth クライアント ID を書くとつながります。</p></div>
+          )}
+        </section>
+
+        <section class="card side" aria-labelledby="h-status">
+          <div class="side-in">
+            <h2 id="h-status" class="side-title">公開の状況</h2>
+            {summary.map(row => (
+              <div class="st">
+                <p class="st-kind">{row.label}</p>
+                <div class="st-nums">
+                  <span><b>{row.live}</b><small>公開中</small></span>
+                  <span class="wait"><b>{row.waiting}</b><small>公開待ち</small></span>
+                  <span><b>{row.drafts}</b><small>下書き</small></span>
+                </div>
+                {row.next
+                  ? <p class="st-next small"><span class="when">{short(row.next.day!)}（{weekday(row.next.day!)}）</span><a href={row.next.edit}>{row.next.title}</a></p>
+                  : <p class="st-next small muted">公開待ちはありません</p>}
+                {row.last && <p class="small muted">列の最後は {row.last.day!.replaceAll('-', '/')}</p>}
+              </div>
+            ))}
+          </div>
+          <div class="ga-foot" style="justify-content: flex-end"><a class="link-arrow" href="#schedule">公開の予定を見る<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.arrow} /></svg></a></div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="h-top">
+        <div class="card-head"><div><h2 id="h-top">よく読まれたページ</h2><p class="small muted" id="ga-rows-n">ログインすると出ます</p></div></div>
+        <div class="scroll top-pages">
+          <table class="dt compact">
+            <thead><tr><th>ページ</th><th class="num">PV</th><th class="num hide-sm">前の期間</th><th class="num">伸び</th></tr></thead>
+            <tbody id="ga-rows"><tr><td colspan="4" class="empty">—</td></tr></tbody>
           </table>
         </div>
       </section>
+    </main>
 
-      <section class="card" aria-labelledby="h-access">
-        <div class="card-head">
-          <div><h2 id="h-access">アクセス</h2><p class="small muted">Google アナリティクス（GA4）· 同じ長さの一つ前の期間と比べます</p></div>
-          <div class="seg" role="group" aria-label="期間">
-            {[7, 28, 90].map(n => (
-              <button type="button" data-days={n} aria-pressed={String(n === 28)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.check} /></svg>{n} 日</button>
-            ))}
-          </div>
+    <main class="wrap view" id="view-schedule" data-title="公開の予定" hidden>
+      <h1 class="page-title">公開の予定</h1>
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab" role="tab" id="tab-days" aria-controls="panel-days" aria-selected="true">これからの 14 日</button>
+          <button type="button" class="tab" role="tab" id="tab-weeks" aria-controls="panel-weeks" aria-selected="false">週ごとの本数</button>
         </div>
-        {analytics.propertyId && analytics.clientId ? (
-          <div id="ga" data-property={analytics.propertyId} data-client={analytics.clientId}>
-            <div class="metrics">
-              {[['k-pv', 'ページビュー'], ['k-users', 'ユーザー'], ['k-guides', 'Guides のページビュー'], ['k-articles', '記事のページビュー']].map(([id, label]) => (
-                <div class="metric">
-                  <p class="small muted">{label}</p>
-                  <p class="v" id={id}>—</p>
-                  <p class="foot"><span class="chip" id={`${id}-chip`}></span><span class="small muted" id={`${id}-d`}></span></p>
-                </div>
-              ))}
-            </div>
-            <div class="signin" id="ga-signin">
-              <p class="lead">数字を見るには Google でログインします</p>
-              <p class="small muted">読むだけの許可です。このタブを閉じるまで有効で、秘密の値はどこにも残しません。</p>
-              <button type="button" class="btn btn-filled" id="ga-login">Google でログインして読む</button>
-              <p class="err small" id="ga-err" hidden></p>
-            </div>
-            <div id="ga-body" hidden>
-              <div class="chart">
-                <div class="chart-head"><b>日ごとのページビュー</b><span class="small muted" id="ga-chart-sum"></span></div>
-                <div class="plot"><div class="y" id="ga-y"></div><div class="area" id="ga-chart"></div></div>
-                <div class="x" id="ga-x"></div>
-              </div>
-              <div class="card-head" style="border-top: 1px solid var(--surface-high)"><h3>よく読まれたページ</h3><span class="small muted" id="ga-rows-n"></span></div>
-              <div class="scroll" style="max-height: 440px">
-                <table class="dt">
-                  <thead><tr><th>ページ</th><th class="num">PV</th><th class="num hide-sm">前の期間</th><th class="num">伸び</th><th class="num hide-sm">公開日</th></tr></thead>
-                  <tbody id="ga-rows"></tbody>
-                </table>
-              </div>
-              <p class="card-foot small muted">前の期間が 0 のページは「新」と出ます。画像や CSS など、ページでないものは除いています。</p>
-            </div>
-          </div>
-        ) : (
-          <div class="card-body"><p class="muted">まだ Google アナリティクスにつないでいません。<code>src/data/dashboard.ts</code> に GA4 のプロパティ ID と OAuth クライアント ID を書くとつながります。</p></div>
-        )}
-      </section>
-
-      <div class="row-2">
-        <section class="card" aria-labelledby="h-days">
-          <div class="card-head"><div><h2 id="h-days">これからの 14 日</h2><p class="small muted">題を押すと編集画面が開きます</p></div></div>
+        <div class="panel" role="tabpanel" id="panel-days" aria-labelledby="tab-days">
           <ul class="days">
             {calendar.map(row => (
               <li class={row.day === today ? 'today' : ''}>
@@ -188,29 +205,34 @@ const icons = {
               </li>
             ))}
           </ul>
-        </section>
-
-        <section class="card" aria-labelledby="h-weeks">
-          <div class="card-head"><div><h2 id="h-weeks">週ごとの公開の本数</h2><p class="small muted">前の 8 週と、これからの 8 週（薄い色は予定）</p></div></div>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-weeks" aria-labelledby="tab-weeks" hidden>
           <div class="weeks-box">
-            <div class="weeks">
-              {weeks.map((week, index) => (
-                <div style={`--i: ${index}`} class={`w ${week.future ? 'future' : ''} ${week.week === monday(today) ? 'now' : ''}`} title={`${week.week.replaceAll('-', '/')} の週: Guides ${week.guides}・記事 ${week.articles}`}>
-                  <span class="n">{week.guides + week.articles || ''}</span>
-                  <div class="stack">
-                    <span class="g" style={`height: ${(week.guides / peak) * 100}%`}></span>
-                    <span class="a" style={`height: ${(week.articles / peak) * 100}%`}></span>
+            <p class="small muted" style="margin: 16px 0">前の 8 週と、これからの 8 週（薄い色は予定）</p>
+            <div class="wk">
+              <div class="wk-y">{weekTicks.map(t => <span style={`bottom: ${(t / weekTop) * 100}%`}>{t}</span>)}</div>
+              <div class="weeks">
+                {weekTicks.slice(1).map(t => <span class="wk-grid" style={`bottom: ${(t / weekTop) * 100}%`}></span>)}
+                {weeks.map((week, index) => (
+                  <div style={`--i: ${index}`} class={`w ${week.future ? 'future' : ''} ${week.week === monday(today) ? 'now' : ''}`} title={`${week.week.replaceAll('-', '/')} の週: Guides ${week.guides}・記事 ${week.articles}`}>
+                    <div class="stack" style={`height: ${((week.guides + week.articles) / weekTop) * 100}%`}>
+                      <span class="g" style={`flex: ${week.guides}`}></span>
+                      <span class="a" style={`flex: ${week.articles}`}></span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-            <div class="weeks-x">{weeks.map((week, index) => <span>{index % 4 === 0 ? short(week.week) : ''}</span>)}</div>
+            <div class="weeks-x">{weeks.map((week, index) => <span>{index % 4 === 0 || week.week === monday(today) ? short(week.week) : ''}</span>)}</div>
             <p class="legend"><span><i style="background: var(--primary)"></i>Guides</span><span><i style="background: var(--tertiary)"></i>記事</span><span><i style="background: var(--secondary-container)"></i>Guides の予定</span><span><i style="background: var(--tertiary-fixed)"></i>記事の予定</span></p>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+    </main>
 
-      <section class="card" aria-label="公開待ちと下書き">
+    <main class="wrap view" id="view-queue" data-title="公開待ちと下書き" hidden>
+      <h1 class="page-title">公開待ちと下書き</h1>
+      <section class="card">
         <div class="tabs" role="tablist">
           {lists.map((list, index) => (
             <button type="button" class="tab" role="tab" id={`tab-${list.id}`} aria-controls={`panel-${list.id}`} aria-selected={String(index === 0)}>{list.label}<span class="badge">{list.items.length}</span></button>
@@ -225,7 +247,7 @@ const icons = {
                   {list.items.map((item, n) => (
                     <tr>
                       {list.waiting && <td class="num muted hide-sm">{n + 1}</td>}
-                      {list.waiting && <td class="muted" style="white-space: nowrap; font-variant-numeric: tabular-nums">{short(item.day!)}（{weekday(item.day!)}）</td>}
+                      {list.waiting && <td class="muted" style="white-space: nowrap; font-variant-numeric: tabular-nums">{item.day ? `${short(item.day)}（${weekday(item.day)}）` : '書きかけ'}</td>}
                       <td class="page"><a href={item.edit}>{item.title}</a>{item.blocked && item.order !== undefined && <span class="sub"><span class="chip new">書きかけ・列に入っています</span></span>}</td>
                       <td class="hide-sm"><span class="chip chip-outline">{item.group}</span></td>
                     </tr>
@@ -237,36 +259,88 @@ const icons = {
         ))}
       </section>
     </main>
+
+    <div class="view view-edit" id="view-edit" data-title="編集" hidden>
+      <iframe id="editor" title="編集画面"></iframe>
+    </div>
     <script type="application/json" id="pages" set:html={JSON.stringify(pages)} />
     <script is:inline src="https://accounts.google.com/gsi/client" async></script>
     <script is:inline src="/admin/ripple.js" defer></script>
     <script>
-      // Tabs for the waiting / draft lists, with an indicator that slides to the chosen tab.
-      const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tab')]
-      const tabList = document.querySelector<HTMLElement>('.tabs')
-      const ink = document.createElement('span')
-      ink.className = 'tab-ink'
-      const chosen = () => tabs.find(tab => tab.getAttribute('aria-selected') === 'true') ?? tabs[0]
-      const moveInk = (tab: HTMLElement) => {
-        ink.style.width = `${tab.offsetWidth - 32}px`
-        ink.style.transform = `translateX(${tab.offsetLeft + 16}px)`
+      // Tabs inside a card, with an indicator that slides to the chosen tab (one per tab list).
+      const inks: (() => void)[] = []
+      for (const list of document.querySelectorAll<HTMLElement>('.tabs')) {
+        const tabs = [...list.querySelectorAll<HTMLButtonElement>('.tab')]
+        const ink = document.createElement('span')
+        ink.className = 'tab-ink'
+        list.append(ink)
+        list.classList.add('has-ink')
+        const chosen = () => tabs.find(tab => tab.getAttribute('aria-selected') === 'true') ?? tabs[0]
+        const move = (tab = chosen()) => {
+          if (!tab.offsetWidth) return
+          ink.style.width = `${tab.offsetWidth - 32}px`
+          ink.style.transform = `translateX(${tab.offsetLeft + 16}px)`
+        }
+        inks.push(() => move())
+        for (const tab of tabs) {
+          tab.addEventListener('click', () => {
+            for (const other of tabs) {
+              other.setAttribute('aria-selected', String(other === tab))
+              document.getElementById(other.getAttribute('aria-controls')!)!.hidden = other !== tab
+            }
+            move(tab)
+          })
+        }
       }
-      if (tabList && tabs.length) {
-        tabList.append(ink)
-        tabList.classList.add('has-ink')
-        moveInk(chosen())
-        addEventListener('resize', () => moveInk(chosen()))
-        document.fonts?.ready.then(() => moveInk(chosen()))
-      }
-      for (const tab of tabs) {
-        tab.addEventListener('click', () => {
-          for (const other of tabs) {
-            other.setAttribute('aria-selected', String(other === tab))
-            document.getElementById(other.getAttribute('aria-controls')!)!.hidden = other !== tab
+      const moveInks = () => inks.forEach(move => move())
+      addEventListener('resize', moveInks)
+      document.fonts?.ready.then(moveInks)
+
+      // One screen with a rail on the left, as in Google Analytics: #home, #schedule, #queue, #edit/<editor path>.
+      // The editor (Sveltia CMS) runs inside, in a frame, so the rail stays the same on every screen.
+      const editor = document.getElementById('editor') as HTMLIFrameElement
+      const editorHash = (hash: string) => hash.startsWith('#edit/') ? `#/${hash.slice(6)}` : ''
+      let editorWatched = false
+      const show = () => {
+        const hash = location.hash || '#home'
+        const id = hash.slice(1).split('/')[0]
+        const view = document.getElementById(`view-${id}`) ? id : 'home'
+        for (const el of document.querySelectorAll<HTMLElement>('.view')) el.hidden = el.id !== `view-${view}`
+        for (const item of document.querySelectorAll<HTMLElement>('.rail-item[data-view]')) item.classList.toggle('on', item.dataset.view === view)
+        const title = document.getElementById(`view-${view}`)!.dataset.title!
+        document.getElementById('view-title')!.textContent = title
+        document.title = `${title} — 管理画面`
+        document.body.classList.toggle('editing', view === 'edit')
+        if (view === 'edit') {
+          const want = editorHash(hash)
+          if (!editor.src) editor.src = `/admin/index.html${want}`
+          else if (want && editor.contentWindow && editor.contentWindow.location.hash !== want) editor.contentWindow.location.hash = want
+          if (!editorWatched) {
+            editorWatched = true
+            // Keep the address in step with the editor, so reloading opens the same entry.
+            editor.addEventListener('load', () => {
+              editor.contentWindow!.addEventListener('hashchange', () => {
+                const inner = editor.contentWindow!.location.hash
+                if (document.body.classList.contains('editing')) history.replaceState(null, '', `#edit${inner.replace(/^#/, '')}`)
+              })
+            })
           }
-          moveInk(tab)
-        })
+        }
+        requestAnimationFrame(moveInks)
+        dispatchEvent(new Event('view'))
       }
+      addEventListener('hashchange', show)
+      // After a click on the rail, let it fold back (keyboard users keep it open while they move through it).
+      for (const item of document.querySelectorAll<HTMLElement>('.rail-item')) item.addEventListener('pointerup', () => setTimeout(() => item.blur(), 0))
+      // Links to the editor (/admin/#/collections/...) open inside, on the edit screen.
+      document.addEventListener('click', event => {
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="/admin/#/"]')
+        if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return
+        event.preventDefault()
+        location.hash = `#edit${link.getAttribute('href')!.slice('/admin/#'.length)}`
+      })
+      show()
+
       // Numbers count up when they arrive (and simply appear for people who ask for less motion).
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches
       const countUp = (element: HTMLElement, value: number, format: (n: number) => string) => {
@@ -285,6 +359,8 @@ const icons = {
       const box = document.getElementById('ga')
       type Page = { path: string; title: string; queue: string; date: string }
       type Report = { rows?: { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[] }
+      type Metric = 'pv' | 'users' | 'guides' | 'articles'
+      type Series = Record<Metric, { now: number[]; before: number[] }>
       if (box) {
         const pages: Page[] = JSON.parse(document.getElementById('pages')!.textContent!)
         const byPath = new Map(pages.map(page => [page.path, page]))
@@ -292,9 +368,12 @@ const icons = {
         const $ = (id: string) => document.getElementById(id)!
         const escape = (text: string) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
         let days = 28
+        let metric: Metric = 'pv'
+        let series: Series | undefined
         let token = sessionStorage.getItem('ga-token') ?? ''
         const fmt = (n: number) => n.toLocaleString('ja-JP')
-        const delta = (now: number, before: number) => before === 0 ? (now ? '新' : '±0') : `${now >= before ? '+' : ''}${Math.round(((now - before) / before) * 100)}%`
+        const sum = (values: number[]) => values.reduce((n, v) => n + v, 0)
+        const delta = (now: number, before: number) => before === 0 ? (now ? '新' : '±0') : `${now >= before ? '↑' : '↓'} ${Math.abs(((now - before) / before) * 100).toFixed(1)}%`
         const deltaClass = (now: number, before: number) => before === 0 ? (now ? 'new' : 'flat') : now > before ? 'up' : now < before ? 'down' : 'flat'
         // Real pages only: no files (/assets/x.css), no admin, no underscore pages (templates).
         const sectionNames: Record<string, string> = { '/': 'トップページ', '/articles/': '記事の一覧', '/guides/': 'Guides の一覧', '/products/': '作ったもの' }
@@ -311,73 +390,156 @@ const icons = {
           { startDate: `${days - 1}daysAgo`, endDate: 'today', name: 'now' },
           { startDate: `${days * 2 - 1}daysAgo`, endDate: `${days}daysAgo`, name: 'before' },
         ]
-        const setKpi = (id: string, now: number, before: number) => {
-          countUp($(id), now, fmt)
-          $(`${id}-chip`).textContent = delta(now, before)
-          $(`${id}-chip`).className = `chip ${deltaClass(now, before)}`
-          $(`${id}-d`).textContent = `前の ${days} 日は ${fmt(before)}`
+        // Day n of the period (0 = first day) for a YYYYMMDD from either period.
+        const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+        const today = midnight(new Date())
+        const dayIndex = (value: string, range: string) => {
+          const time = new Date(Number(value.slice(0, 4)), Number(value.slice(4, 6)) - 1, Number(value.slice(6))).getTime()
+          const back = Math.round((today - time) / 86400e3) - (range === 'before' ? days : 0)
+          return days - 1 - back
         }
-        const ymd = (date: Date) => `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
-        const drawChart = (counts: Map<string, number>) => {
-          // Every day of the range gets a bar, also the days nobody came.
-          const points = Array.from({ length: days }, (_, n) => {
-            const date = new Date(Date.now() - (days - 1 - n) * 86400e3)
-            return { label: `${date.getMonth() + 1}/${date.getDate()}`, pv: counts.get(ymd(date)) ?? 0 }
+        const dayLabel = (n: number) => { const d = new Date(today - (days - 1 - n) * 86400e3); return { day: d.getDate(), month: d.getMonth() + 1 } }
+
+        const setTab = (key: Metric, now: number, before: number) => {
+          countUp($(`k-${key}`), now, fmt)
+          const d = $(`k-${key}-d`)
+          d.textContent = delta(now, before)
+          d.className = `dl ${deltaClass(now, before)}`
+          d.title = `前の ${days} 日は ${fmt(before)}`
+        }
+
+        // The line chart: this period (solid) over the one before (dashed), the axis on the right, as Google Analytics draws it.
+        const chart = $('ga-chart')
+        const tip = $('ga-tip')
+        const draw = () => {
+          if (!series || !chart.clientWidth) return
+          const { now, before } = series[metric]
+          const width = chart.clientWidth
+          const height = 260
+          const pad = { top: 12, right: 48, bottom: 40, left: 8 }
+          const plotW = width - pad.left - pad.right
+          const plotH = height - pad.top - pad.bottom
+          const peak = Math.max(1, ...now, ...before)
+          const magnitude = 10 ** Math.floor(Math.log10(peak / 4 || 1))
+          const step = [1, 2, 5, 10].map(m => m * magnitude).find(s => s * 4 >= peak) ?? magnitude * 10
+          const stepUse = Math.max(1, step)
+          const top = Math.ceil(peak / stepUse) * stepUse
+          const x = (i: number) => pad.left + (days === 1 ? plotW / 2 : (i / (days - 1)) * plotW)
+          const y = (v: number) => pad.top + plotH - (v / top) * plotH
+          const line = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')
+          const ticks: number[] = []
+          for (let t = 0; t <= top; t += stepUse) ticks.push(t)
+          const every = days <= 7 ? 1 : days <= 28 ? 7 : 14
+          const labels = Array.from({ length: days }, (_, i) => i).filter(i => (days - 1 - i) % every === 0)
+          let lastMonth = 0
+          const xLabels = labels.map(i => {
+            const { day, month } = dayLabel(i)
+            const showMonth = month !== lastMonth
+            lastMonth = month
+            return `<text x="${x(i)}" y="${height - 22}" text-anchor="middle">${day}</text>${showMonth ? `<text x="${x(i)}" y="${height - 6}" text-anchor="middle">${month}月</text>` : ''}`
+          }).join('')
+          chart.querySelector('svg')?.remove()
+          chart.insertAdjacentHTML('afterbegin', `<svg width="${width}" height="${height}" role="img" aria-label="日ごとの数字のグラフ">
+            ${ticks.map(t => `<line class="grid" x1="${pad.left}" x2="${pad.left + plotW}" y1="${y(t)}" y2="${y(t)}"/><text class="yl" x="${width - 4}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+            <path class="before" d="${line(before)}"/>
+            <path class="now" d="${line(now)}"/>
+            ${xLabels}
+            <line class="cursor" y1="${pad.top}" y2="${pad.top + plotH}" x1="-9999" x2="-9999"/>
+            <circle class="dot-now" r="4" cx="-9999" cy="-9999"/><circle class="dot-before" r="3.5" cx="-9999" cy="-9999"/>
+            <rect class="hit" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}"/>
+          </svg>`)
+          const svg = chart.querySelector('svg')!
+          const hit = svg.querySelector('.hit')!
+          const show = (event: PointerEvent) => {
+            const box = svg.getBoundingClientRect()
+            const i = Math.max(0, Math.min(days - 1, Math.round(((event.clientX - box.left - pad.left) / plotW) * (days - 1))))
+            svg.querySelector('.cursor')!.setAttribute('x1', String(x(i)))
+            svg.querySelector('.cursor')!.setAttribute('x2', String(x(i)))
+            svg.querySelector('.dot-now')!.setAttribute('cx', String(x(i)))
+            svg.querySelector('.dot-now')!.setAttribute('cy', String(y(now[i])))
+            svg.querySelector('.dot-before')!.setAttribute('cx', String(x(i)))
+            svg.querySelector('.dot-before')!.setAttribute('cy', String(y(before[i])))
+            const { day, month } = dayLabel(i)
+            tip.innerHTML = `<b>${month}月${day}日</b><span><i class="solid"></i>${fmt(now[i])}</span><span><i class="dashed"></i>前の期間 ${fmt(before[i])}</span>`
+            tip.hidden = false
+            const left = Math.min(width - tip.offsetWidth - 4, Math.max(4, x(i) + 12))
+            tip.style.transform = `translate(${left}px, ${Math.max(0, y(now[i]) - 56)}px)`
+          }
+          hit.addEventListener('pointermove', show as EventListener)
+          hit.addEventListener('pointerdown', show as EventListener)
+          hit.addEventListener('pointerleave', () => {
+            tip.hidden = true
+            for (const name of ['.cursor', '.dot-now', '.dot-before']) svg.querySelector(name)!.setAttribute(name === '.cursor' ? 'x1' : 'cx', '-9999')
+            svg.querySelector('.cursor')!.setAttribute('x2', '-9999')
           })
-          const peak = Math.max(...points.map(p => p.pv))
-          const step = peak <= 4 ? 1 : 10 ** Math.floor(Math.log10(peak / 2)) * ([1, 2, 5].find(m => 10 ** Math.floor(Math.log10(peak / 2)) * m * 4 >= peak) ?? 10)
-          const top = Math.max(4, Math.ceil(peak / step) * step)
-          const ticks = [0, top / 2, top]
-          $('ga-y').innerHTML = ticks.map(t => `<span style="top:${100 - (t / top) * 100}%">${fmt(t)}</span>`).join('')
-          $('ga-chart').innerHTML = ticks.slice(1).map(t => `<span class="grid" style="top:${100 - (t / top) * 100}%"></span>`).join('')
-            + points.map((p, i) => `<span class="bar-v${p.pv ? '' : ' zero'}" data-tip="${p.label} · ${fmt(p.pv)} PV" style="height:${(p.pv / top) * 100}%;--i:${i}"></span>`).join('')
-          const middle = points[Math.floor(points.length / 2)]
-          $('ga-x').innerHTML = `<span>${points[0].label}</span><span>${middle.label}</span><span>${points.at(-1)!.label}（今日）</span>`
-          $('ga-chart-sum').textContent = `一日の最多 ${fmt(peak)} PV`
         }
+        addEventListener('resize', () => draw())
+
         const load = async () => {
           $('ga-err').hidden = true
           try {
-            const [byPage, total, daily] = await Promise.all([
-              report({ dateRanges: ranges(), dimensions: [{ name: 'pagePath' }], metrics: [{ name: 'screenPageViews' }], limit: 2000 }),
+            const [total, daily, pagesDaily] = await Promise.all([
               report({ dateRanges: ranges(), metrics: [{ name: 'screenPageViews' }, { name: 'totalUsers' }] }),
-              report({ dateRanges: [ranges()[0]], dimensions: [{ name: 'date' }], metrics: [{ name: 'screenPageViews' }], orderBys: [{ dimension: { dimensionName: 'date' } }], limit: 400 }),
+              report({ dateRanges: ranges(), dimensions: [{ name: 'date' }], metrics: [{ name: 'screenPageViews' }, { name: 'totalUsers' }], limit: 1000 }),
+              report({ dateRanges: ranges(), dimensions: [{ name: 'date' }, { name: 'pagePath' }], metrics: [{ name: 'screenPageViews' }], limit: 25000 }),
             ])
-            // With two date ranges, each row also carries a dateRange dimension (date_range_0 = now, date_range_1 = before).
-            const sum = (rows: Report['rows'], range: string, metric = 0) => (rows ?? []).filter(row => row.dimensionValues.at(-1)?.value === range).reduce((n, row) => n + Number(row.metricValues[metric].value), 0)
-            setKpi('k-pv', sum(total.rows, 'now'), sum(total.rows, 'before'))
-            setKpi('k-users', sum(total.rows, 'now', 1), sum(total.rows, 'before', 1))
+            // With two date ranges, each row also carries a dateRange dimension (named now / before).
+            const empty = () => ({ now: Array(days).fill(0), before: Array(days).fill(0) })
+            const next: Series = { pv: empty(), users: empty(), guides: empty(), articles: empty() }
+            for (const row of daily.rows ?? []) {
+              const range = row.dimensionValues.at(-1)!.value === 'before' ? 'before' : 'now'
+              const i = dayIndex(row.dimensionValues[0].value, range)
+              if (i < 0 || i >= days) continue
+              next.pv[range][i] += Number(row.metricValues[0].value)
+              next.users[range][i] += Number(row.metricValues[1].value)
+            }
             const perPage = new Map<string, { now: number; before: number }>()
-            for (const row of byPage.rows ?? []) {
-              const raw = row.dimensionValues[0].value.split('?')[0]
+            for (const row of pagesDaily.rows ?? []) {
+              const range = row.dimensionValues.at(-1)!.value === 'before' ? 'before' : 'now'
+              const raw = row.dimensionValues[1].value.split('?')[0]
               if (!isPage(raw)) continue
               const path = raw.replace(/\/?$/, '/')
+              const views = Number(row.metricValues[0].value)
+              const i = dayIndex(row.dimensionValues[0].value, range)
+              if (i >= 0 && i < days) {
+                if (path.startsWith('/guides/')) next.guides[range][i] += views
+                if (path.startsWith('/articles/')) next.articles[range][i] += views
+              }
               const entry = perPage.get(path) ?? { now: 0, before: 0 }
-              entry[row.dimensionValues[1].value === 'now' ? 'now' : 'before'] += Number(row.metricValues[0].value)
+              entry[range] += views
               perPage.set(path, entry)
             }
-            const part = (prefix: string, key: 'now' | 'before') => [...perPage].filter(([path]) => path.startsWith(prefix)).reduce((n, [, v]) => n + v[key], 0)
-            setKpi('k-guides', part('/guides/', 'now'), part('/guides/', 'before'))
-            setKpi('k-articles', part('/articles/', 'now'), part('/articles/', 'before'))
+            series = next
+            const totalOf = (range: string, index: number) => (total.rows ?? []).filter(row => row.dimensionValues.at(-1)?.value === range).reduce((n, row) => n + Number(row.metricValues[index].value), 0)
+            setTab('pv', totalOf('now', 0), totalOf('before', 0))
+            setTab('users', totalOf('now', 1), totalOf('before', 1))
+            setTab('guides', sum(next.guides.now), sum(next.guides.before))
+            setTab('articles', sum(next.articles.now), sum(next.articles.before))
+
             const rows = [...perPage].filter(([, v]) => v.now > 0).sort((a, b) => b[1].now - a[1].now).slice(0, 50)
-            $('ga-rows-n').textContent = `${rows.length} ページ`
+            $('ga-rows-n').textContent = `過去 ${days} 日 · ${rows.length} ページ`
             $('ga-rows').innerHTML = rows.map(([path, v]) => {
               const page = byPath.get(path)
               const name = page ? escape(page.title) : sectionNames[path] ?? escape(path)
-              const kind = page ? `<span class="chip chip-outline">${escape(page.queue)}</span>` : ''
-              return `<tr><td class="page"><a href="${escape(path)}">${name}</a><span class="sub">${kind}${escape(path)}</span></td>`
-                + `<td class="num">${fmt(v.now)}</td><td class="num muted hide-sm">${fmt(v.before)}</td>`
-                + `<td class="num"><span class="chip ${deltaClass(v.now, v.before)}">${delta(v.now, v.before)}</span></td>`
-                + `<td class="num muted hide-sm">${page?.date.replaceAll('-', '/') ?? ''}</td></tr>`
-            }).join('') || '<tr><td colspan="5" class="empty">この期間に読まれたページはありません</td></tr>'
-            drawChart(new Map((daily.rows ?? []).map(row => [row.dimensionValues[0].value, Number(row.metricValues[0].value)])))
+              return `<tr><td class="page"><a href="${escape(path)}" title="${escape(path)}">${name}</a><span class="sub">${page ? `${escape(page.queue)} · ` : ''}${escape(path)}</span></td>`
+                + `<td class="num">${fmt(v.now)}</td><td class="num muted hide-sm">${fmt(v.before)}</td><td class="num"><span class="dl ${deltaClass(v.now, v.before)}">${delta(v.now, v.before)}</span></td></tr>`
+            }).join('') || '<tr><td colspan="4" class="empty">この期間に読まれたページはありません</td></tr>'
             $('ga-signin').hidden = true
             $('ga-body').hidden = false
+            draw()
           } catch (error) {
             $('ga-signin').hidden = false
+            $('ga-body').hidden = true
             $('ga-err').hidden = false
             $('ga-err').textContent = (error as Error).message
           }
+        }
+        for (const tab of document.querySelectorAll<HTMLButtonElement>('.mtab')) {
+          tab.addEventListener('click', () => {
+            metric = tab.dataset.metric as Metric
+            for (const other of document.querySelectorAll('.mtab')) other.setAttribute('aria-selected', String(other === tab))
+            draw()
+          })
         }
         $('ga-login').addEventListener('click', () => {
           const google = (window as unknown as { google?: { accounts: { oauth2: { initTokenClient: (config: object) => { requestAccessToken: () => void } } } } }).google
@@ -393,13 +555,14 @@ const icons = {
             },
           }).requestAccessToken()
         })
-        for (const button of document.querySelectorAll<HTMLButtonElement>('.seg button')) {
-          button.addEventListener('click', () => {
-            days = Number(button.dataset.days)
-            for (const other of document.querySelectorAll('.seg button')) other.setAttribute('aria-pressed', String(other === button))
-            if (token) load()
-          })
-        }
+        const range = $('ga-range') as HTMLSelectElement
+        range.addEventListener('change', () => {
+          days = Number(range.value)
+          $('ga-legend-now').textContent = `過去 ${days} 日間`
+          if (token) load()
+        })
+        // The chart is measured when it is drawn, so draw it again when home comes back into view.
+        addEventListener('view', () => { if (!$('view-home').hidden) draw() })
         if (token) load()
       }
     </script>
