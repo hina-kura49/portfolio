@@ -1,0 +1,301 @@
+---
+title: "Hardware security glossary: fault injection, UART and SBOM in plain terms"
+description: >-
+  Short, plain explanations of 57 terms that often appear in device security articles and assessment reports, such as fault injection, UART, secure boot, SBOM, CVSS, CRA and JC-STAR, grouped by field. Keep it at hand as a dictionary if you are not a technical specialist.
+definition: >-
+  This glossary explains, in 2 to 4 sentences each, the technical terms that appear in security articles and assessment reports for embedded and IoT devices, written for readers who are not technical specialists. It is divided into seven fields: inside the device, entry points on the board, physical attacks, protecting boot and updates, vulnerability management, regulations and schemes, and assessment work.
+keyPoints:
+  - "57 terms grouped into seven fields. To find a word you do not know quickly, search the page (Ctrl+F or ⌘+F)"
+  - "Each term is written so that reading just the first sentence, \"X is ...\", gives you a rough idea of what it means"
+  - "Terms that have a detailed article include a link to it"
+  - "Device security considers not only attacks over the network, but also attacks by someone who has the device in hand and gets in through the board or the chips"
+faq:
+  - q: "What is fault injection, in a word?"
+    a: >-
+      It is an attack that disturbs the voltage, clock or similar for an instant, making the device skip an instruction or corrupt a value, in order to get past checks such as signature verification or readout restrictions. It is done with the device at hand and cannot be done over the network.
+  - q: "What is the difference between UART, JTAG and SWD?"
+    a: >-
+      All of them are debug connections placed on a board for development and testing. UART exchanges text so you can see the boot log and type commands, while JTAG and SWD let you halt the chip to inspect it and read or write memory. If any of them is left open on a product, it becomes an entry point into the device.
+  - q: "How are CVE, CVSS and CWE used differently?"
+    a: >-
+      A CVE is a number given to each published vulnerability, CVSS is a scale from 0.0 to 10.0 for its severity, and a CWE is a number for the type of weakness that caused the vulnerability. In an assessment report, each finding gets a CVSS score and a CWE number, and a CVE number is added when it matches a known vulnerability.
+  - q: "Should we comply with the CRA or JC-STAR?"
+    a: >-
+      It depends on the market you sell in. The CRA is a legal obligation for manufacturers selling products in the EU, while JC-STAR is Japan's labelling scheme for IoT products. If you sell in both markets, checking the shared requirements (default passwords, updates, accepting vulnerability reports and so on) together reduces the work.
+keywords:
+  - "hardware security glossary"
+  - "IoT security glossary"
+  - "what is fault injection"
+  - "fault injection definition"
+  - "what is UART"
+  - "what is JTAG"
+  - "what is secure boot"
+  - "what is SBOM"
+  - "what is CVSS"
+  - "what is PSIRT"
+---
+Discussions of device security are full of English abbreviations and unfamiliar words. This glossary explains them one at a time, briefly, so that readers who are not technical specialists can follow.
+
+There are three ways to use it.
+
+- **Search the page for any word you do not know.** On a computer you can search with Ctrl+F (⌘+F on a Mac)
+- Reading just the first sentence, "X is ...", gives you a rough idea of the meaning
+- For terms you want to know more about, follow the link at the end to a detailed article
+
+The fields start with the inside of the device, then cover attacks and defences, vulnerability management, regulations and schemes, and assessment work, in that order.
+
+## Terms about the inside of a device
+
+<Terms>
+  <Term name="Firmware">
+    Firmware is the software written into memory inside a device that runs the device's components. It is the whole of the "program running inside" a router or camera. If keys or passwords are written in it as they are, anyone who extracts and reads it will learn them. [More: "What is firmware: why the software inside devices is a target, and how to protect it"](/guides/what-is-firmware/)
+  </Term>
+
+  <Term name="SoC (System on a Chip)">
+    An SoC is a component that combines circuits such as the CPU, memory control and communication on a single chip. It is often the largest, most noticeable chip on a device's board. Debug connections are often placed near this SoC.
+  </Term>
+
+  <Term name="SPI flash memory">
+    SPI flash is a small storage component on the board, connected over SPI (one of the communication protocols used to connect components). Its contents remain when the power is off, and firmware is often stored in it. If the contents are not encrypted, the firmware can sometimes be obtained in full by reading it directly from the chip. [More: "What is SPI flash: why the contents of on-board memory can be read, and countermeasures"](/guides/spi-flash/)
+  </Term>
+
+  <Term name="eFuse (electronic fuse)">
+    An eFuse is a small storage area inside a chip that cannot be reverted once written. It is used to hold the hash of the secure boot public key or a flag saying "protection enabled". If it is forgotten in the factory process, devices ship with protection still at the test stage, so it is checked on actual mass-production units. [More: "Secure boot on embedded Linux and common gaps in U-Boot signature verification"](/guides/uboot-secure-boot/)
+  </Term>
+
+  <Term name="Bootloader">
+    A bootloader is a program that runs after power-on and loads and starts the OS (such as Linux). It acts as the bridge between powering on and the OS coming up. If it is replaced with a fake, the protections of the OS and apps that run after it lose their meaning. [More: "What is a bootloader: why the first few seconds of boot are a target, and how to protect them"](/guides/bootloader/)
+  </Term>
+
+  <Term name="U-Boot (Das U-Boot)">
+    U-Boot is an open-source bootloader widely used in embedded Linux devices. It waits briefly before booting, and pressing a key during that time takes you into its own console where you can type commands. If this console can be entered on a shipped device, memory can be read and written and the boot sequence can be changed. [More: "Secure boot on embedded Linux and common gaps in U-Boot signature verification"](/guides/uboot-secure-boot/)
+  </Term>
+
+  <Term name="Shell">
+    A shell is a mechanism for operating a device's OS by typing commands as text. With a shell that has administrator privileges (root on Linux), you can do almost anything on that device. Devices that give a root shell without a password just by connecting to the debug connection have been made public (CVE-2021-20161). [More: "Getting a shell over UART: finding the pins and the U-Boot console"](/guides/uart-shell/)
+  </Term>
+</Terms>
+
+## Terms about entry points on the board (debug connections)
+
+<Terms>
+  <Term name="Debug port">
+    A debug port is a connection that allows the inside of a device to be inspected or rewritten for development or factory testing. It is essential for development, but if it is left open on a product, it becomes an entry point for anyone who has the device in hand. MITRE's list of weaknesses (CWE) also lists insufficient access control on debug and test interfaces as CWE-1191. [More: "Reading the JC-STAR ★3 network camera requirements with a technical eye"](/guides/jc-star-level3-camera/)
+  </Term>
+
+  <Term name="UART (Universal Asynchronous Receiver/Transmitter)">
+    UART is a communication mechanism that exchanges text one bit at a time over two signal lines, one for sending and one for receiving. During device development it is used to view the boot log and type commands. If it is left on a product, it becomes an entry point to the bootloader console or an administrator shell. [More: "Getting a shell over UART: finding the pins and the U-Boot console"](/guides/uart-shell/)
+  </Term>
+
+  <Term name="Baud rate">
+    The baud rate is the number of signals sent per second, a value expressing the speed of communication. With UART, both sides must be set to the same value, or the text is garbled and unreadable. 115200, which is also U-Boot's default, is commonly used. [More: "Getting a shell over UART: finding the pins and the U-Boot console"](/guides/uart-shell/)
+  </Term>
+
+  <Term name="JTAG (Joint Test Action Group, IEEE 1149.1)">
+    JTAG is a standard for a test and debug connection that lets you halt a chip to inspect it and read or write memory. It was originally created to test the wiring of boards and is defined as IEEE 1149.1. If it ships open, it is used to read out or rewrite firmware. [More: "What are JTAG and SWD: what debug connections can do, and how to close them"](/guides/jtag-swd/)
+  </Term>
+
+  <Term name="SWD (Serial Wire Debug)">
+    SWD is a debug connection mechanism used on Arm chips that works over two signal lines. Like JTAG, it allows programs to be read and written and execution to be inspected. The JC-STAR ★3 network camera requirements call for SWD to be disabled, alongside JTAG, UART and others. [More: "What are JTAG and SWD: what debug connections can do, and how to close them"](/guides/jtag-swd/)
+  </Term>
+
+  <Term name="Readout protection">
+    Readout protection is a setting that prevents the program inside a microcontroller from being read out through debug connections and the like. It is enabled at shipment, and the value loaded right after power-on decides whether the debug connection can be opened. Cases where this check was skipped using fault injection have been published (CVE-2020-27211). [More: "What are eFuses and readout protection: how they protect a microcontroller's contents and keys, and their limits"](/guides/efuse-readout-protection/)
+  </Term>
+</Terms>
+
+## Terms about physical attacks
+
+<Terms>
+  <Term name="Fault injection">
+    Fault injection is an attack that disturbs a device's operation for an instant using voltage, clock, electromagnetic waves, lasers and so on, making it skip instructions or corrupt values. Because it physically skips the result of checks such as "is the signature valid?", it can sometimes get further without knowing any key or password. It is done with the device at hand and cannot be done over the network. [More: "What is fault injection: how voltage glitching works and how to counter it"](/guides/fault-injection/)
+  </Term>
+
+  <Term name="Voltage glitch">
+    A voltage glitch is dropping (disturbing) the supply voltage going into a chip for a very short time. The instruction running at that moment is not executed correctly, so comparison results are corrupted or branches are skipped. Because it can be tried with cheap tools, it is the fault injection technique to consider first for ordinary IoT devices. [More: "What is fault injection: how voltage glitching works and how to counter it"](/guides/fault-injection/)
+  </Term>
+
+  <Term name="Clock glitch">
+    A clock glitch is shortening one beat of the signal (the clock) that sets the tempo of a chip's operation, or inserting an extra beat. Like a voltage glitch, it is used to disrupt the execution of instructions. The technique is limited to devices that take their clock from outside. [More: "What is a clock glitch: how fault injection by disturbing the clock works, and countermeasures"](/guides/clock-glitch/)
+  </Term>
+
+  <Term name="EMFI (Electromagnetic Fault Injection)">
+    EMFI is a fault injection technique that places a coil directly above a chip and applies a short electromagnetic pulse to disturb the signals inside. It can be done without touching the power lines and can be targeted in both time and location. It is used against devices where the power supply is hard to tamper with. [More: "What is electromagnetic fault injection (EMFI): how coil targeting works and how it differs from voltage glitching"](/guides/emfi/)
+  </Term>
+
+  <Term name="Side-channel attack">
+    A side-channel attack measures "by-products" of processing, such as power consumption, electromagnetic emissions and processing time, to infer secrets such as keys inside. It is like working out a safe's combination from the feel or sound of the dial as it turns. In assessments it is one of the analyses that examine the board or chips, and it takes dedicated equipment and effort. [More: "What is a side-channel attack: how keys leak from power consumption and processing time, and countermeasures"](/guides/side-channel-attack/)
+  </Term>
+
+  <Term name="Brown-out Detector (BOD)">
+    A brown-out detector is a mechanism that detects when the supply voltage falls below a set value and resets the chip. It was originally meant to guard against power supply problems and watches for slow drops in voltage. Whether it can catch very short voltage glitches depends on the chip, so check the datasheet. [More: "What is fault injection: how voltage glitching works and how to counter it"](/guides/fault-injection/)
+  </Term>
+
+  <Term name="Tamper resistance">
+    Tamper resistance is how hard it is to pry open a device or chip or examine its inside. Designs include making the enclosure hard to open, or detecting when it is opened. The JC-STAR ★3 network camera requirements call for tamper resistance of the enclosure. [More: "Reading the JC-STAR ★3 network camera requirements with a technical eye"](/guides/jc-star-level3-camera/)
+  </Term>
+</Terms>
+
+## Terms about protecting boot and updates
+
+<Terms>
+  <Term name="Secure Boot">
+    Secure boot is a mechanism that, at boot, verifies the signature of the next program to run and runs only programs from the legitimate maker. Even if a program is replaced with a fake, it is rejected at the boot stage. It is a protection connected to "protection against tampering" in Annex I of the CRA and to the JC-STAR ★3 requirements. [More: "What is secure boot: the basics of the chain of trust, where keys live, and anti-rollback"](/guides/secure-boot/)
+  </Term>
+
+  <Term name="Chain of trust">
+    The chain of trust is the chain-like sequence in which each stage of boot verifies the signature of the next stage and runs only what has been verified. Its starting point is the program inside the chip that cannot be rewritten (ROM). If verification is missing at even one point, the whole chain loses its meaning. [More: "Secure boot on embedded Linux and common gaps in U-Boot signature verification"](/guides/uboot-secure-boot/)
+  </Term>
+
+  <Term name="Digital signature">
+    A signature is an electronic "seal" that the creator of data attaches with a private key and the recipient verifies with a public key. Anything whose contents have been changed, or that was made by someone else, fails verification. A device that does not verify the signature of update files can be given a tampered update. [More: "Secure boot on embedded Linux and common gaps in U-Boot signature verification"](/guides/uboot-secure-boot/)
+  </Term>
+
+  <Term name="Hash">
+    A hash is a short value calculated from the contents of data. Because the value changes if even one byte of the contents changes, it is used to check whether data is the same. Besides being used within signature mechanisms, it is also used to show that assessment evidence has not been altered. [More: "Managing vulnerability assessment findings: moving beyond spreadsheets"](/guides/findings-management/)
+  </Term>
+
+  <Term name="FIT image (Flattened Image Tree)">
+    A FIT image is a U-Boot format that bundles the Linux kernel, data describing the configuration of the device's components (the device tree) and so on into one. Hashes and signatures can be included too, and U-Boot verifies the signature with its own built-in public key before booting. In July 2026, six flaws in this signature verification processing were disclosed. [More: "Secure boot on embedded Linux and common gaps in U-Boot signature verification"](/guides/uboot-secure-boot/)
+  </Term>
+
+  <Term name="Anti-rollback">
+    Anti-rollback is a mechanism that prevents a device from being reverted to an old firmware version from before a flaw was fixed. Old versions are also correctly signed, so verifying signatures alone cannot stop this. A common design places a number meaning "do not run versions older than this" in a place that cannot be rewritten, such as eFuses or a TPM, and compares against it at every boot. [More: "Secure boot on embedded Linux and common gaps in U-Boot signature verification"](/guides/uboot-secure-boot/)
+  </Term>
+
+  <Term name="Flash encryption">
+    Flash encryption is a mechanism that encrypts the firmware and data stored in flash memory so that the contents cannot be understood even if read out from outside the chip. It provides a layered defence that keeps the contents from being read right away even if secure boot is broken. [More: "What is fault injection: how voltage glitching works and how to counter it"](/guides/fault-injection/)
+  </Term>
+
+  <Term name="TPM (Trusted Platform Module)">
+    A TPM is a dedicated component that stores keys and values securely and performs cryptographic processing. Because keys inside it can be used without being taken out, they are harder to steal. In embedded devices it is also used as a counter that only increases, to prevent rollback to old versions. [More: "What is a TPM: the basics of protecting keys and measured boot in embedded devices"](/guides/tpm/)
+  </Term>
+</Terms>
+
+## Terms about vulnerability management
+
+<Terms>
+  <Term name="Vulnerability">
+    A vulnerability is a flaw in a product's design or configuration that, if used in an attack, breaks its security. In a house, it is like a lock someone forgot to lock or a broken window latch. A vulnerability alone does not cause harm, but if exploited it leads to harm.
+  </Term>
+
+  <Term name="CVE (Common Vulnerabilities and Exposures)">
+    A CVE is a worldwide common number given to each published vulnerability. It is written with the year and a serial number, as in "CVE-2021-20161". It lets manufacturers, researchers and users refer to the same vulnerability by the same name. [More: "What is a CVE: how to read the number, how numbers are assigned, and how it differs from NVD and JVN"](/guides/cve/)
+  </Term>
+
+  <Term name="CVSS (Common Vulnerability Scoring System)">
+    CVSS is a common scale that expresses the severity of a vulnerability as a score from 0.0 to 10.0 and a string listing the basis for it (the vector). It is maintained by FIRST (an organisation of security response teams around the world), and v4.0 was published in November 2023. Keeping the whole vector rather than only the score lets you check later why the score is what it is. [More: "What is CVSS: the differences between v3.1 and v4.0, and how to read scores correctly"](/guides/cvss/)
+  </Term>
+
+  <Term name="CWE (Common Weakness Enumeration)">
+    CWE is a list that numbers the "types" of weaknesses in software and hardware, run by MITRE. While a CVE is the number of an individual vulnerability, a CWE is the number of the type of weakness that caused it. For example, embedded passwords are CWE-798, and not verifying the signature of update files is CWE-347. [More: "What is CWE: how it differs from CVE, common weaknesses, and how to use it in development"](/guides/cwe/)
+  </Term>
+
+  <Term name="SBOM (Software Bill of Materials)">
+    An SBOM is a list of the software components (such as libraries) in a product and their versions. Like the ingredients label on food, it shows what is inside. When a new vulnerability is disclosed, you can quickly find out which of your products are affected. Annex I of the CRA requires manufacturers to draw up an SBOM. [More: "What is an SBOM: what a software bill of materials contains, and how to make one for devices"](/guides/sbom/)
+  </Term>
+
+  <Term name="Zero-day">
+    A zero-day is a vulnerability for which the maker has not yet released a fix. The name comes from the idea that it became known when the maker had "0 days" of grace to fix it. Under the CRA, a zero-day with no evidence of exploitation is not subject to mandatory reporting (voluntary reporting is possible). [More: "What is a zero-day: how it differs from zero-day attacks and n-days, and CRA reporting"](/guides/zero-day/)
+  </Term>
+
+  <Term name="Actively exploited vulnerability">
+    An actively exploited vulnerability is one for which there is reliable evidence that a malicious actor has used it without the owner's permission (CRA Article 3(42)). Under the CRA, there is an obligation to submit an early warning within 24 hours of becoming aware of it. A vulnerability that has merely been found, with no evidence of exploitation, is not subject to mandatory reporting. [More: "Internal procedures for CRA vulnerability reporting (24 hours, 72 hours, 14 days)"](/guides/cra-vulnerability-reporting/)
+  </Term>
+
+  <Term name="PSIRT (Product Security Incident Response Team)">
+    A PSIRT is the person or team within a manufacturer responsible for receiving, confirming, fixing and disclosing vulnerabilities in the company's products. It also serves as the contact point for reports from outside researchers and users. To meet the CRA reporting deadlines, you need to decide in advance who reviews incoming reports and makes decisions. [More: "What is a PSIRT: the role of the team that receives and fixes product vulnerabilities, and how to set one up"](/guides/psirt/)
+  </Term>
+
+  <Term name="CSIRT (Computer Security Incident Response Team)">
+    A CSIRT is an organisation that responds to security incidents. Some are set up within companies, and some operate at national level. Under the CRA, the CSIRT designated as "coordinator" in each country receives reports from manufacturers. [More: "Internal procedures for CRA vulnerability reporting (24 hours, 72 hours, 14 days)"](/guides/cra-vulnerability-reporting/)
+  </Term>
+</Terms>
+
+## Terms about regulations and schemes
+
+<Terms>
+  <Term name="CRA (Cyber Resilience Act, Regulation (EU) 2024/2847)">
+    The CRA is an EU regulation that requires manufacturers selling connected products in the EU to build products securely, handle vulnerabilities, and report actively exploited vulnerabilities. The reporting obligations apply from 11 September 2026, and all obligations apply from 11 December 2027. It applies to Japanese companies too, if they sell products in the EU. [More: "Cyber Resilience Act (CRA) compliance: what to do by 2027"](/guides/cra-overview/)
+  </Term>
+
+  <Term name="Annex I">
+    Annex I is the part of the CRA that lists the "essential requirements" a product must meet. Part I has 13 requirements on the properties of the product (no known vulnerabilities, secure default configuration, protection against tampering and so on), and Part II has 8 requirements on vulnerability handling. Default passwords, updates without signature verification, debug connections left open and the like connect directly to it. [More: "13 checks for CRA Annex I, applied to firmware"](/guides/cra-annex-i-firmware/)
+  </Term>
+
+  <Term name="Important products with digital elements">
+    Important products are a CRA category of products that require stricter conformity assessment (checking that they meet the requirements) than default products. There are Class I and Class II, and routers, security cameras, smart locks and the like fall into Class I. For Class I, self-assessment is enough if harmonised standards are applied in full; otherwise third-party assessment is required. [More: "Cyber Resilience Act (CRA) compliance: what to do by 2027"](/guides/cra-overview/)
+  </Term>
+
+  <Term name="CE marking">
+    CE marking is a mark showing that a product conforms to EU rules. To sell a product in the EU, you bring it into line with the applicable rules and then affix this mark. After the CRA applies in full, it will be affixed once conformity with the CRA requirements has also been demonstrated. [More: "What is CE marking: how the mark for selling in the EU works, and what changes with the CRA"](/guides/ce-marking/)
+  </Term>
+
+  <Term name="Harmonised standard">
+    A harmonised standard is a standard drawn up by a European standardisation organisation to demonstrate conformity with the requirements of EU law. Products made in line with a standard published in the Official Journal of the EU are presumed to meet those requirements. The harmonised standards for the CRA are not all in place yet. [More: "What is a harmonised standard: the EU presumption of conformity, the CRA and EN 18031"](/guides/harmonised-standards/)
+  </Term>
+
+  <Term name="Notified body">
+    A notified body is a third-party conformity assessment body designated by an EU member state. When third-party assessment is required, such as for CRA important products, you ask such a body to carry out the assessment. [More: "Cyber Resilience Act (CRA) compliance: what to do by 2027"](/guides/cra-overview/)
+  </Term>
+
+  <Term name="ENISA (European Union Agency for Cybersecurity)">
+    ENISA is the EU's cybersecurity agency. CRA reports are submitted through the Single Reporting Platform (SRP) built by ENISA, and a single submission reaches both the CSIRT of the country of main establishment and ENISA. The SRP went live on 11 September 2026. [More: "Internal procedures for CRA vulnerability reporting (24 hours, 72 hours, 14 days)"](/guides/cra-vulnerability-reporting/)
+  </Term>
+
+  <Term name="JC-STAR (Labeling Scheme based on Japan Cyber-Security Technical Assessment Requirements)">
+    JC-STAR is a Japanese labelling scheme that shows the security level of IoT products by the number of ★, run by IPA. Its official name is the "Security Requirements Conformity Assessment and Labeling Scheme". ★1 and ★2 labels are granted on the basis of the manufacturer's own assessment, and ★3 and ★4 labels on the basis of assessment by a third-party evaluation body. [More: "How to get JC-STAR ★1: steps and costs for backing up the checklist technically"](/guides/jc-star-level1/)
+  </Term>
+
+  <Term name="Self-declaration of conformity">
+    Self-declaration of conformity is an approach in which the manufacturer assesses for itself that a product meets the requirements and declares it. JC-STAR ★1 and ★2 use this approach, and IPA does not check whether the content is correct when granting the label. Instead, if there are doubts, IPA may investigate and the label may be revoked, so be ready to explain the basis for "conforms". [More: "How to get JC-STAR ★1: steps and costs for backing up the checklist technically"](/guides/jc-star-level1/)
+  </Term>
+
+  <Term name="IPA (Information-technology Promotion Agency, Japan)">
+    IPA is an incorporated administrative agency for information processing and security under the Ministry of Economy, Trade and Industry. It runs JC-STAR and publishes security explanations such as on CVSS. Applications for JC-STAR labels are also submitted to IPA. [More: "How to get JC-STAR ★1: steps and costs for backing up the checklist technically"](/guides/jc-star-level1/)
+  </Term>
+</Terms>
+
+## Terms about assessment work
+
+<Terms>
+  <Term name="Vulnerability assessment">
+    A vulnerability assessment is when specialists examine a product or system for vulnerabilities using tools and manual work, and report the problems found along with their severity and how to fix them. Like a health check-up, the aim is to find problems before they grow. Cost and duration vary greatly with the number of test units, the scope, whether hardware analysis is included, and so on. [More: "IoT device vulnerability assessment cost and duration: quick assessments versus full assessments"](/guides/iot-assessment-cost/)
+  </Term>
+
+  <Term name="Penetration test">
+    A penetration test is a test that actually attempts to break in from the same position as an attacker, to see whether the defences can be breached. Where the line is drawn between it and a vulnerability assessment differs between companies, and it is sometimes counted as part of a vulnerability assessment. For JC-STAR ★3, the evaluation body uses penetration testing to actually check open ports, debug connections and the like. [More: "Penetration testing versus vulnerability assessment: purpose, scope and deliverables"](/guides/pentest-vs-vulnerability-assessment/)
+  </Term>
+
+  <Term name="Attack surface">
+    The attack surface is all the places that can be reached from outside, in other words everything that could become an entry point for an attack. It includes open communication ports, web admin screens, wireless interfaces, debug connections and so on. Closing unneeded entry points to shrink the attack surface is a basic measure included in both Annex I of the CRA and JC-STAR. [More: "13 checks for CRA Annex I, applied to firmware"](/guides/cra-annex-i-firmware/)
+  </Term>
+
+  <Term name="Port scan">
+    A port scan checks, one after another, which of a device's communication openings (ports) are open and listening. It is like checking from outside, one by one, which windows and doors of a house are open. For JC-STAR ★1, a port scan is used to confirm that all ports other than those allowed to be open are closed. [More: "How to get JC-STAR ★1: steps and costs for backing up the checklist technically"](/guides/jc-star-level1/)
+  </Term>
+
+  <Term name="Fuzzing">
+    Fuzzing is a test that sends large amounts of malformed or unexpected input to see whether a device or software stops or misbehaves. It is well suited to finding flaws triggered by input the maker did not anticipate. [More: "What is embedded fuzzing: why it is hard on devices, and how to go about it"](/guides/fuzzing-embedded/)
+  </Term>
+
+  <Term name="Test sample">
+    A test sample is an actual unit of the target device, entrusted for assessment. Even for the same product, units with different firmware versions or specifications may be treated as separate test samples. Decide which version is to be checked before commissioning the assessment. [More: "IoT device vulnerability assessment cost and duration: quick assessments versus full assessments"](/guides/iot-assessment-cost/)
+  </Term>
+
+  <Term name="Finding">
+    A finding is each individual problem found in an assessment, the unit that becomes one item in the report. It has a title, target, severity, reproduction steps, evidence and so on. Its status is tracked and managed from reporting through to confirmation of the fix. [More: "Managing vulnerability assessment findings: moving beyond spreadsheets"](/guides/findings-management/)
+  </Term>
+
+  <Term name="Severity">
+    Severity is the level that expresses how dangerous a finding is, shown as Critical, High, Medium, Low, Info and so on. It is often determined from the CVSS score; for example, in CVSS v4.0, 7.0 to 8.9 is High. Findings that require physical access to the device tend to score low, so also note where the device is installed and who can touch it. [More: "Managing vulnerability assessment findings: moving beyond spreadsheets"](/guides/findings-management/)
+  </Term>
+
+  <Term name="Evidence">
+    Evidence is the record kept to back up what was checked, such as documents, test results, screenshots, logs and photos. For JC-STAR ★1, it does not need to be submitted with the application, but there is an obligation to keep it for the validity period of the label. [More: "How to get JC-STAR ★1: steps and costs for backing up the checklist technically"](/guides/jc-star-level1/)
+  </Term>
+
+  <Term name="Retest">
+    A retest is checking again, after the problems found in an assessment have been fixed, whether they really have been fixed. This is because, even when you think something is fixed, the same problem can occur through another entry point. Because it affects cost and schedule, decide the scope of the retest when you first commission the assessment. [More: "What is a retest in vulnerability assessment: what is checked after fixes"](/guides/retest/)
+  </Term>
+</Terms>

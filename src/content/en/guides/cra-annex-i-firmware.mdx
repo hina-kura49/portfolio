@@ -1,0 +1,188 @@
+---
+title: "CRA Annex I in firmware: 13 points to check"
+description: >-
+  This guide maps the 13 essential requirements in Annex I of the EU Cyber Resilience Act (CRA) to how they can be checked in device firmware and on the real device. It also covers the 8 vulnerability handling requirements and the preparation you can do at the design stage.
+definition: >-
+  Annex I of the CRA is the part that lists the essential cybersecurity requirements that products with digital elements sold in the EU must meet. It consists of 13 requirements relating to the properties of products (Part I) and 8 vulnerability handling requirements (Part II).
+keyPoints:
+  - "Point (2) of Annex I, Part I contains 13 requirements relating to product properties, (a) to (m)"
+  - "Which requirements apply is decided by the manufacturer's risk assessment; where one does not apply, the reason is given in the technical documentation"
+  - "Most requirements can be checked by looking at the firmware contents, the running device or the board"
+  - "The 8 requirements in Part II call for post-shipment processes such as an SBOM, secure update distribution and a vulnerability contact point"
+  - "Full application starts on 11 December 2027. Checking once while the design can still be changed reduces rework"
+faq:
+  - q: "How many essential requirements are in CRA Annex I?"
+    a: >-
+      Point (2) of Part I has 13 requirements relating to product properties, from (a) to (m). In addition, there is the broad requirement in point (1) of Part I to ensure "an appropriate level of cybersecurity based on the risks", and the 8 vulnerability handling requirements in Part II.
+  - q: "Do all 13 requirements apply to every product?"
+    a: >-
+      The requirements in point (2) of Part I are met "on the basis of the cybersecurity risk assessment" where applicable. The manufacturer decides which apply through the risk assessment under Article 13, and for requirements that do not apply, gives the reason in the technical documentation.
+  - q: "Does a firmware assessment alone show CRA conformity?"
+    a: >-
+      No. An assessment is one input for checking whether the requirements are met. Conformity also needs a risk assessment, technical documentation, vulnerability handling processes, conformity assessment procedures and more. The assessment results can serve as the technical evidence within that.
+  - q: "From when must the Annex I requirements be met?"
+    a: >-
+      The CRA applies in full from 11 December 2027. The obligation to report actively exploited vulnerabilities and similar (Article 14) started earlier, on 11 September 2026.
+keywords:
+  - "CRA Annex I essential requirements"
+  - "CRA essential requirements checklist"
+  - "CRA technical requirements firmware"
+  - "Cyber Resilience Act Annex I"
+  - "Annex I Part I Part II CRA"
+---
+The EU Cyber Resilience Act (hereafter CRA) is a regulation that imposes essential cybersecurity requirements on networked devices and software. Its formal name is [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng). The content of the essential requirements is set out in **Annex I** at the end of the regulation.
+
+This article takes the Annex I requirements one by one and translates them into "what to look at in the device's [firmware](/guides/what-is-firmware/) or on the real device to check them". The overall flow of the CRA (products in scope, deadlines, reporting obligations) is covered in the [CRA overview article](/guides/cra-overview/).
+
+## How many essential requirements are in CRA Annex I?
+
+There are 13 requirements relating to product properties. Point (2) of Annex I, Part I lists 13 items, from (a) to (m).
+
+Annex I is made up of the following three blocks.
+
+<Compare caption="Structure of Annex I (compiled from the text of Regulation (EU) 2024/2847)">
+
+| Block | Content | Number |
+| --- | --- | --- |
+| Part I (1) | Design, develop and produce products to ensure an appropriate level of cybersecurity based on the risks | 1 |
+| Part I (2) | Requirements relating to product properties (no known exploitable vulnerabilities, secure by default configuration, and so on) | 13 |
+| Part II | Vulnerability handling requirements (SBOM, distribution of updates, contact address, and so on) | 8 |
+
+</Compare>
+
+The 13 requirements do not all apply as-is to every product. Under Article 13 of the regulation, the manufacturer assesses the product's risks and shows which requirements in Part I (2) apply and how they have been implemented. For requirements that do not apply, the reason is given in the technical documentation (a document whose contents are set out in Annex VII).
+
+<Terms>
+  <Term name="Firmware">
+    Software written into memory inside a device that runs the device's components.
+  </Term>
+
+  <Term name="SBOM (Software Bill of Materials)">
+    A list of the components (such as libraries) in a product and their versions. A bill of materials for software.
+  </Term>
+
+  <Term name="Secure Boot">
+    A mechanism that, at boot, verifies the signature of the next program to run and does not run anything that has been tampered with.
+  </Term>
+</Terms>
+
+## How can the 13 requirements be checked in firmware?
+
+Most requirements can be checked by looking at the firmware contents, the running device or the board. The table below translates the 13 requirements into "what to look at" and "where the evidence comes from". The wording of the requirements is a short paraphrase of the regulation's text.
+
+<Compare caption="The 13 requirements in Annex I, Part I (2) and how to check them in firmware and on the device">
+
+| Point | Requirement (paraphrased) | What to look at in firmware and on the device | Main place to look |
+| --- | --- | --- | --- |
+| (a) | Made available on the market without known exploitable vulnerabilities | Inventory the components and versions inside and compare them with known vulnerabilities | Firmware |
+| (b) | Secure by default configuration, with the possibility to reset to the original state | Default passwords, functions open from the start, state after a reset | Device, firmware |
+| (c) | Vulnerabilities can be addressed through security updates | Whether an update mechanism exists, the default for automatic updates, notification to users | Device, firmware |
+| (d) | Protection from unauthorised access through authentication and similar, and reporting on possible unauthorised access | Whether every entry point has authentication, whether failures are logged | Device |
+| (e) | Protect the confidentiality of stored, transmitted or otherwise processed data | Embedded keys, encryption of communication and certificate validation, encryption at rest | Firmware, device |
+| (f) | Protect the integrity of data, commands, programs and configuration against manipulation, and report on corruptions | Update file signatures, secure boot, protection of settings | Firmware, board |
+| (g) | Process only the data necessary for the intended purpose | What data is collected and sent, personal information left in logs | Device (communication) |
+| (h) | Protect the availability of essential and basic functions, also after an incident | Resilience to malformed input and denial of service, recovery from failed updates | Device |
+| (i) | Minimise the negative impact on the availability of services provided by other devices or networks | Functions that can be abused as a relay from outside, listeners that can be used for amplification | Device |
+| (j) | Limit attack surfaces (places that can be reached from outside) | Unneeded listeners, remaining debug ports and functions | Device, board |
+| (k) | Reduce the impact of an incident using exploitation mitigation mechanisms | Hardening settings of executables, separation of privileges | Firmware |
+| (l) | Record and monitor relevant internal activity (with an opt-out for the user) | What is logged, whether logs can be deleted or altered | Device, firmware |
+| (m) | Securely remove all data and settings, and transfer them securely where needed | Whether keys, connection information and user data remain after a reset | Device, board |
+
+</Compare>
+
+Below are the key points for checking each requirement.
+
+### (a) Known vulnerabilities: can you inventory the versions of the components inside?
+
+Firmware often contains external components such as the Linux kernel, BusyBox and OpenSSL. Unpack the update file, inventory the components and versions, and compare them with lists of known vulnerabilities. Components you made yourself are also in scope if they have defects that were reported in the past and not fixed.
+
+Article 13 of the regulation also says that manufacturers must exercise due diligence so that components integrated from third parties (including open source) do not compromise security, and that on finding a vulnerability in a component they must report it to the person maintaining that component.
+
+### (b) Secure by default configuration: is the product secure as bought?
+
+In the factory state, check that the same [default password](/guides/iot-default-password/) is not used on every unit and that unused functions are not running from the start. Also check that development features (such as remote control endpoints) have not been left in the production build. It is also important that the "original state" restored by the reset function is secure.
+
+### (c) Security updates: can fixes be delivered?
+
+The requirement calls for vulnerabilities to be addressable through updates; where applicable, for automatic updates to be enabled by default with a clear and easy-to-use opt-out; and for users to be notified of updates and able to postpone them temporarily. On the device, check whether an update mechanism exists, which route it uses to fetch update files, and what the default for automatic updates is.
+
+### (d) Protection from unauthorised access: is every entry point locked?
+
+List the entry points into the device, such as the web settings page, communication with the smartphone app and remote control endpoints, and check that each has authentication. A state in which the device can be operated without authentication via the [UART](/guides/uart-shell/) on the board (a port used in development for exchanging text) also concerns this requirement. The requirement also asks for possible unauthorised access to be "reported", so check whether failed logins are recorded.
+
+### (e) Protecting confidentiality: are keys shared across all units?
+
+Search the firmware for hard-coded private keys or passwords. If a key shared by all units can be read, someone who analyses one unit may be able to read the communication of other devices too. For communication, check not only whether it is encrypted but also whether the server's certificate is validated correctly.
+
+### (f) Preventing tampering: are signatures verified before running?
+
+When an update file is received, is its signature verified before it is written? At boot, is the next program verified by [secure boot](/guides/secure-boot/)? These are checked by looking at the update handling in the firmware together with the boot flow on the board.
+
+### (g) Data minimisation: is only what is needed sent?
+
+Capture the communication to check the data the device collects and sends. Also check that the device's logs do not hold more user information than necessary.
+
+### (h) and (i) Keeping functions available and not harming others
+
+For (h), check that essential functions do not stop when malformed input is sent, and that the device can recover after a failed update. Automatically sending large amounts of malformed input is called [fuzzing](/guides/fuzzing-embedded/). For (i), check for functions that could be abused from outside to relay attacks. There have been cases where large numbers of devices taken over through unchanged default passwords were used in attacks, so this is closely tied to (b) and (d).
+
+### (j) Limiting attack surfaces: are unneeded entry points left?
+
+List the ports listening on the network and the programs running behind them. On the board, check that debug entry points such as UART and [JTAG](/guides/jtag-swd/) (a port for inspecting and rewriting a chip directly) are not open in the product. Also check that unused tools and functions have not been left in the firmware.
+
+### (k) Exploitation mitigation: are executables protected?
+
+Check that the executables in the firmware have mitigation settings, such as randomising the memory layout and preventing data regions from being executed. Also check that listening programs do not run with more privilege (administrator privilege) than needed.
+
+### (l) and (m) Logging and erasure
+
+For (l), check that important operations such as configuration changes and logins are recorded, and that those records cannot be deleted with user privileges. For (m), check that keys, Wi-Fi passwords, information for connecting to the cloud and user data do not remain after a reset. Even if they have disappeared from the screen, they may remain in flash memory, so if necessary read the memory from the board to check.
+
+## What do the 8 vulnerability handling requirements ask for?
+
+The 8 requirements in Part II call for processes to find, fix and deliver fixes for vulnerabilities after shipment. These cannot be fully checked from the device contents alone, but some parts connect to the firmware.
+
+<Compare caption="The 8 requirements in Annex I, Part II and their connection to firmware">
+
+| Point | Requirement (paraphrased) | Connection to firmware |
+| --- | --- | --- |
+| (1) | Identify and document vulnerabilities and components, and draw up a machine-readable SBOM | Whether the SBOM matches the actual firmware contents |
+| (2) | Remediate vulnerabilities without delay, and where feasible provide security updates separately from functionality updates | Whether the design allows security-only updates |
+| (3) | Apply effective and regular tests and reviews | Whether each version can be re-checked from the same points of view |
+| (4) | Publicly disclose information about fixed vulnerabilities | Whether it is clear which version fixed which vulnerability |
+| (5) | Put in place and enforce a policy on coordinated vulnerability disclosure | — |
+| (6) | Provide a contact address for reporting vulnerabilities | — |
+| (7) | Provide mechanisms to securely distribute updates | The distribution route and verification on the receiving side (same as (f)) |
+| (8) | Disseminate updates without delay, free of charge in principle, accompanied by advisory messages | — |
+
+</Compare>
+
+The [SBOM](/guides/sbom/) in (1) is basically produced from build records. However, for components received from outside or older firmware versions, the records and the actual contents can diverge. Inventorying components from the shipped update file itself and comparing the two reveals such gaps.
+
+Article 13 of the regulation also sets the period for handling vulnerabilities (the support period) at, in principle, at least 5 years. Throughout that time, you need the capacity to keep issuing the updates in (2) and (8).
+
+## Where should you start?
+
+The shortest route is to check the firmware once while the design can still be changed. Problems with (e) or (f) found just before shipping have to be fixed from the way keys are generated or the boot flow, which means a lot of rework.
+
+<Steps>
+  <Step title="Decide which requirements apply through risk assessment">
+    Decide which of the 13 requirements apply based on how the product is used. Record the reason for those that do not apply.
+  </Step>
+
+  <Step title="Check the 13 points on the current firmware">
+    Using the update file and the real device, check the "what to look at" column of the table and list where requirements are not met.
+  </Step>
+
+  <Step title="Decide the order of fixes and keep evidence">
+    Fix the most serious issues first, and keep the check results as material for the technical documentation.
+  </Step>
+
+  <Step title="Re-check with every new version">
+    As point (3) of Part II says, testing does not end after one round. Repeat it from the same points of view.
+  </Step>
+</Steps>
+
+Concrete ways of meeting the technical requirements will be set out in [harmonised standards](/guides/harmonised-standards/) (standards developed to match EU regulations). The European Commission's [CRA implementation page](https://digital-strategy.ec.europa.eu/en/factpages/cyber-resilience-act-implementation) puts the first standards deliverables in the third quarter of 2026. The mapping between existing standards and the requirements is set out by the European Commission's Joint Research Centre (JRC) and ENISA (the EU cybersecurity agency) in their [analysis mapping CRA requirements to standards (2024)](https://data.europa.eu/doi/10.2760/905934).
+
+<KeyPoints title="Summary" items={["The essential requirements in Annex I, Part I (2) are the 13 items (a) to (m). Part II has 8 vulnerability handling requirements","Applicable requirements are decided by risk assessment; for those that do not apply, the reason is given in the technical documentation","Most requirements can be checked by looking at the firmware contents, the real device and the board","Full application is on 11 December 2027. Checking while the design can still be changed reduces rework"]} />

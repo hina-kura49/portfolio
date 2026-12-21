@@ -1,0 +1,96 @@
+---
+title: "Black-box vs white-box security assessment: what changes depending on what you share"
+description: >-
+  Black-box, grey-box and white-box assessments differ in how much internal information the assessor is given. This guide covers the strengths and weaknesses of each, what changes in a device assessment depending on what you share, and how to choose.
+definition: >-
+  A black-box assessment checks a target from the outside on the assumption that its internal design is unknown, while a white-box assessment checks it after internal design information such as design documents and source code has been shared. The middle ground between them is called grey-box.
+keyPoints:
+  - "The difference between the three is how much \"internal design information\" the assessor is given"
+  - "Black-box is close to the attacker's view, but time is spent getting inside and less tends to be covered"
+  - "White-box can cover a lot, in depth, in limited time, but whether issues are really reachable from outside must be checked separately"
+  - "For devices, sharing the firmware image, schematics and debug samples changes the substance a great deal"
+faq:
+  - q: "Is a black-box assessment closer to a real attack?"
+    a: >-
+      In terms of the information given, yes. But a real attacker can investigate for months without a time limit. A black-box assessment over a limited period spends much of its time getting inside, so areas where nothing was found cannot be called safe.
+  - q: "We are worried about sharing source code. Do we have to choose white-box?"
+    a: >-
+      No. Grey-box, where you share only the firmware image or design documents without the source code, is a common choice. Agree in the contract how the shared information is handled.
+  - q: "Does the assessment report state which approach was used?"
+    a: >-
+      It normally does. Check the scope and methodology section of the report to see what was shared and under what assumptions the assessment was done. The same number of findings means something different depending on the approach.
+keywords:
+  - "black box vs white box security testing"
+  - "grey box penetration testing"
+  - "what is black box testing"
+---
+A black-box assessment checks a target from the outside on the assumption that its internal design is unknown. A white-box assessment checks it after internal design information such as design documents and source code has been shared. Between them is grey-box. The difference is "how much internal information the assessor is given".
+
+This article covers the differences between the three, what changes in a device assessment depending on what you share, and how to choose. The difference between vulnerability assessment and penetration testing is covered in a [separate article](/guides/pentest-vs-vulnerability-assessment/).
+
+## How are the three approaches defined?
+
+The glossary of the US NIST (National Institute of Standards and Technology) separates the three by the amount of internal information.
+
+- Black-box (also called basic testing): testing that assumes no knowledge of the internal structure and implementation details of the target ([NIST glossary](https://csrc.nist.gov/glossary/term/black_box_testing); sources include NIST SP 800-53A Rev. 5)
+- Grey-box (also called focused testing): testing that assumes some knowledge of the internal structure and implementation details ([NIST glossary](https://csrc.nist.gov/glossary/term/focused_testing))
+- White-box (also called comprehensive testing): testing that assumes explicit and substantial knowledge of the internal structure and implementation details ([NIST glossary](https://csrc.nist.gov/glossary/term/comprehensive_testing); source is NIST SP 800-137)
+
+All of these are about "assumed knowledge", not about which tools are used. Even in a black-box assessment, extracted [firmware](/guides/what-is-firmware/) may be read.
+
+## What are the strengths and weaknesses of each?
+
+<Compare caption="Differences between black-box, grey-box and white-box">
+
+| Approach | What is shared | Strengths | Weaknesses |
+| --- | --- | --- | --- |
+| Black-box | The product device only | Checks weak points that are truly reachable from outside, from a view close to the attacker's | Time is spent getting inside, and deeper functions are hard to reach |
+| Grey-box | The device plus the firmware image, design documents, explanations and so on | Time can more easily be spent on finding weak points. A common choice | What gets covered depends on which information is shared |
+| White-box | Everything down to source code, schematics and key design | Can cover a lot, in depth, in limited time | Whether the weak points found are reachable from outside must be checked separately |
+
+</Compare>
+
+With black-box, the thing to watch is **how time is spent**. A real attacker can take months, but an assessment ends after a fixed period. If most of the period goes on finding a way in, the functions beyond it end up unexamined. Even if the report has few [findings](/guides/findings-management/), that may just mean "they could not be reached in that period" (see the [article on reading reports](/guides/assessment-report/)).
+
+With white-box, by contrast, something may look like a weak point in the code but be unreachable from outside. Combining it with [dynamic analysis](/guides/firmware-static-dynamic/), which runs the real device to check, makes it possible to separate out the weak points that are truly reachable.
+
+## In a device assessment, what changes depending on what you share?
+
+Unlike web assessments, in device assessments "getting inside" is a large part of the job. What you share changes how time is spent.
+
+- **The firmware image (such as an update file).** If it is not shared, the work starts with [extracting](/guides/firmware-extraction/) it from the board. If extraction itself is something you want checked, you may choose deliberately not to share it.
+- **Schematics and parts lists.** These reduce the time spent looking for debug ports such as [UART](/guides/uart-shell/) and [JTAG](/guides/jtag-swd/).
+- **Debug samples.** With a sample whose protections are removed, what runs inside can be seen quickly. However, differences from the mass-produced product must be checked separately.
+- **The design of keys and the update mechanism.** This makes it possible to check, with evidence, whether [secure boot](/guides/secure-boot/) and the update mechanism work as designed.
+- **Source code.** The code that processes input can be read directly, so fewer things are missed.
+
+Whatever the approach, analysis is done only on your own devices or on devices you are authorised to test. Agree in the contract how shared information is stored and returned.
+
+## How should you choose?
+
+<Steps>
+  <Step title="Decide what you want to know">
+    If you want to know "how far a shipped product can be broken from outside", lean towards black-box. If you want to "fix as many weak points as possible before shipping", lean towards white-box.
+  </Step>
+
+  <Step title="List the information you can share">
+    First check which information cannot be shared because of internal rules or agreements with business partners. Even if source code cannot be shared, the firmware image sometimes can.
+  </Step>
+
+  <Step title="Consider a combination">
+    In many cases a realistic combination is to cover a lot with grey-box and then re-check only the important entry points from a black-box view.
+  </Step>
+</Steps>
+
+## What are the common misconceptions?
+
+Judging only by the name of the approach makes misconceptions more likely.
+
+- **"Nothing came up in the black-box assessment, so it is safe."** It may only be that nothing was reached within the period. Check in the scope section of the report how far the assessment got.
+- **"White-box will find everything."** Even with plenty of information, time and people are limited. Check what was prioritised.
+- **"Sharing internal information makes the test unfairly favourable to the attacker."** Real attackers can also get hold of update files or buy the same device and take it apart. Once a product is on the market, much of its internal information can be obtained given enough time.
+- **"Once the approach is chosen, it should not change."** You can change it over time, for example by fixing broadly with grey-box the first time and re-checking with black-box after a major version update.
+
+How to ask about approaches when choosing a vendor is covered in the [article on choosing an assessment vendor](/guides/choosing-assessment-vendor/).
+
+<KeyPoints title="Summary" items={["The difference between the three is how much internal design information is shared","Black-box is close to the attacker but spends much of the period getting inside","White-box can cover a lot in depth, but reachability from outside must be checked separately","For devices, the firmware image, schematics and debug samples change the substance","Choose a combination based on what you want to know and what you can share"]} />

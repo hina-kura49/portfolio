@@ -1,0 +1,104 @@
+---
+title: "What are physical adversarial examples: how stickers fool video detection AI"
+description: >-
+  Video detection AI in cameras has a weakness: it can be fooled by stickers on road signs or patterns held in front of the body. Drawing on peer-reviewed experiments with physical adversarial examples, this guide explains what happens, why, and how manufacturers can prepare.
+definition: >-
+  Physical adversarial examples are an attack that fools an AI through a camera by sticking or holding patterns or stickers, designed to mislead its image recognition, on real objects. Even if they look like mere graffiti or a pattern to the human eye, the AI identifies the object as something else or misses an object that is there.
+keyPoints:
+  - "In one experiment, simply sticking black and white stickers on a stop sign made a sign recognition AI misclassify it as intended (CVPR 2018)"
+  - "Other research hides a person from a person-detection AI with a patterned board held in front of the body (CVPR workshop, 2019)"
+  - "The patterns can be made to work even when the viewing angle or lighting changes, so the attack works in the real world"
+  - "Software fixes alone cannot fully prevent it. Prepare through training, combining sensors, and how behaviour is decided"
+faq:
+  - q: "Aren't adversarial examples just something that happens on screen?"
+    a: >-
+      They work in the real world too. In the study by Eykholt et al. (CVPR 2018), black and white stickers were stuck on a real stop sign, and it was misclassified as a chosen different sign in 100% of laboratory photos and 84.8% of video frames taken from a moving car.
+  - q: "Can people notice them by eye?"
+    a: >-
+      Often not easily. In physical attacks they are made to look like graffiti, stickers or clothing patterns. Because they do not look like meaningful patterns to people, they are unlikely to be seen as suspicious.
+  - q: "Can retraining prevent it?"
+    a: >-
+      Training with adversarial examples mixed in (adversarial training) can make a model more robust, but there is no guarantee it will stop every attack. Combine it with a design that does not rely entirely on the judgement of a single model.
+  - q: "How can we check whether our AI camera is vulnerable?"
+    a: >-
+      Create patterns against your own model, actually capture them with the camera, and test whether errors occur and how the device behaves when they do. The more access an attacker has to the model, the stronger the patterns they can make, so check this together with how the model is protected.
+keywords:
+  - "video detection AI weaknesses"
+  - "physical adversarial examples camera"
+  - "adversarial patch"
+  - "physical adversarial attack countermeasures"
+---
+
+AI image recognition can change its answer dramatically in response to changes in the input so small that people cannot notice them. Input "crafted to cause errors" in this way is called an adversarial example. This article deals with attacks that use them in the real world rather than on screen: attacks that fool camera AI with stickers and patterns. The overall picture for Physical AI devices is covered in "[What is Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="Adversarial example">
+    Input slightly modified to make an AI err. For an image, it looks almost identical to the original to people.
+  </Term>
+
+  <Term name="Adversarial patch">
+    A pattern placed in part of an image to cause errors. In the physical world, it is used as a sticker, a board or a clothing pattern.
+  </Term>
+
+  <Term name="Evasion attack">
+    An attack that gives a deployed model crafted input to make it produce a wrong answer. Adversarial examples fall into this category.
+  </Term>
+</Terms>
+
+## What happens with physical adversarial examples?
+
+Here are three examples shown in peer-reviewed research.
+
+<Compare caption="Adversarial examples demonstrated in the physical world (compiled from the papers)">
+
+| Study | Venue | What was done | Result |
+| --- | --- | --- | --- |
+| Eykholt et al., "[Robust Physical-World Attacks on Deep Learning Models](https://arxiv.org/abs/1707.08945)" | CVPR 2018 | Stuck black and white stickers on a stop sign | Misclassified as a chosen different sign in 100% of laboratory photos and 84.8% of video frames taken from a moving car |
+| Athalye et al., "[Synthesizing Robust Adversarial Examples](https://arxiv.org/abs/1707.07397)" | ICML 2018 | Created patterns that work even when viewing direction or noise changes, and 3D-printed them as physical objects | Showed that 3D objects that cause errors in the physical world can be made |
+| Thys et al., "[Fooling automated surveillance cameras](https://arxiv.org/abs/1904.08653)" | CVPR workshop (CV-COPS 2019) | Created a patterned board aimed at a person-detection AI and held it in front of the body | Greatly reduced person-detection accuracy, and worked on footage captured by a camera |
+
+</Compare>
+
+The first is an attack that "makes it identify something as something else", and the third is an attack that "makes it miss something that is there". Both lead to dangerous behaviour, such as an autonomous machine missing a stop sign or a security camera missing an intruder.
+
+## Why do stickers and patterns make AI err?
+
+AI image recognition does not necessarily look at the same things people do; it also relies on fine pattern features that happened to be associated with the answer in the training data. Attackers create patterns that exploit this weakness by calculating how to shift pixels in the direction that changes the model's answer the most.
+
+Adversarial examples on screen sometimes stopped working when photographed again. Research on physical attacks shows ways to make up for this weakness. Athalye et al. showed a method for creating patterns that takes changes in viewing direction, distance, noise and so on into account together, and Eykholt et al. confirmed effectiveness in two stages: laboratory tests at varying angles and distances, and tests from a moving car. The current assumption is that **patterns that work even when direction or lighting changes can be made**.
+
+## Does the attacker need to know the model?
+
+The more they know, the stronger the patterns they can make, because with the model in hand they can calculate directly how the answer changes. This is where the topic of [model extraction](/guides/edge-ai-model-extraction/) comes in. If the model is pulled out of the device, the attacker can try patterns as many times as they like on their own desk.
+
+Research has shown that even without knowing the model's internals, patterns made with a similar model can work on other models, and patterns can be found by searching while watching the answers. It is safer not to assume that hiding the internals will prevent it. NIST's [AI 100-2 E2025](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) classifies such evasion attacks by what the attacker knows and can do.
+
+## How should manufacturers prepare?
+
+<Steps>
+  <Step title="Write down the harm when it errs">
+    For both misidentification and missed detection, write down what the device would end up doing. The more harmful the decision, the stronger the following measures should be.
+  </Step>
+  <Step title="Do not rely entirely on the judgement of a single model">
+    Cross-check the camera's results against other information, such as distance sensors or maps. If they disagree, choose the safe-side behaviour (stop, or alert a person). Other attacks on sensors are covered in "[Sensor spoofing](/guides/sensor-spoofing/)".
+  </Step>
+  <Step title="Make it more robust through training">
+    Adversarial training, which mixes adversarial examples into training, can make errors less likely. The study by Madry et al. ([ICLR 2018](https://arxiv.org/abs/1706.06083)) is the representative example. However, there are trade-offs with accuracy and training cost, and there is no guarantee it will stop every attack.
+  </Step>
+  <Step title="Make the model harder to extract">
+    With the model in hand, attackers can make strong patterns, so consider this together with [model protection](/guides/on-device-model-protection/).
+  </Step>
+  <Step title="Test with real objects">
+    Create patterns aimed at your own model, actually capture them with the camera, and check whether errors occur and how the device behaves when they do.
+  </Step>
+</Steps>
+
+Article 15 of the EU [AI Act](/guides/eu-ai-act-hardware/) ([Regulation (EU) 2024/1689](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)) also requires high-risk AI systems to be prepared against adversarial examples and model evasion. Which products are covered depends on their use (this article is not legal advice).
+
+Overall protection for AI cameras is covered in "[AI camera security](/guides/ai-camera-security/)", and attacks on autonomous driving perception in "[Attacks on autonomous driving perception](/guides/autonomous-driving-perception-attacks/)".
+
+<Callout kind="warning" title="Do not test on public roads or other people's devices">
+  Testing by sticking patterns on road signs or other people's cameras can lead to accidents and legal problems. Test only against your own models and devices, in a closed location.
+</Callout>
+
+<KeyPoints title="Summary" items={["Stickers and patterns can make camera AI identify something as something else, or miss something","Patterns that work even when direction or lighting changes can be made","If the model is extracted, attackers can more easily make strong patterns","Prepare by combining a design that does not rely entirely on one model with adversarial training"]} />

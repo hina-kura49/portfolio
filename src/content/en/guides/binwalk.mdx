@@ -1,0 +1,151 @@
+---
+title: "How to use binwalk: finding and extracting what is inside firmware"
+description: >-
+  How to use binwalk, checked against the official wiki for v3 (the version rewritten in Rust). Covers reading the contents list, extraction and recursive extraction, estimating encryption with the entropy graph, and what the confidence colors in the results mean.
+definition: >-
+  binwalk is an open-source analysis tool for finding files and data embedded inside a firmware file (compressed data, file systems, kernels, etc.) and extracting them if needed.
+keyPoints:
+  - "binwalk lists \"what is where\" inside firmware by searching for known patterns (signatures)"
+  - "The current version is v3, rewritten in Rust. As of December 2026, the latest release is v3.1.0 (October 2024)"
+  - "-e extracts, and -M keeps scanning inside what was extracted. The most commonly used combination is -Me"
+  - "When nothing is found, use the -E entropy graph to estimate where compressed or encrypted regions are"
+faq:
+  - q: "What is the difference between binwalk v2 and v3?"
+    a: >-
+      v3 is a version rewritten in Rust for speed and accuracy. v2 was written in Python. The options also differ; for example, v2's -D and -r are not in the official v3 wiki. Commands from older articles may not work as they are.
+  - q: "Why does binwalk find nothing?"
+    a: >-
+      Possible reasons include the contents being encrypted, or being wrapped in a format binwalk does not know. If the entropy graph is high throughout, encryption or compression is likely. Failing to extract is not proof of security.
+  - q: "Can it analyze large files?"
+    a: >-
+      The official wiki says you need at least as much free memory as the size of the file being analyzed. Large files, such as a full eMMC dump, are easier to handle if you split them by partition before analyzing.
+  - q: "How do I examine the contents of the extracted files?"
+    a: >-
+      Look for where passwords and keys are stored, boot configuration, outdated component versions and so on. If you want to analyze everything automatically, analysis tools such as EMBA also perform extraction internally.
+keywords:
+  - "how to use binwalk"
+  - "what is binwalk"
+  - "binwalk v3"
+  - "binwalk extract"
+  - "firmware entropy"
+---
+
+An update file downloaded from a manufacturer's site, or an image read out of [SPI flash](/guides/spi-flash/), is just one big binary as it is. binwalk is a tool for finding "what is where" inside it and extracting it. This article explains the basic usage of binwalk and how to read its results. An explanation of firmware itself is in "[What is firmware](/guides/what-is-firmware/)".
+
+The commands and options were checked against [binwalk's GitHub repository](https://github.com/ReFirmLabs/binwalk), the official wiki, and the option definitions in the v3.1.0 source.
+
+<Terms>
+  <Term name="Signature">
+    A sequence of marker bytes at the start of a file, fixed for each file type. binwalk searches for these to work out what the contents are.
+  </Term>
+
+  <Term name="Entropy">
+    A measure of how random data is. Compressed or encrypted data is high; runs of identical values and text are low.
+  </Term>
+
+  <Term name="File system">
+    A defined format for storing files and folders. In embedded systems, SquashFS, UBIFS, JFFS2 and others are commonly used.
+  </Term>
+</Terms>
+
+## What kind of tool is binwalk?
+
+binwalk is a tool for finding files and data embedded inside a file and extracting them if needed. It scans firmware from start to end, looks for markers of compressed data, file systems, kernels, certificates and so on, and lists their positions and types.
+
+The current version is v3. The README describes v3 as "a rewrite in Rust for speed and accuracy". As of December 2026, the latest release on GitHub and crates.io (the distribution site for Rust packages) is v3.1.0 (October 31, 2024).
+
+<Callout kind="warning" title="Watch out for commands in older articles">
+
+Many tutorials date from v2, which was written in Python. v2's `-D` (extract specific types) and `-r` (delete what could not be extracted) are not in the official v3 wiki. In v3, the option for specifying the output folder also differs by version: `-C` in v3.1.0 and `-d` in the development version. When in doubt, check with `binwalk --help`.
+
+</Callout>
+
+The official wiki lists three ways to install it: Rust's `cargo install binwalk`, building the Docker image yourself, and building from source. Because `cargo` does not install the other tools used for extraction, the wiki calls Docker "the easiest".
+
+## How do you read the contents list?
+
+Passing just a file name outputs a list of the contents.
+
+<CodeBlock title="Output a list of the contents">
+
+```sh
+binwalk firmware.bin
+```
+
+</CodeBlock>
+
+The list shows positions (in decimal and hexadecimal) and descriptions of what was found. v3 uses colors to indicate how confident each result is.
+
+<Compare caption="What the result colors mean (from the official wiki)">
+
+| Color | Confidence | What was checked |
+| --- | --- | --- |
+| Green | High | The file information and at least part of the contents were verified |
+| Yellow | Medium | The file information was reasonably verified |
+| Red | Low | The marker bytes were found, but little else was verified |
+
+</Compare>
+
+**A red result may simply be a byte sequence that happens to match a marker.** When you get a lot of red, exclude irrelevant types with `--exclude` (`-x`), or narrow down to only the types you want with `--include` (`-y`). You can list the type names with `-L`.
+
+## How to extract firmware
+
+`-e` extracts what was found. What is extracted often contains further embedded data, so it is usual to add `-M` to keep scanning.
+
+<CodeBlock title="Extraction and recursive extraction">
+
+```sh
+# Extract what was found
+binwalk -e firmware.bin
+
+# Keep scanning and extracting inside what was extracted
+binwalk -Me firmware.bin
+
+# Save the results as JSON
+binwalk -Me -l results.json firmware.bin
+```
+
+</CodeBlock>
+
+By default, extracted data goes into a folder called `extractions`. If it contains a root file system, look through the configuration in `/etc`, boot scripts, password files, keys and certificates. To read inside executables, pass them to a disassembler such as [Ghidra](/guides/ghidra-firmware/).
+
+## What to do when nothing is found
+
+Create an entropy graph. According to the official wiki, `-E` saves a PNG graph with the file position on the horizontal axis and randomness (0 to 8) on the vertical axis.
+
+<CodeBlock title="Create an entropy graph">
+
+```sh
+binwalk -E firmware.bin
+```
+
+</CodeBlock>
+
+The wiki explains that both compression and encryption remove repetition, so both result in high randomness. Rough guidelines for reading the graph are as follows.
+
+- High throughout: the whole thing is likely encrypted or compressed in an unknown format
+- A mix of high and low regions: the low regions contain text, tables or unencrypted parts. Match the positions of the high regions against the list results
+- Low only at the start: often a header (information at the head of the file) followed by an encrypted or compressed body
+
+binwalk alone cannot read the contents of encrypted firmware. Clues for reading it lie in data after decryption inside the device, or in the [bootloader](/guides/bootloader/), which holds the decryption logic.
+
+## How do binwalk and other tools fit together?
+
+binwalk's role ends at "finding and extracting the contents". Analysis after extraction is left to other tools.
+
+<Compare caption="Tools to combine in firmware analysis">
+
+| What you want to do | Example tool | Relation to this article |
+| --- | --- | --- |
+| Find and extract the contents | binwalk | This article |
+| Do everything from extraction to identifying weaknesses | [EMBA](/guides/emba/) | Also performs extraction internally |
+| Read the logic of executables | [Ghidra](/guides/ghidra-firmware/) | Pass it the extracted files |
+| Create a component list (SBOM) | [Tools for creating SBOMs](/guides/sbom-tools/) | Pass it the extracted file system |
+
+</Compare>
+
+<Callout kind="warning" title="Only on your own products or targets you are authorized to test">
+  Analyzing another company's firmware may be restricted by terms of use, contracts and, in some countries, laws. Do it only on your own products or on targets you have permission to analyze. Extracted files may contain user data or keys, so handle them with care.
+</Callout>
+
+<KeyPoints title="Summary" items={["binwalk is a tool for finding and extracting files embedded inside firmware","The current version is v3, written in Rust. Commands from the v2 era may not work","Extract recursively with -Me, and estimate encryption with -E entropy","Hand analysis after extraction to tools such as EMBA or Ghidra"]} />

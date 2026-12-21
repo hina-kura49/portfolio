@@ -1,0 +1,107 @@
+---
+title: "Android Verified Boot: how AVB works and what to check before shipping"
+description: >-
+  This guide explains how Android Verified Boot (AVB) works, based on the official AOSP documentation. It covers vbmeta and the chain of trust, rollback protection, lock states and boot colours, and common gaps such as test keys.
+definition: >-
+  Android Verified Boot is the mechanism on Android devices that, starting from a hardware root of trust, checks that the bootloader, kernel and system partitions come from the legitimate manufacturer before running them. AVB is its reference implementation and has been used since Android 8.0.
+keyPoints:
+  - "At its core is a signed data structure called vbmeta, which records the hash of each partition and the partitions delegated to other keys"
+  - "A rollback index is kept in tamper-evident storage, and older versions are refused at boot"
+  - "The build defaults to test keys and a rollback index of 0. Products must always use their own keys and indexes"
+  - "Unlocking turns the boot state orange and requires user data to be erased"
+faq:
+  - q: "What is the difference between Android Verified Boot and dm-verity?"
+    a: >-
+      Verified Boot checks the whole boot flow, while dm-verity is a kernel feature within it that checks large system partitions each time they are read. AVB puts the dm-verity settings and root hash into vbmeta and protects them with a signature.
+  - q: "What happens when the bootloader is unlocked?"
+    a: >-
+      According to the libavb documentation, in the unlocked state verification failures are no longer a reason to stop booting. Changing the lock state requires confirming that the user is physically present and erasing user data and rollback indexes.
+  - q: "What should we check first on our own Android devices?"
+    a: >-
+      Start with three things: whether the signing key is still the test key, whether the rollback index is raised for each release, and whether the device is locked in its shipping state.
+keywords:
+  - "Android Verified Boot"
+  - "AVB vbmeta"
+  - "Android rollback protection"
+---
+Android Verified Boot is the mechanism that checks, when an Android device boots, that everything it runs comes from a trusted manufacturer. It can be described as the idea of [secure boot](/guides/secure-boot/) built out to fit Android's partition layout and update flow.
+
+This article uses AOSP's (Android's public source) [Verified Boot documentation](https://source.android.com/docs/security/features/verifiedboot) and the [README](https://android.googlesource.com/platform/external/avb/+/refs/heads/main/README.md) of the reference implementation libavb to set out how it works, how to think about production builds, how to track vulnerabilities, and common gaps.
+
+## How has Android Verified Boot changed over time?
+
+<Compare caption="Evolution of Verified Boot on Android (compiled from AOSP documentation)">
+
+| Version | What changed |
+| --- | --- |
+| Android 4.4 | Introduced Verified Boot and dm-verity (Verified Boot 1) |
+| Android 7.0 | Strictly enforced verification so that tampered devices do not boot. Also added error correction (FEC) |
+| Android 8.0 | Introduced AVB (the reference implementation). Standardised the partition footer format and added rollback protection |
+
+</Compare>
+
+AVB is designed to work together with Project Treble, the effort that lets Android components be updated separately.
+
+## How does AVB work?
+
+The chain of trust runs from the hardware [root of trust](/guides/root-of-trust/) to the bootloader, the boot partition, and partitions such as system and vendor. At the core of AVB is a signed data structure called **vbmeta**.
+
+<Terms>
+  <Term name="vbmeta (VBMeta struct)">
+    Data that collects the information for verifying each partition, with a signature over the whole. The bootloader verifies this signature with an embedded public key and then trusts the hashes inside.
+  </Term>
+
+  <Term name="hash descriptor">
+    A hash of the whole of a small partition such as boot. The entire partition is read and compared at boot.
+  </Term>
+
+  <Term name="hashtree descriptor">
+    The root of the hash tree, the salt and so on for a large partition such as system or vendor. [dm-verity](/guides/dm-verity/) checks it each time data is read.
+  </Term>
+
+  <Term name="chained partition descriptor">
+    A descriptor that delegates verification of a partition to a different public key. That partition alone can then be updated separately.
+  </Term>
+</Terms>
+
+**Rollback protection** uses the rollback index stored in each vbmeta. The device keeps the last index it has seen in tamper-evident storage and refuses versions with a lower index. This is to prevent attacks that deliberately flash an older version in order to use its vulnerabilities.
+
+## What needs to be decided for production builds?
+
+The libavb README says the following about build settings.
+
+- **Test keys are the default.** If nothing is specified, images are signed with the test keys in `external/avb/test/data`. Specify your own key with `BOARD_AVB_KEY_PATH` and put its public key into the bootloader
+- **The rollback index defaults to 0.** Unless `BOARD_AVB_ROLLBACK_INDEX` is raised regularly, rollback protection does not work
+- **Recording the index is the bootloader's job.** Build in the logic that updates the stored index to the new value before booting
+- **Confirm the user when the lock state changes.** Confirm via the screen and buttons, and erase user data and rollback indexes
+
+The boot state is shown as a colour. The main ones from AOSP's [boot flow documentation](https://source.android.com/docs/security/features/verifiedboot/boot-flow) are listed below.
+
+<Compare caption="Verified Boot boot states (compiled from AOSP documentation)">
+
+| Colour | Condition | Screen |
+| --- | --- | --- |
+| GREEN | Locked, and not using a user-settable root of trust | Boots without showing anything |
+| YELLOW | Locked, and signed with the key of a user-settable root of trust | A warning every time that a different OS is being loaded |
+| ORANGE | Unlocked | A warning every time that integrity cannot be guaranteed |
+| RED | dm-verity has found corruption, or no valid OS was found | A warning that the device is corrupt, or it does not boot |
+
+</Compare>
+
+## How should vulnerability information be tracked?
+
+Android fixes are published in the [Android Security Bulletins](https://source.android.com/docs/security/bulletin). Besides the platform, there are also device-specific bulletins such as those for Pixel. Bootloaders are often components from the chip vendor, so **also track the chip vendor's bulletins**. libavb lives in AOSP's `platform/external/avb`; record the version built into your own bootloader.
+
+## What are the common gaps?
+
+- **Shipping with test keys.** These keys are public, so anyone can create valid signatures. The [secure boot article](/guides/secure-boot/) describes the same gap
+- **Not raising the rollback index.** If it stays at 0, you cannot tell when the device has been rolled back to an older version
+- **Not locking in the shipping state.** Add a step at the end of the factory process that locks the device and checks it
+- **Leaving the flag that disables hashtree verification.** If vbmeta carries the `HASHTREE_DISABLED` flag, the dm-verity state becomes "disabled"
+- **Not tracking updates to a custom bootloader.** The version of libavb built into [U-Boot](/guides/uboot-secure-boot/) or similar tends to stay outdated
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to use">
+  Change the lock state or rewrite partitions only on your own company's devices or on devices whose owner has given permission.
+</Callout>
+
+<KeyPoints title="Summary" items={["AVB signs vbmeta, which records each partition's hash and the keys verification is delegated to","The rollback index is kept in tamper-evident storage, and older versions are refused","The defaults are test keys and index 0. Always change them for products","Unlocking means orange. Lock the device in its shipping state"]} />

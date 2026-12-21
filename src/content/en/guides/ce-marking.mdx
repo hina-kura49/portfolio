@@ -1,0 +1,136 @@
+---
+title: "What is CE marking: how the mark for selling in the EU works, and what changes with the CRA"
+description: >-
+  What CE marking is, organized around how EU product rules work, the three conformity assessment procedures (Modules A, B+C and H) and the EU declaration of conformity, along with what the Cyber Resilience Act (CRA) changes for device makers.
+definition: >-
+  CE marking is a mark by which a manufacturer shows, on its own responsibility, that a product complies with the EU rules that apply to it. It is affixed when selling covered products in the European Economic Area (EEA), which includes the EU.
+keyPoints:
+  - "CE marking is a declaration of compliance that the manufacturer affixes itself. It is not a mark that EU authorities have approved as safe"
+  - "Before affixing it, prepare the conformity assessment, technical documentation and EU declaration of conformity"
+  - "From full application of the CRA (December 11, 2027), the security of connected products also becomes a condition for CE marking"
+  - "Software products also need CE marking, affixed to the declaration of conformity or a web page"
+  - "Important products and others require either harmonised standards or an assessment by a notified body"
+faq:
+  - q: "Is CE marking a certification by EU authorities?"
+    a: >-
+      No. According to the European Commission, CE marking does not indicate that the EU or any other authority has approved a product as safe. It is a mark by which the manufacturer shows, on its own responsibility, that the product complies with the applicable rules. For some products, an assessment by a notified body is part of the process.
+  - q: "Does anything change under the CRA for devices that already carry CE marking?"
+    a: >-
+      Products placed on the market on or after December 11, 2027 carry CE marking after showing compliance with the CRA's essential requirements in addition to the other rules. Products placed on the market before then are not subject to the essential requirements unless substantially modified, but the reporting obligations do apply.
+  - q: "Do software-only products need CE marking?"
+    a: >-
+      Software covered by the CRA does. According to the European Commission's CRA FAQ, for software, CE marking is affixed to the EU declaration of conformity or to the web page accompanying the software.
+  - q: "Are there rules on the size of CE marking?"
+    a: >-
+      It must be affixed visibly, legibly and indelibly. As a rule it must be larger than 5 mm, and it cannot be made smaller for aesthetic reasons. Exceptions may be allowed when the product is small.
+keywords:
+  - "what is CE marking"
+  - "CE marking CRA"
+  - "conformity assessment modules"
+  - "EU declaration of conformity"
+  - "CE marking software"
+---
+CE marking is a mark by which a manufacturer shows, on its own responsibility, that a product complies with the EU rules that apply to it. It is affixed when selling covered products in the EU and in the European Economic Area (EEA), which extends it.
+
+Until now, for Japanese device makers, CE marking has been a matter of electrical safety and radio rules. From December 11, 2027, when the EU's Cyber Resilience Act (CRA) applies in full, the security of connected products also becomes a condition for this mark. This article covers how it works, the process, and what changes with the CRA.
+
+## What does CE marking mean?
+
+According to the [European Commission's CE marking page](https://single-market-economy.ec.europa.eu/single-market/ce-marking_en), CE marking indicates that a product sold in the EEA has been assessed to meet safety, health and environmental requirements, and allows the product to circulate freely within the EEA. It is the manufacturer who affixes it.
+
+The key point is that **it is not a mark that EU authorities have approved as safe**. The same page states that CE marking does not indicate that the EU or any other authority has approved the product as safe, nor does it indicate where the product was made. It is also prohibited to affix it to products that are not covered.
+
+<Terms>
+  <Term name="Conformity assessment">
+    The procedure for showing that a product meets EU requirements. Some are carried out by the manufacturer itself, and some involve a notified body.
+  </Term>
+
+  <Term name="Notified body">
+    A third-party [conformity assessment](/guides/cra-conformity-assessment/) body designated by a member state. The list can be viewed in the European Commission's NANDO database.
+  </Term>
+
+  <Term name="EU declaration of conformity">
+    A document in which the manufacturer declares that the product complies with the rules and takes responsibility for that.
+  </Term>
+
+  <Term name="Technical documentation">
+    The set of materials showing that a product meets the requirements. It must be kept ready to provide when authorities request it.
+  </Term>
+</Terms>
+
+## What is the process for affixing it?
+
+The European Commission's page lists the manufacturer's tasks as conformity assessment, preparing technical documentation, the EU declaration of conformity, and affixing CE marking. The detailed practice is set out in the European Commission's "[Blue Guide](https://single-market-economy.ec.europa.eu/news/blue-guide-implementation-product-rules-2022-published-2022-06-29_en)" (the guide to implementing EU product rules, 2022 edition).
+
+<Steps>
+  <Step title="Identify the applicable rules">
+    Identify the EU rules that apply to the product (electrical safety, radio, the CRA, etc.). It is normal for several rules to apply to a single product.
+  </Step>
+
+  <Step title="Build to the requirements and verify">
+    Build the product to meet the essential requirements of each rule, and verify through testing and so on. Using harmonised standards ([What are harmonised standards](/guides/harmonised-standards/)) makes it easier for the product to be presumed to meet the requirements.
+  </Step>
+
+  <Step title="Carry out the conformity assessment">
+    Assess the product using the procedure that fits the rules and the product category. For procedures that involve a notified body, undergo that body's assessment.
+  </Step>
+
+  <Step title="Prepare the technical documentation and EU declaration of conformity">
+    Compile the basis of the assessment in the technical documentation, and draw up and sign the EU declaration of conformity. When several rules apply, combine them into a single declaration.
+  </Step>
+
+  <Step title="Affix CE marking and place the product on the market">
+    Affix the mark after the assessment has confirmed compliance. It cannot be affixed without an assessment.
+  </Step>
+</Steps>
+
+## Which assessment procedures does the CRA use?
+
+The CRA has three conformity assessment procedures. The [European Commission's CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (Chapter 6) explains that effort, cost and external involvement increase in this order.
+
+<Compare caption="The three CRA conformity assessment procedures (based on the European Commission's CRA FAQ 6.1 to 6.3)">
+
+| Procedure | What it involves | Notified body | Products it can be used for |
+| --- | --- | --- | --- |
+| Module A | The manufacturer checks on its own and declares on its own responsibility | Not involved | Default products. Class I important products when harmonised standards are used. Open-source important products (Class I and II) can use it if the technical documentation is made public (Article 32(5). [The CRA and open source](/guides/cra-open-source/)) |
+| Module B+C | A notified body assesses the design using the technical documentation and a specimen, and issues an EU-type examination certificate | One body | Can be used for any product. B+C or H is required for Class I without harmonised standards, Class II, and critical products |
+| Module H | A notified body assesses the entire quality system from design to production | One body | Same as B+C. Suits companies with many product types or frequent updates |
+
+</Compare>
+
+Which category each product falls into (default, Class I or II important products, critical products) is summarized in a table in the [article on CRA compliance](/guides/cra-overview/). Routers, monitoring cameras, smart locks and similar products fall into Class I, so whether harmonised standards can be used determines whether self-assessment is enough.
+
+## What changes with the CRA?
+
+There are four main changes.
+
+<Compare caption="What changes for CE marking with full application of the CRA (based on the European Commission's CRA FAQ and other sources)">
+
+| Change | Details |
+| --- | --- |
+| Security becomes a condition | Products placed on the market on or after December 11, 2027 cannot carry CE marking unless they meet the CRA's essential requirements (Annex I) |
+| Software gets it too | Software products carry CE marking on the EU declaration of conformity or on the web page accompanying the product (CRA Article 30(1)) |
+| Post-sale obligations become part of the assessment | The essential requirements include vulnerability handling (Annex I, Part II). Under B+C, the notified body periodically audits the vulnerability handling processes |
+| Radio equipment moves over | Security of radio equipment has been required by a delegated regulation under the Radio Equipment Directive (RED) since August 1, 2025. The European Commission intends to repeal it with effect from December 11, 2027 and move it to the CRA (FAQ 2.6.1) |
+
+</Compare>
+
+The rules on CE marking itself are in Articles 29 and 30 of the CRA. According to the FAQ (6.7), the mark must be affixed visibly, legibly and indelibly, and as a rule must be larger than 5 mm. It cannot be placed somewhere that is hard to see given how the product is used. Under Module H, the notified body's number (its NANDO number) is also affixed alongside it.
+
+The EU declaration of conformity accompanying the product is either a full declaration following the template in Annex V, or a simplified declaration (Annex VI) giving the URL where the full text is available (FAQ 6.8). For a new version with substantial changes, the declaration may need to be redone.
+
+<Callout kind="tip" title='What "the component has CE marking" means'>
+
+The CRA FAQ (4.4.2) gives, as an example of due diligence when integrating components from third parties, checking whether the component already carries CE marking. If it does, part of the checks can be lightened, but the risk assessment of your product as a whole is your own to do.
+
+</Callout>
+
+## What should device makers do?
+
+First, check which rules the CE marking you currently affix is based on. Then decide the CRA category and assessment procedure, and identify what is missing from your technical documentation. The security technical documentation will include the risk assessment, the verification results for each Annex I requirement, the SBOM listing components ([What is an SBOM](/guides/sbom/)), the vulnerability handling procedure ([What is a PSIRT](/guides/psirt/)), and so on. How to check this in [firmware](/guides/what-is-firmware/) is covered in the [article on checking Annex I against firmware](/guides/cra-annex-i-firmware/).
+
+## Summary
+
+- CE marking is a mark by which the manufacturer shows, on its own responsibility, compliance with EU rules; it is not an endorsement by authorities.
+- Before affixing it, prepare the conformity assessment, technical documentation and EU declaration of conformity. Under the CRA, there are three assessment procedures: Modules A, B+C and H.
+- From December 11, 2027, the security of connected products and post-sale vulnerability handling also become conditions for CE marking.

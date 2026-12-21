@@ -1,0 +1,107 @@
+---
+title: "What is JC-STAR: an overview of Japan's security labelling scheme for IoT products"
+description: >-
+  An overview of what JC-STAR is, based on IPA's official pages: the IoT products covered, the differences between ★1 and ★4 and how each is assessed, how to read the label, validity periods, and moves towards mutual recognition with the UK and Singapore.
+definition: >-
+  JC-STAR is Japan's labelling scheme that shows the security level of IoT products by a number of stars, from ★1 to ★4. It is run by IPA based on a policy of the Ministry of Economy, Trade and Industry, and labels are granted on the basis of the manufacturer's self-declaration of conformity for ★1 and ★2, and third-party evaluation and IPA certification for ★3 and ★4.
+keyPoints:
+  - "Its official name is the Security Requirements Conformity Assessment and Labeling Scheme. It is run by IPA, based on a policy published by the Ministry of Economy, Trade and Industry in August 2024"
+  - "It covers IoT products that communicate over IP: a device alone, or a device combined with its essential services (such as the cloud). Systems are not covered"
+  - "★1 and ★2 use self-declaration of conformity; ★3 and ★4 use evaluation by a JC-STAR evaluation body and IPA certification. Applications for ★1 opened on 25 March 2025"
+  - "The label shows the number of stars, a registration number and a 2D code linking to IPA's product information page"
+  - "Mutual recognition with the UK's PSTI Act and Singapore's CLS is progressing"
+faq:
+  - q: "Is a JC-STAR label mandatory?"
+    a: >-
+      It is not required by law; it is a voluntary scheme. However, the government's procurement guidelines state that JC-STAR registration status should be included in the selection criteria (a partial revision of the guidelines for the government agencies' cybersecurity standards in September 2025).
+  - q: "Which level should we start with?"
+    a: >-
+      Start with ★1, the minimum common to IoT products. As of December 2026, applications are being accepted for ★1, the ★2 criteria are still being prepared, and for ★3 only the requirements for communication equipment and network cameras have been published.
+  - q: "Can I see a list of products that have the label?"
+    a: >-
+      IPA publishes a list of products that have obtained the conformity label. You can also open the product information page for each registration number from the 2D code on the label.
+  - q: "How does it connect with schemes in other countries?"
+    a: >-
+      IPA says it developed the criteria in harmony with domestic and international standards such as ETSI EN 303 645 and NISTIR 8425. Documents relating to mutual recognition were signed with the UK in November 2025 and with Singapore in March 2026.
+keywords:
+  - "what is JC-STAR"
+  - "JC-STAR overview"
+  - "Japan IoT security labelling scheme"
+  - "JC-STAR covered products"
+---
+
+JC-STAR is a scheme in Japan for making the security of IoT products "visible". This article sets out the overall picture of the scheme (who runs it, what it covers, and what the number of stars means), based on IPA's [scheme details page](https://www.ipa.go.jp/security/jc-star/detail.html) and its [announcements](https://www.ipa.go.jp/security/jc-star/index.html). The application steps and requirements for each level are covered in separate articles.
+
+## What kind of scheme is JC-STAR?
+
+Its official name is the "Security Requirements Conformity Assessment and Labeling Scheme (JC-STAR)". It was created based on the "Policy for Establishing a Security [Conformity Assessment](/guides/cra-conformity-assessment/) Scheme for IoT Products", published by the Ministry of Economy, Trade and Industry in August 2024, and is run by IPA (Information-technology Promotion Agency, Japan).
+
+<Terms>
+  <Term name="Self-declaration">
+    An approach in which the manufacturer assesses the product against the criteria itself and declares that it meets them. IPA grants the label based on the checklist submitted.
+  </Term>
+
+  <Term name="Essential accompanying services">
+    Cloud services, smartphone apps and the like that are always used together with the IoT device. They are covered by the scheme together with the device.
+  </Term>
+</Terms>
+
+## Which products are covered?
+
+The scheme covers "IoT products" that have the function of sending and receiving data over the Internet Protocol (IP). Besides standalone IoT devices, combinations of an IoT device and its essential accompanying services are also covered. Products that connect to the internet through other devices are included too. On the other hand, "systems" that combine several products are currently stated to be out of scope.
+
+## What is the difference between ★1 and ★4?
+
+<Compare caption="JC-STAR levels and assessment methods (compiled from IPA's scheme details)">
+
+| Level | What the criteria cover | Assessment method | Status as of December 2026 |
+| --- | --- | --- | --- |
+| ★1 | Criteria addressing the minimum threats common to IoT products | Self-declaration of conformity | Applications opened on 25 March 2025 |
+| ★2 | Basic criteria added to ★1 for each product type | Self-declaration of conformity | Criteria and checklist being prepared |
+| ★3 | Higher criteria for each product type | Evaluation by a JC-STAR evaluation body and IPA certification | Requirements for communication equipment and network cameras published |
+| ★4 | Criteria higher than ★3 | Evaluation by a JC-STAR evaluation body and IPA certification | ― |
+
+</Compare>
+
+The higher the level, the more items are required. IPA explains that it has organised the security requirements as a whole into a "long list" drawing on ETSI EN 303 645, NISTIR 8425, the EU [CRA](/guides/cra-overview/) and others, and that the requirements of each level are a subset of it.
+
+Even for ★1 and ★2, you can ask a JC-STAR evaluation body or a JC-STAR verification provider to do the assessment instead of doing it in-house. However, verification providers cannot carry out assessments for ★3 and above.
+
+The content of each level is covered in the following articles.
+
+- The 16 items, costs and application flow for ★1: "[How to get JC-STAR ★1](/guides/jc-star-level1/)"
+- Where ★2 stands and its current status: "[What is JC-STAR ★2](/guides/jc-star-level2/)"
+- The 45 items for ★3 network cameras: "[JC-STAR ★3 network camera requirements](/guides/jc-star-level3-camera/)"
+
+## What does the label show?
+
+The label shows the level obtained and the registration number, and includes a 2D code. Scanning the code opens the "information page for IoT products with a conformity label", managed by IPA, for that registration number. The product's status is shown as one of "valid", "expiry grace period", "expired (validity period ended or voluntarily withdrawn)" or "revoked".
+
+The validity period is up to 2 years from the date of issue for ★1 (extendable by up to 2 years), and 2 years from the date of issue for ★3 and ★4 (extendable one year at a time, up to a maximum of 5 years from the original date of issue). If the manufacturer makes a specification change that affects the assessment, it reports this to IPA, and the label expires at that point (treated as a voluntary withdrawal).
+
+## How does it connect with schemes in other countries?
+
+IPA's scheme details page says there is not yet a framework like the CCRA (international mutual recognition of IT product certification), and that it is negotiating individually with Singapore, the UK, the US and the EU. Later developments are listed on the announcements page as follows.
+
+<Compare caption="Moves towards mutual recognition (compiled from IPA's announcements)">
+
+| Date | Development |
+| --- | --- |
+| 6 November 2025 | Japan and the UK signed a document on cooperation towards mutual recognition of JC-STAR and the UK's PSTI Act |
+| 18 March 2026 | Japan and Singapore signed a memorandum on mutual recognition of their IoT cybersecurity schemes |
+| 1 April 2026 | Documents on the procedure for certifying conformity with the PSTI Act published |
+| 1 June 2026 | Information on applying for mutual recognition with Singapore's CLS published |
+
+</Compare>
+
+When looking at differences from overseas standards, [ETSI EN 303 645](/guides/etsi-en-303-645/), with which JC-STAR was harmonised, is a useful guide.
+
+There is no mutual recognition arrangement with the EU yet. What IPA and the Ministry of Economy, Trade and Industry [announced](https://www.ipa.go.jp/pressrelease/2026/press20261104.html) on 4 November 2026 was strengthened cooperation in the "CRA/JC-STAR Technical Working Group", which compares the schemes and requirements of JC-STAR and the CRA. The memorandum was signed by the Japan Business Council in Europe (JBCE) and the secretariat of StandICT.eu, which is funded by the EU, and its stated aim is to clarify the similarities and differences between the two schemes. As for the US, no news of progress on an arrangement can be found in announcements by IPA or the Ministry of Economy, Trade and Industry.
+
+## Where should manufacturers start?
+
+First, decide whether your product counts as an "IoT product that communicates over IP", and what the scope is, including essential accompanying services. Next, check the 16 items of ★1 through testing of actual devices and documentation. For products sold to government agencies or critical infrastructure, look at the gap with the ★3 requirements early too. The relationship with procurement is explained in the government procurement section of "[★3 network camera requirements](/guides/jc-star-level3-camera/)".
+
+The first question I often hear from manufacturers is "where do we start?". The answer is the order written above. First decide the target and scope, then check the ★1 items.
+
+<KeyPoints title="Summary" items={["JC-STAR is a voluntary scheme run by IPA that shows the security of IoT products from ★1 to ★4","It covers IoT products that communicate over IP and their essential services. Systems are out of scope","★1 and ★2 use self-declaration of conformity; ★3 and ★4 use third-party evaluation and IPA certification","Applications for ★1 are being accepted. ★2 is being prepared, and ★3 requirements have been published for two product types","Mutual recognition with the UK and Singapore is progressing"]} />

@@ -1,0 +1,94 @@
+---
+title: "What is BootHole: why a GRUB2 flaw let attackers walk past Secure Boot"
+description: >-
+  BootHole is a flaw in how the GRUB2 bootloader parses its configuration file, disclosed by Eclypsium in 2020 (CVE-2020-10713). This covers what happened, where the weakness was, why it was so hard to fix, and the lessons for manufacturers.
+definition: >-
+  BootHole is a vulnerability (CVE-2020-10713) in GRUB2, the bootloader used to start Linux and other systems, disclosed by Eclypsium in July 2020. An overflow occurred when reading an unsigned configuration file, so even with Secure Boot enabled, arbitrary code could be run before the OS.
+keyPoints:
+  - "Disclosed on July 29, 2020. The CERT/CC note is VU#174059, with a CVSS score of 8.2"
+  - "An overflow occurred when GRUB2 read the unsigned configuration file grub.cfg"
+  - "Even Windows devices that do not use GRUB2 were affected if they trusted the same certificate"
+  - "Fixing it required adding old boot programs to the deny list (dbx), and some devices could no longer boot"
+faq:
+  - q: "What does it take to exploit BootHole?"
+    a: >-
+      According to CERT/CC, an attacker with administrator privileges on the device needs to modify the configuration file grub.cfg. It is not a flaw that can be exploited remotely over the network alone, but the problem is that an attacker who has already gotten in can use it to build a foothold that survives an OS reinstall.
+  - q: "Why is fixing GRUB2 alone not enough?"
+    a: >-
+      Because old versions of GRUB2 also carry valid signatures. If attackers bring in an old, unfixed version, it passes signature verification. Only adding the old versions to the UEFI deny list (dbx) closes the hole.
+  - q: "Does this matter for embedded devices too?"
+    a: >-
+      Yes. Embedded devices also have designs where a signed boot program, such as GRUB2 or U-Boot, reads unsigned configuration or scripts. You need to check whether input outside the signature is trusted during boot.
+keywords:
+  - "BootHole"
+  - "CVE-2020-10713"
+  - "GRUB2 vulnerability"
+  - "GRUB2 Secure Boot bypass"
+  - "UEFI dbx revocation"
+---
+BootHole is a vulnerability (CVE-2020-10713) in the GRUB2 bootloader, disclosed in July 2020 by Eclypsium, a company specializing in [firmware](/guides/what-is-firmware/) security. A [bootloader](/guides/bootloader/) is the program responsible for everything from power-on until the OS is loaded and started, and GRUB2 is widely used on Linux PCs and servers.
+
+This article covers what happened with BootHole, where the weakness was, why it was hard to fix, the lessons for manufacturers, and what to check on today's devices. How Secure Boot itself works is covered in [What is Secure Boot](/guides/secure-boot/).
+
+## What happened with BootHole?
+
+CERT/CC issued the vulnerability note [VU#174059](https://kb.cert.org/vuls/id/174059) on July 29, 2020. It was found by Mickey Shkatov and Jesse Michael of Eclypsium. Eclypsium's [official report](https://eclypsium.com/research/theres-a-hole-in-the-boot/) rates its severity as [CVSS](/guides/cvss/) 8.2 (High).
+
+According to Eclypsium's report, almost every signed GRUB2 that reads an external grub.cfg was affected, including many Linux distributions. Furthermore, even Windows devices that do not use GRUB2 were affected if they used Secure Boot and trusted Microsoft's third-party certificate, because attackers could bring in an old signed GRUB2.
+
+## Where was the weakness?
+
+In [UEFI](/guides/uefi-secure-boot/) Secure Boot, each boot program verifies the signature of the next in turn. On Linux, in most cases shim (a small loader signed with Microsoft's certificate) verifies GRUB2's signature, and GRUB2 loads the OS.
+
+However, the configuration file grub.cfg that GRUB2 reads is a plain text file with no signature. According to Eclypsium's report, the flaw was in the error handling of the component that parses GRUB2's configuration file, triggered when an overly long token arrived. That component was built on the assumption that calling the error handler stops execution there, but in GRUB2 the handler just printed the error and returned. As a result, the subsequent code copied the overly long token into a small area, causing an overflow (buffer overflow).
+
+<Compare caption="What was protected and what was not in BootHole (compiled from CERT/CC and Eclypsium materials)">
+
+| Boot stage | Signature verification | Status in BootHole |
+| --- | --- | --- |
+| shim | Yes | Signature still valid |
+| GRUB2 itself | Yes | Signature still valid |
+| grub.cfg (configuration file) | No | Modified; the flaw was reached from here |
+| OS | Verified by GRUB2 | Could be taken over before verification because of the flaw |
+
+</Compare>
+
+**When something signed trusts and acts on unsigned input, the protection of the signature is broken from the input side.** CERT/CC writes that an attacker with administrator privileges who can modify grub.cfg can run arbitrary code before the OS is loaded, without changing shim or GRUB2.
+
+## Why was it hard to fix?
+
+Fixing GRUB2 alone does not close the hole. Old versions of GRUB2 also carry valid signatures, so attackers can bring in an old version. According to CERT/CC and Eclypsium, closing it required all of the following.
+
+<Steps>
+  <Step title="Fix GRUB2 and shim">
+    Each Linux distribution builds a fixed GRUB2 and a new shim and has them re-signed with Microsoft's certificate.
+  </Step>
+  <Step title="Rebuild installation and recovery media as well">
+    Installation media and disaster recovery media are also moved to the new versions.
+  </Step>
+  <Step title="Add old versions to the deny list">
+    Old boot programs are added to the UEFI dbx (the list of things not to trust). The dbx must be written into each device's firmware.
+  </Step>
+</Steps>
+
+If the order is wrong, devices stop booting. Eclypsium points out that updating the dbx before fixing the boot programs makes the OS unloadable, and that old recovery media become unusable. The updates themselves also ran into trouble. On July 30, 2020, the day after disclosure, there were reports that some machines stopped booting after applying Red Hat's grub2 update ([Red Hat bug report](https://bugzilla.redhat.com/show_bug.cgi?id=1861977)), and that an Ubuntu update left some BIOS-booted machines unable to boot ([Launchpad report](https://bugs.launchpad.net/ubuntu/+source/grub2/+bug/1889556)). Both companies released fixed updates ([Red Hat's explanation](https://access.redhat.com/solutions/5272311), [Ubuntu USN-4432-2](https://ubuntu.com/security/notices/USN-4432-2)). A mechanism that reliably makes old signed versions unusable (revocation) is the hard part to build. The difficulty of revoking old signed boot programs is also covered in the article on [BlackLotus](/guides/blacklotus/).
+
+## What should manufacturers learn?
+
+1. **Do not trust input outside the signature during boot.** Either sign configuration files and environment variables too, or keep what is read from them to a minimum. Embedded Linux examples are covered in [Common gaps in U-Boot signature verification](/guides/uboot-secure-boot/).
+2. **Build revocation into the design from the start.** Without a way to make old signed versions unusable (version number comparison or a revocation list), fixing a flaw does not close the hole.
+3. **Test the revocation procedure before shipping.** Check that devices do not become unbootable, including recovery media and replacement parts.
+4. **Treat parsing in boot components the same as external input.** Include it in the scope of [fuzzing](/guides/fuzzing-embedded/).
+
+## What should you check on today's devices?
+
+| What to check | Where to look |
+| --- | --- |
+| Versions of boot components | Whether GRUB2, shim, U-Boot and so on are versions that fix publicly disclosed flaws |
+| Input outside the signature | Whether signed boot programs read unsigned configuration or scripts |
+| Revocation mechanism | Whether old signed versions can be made unusable through an update |
+| Revocation testing | Whether devices can still boot from recovery media and replacement parts after a revocation update |
+
+Check only your own devices or devices you have permission to test. Tests that modify boot components can leave a device unable to boot, so prepare a way to restore it before you start.
+
+<KeyPoints title="Summary" items={["BootHole is a GRUB2 vulnerability disclosed in 2020 (CVE-2020-10713)","An overflow occurred when signed GRUB2 read an unsigned configuration file","Devices trusting the same certificate were affected even if they did not use GRUB2","Closing it required adding old versions to the dbx, and getting the order wrong made devices unbootable","Design from the start not to trust input outside the signature, and build in revocation"]} />

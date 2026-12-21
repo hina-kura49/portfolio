@@ -1,0 +1,117 @@
+---
+title: "Smart lock security: lessons from BLE weaknesses and public cases"
+description: >-
+  With a smart lock, a weakness leads straight to "the door opens". This guide covers the most targeted entry points (BLE, app, cloud, updates), published CVEs, what manufacturers should check, what users should watch out for, and the regulations that apply.
+definition: >-
+  Smart lock security means protecting locks that can be opened and closed from a smartphone or over the internet against impersonation, interception of keys, and fake updates. Because weaknesses translate directly into physical safety, stronger protection is needed than for other home appliances.
+keyPoints:
+  - "A smart lock weakness leads not to an information leak but to the door opening"
+  - "The main entry points are BLE (short-range wireless), the companion app, the cloud, and firmware updates"
+  - "Published CVEs include a case where the unlock code was sniffed from the air, and a case where updates over BLE were not verified"
+  - "Under the EU CRA, smart locks fall into Class I of important products"
+faq:
+  - q: "Can a smart lock be opened if its radio traffic is sniffed?"
+    a: >-
+      It depends on the design. CVE-2022-46480 is a case where BLE session handling and code reuse were flawed, so an attacker within radio range could sniff the unlock code and open the lock. The design should use a one-time value for each exchange and refuse to accept the same code again.
+  - q: "Why do firmware updates matter for smart locks?"
+    a: >-
+      Because they are how fixes for weaknesses are delivered. At the same time, the update mechanism itself is also an entry point. CVE-2023-7017 is a case where updates delivered over BLE were accepted without verification. Update files should be signed and verified on the lock.
+  - q: "What should users watch out for?"
+    a: >-
+      The basics are four: keep the app and the lock's firmware up to date, delete shared keys (sharing permissions) for people who no longer use them, check the lock/unlock history now and then, and know how to open the lock when the battery dies or it breaks.
+  - q: "Which regulations apply to smart locks?"
+    a: >-
+      Under the EU CRA, they fall into Class I of important products, as "smart home products with security functionalities, including smart door locks" listed in Annex III of the regulation. Because they are wireless devices, the EU RED delegated act and Japan's JC-STAR ★1 are also relevant.
+keywords:
+  - "smart lock security"
+  - "smart lock vulnerability"
+  - "smart lock BLE"
+---
+
+A smart lock is a lock that can be opened and closed with a smartphone app, a PIN, or remotely over the internet. Unlike other home appliances, a weakness leads straight to "the door opens". This article goes through, in order, the entry points most targeted on smart locks, public cases, what manufacturers should check, what users should watch out for, and the regulations that apply.
+
+## What makes smart locks different?
+
+A smart lock has both the weaknesses of an internet-connected device and the weaknesses of a lock.
+
+- **It is directly tied to physical safety.** Unlike leaked video or settings, abuse means someone gets into your home or room
+- **It runs on batteries and has little computing power.** The computing power and energy available for cryptography and updates are limited, so the protections tend to be simple
+- **It has a feature for giving keys to others.** Issuing and revoking shared keys (sharing permissions) for family, visitors, cleaners and others becomes part of what must be protected
+- **Anyone within radio range can approach from outside.** Anyone can stand in front of a door, so short-range attacks must be assumed
+
+Another characteristic is that a protection failure can go either way: the lock "opens when it shouldn't" or "won't open". For users, being locked out of their own home because of a dead battery, a fault, a failed update or a cloud outage is also serious harm. Manufacturers should put as much effort into providing a reliable way for owners to open the lock when something goes wrong (a physical key, external power, etc.) as into hardening the protections, and also check that this way does not become a shortcut for attackers.
+
+## Which entry points are most targeted on smart locks?
+
+<Compare caption="Entry points most targeted on smart locks">
+
+| Entry point | Common weaknesses | Related article |
+| --- | --- | --- |
+| BLE (short-range wireless) | Sniffing or reuse of the unlock code, weak pairing | [BLE security vulnerabilities](/guides/ble-security/) |
+| Companion app | Keys embedded in the app, storage on the phone | [Assessing IoT companion apps](/guides/iot-companion-app/) |
+| Cloud | Missing authorization that lets someone operate another person's lock, shared keys not being revoked | [IoT cloud API vulnerabilities](/guides/iot-cloud-api/) |
+| Firmware updates | Accepting updates without verification | [Firmware signing](/guides/firmware-signing/) |
+| Body and circuit board | Wiring reachable from outside, debug interfaces | [What is tamper resistance](/guides/tamper-resistance/) |
+
+</Compare>
+
+BLE is the wireless link that lets the smartphone and the lock talk directly. BLE protection depends on the pairing method (how keys are agreed when connecting for the first time) and the design of the communication after that. Details are in "[BLE security vulnerabilities](/guides/ble-security/)".
+
+## What public cases are there?
+
+### A case where the unlock code was sniffed from the air
+
+[CVE-2022-46480](https://nvd.nist.gov/vuln/detail/CVE-2022-46480) is a weakness in the BLE communication of a smart lock, where session (a continuous exchange) handling and code reuse were flawed. According to the NVD record, an attacker within Bluetooth range could sniff the unlock code and open the lock. Even if the communication is encrypted, if the design accepts the same code any number of times, simply recording it and sending it again (a replay) opens the lock.
+
+### A case where updates over BLE were not verified
+
+[CVE-2023-7017](https://nvd.nist.gov/vuln/detail/CVE-2023-7017) is a weakness where a lock's [firmware](/guides/what-is-firmware/) accepted updates delivered over BLE without authentication or verification. It is recorded that sending a command to prepare an update, instead of an unlock request, made it possible to take over the device. The update mechanism is a way to deliver fixes, and at the same time an entry point for installing fake firmware.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Check that unlock commands cannot be reused">
+    Check that recording the communication and sending it again does not open the lock, and that the design answers a one-time value (a challenge) issued by the lock each time.
+  </Step>
+  <Step title="Check the pairing and shared-key flows">
+    Check whether the owner is verified when connecting for the first time, and whether shared-key expiry and revocation take effect on both the lock and the cloud.
+  </Step>
+  <Step title="Check updates">
+    Check that update files are signed and verified on the lock before being written, and that the lock cannot be rolled back to an old version.
+  </Step>
+  <Step title="Check the physical protections">
+    Check whether components or wiring reachable from outside the door can be used to send the unlock signal directly, and whether the board's debug interfaces are closed on production units.
+  </Step>
+</Steps>
+
+In designs that use "being nearby" as a condition, such as features that unlock as you approach, also consider attacks that relay radio signals to make a distant owner appear to be nearby (relay attacks). Do not judge distance by signal strength alone.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Recording the radio signals of someone else's lock or trying to open it is against the law. Only check your own products or devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Keep the app and the lock's firmware up to date
+- Delete shared keys for people who no longer use them, and links to old smartphones
+- Check the lock/unlock history now and then for operations you do not recognize
+- For locks that use a PIN, choose a number that is hard to guess and change it from time to time
+- Know how to open the lock when the battery dies or it breaks (a physical key, external power, etc.)
+- When selling it second-hand or moving out, factory-reset it and remove its registration from the app and the cloud
+
+## Which regulations apply to smart locks?
+
+<Compare caption="Main regulations and schemes relevant to smart locks">
+
+| Regulation or scheme | How it applies to smart locks | Detailed article |
+| --- | --- | --- |
+| EU CRA | Class I of important products, as "smart home products with security functionalities, including smart door locks" in Annex III | [Important products under the CRA](/guides/cra-product-classes/) |
+| EU RED delegated act | Applies to wireless internet-connected devices from 1 August 2025 | [RED delegated act](/guides/red-delegated-act/) |
+| JC-STAR ★1 | 16 requirements common to IoT products | [How to obtain JC-STAR ★1](/guides/jc-star-level1/) |
+| UK PSTI Act | Three requirements for consumer connectable products: passwords, a contact point, and the support period | [UK PSTI Act](/guides/uk-psti/) |
+
+</Compare>
+
+If a product falls into Class I under the CRA, a [conformity assessment](/guides/cra-conformity-assessment/) by a notified body is required unless harmonised standards or similar are applied in full. How to tell the categories apart is explained in "[Important products under the CRA](/guides/cra-product-classes/)".
+
+<KeyPoints title="Summary" items={["A smart lock weakness leads to the door opening","BLE, the companion app, the cloud, updates and the device itself are the main entry points","Reuse of unlock codes and unverified updates both have examples among published CVEs","Class I under the CRA. Put shared-key revocation and update signing at the center of the design"]} />

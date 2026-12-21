@@ -1,0 +1,105 @@
+---
+title: "Side channels in AI accelerators: how architecture and weights leak during inference"
+description: >-
+  During inference on AI accelerators, a model's architecture and weights can leak through memory access patterns, bus traffic and power consumption. This article covers the leakage paths shown in research, how they differ from cryptographic countermeasures, and what manufacturers should check.
+definition: >-
+  Side channels in AI accelerators are leaks of a model's architecture, weights or inputs through secondary information, such as memory accesses, communication, power consumption and timing, produced when components that speed up AI computation (NPUs, GPUs, FPGAs, etc.) run inference.
+keyPoints:
+  - "What leaks is mainly the model's architecture (layer types and sizes) and its weights; the architecture tends to leak through memory access patterns, and the weights through power"
+  - "On commercial GPUs, it has been shown that the architecture can be reconstructed from memory addresses and PCIe traffic"
+  - "There is also a report of stealing an entire model without loss of accuracy from unencrypted PCIe traffic"
+  - "There is research on suppressing power leakage with masking, but the cost in speed and circuit size is large"
+faq:
+  - q: "If only the model's architecture leaks, is that really a problem?"
+    a: >-
+      It can be. Knowing the architecture makes it easier to build a similar model and craft adversarial examples (inputs that make AI err). The DeepSniffer paper reports that knowing the architecture greatly increased the attack success rate.
+  - q: "Can cryptographic side-channel countermeasures be used as they are?"
+    a: >-
+      The ideas carry over, but as they are they are not enough. Cryptography protects a small key, whereas AI needs to protect a large number of weights and an architecture that shows up in the very way memory is used. In masking research too, processing latency and circuit size increased several times over.
+  - q: "Can it be attacked remotely?"
+    a: >-
+      It depends on the conditions. Observing PCIe traffic requires access to the inside of the device, but in environments where a GPU is shared by multiple users, there have been cases of information leaking from another user's workload. Decide first how much you allow the attacker.
+keywords:
+  - "AI accelerator side channel"
+  - "NPU side channel"
+  - "neural network power analysis"
+---
+AI accelerators are components that speed up AI inference, such as NPUs (compute units dedicated to neural networks), GPUs and FPGAs (components whose circuits can be rewritten after manufacture). When these components run inference, the contents of the model can leak through memory reads and writes, bus traffic, power consumption and processing time. In this article, this is called side channels in AI accelerators.
+
+The basics of [side-channel attacks](/guides/side-channel-attack/) are covered in another article. The overall techniques for extracting edge AI models (including CSI NN, which reads the architecture from electromagnetic emissions) are left to the [article on edge AI model extraction](/guides/edge-ai-model-extraction/); this article deals with the leakage paths specific to accelerators and how to protect against them.
+
+## What leaks from AI accelerators?
+
+Broadly, three things leak.
+
+- **The model's architecture.** The number, types and sizes of layers and how they connect. This tends to show up directly in the amount and order of memory reads and writes.
+- **The model's weights.** The arrays of numbers set by training. They can sometimes be inferred from power consumption, or from whether optimizations that skip computation are applied.
+- **Inputs and outputs.** The images and audio fed to inference, and the results that come out. This becomes a problem when a GPU is shared among multiple workloads (see the [LeftoverLocals article](/guides/leftoverlocals/)).
+
+It helps to remember that **the architecture tends to show up in memory usage, and the weights in power**.
+
+## What leakage paths have been shown in research?
+
+Representative ones from published papers are listed below.
+
+<Compare caption="Main research on side channels in AI accelerators (based on each paper's abstract)">
+
+| Study | Target | What was observed | What was learned |
+| --- | --- | --- | --- |
+| Hua et al. (DAC 2018) | CNN accelerators | Off-chip memory reads and writes, and timing | Two attacks that infer the architecture and the weights |
+| DeepSniffer (ASPLOS 2020) | Commercial NVIDIA GPUs | Memory address sequences, PCIe events | Layer types, connections and sizes |
+| Hermes Attack (USENIX Security 2021) | Three NVIDIA GPUs | Unencrypted PCIe traffic | Reproduced the entire model without loss of accuracy |
+| MaskedNet (arXiv 2019) | Inference circuits on FPGAs | Power consumption | Weights leaked from an unprotected circuit in 200 measurements |
+
+</Compare>
+
+The paper by Hua et al., "[Reverse Engineering Convolutional Neural Networks Through Side-channel Information Leaks](https://www.csl.cornell.edu/~zhiruz/pdfs/rev-cnn-dac2018.pdf)" (the authors' public version), assumes an attacker who supplies inputs and observes the accelerator reading and writing off-chip memory. It states that it is the first work to reconstruct a CNN from memory usage on an accelerator.
+
+[DeepSniffer](https://arxiv.org/abs/1903.03916) reconstructed the architecture from noisy, incomplete memory traces using speech recognition techniques. It reports that the success rate of [adversarial examples](/guides/adversarial-examples-physical/), which was 14.6% to 25.5% without knowledge of the architecture, rose to 75.9% when the reconstructed architecture was used. **A leaked architecture is, by itself, a foothold for the next attack.**
+
+[Hermes Attack](https://www.usenix.org/conference/usenixsecurity21/presentation/zhu) focused on the unencrypted traffic over PCIe (the high-speed link connecting components) between the CPU and GPU. On the GeForce GT 730, GTX 1080 Ti and RTX 2080 Ti, it reconstructed the entire model from the inference of just one image, and reports matching the original accuracy in tests on CIFAR-10.
+
+## How does this differ from cryptographic side-channel countermeasures?
+
+The ideas behind cryptographic countermeasures can be used, but what needs protecting has a different shape.
+
+<Compare caption="Comparing side channels in cryptography and AI inference">
+
+| Aspect | Cryptography | AI inference |
+| --- | --- | --- |
+| What is protected | A small key (a few hundred bits) | A large number of weights, and the architecture itself |
+| Where leaks tend to occur | Power and timing of key-related computations | Memory usage, bus traffic, power |
+| Typical protections | Constant-time computation, masking | Encrypting traffic and memory, evening out access patterns, masking |
+| Cost of protection | Relatively small | Tends to be large |
+
+</Compare>
+
+[MaskedNet](https://arxiv.org/abs/1910.13063) states that it is the first to apply masking (hiding intermediate values with random numbers), a countermeasure against [power analysis](/guides/power-analysis/), to a neural network inference circuit. With the protection in place, processing latency became 2.8 times and circuit size 2.3 times larger. This shows that **protecting AI inference tends to come at the cost of performance**.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Decide what to allow the attacker">
+    Can they touch the board, is the same GPU used by other users, or can they only measure from a distance? The protections you need depend on these assumptions. Decide this at the [threat modeling](/guides/threat-modeling-iot/) stage.
+  </Step>
+
+  <Step title="Review traffic and memory that leave the chip">
+    Check whether the model or inputs flow through external memory or PCIe without encryption. Confidential computing on GPUs (mechanisms that protect data with encryption while it is being processed) is covered in [another article](/guides/confidential-computing-gpu/).
+  </Step>
+
+  <Step title="Check whether the architecture can be read from memory usage">
+    If the amount or order of reads and writes per layer is visible from outside, consider ways to even them out, such as mixing in extra reads and writes or making the order uniform.
+  </Step>
+
+  <Step title="Measure to confirm">
+    After adding protections, actually measure power and bus traffic to confirm that leakage has decreased. Protections on paper alone do not prove that nothing leaks.
+  </Step>
+</Steps>
+
+Also looking at GPU-equipped devices such as [Jetson](/guides/jetson-security/), [vulnerabilities across GPUs](/guides/gpu-security/), and [GPUHammer](/guides/gpu-rowhammer/), which targets GPU memory, helps reduce gaps.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Measure power and bus traffic only on your own devices or on devices whose owner has given permission. Analyzing someone else's device or model without permission can violate laws or contracts.
+</Callout>
+
+<KeyPoints title="Summary" items={["In AI accelerator inference, the architecture tends to show up in memory usage and the weights in power","On commercial GPUs, there are reports of reconstructing the architecture or the entire model from memory and PCIe traffic","A leaked architecture raises the success rate of adversarial examples","Masking works, but processing latency and circuit size tend to grow several times over","Decide what to allow the attacker, and measure to confirm after adding protections"]} />

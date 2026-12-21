@@ -1,0 +1,103 @@
+---
+title: "What is checkm8: the unfixable flaw in the iPhone boot ROM"
+description: >-
+  checkm8 is a public exploit for a flaw (CVE-2019-8900) in the boot ROM of Apple's A5 to A11 chips. This covers its 2019 release, why it could not be fixed, the design that still limited the damage, and the lessons for device manufacturers.
+definition: >-
+  checkm8 is a public exploit that runs arbitrary code at boot by using a use-after-free flaw (CVE-2019-8900) in the boot ROM (SecureROM) of Apple's A5 to A11 chips. It was released on September 27, 2019.
+keyPoints:
+  - "Released on September 27, 2019. Affects devices with A5 to A11 chips, including iPhone 4S through iPhone X"
+  - "The flaw is in the read-only boot code inside the chip (SecureROM) and cannot be fixed by updates"
+  - "It requires physical access to the device, connecting it to a computer and booting it into the firmware-writing mode (DFU)"
+  - "It is undone by a reboot, and without the PIN or fingerprint it cannot reach data protected by the Secure Enclave"
+  - "Even if the ROM is broken, damage is limited if the secrets beyond it are protected by a separate mechanism"
+faq:
+  - q: "Can checkm8 be fixed with a software update?"
+    a: >-
+      No. CERT/CC writes that because SecureROM is read-only it cannot be fixed by a firmware update, and that the only sure way to avoid it is to replace the device with one whose chip does not have the flaw.
+  - q: "Can checkm8 be used to read data on a locked iPhone?"
+    a: >-
+      According to the CVE record and CERT/CC, without the PIN or fingerprint it cannot reach information protected by the Secure Enclave or Touch ID. Even if boot protection is broken, the keys that protect the data are held by a separate mechanism.
+  - q: "Why was the CVE record published in 2025?"
+    a: >-
+      The CVE-2019-8900 record was published by Apple as a CNA on February 21, 2025. The year in the number is the year of reservation or similar, and the record can be published later (see the article on CVEs).
+keywords:
+  - "checkm8 boot ROM"
+  - "what is checkm8"
+  - "CVE-2019-8900"
+  - "checkm8 exploit iPhone"
+  - "SecureROM vulnerability"
+---
+checkm8 is a public exploit that runs arbitrary code at boot by using a flaw in the boot ROM of Apple's A5 to A11 chips. It was released on September 27, 2019 by the researcher axi0mX.
+
+This case shows that **even when a flaw is in a place that cannot be fixed, design can limit the damage**. This article covers what happened, where the weakness was, how far the impact spread, the lessons for manufacturers, and what to check on today's devices. The general topic of boot ROM flaws (why they cannot be fixed, and comparisons with other cases) is covered in the [article on boot ROM vulnerabilities](/guides/bootrom-vulnerability/); here we focus on checkm8.
+
+## What happened?
+
+Here are the key points from the US CERT/CC vulnerability note [VU#941987](https://kb.cert.org/vuls/id/941987) (December 19, 2019) and the [CVE](/guides/cve/) record [CVE-2019-8900](https://www.cve.org/CVERecord?id=CVE-2019-8900).
+
+<Compare caption="Key points of checkm8 (compiled from CERT/CC VU#941987 and the CVE-2019-8900 record)">
+
+| Item | Details |
+| --- | --- |
+| Released | September 27, 2019 (axi0mX) |
+| Affected | Devices with A5 to A11 chips. iPhone 4S through iPhone X, plus some iPad, Apple Watch, iPod touch and Apple TV models |
+| Type of flaw | Use-after-free in SecureROM (an error where memory that was finished with and released is used again) |
+| What it allows | Running unverified code at boot |
+| Conditions | Physical access to the device, connecting it to a computer and booting it into DFU (a mode for writing firmware) |
+| Fix | Cannot be fixed by updates. Replace with a device whose chip does not have the flaw |
+| CVE record published | February 21, 2025 (published by Apple as a CNA) |
+
+</Compare>
+
+## Where was the weakness?
+
+SecureROM is the boot code burned into Apple's chips that runs first when the power comes on. It verifies the signature of the next program to run and is the starting point of the chain of trust for [secure boot](/guides/secure-boot/).
+
+SecureROM has a DFU mode for rewriting the device from a computer when it is broken. According to the CVE record, exploiting the flaw requires connecting the device to a computer and booting it into DFU mode. The flaw itself is a memory handling error (use-after-free), and what made it so serious was that it was **in the processing that communicates with the computer, that is, in the ROM, a place that cannot be fixed**.
+
+If arbitrary code runs at the very start of boot, it is in a position to bypass signature verification of the programs that follow. Because the starting point of the chain of trust collapses, none of the boot protections beyond it can be relied on.
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+
+This article is for understanding how it works and how to protect against it. Analyze the boot stage only on your own devices or on devices whose owner has given permission.
+
+</Callout>
+
+## How far did the impact spread?
+
+An enormous number of already shipped devices, including several years' worth of iPhones, were affected. Since the only way to fix it is to redesign the chip, the flaw remains for as long as the affected devices are in use. CERT/CC also writes that the only sure way to avoid it is to replace the device with one whose chip does not have the flaw. In workplaces that use devices for a long time, and for devices circulating second-hand, this "unfixable period" becomes very long.
+
+On the other hand, CERT/CC and the CVE record list three conditions that limit the damage.
+
+1. **Physical access to the device is required.** It cannot be used remotely.
+2. **It is undone by a reboot.** Changes made during boot disappear on reboot. Staying resident requires repeating the same steps every time.
+3. **It cannot reach Secure Enclave secrets.** Without the PIN or fingerprint, it cannot reach information protected by the Secure Enclave (a separate area inside the chip that protects keys) or Touch ID.
+
+The third is the most important lesson from this case. **Boot protection and data protection were kept separate**, so even when boot protection was broken, user data was protected by a separate mechanism.
+
+## What are the lessons for manufacturers?
+
+1. **Keep the processing in ROM to a minimum.** Code put in ROM cannot be fixed. Especially for processing that receives data from outside, such as over USB, reduce its size, keep parsing simple, and test thoroughly before shipping.
+2. **Make it possible to close the writing mode.** After mass production, choose chips where recovery and writing modes such as DFU can be closed with eFuses (settings that can be written only once) or similar, or restrict the conditions under which they can be used ([article on readout protection](/guides/efuse-readout-protection/)).
+3. **Keep the keys that protect data separate from boot protection.** If keys are kept in a [secure element](/guides/secure-element/) or a separate area inside the chip and tied to the user's PIN or similar, damage can be limited even if boot protection is broken.
+4. **Design it so a reboot restores the original state.** If signatures are re-verified at every boot, a temporary intrusion is less likely to become persistent.
+
+## What should you check on today's devices?
+
+<Steps>
+  <Step title="Check the chip vendor's ROM notices">
+    Check whether the maker of the SoC or microcontroller you use has issued notices (errata) about boot ROM flaws, for each part number and revision.
+  </Step>
+
+  <Step title="Identify how to enter recovery and writing modes">
+    Check whether a writing mode can be entered over USB or [UART](/guides/uart-shell/), and whether it is closed on production devices ([article on the USB attack surface](/guides/usb-attack-surface/)).
+  </Step>
+
+  <Step title="Consider what leaks if boot is broken">
+    Assuming boot protection is broken, check where keys and user data remain as part of [threat modeling](/guides/threat-modeling-iot/).
+  </Step>
+</Steps>
+
+For a very similar case in the Tegra boot ROM, see [Fusée Gelée](/guides/fusee-gelee/).
+
+<KeyPoints title="Summary" items={["checkm8 is an exploit using CVE-2019-8900, a flaw in the boot ROM of Apple's A5 to A11 chips","It was released on September 27, 2019 and cannot be fixed by updates","It requires physical access and booting into DFU, and is undone by a reboot","Without the PIN or fingerprint, it could not reach Secure Enclave secrets","Keep ROM processing to a minimum, and keep data keys separate from boot protection"]} />

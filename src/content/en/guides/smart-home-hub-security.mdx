@@ -1,0 +1,130 @@
+---
+title: "Smart home hub security: why the coordinator is a target"
+description: >-
+  A smart home hub controls the devices in a home, such as lights, locks and sensors, all together. This covers the entry points most often targeted, published cases such as a Zigbee CVE, how Matter verifies devices, what manufacturers and users should check, and the regulations that apply.
+definition: >-
+  Smart home hub security means protecting the hub (bridge or gateway), which wirelessly groups the devices in a home and connects them to the home network and the cloud, from takeover and from fake devices joining. Because the hub holds both the authority to control every device in the home and a foothold in the home network, a weakness in one unit spreads to the whole home.
+keyPoints:
+  - "A hub is the coordinator that sits between the device network (Zigbee, Thread, BLE, etc.) and the home Wi-Fi and cloud"
+  - "If it is hijacked, attackers gain control of every connected device and a foothold in the home network"
+  - "Cases of takeover from the wireless side have been published, such as CVE-2020-6007, a buffer overflow in the processing that adds Zigbee devices"
+  - "Matter has a mechanism (device attestation) that uses a certificate chain to check that a device being added is genuine"
+faq:
+  - q: "What happens if a hub is hijacked?"
+    a: >-
+      Connected lights, locks, sensors, cameras and so on can be operated without permission, records that reveal what is happening in the home can leak, and the hub can be used as a foothold to target PCs and smartphones on the home network. Because it is the coordinator, the impact does not stay with one device.
+  - q: "Can it be hijacked from outside the home, from the wireless side alone?"
+    a: >-
+      Yes. CVE-2020-6007 is a weakness in which a lighting bridge, while processing the addition of a Zigbee device, caused a buffer overflow (an error that writes to memory beyond a fixed size) on receiving a long string, allowing code to be run remotely. Radio range extends outside the home as well.
+  - q: "Is a hub that supports Matter secure?"
+    a: >-
+      Matter has a mechanism that uses a certificate chain to check that a device being added is a genuine, certified one, which makes it harder to slip in fake devices. However, weaknesses in the hub's own firmware, and in the cloud and app, need to be checked separately.
+  - q: "What should users watch out for?"
+    a: >-
+      The basics are four: update the hub's firmware automatically, add two-step verification to the app account, open the window for adding devices only when you use it, and remove devices you no longer use from the hub.
+keywords:
+  - "smart home hub security"
+  - "smart home security"
+  - "Zigbee hub vulnerability"
+  - "Matter device attestation"
+  - "CVE-2020-6007"
+---
+
+A smart home hub (also called a bridge or gateway) is a device that wirelessly groups devices such as lights, locks and sensors and connects them to the home Wi-Fi and the cloud. Because it holds the authority to control the home's devices all together, a weakness in the hub is never just a problem with one device. This article goes through, in order, the entry points most often targeted, published cases, what manufacturers should check, what users should watch out for, and the regulations that apply.
+
+## Why are hubs targeted?
+
+A hub sits at the boundary between two networks.
+
+- **The device network.** Short-range wireless for small battery-powered devices, such as Zigbee, Thread, [Z-Wave](/guides/z-wave-security/) and BLE
+- **The home network and the cloud.** The home Wi-Fi and wired network, and the manufacturer's cloud and smartphone app
+
+So if it is hijacked, two things are taken at the same time.
+
+- **Control of every device in the home.** The authority to operate lights, locks, cameras, alarms and so on
+- **A foothold in the home network.** From the hub, PCs and smartphones on the same network can be targeted
+
+Entry points on the wireless side can be attacked even from outside the home if the signal reaches. Entry points on the home network side can sometimes be attacked over the internet.
+
+## Which entry points on hubs are most often targeted?
+
+<Compare caption="Entry points most often targeted on smart home hubs">
+
+| Entry point | Common weaknesses | Related articles |
+| --- | --- | --- |
+| Processing that adds devices (wireless side) | Mishandling values sent by the device being added, fake devices joining | [Zigbee security](/guides/zigbee-security/), [BLE security vulnerabilities](/guides/ble-security/) |
+| Device network keys | Network key left at its default value, same on all units | [IoT key management](/guides/device-key-management/) |
+| Ports on the home network side | Unauthenticated listening services, UPnP, admin interfaces | [Open ports and telnet on IoT devices](/guides/iot-open-ports/) |
+| Cloud and app | Missing permission checks that allow control of someone else's hub | [IoT cloud API vulnerabilities](/guides/iot-cloud-api/) |
+| Firmware updates | No signature verification, no automatic updates | [OTA update security](/guides/ota-update-security/) |
+
+</Compare>
+
+Seen from the device network, a hub is the "center"; seen from the home network, it is "just another device". The fact that getting in from either side lets an attacker cross to the other is what makes hubs hard to protect.
+
+## What published cases are there?
+
+### A hub hijacked from the wireless side
+
+[CVE-2020-6007](https://nvd.nist.gov/vuln/detail/CVE-2020-6007) is a weakness in which a lighting bridge (2.X models, up to version 1935144020) caused a heap buffer overflow when it received a long ZCL string (ZCL is the command specification Zigbee devices use with each other) partway through the processing that adds a Zigbee device. According to the NVD record, code could be run remotely. Processing that adds devices receives input before the other party has been fully verified, so mistakes in handling it are easy to target.
+
+This case shows that the wireless side, which is not exposed to the internet, is also an entry point. When assessing a hub, count the processing reachable from the wireless side, not just the home network side.
+
+## How does Matter verify devices?
+
+Matter (a common connectivity standard for home appliances, developed by the Connectivity Standards Alliance) has a "Device Attestation" mechanism that checks whether a device being added is genuine and certified. According to Google's developer documentation ([Matter Device Attestation](https://developers.home.google.com/matter/primer/attestation)), it works as follows.
+
+- Each device has its own certificate (DAC), which forms a chain vouched for by an intermediate certificate (PAI) and then a root certificate (PAA)
+- Only root certificates that meet the Alliance's rules are included in the trusted list (Distributed Compliance Ledger)
+- The side adding the device (the commissioner) sends a different value each time to be signed, and checks the certificate chain, revocation, the signature and the certification declaration
+
+This mechanism makes it harder to slip in fake or uncertified devices. However, what it checks is "whether the device being added is genuine"; weaknesses in the [firmware](/guides/what-is-firmware/) of the hub or controller itself are a separate matter. Matter's protections will be covered in detail in "[Matter security](/guides/matter-security/)".
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Count the entry points on both sides">
+    On both the wireless side (processing that adds devices, device network commands) and the home network side (listening services, admin interfaces, [UPnP](/guides/upnp-security/)), list the processing reachable before authentication.
+  </Step>
+  <Step title="Check the input to the processing that adds devices">
+    See whether the length and format of names, attributes and so on sent by the device being added are checked. [Fuzzing](/guides/fuzzing-embedded/) (a method that sends large amounts of malformed input to find abnormal behavior) also helps.
+  </Step>
+  <Step title="Check keys and certificates">
+    Check that device network keys are not left at default values or shared by all units, and that Matter certificates and private keys are stored in a protected area inside the chip.
+  </Step>
+  <Step title="Check updates and the cloud">
+    Check that update file signatures are verified and whether automatic updates are enabled by default. Also check that the cloud does not allow control of someone else's hub or devices.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Interfering with the radio signals of devices in someone else's home or trying to get into their hub breaks the law. Check only your own products or devices you have permission to test.
+</Callout>
+
+## What should users watch out for?
+
+- Update the hub's firmware to the latest version. Enable automatic updates if available
+- Add two-step verification to the app account
+- Open the window for adding devices (pairing mode) only when you use it
+- Remove devices you no longer use, or do not recognize, from the hub
+- If your router allows it, put the hub and home devices on a separate network from PCs and smartphones
+- When giving it away, factory reset it and remove its registration from the app and the cloud
+
+Router protection is covered in "[Router security and vulnerabilities](/guides/router-security/)", and the locks and speakers often connected to hubs in "[Smart lock security](/guides/smart-lock-security/)" and "[Smart speaker security](/guides/smart-speaker-security/)".
+
+## Which regulations apply to hubs?
+
+<Compare caption="Main regulations and schemes relating to smart home hubs">
+
+| Regulation or scheme | How it applies to hubs | Detailed article |
+| --- | --- | --- |
+| EU CRA | "Smart home products with security functionalities" in Annex III (smart door locks, security cameras, baby monitors, alarm systems, etc.) are Class I. Hubs are not named, but the implementing regulation's description also includes devices that control such products together, so depending on function a hub may fall under Class I | [Important products under the CRA](/guides/cra-product-classes/) |
+| EU RED delegated act | Applies to devices that connect to the internet wirelessly, from August 1, 2025 | [RED delegated act](/guides/red-delegated-act/) |
+| JC-STAR ★1 | 16 requirements common to IoT products | [How to obtain JC-STAR ★1](/guides/jc-star-level1/) |
+| UK PSTI Act | Three requirements for consumer connectable products: passwords, a contact point, and the update period | [UK PSTI Act](/guides/uk-psti/) |
+
+</Compare>
+
+Which category a hub falls into under the [CRA](/guides/cra-overview/) depends on its core function. Annex III of the regulation has no "hub" category. However, [Implementing Regulation (EU) 2025/2392](https://eur-lex.europa.eu/eli/reg_impl/2025/2392/oj/eng), which sets the technical descriptions of the categories, includes in "smart home products with security functionalities" the hardware and software that control them together. If controlling locks, security cameras and alarms together is its core function, it may fall under Class I. If it takes voice instructions and controls home devices, it may also fall under "smart home general purpose virtual assistants", likewise in Class I. How to tell them apart is explained in "[Important products under the CRA](/guides/cra-product-classes/)". This is not legal advice, so make the final decision together with a specialist.
+
+<KeyPoints title="Summary" items={["A hub is the coordinator at the boundary between the device network and the home network and cloud","If it is hijacked, attackers gain control of every device in the home and a foothold in the home network","Processing that adds devices on the wireless side is also an entry point (CVE-2020-6007)","Matter device attestation keeps out fake devices, but the hub's own weaknesses must be checked separately"]} />

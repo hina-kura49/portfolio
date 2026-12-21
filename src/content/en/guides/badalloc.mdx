@@ -1,0 +1,88 @@
+---
+title: "What is the BadAlloc vulnerability: integer overflows hidden in RTOS memory allocation"
+description: >-
+  BadAlloc is a set of about 25 vulnerabilities in the memory allocation functions of RTOSes and C standard libraries, disclosed by Microsoft in 2021. Based on public sources, this article covers what happened, where the weakness was, and what makers should check.
+definition: >-
+  The BadAlloc vulnerabilities are the name for a group of vulnerabilities, disclosed by Microsoft in April 2021, in the memory allocation functions of RTOSes (operating systems for small devices), embedded development kits and C standard libraries. When an overly large size is requested, the arithmetic overflows, so only a small region is allocated while large data is written into it.
+keyPoints:
+  - "Microsoft's research team disclosed them on April 29, 2021, and CISA issued advisory ICSA-21-119-04"
+  - "More than 20 products were listed, including FreeRTOS, Zephyr, Mbed OS, newlib, uClibc-ng and VxWorks"
+  - "The cause was the same in all of them: functions such as malloc and calloc did not check whether the size calculation overflowed (CWE-190)"
+  - "For some products no fixed version was released, and components that had reached end of support were included"
+faq:
+  - q: "Is BadAlloc a single vulnerability?"
+    a: >-
+      No. It is the name for the same kind of mistake found in many separate products. Each product has its own CVE. CISA's advisory lists 25 items, and 24 of them have CVEs.
+  - q: "How does an attacker reach this mistake?"
+    a: >-
+      According to Microsoft's explanation, it happens when a value received from outside is used directly as the size of a memory allocation. For example, a design where the communication says "this many bytes will follow" and a region is allocated with that value. Specific exploitation methods are not covered in this article.
+  - q: "If we do not write our own memory allocation functions, does it not affect us?"
+    a: >-
+      It does. The mistakes were in components you do not write yourself, such as the OS, the C standard library and the chip vendor's development kit. You need to check the versions of the components you use.
+keywords:
+  - "BadAlloc vulnerability"
+  - "malloc integer overflow"
+  - "RTOS vulnerability case study"
+---
+The BadAlloc vulnerabilities are the name for a group of vulnerabilities in memory allocation functions, disclosed in April 2021 by Microsoft's security research team. Memory allocation functions, such as `malloc` and `calloc`, are basic building blocks that a program uses when it asks for "a region of about this size". The mistakes were in the foundations of many devices: [RTOSes](/guides/rtos-security/) (operating systems for small devices), embedded development kits and C standard libraries.
+
+This article covers what happened, where the weakness was, how far the impact spread, the lessons for makers, and what to check in today's devices.
+
+## What happened with BadAlloc?
+
+Microsoft disclosed it on April 29, 2021, on the blog of MSRC (Microsoft's security response center), "[BadAlloc memory allocation vulnerabilities could affect wide range of IoT and OT devices](https://msrc.microsoft.com/blog/2021/04/badalloc-memory-allocation-vulnerabilities-could-affect-wide-range-of-iot-and-ot-devices-in-industrial-medical-and-enterprise-networks/)". It states that more than 25 [CVEs](/guides/cve/) span consumer and medical IoT, industrial control equipment and more. Coordination with the vendors was handled by MSRC and the U.S. Department of Homeland Security.
+
+CISA's advisory [ICSA-21-119-04 "Multiple RTOS"](https://www.cisa.gov/news-events/ics-advisories/icsa-21-119-04) lists products such as the following.
+
+<Compare caption="Some of the products named in BadAlloc (based on CISA's ICSA-21-119-04)">
+
+| Type | Example products |
+| --- | --- |
+| RTOS | Amazon FreeRTOS, Zephyr, Apache NuttX, RIOT OS, ARM Mbed OS, Micrium OS, NXP MQX, Wind River VxWorks, BlackBerry QNX |
+| C standard libraries | Red Hat newlib, uClibc-ng |
+| Development kits and components | ARM CMSIS-RTOS2, NXP MCUXpresso SDK, MediaTek LinkIt SDK, Google Cloud IoT Device SDK |
+
+</Compare>
+
+The advisory has been updated several times since publication, and the current version also includes BlackBerry QNX (CVE-2021-22156, [CVSS](/guides/cvss/) 9.0).
+
+## Where was the weakness?
+
+CISA's advisory classifies every item as CWE-190 (integer overflow or wraparound). [CWE](/guides/cwe/) numbers identify "types" of vulnerabilities.
+
+The mechanism is as follows. Numbers in a computer have an upper limit, and when the limit is exceeded they wrap around to near 0. When a memory allocation function computes "number of elements × size of one element" or "requested size + management overhead", a very large request makes the result wrap around to a small number. The function allocates a small region and returns "success", and the caller then writes large data into it.
+
+For example, the official record for newlib's [CVE-2021-3420](https://www.cve.org/CVERecord?id=CVE-2021-3420) states that functions such as `memalign` and `pvalloc` lacked sufficient overflow checks, so a small region was allocated and an overrun occurred. Microsoft's blog points out that long-standing memory allocation code in IoT and embedded systems had not incorporated input validation.
+
+## How far did the impact spread?
+
+What characterizes this case is that **the mistake was in "the foundation of the foundation"**.
+
+- It was not in code written by device makers themselves, but inside the OS and libraries
+- The same kind of mistake was found in many products that were developed independently
+- For some, no fixed version was released. CISA's advisory states, for example, that ARM's mbed-ualloc has reached end of support with no plan for a fix, and that the free version of MediaTek LinkIt SDK will not be fixed
+
+Memory allocation functions are often called in places where values arrive from outside, such as communication handling. If a value received from outside is used as an allocation size, it may be reachable remotely, just like [flaws in networking components](/guides/ripple20/).
+
+## What should makers learn from it?
+
+1. **Know the versions of foundational components.** Include the RTOS, the C standard library and even the chip vendor's development kit in your [SBOM](/guides/sbom/).
+2. **Validate values received from outside before using them as sizes.** Even if the components are fixed, setting upper limits in your own code makes overflows harder to reach.
+3. **Standardize how overflows are checked.** Make it a rule to check upper limits before multiplication or addition, use functions that report overflow, and so on. For details, see [Memory safety in embedded systems](/guides/memory-safety-embedded/).
+4. **Have a plan to move away from components that have reached end of support.** For components with no fixed version, moving off them is the only option.
+
+## What should you check in today's devices?
+
+<Steps>
+  <Step title="Inventory the foundational components">
+    From the build configuration of your [firmware](/guides/what-is-firmware/), write out the names and versions of the RTOS, C standard library and development kits you use.
+  </Step>
+  <Step title="Compare against the advisories">
+    Compare against the versions in CISA's ICSA-21-119-04 and each vendor's notices, and check that you have taken in the fixed versions.
+  </Step>
+  <Step title="Look at the paths of external values">
+    Check in the source code whether values received through communication or configuration files are used directly as memory allocation sizes. Run dynamic tests only on your own devices or devices you have permission to test.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["BadAlloc is a group of vulnerabilities in memory allocation functions disclosed in 2021","The cause in every case was not checking for overflow in size calculations (CWE-190)","The mistakes were not in makers' own code but in foundational components such as RTOSes and libraries","Some components have no fixed version, so a plan to move off them is needed","Know the versions of foundational components, and validate external values before using them as sizes"]} />
