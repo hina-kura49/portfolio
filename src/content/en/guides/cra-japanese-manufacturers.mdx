@@ -1,0 +1,110 @@
+---
+title: "The CRA's impact on Japanese companies: your role by sales model, and what to do now"
+description: >-
+  The EU Cyber Resilience Act (CRA) also applies to Japanese companies selling products in the EU. This guide sets out the role of a company under each sales model (exporting under its own brand, EU subsidiaries, OEM, supplying components), where to report, the timeline, and what to start now.
+definition: >-
+  The CRA's impact on Japanese companies is that Japanese companies placing connected products on the EU market take on roles such as manufacturer, depending on how they sell, and bear the obligations of the CRA. It is determined not by the company's nationality but by whether the product is placed on the EU market.
+keyPoints:
+  - "The CRA is determined not by a company's nationality but by whether the product is placed on the EU market. Japanese companies also bear obligations as manufacturers"
+  - "If you export under your own brand, the Japanese company is the manufacturer. If you supply on an OEM basis under an EU company's brand, the EU company becomes the manufacturer"
+  - "Components sold on their own, such as microcontrollers and communication modules, are also products under the CRA"
+  - "Without an EU establishment, where to report is decided in the order: authorised representative, importer, distributor, users"
+  - "The reporting obligations started on 11 September 2026, and full application is on 11 December 2027"
+faq:
+  - q: "Does the CRA apply to Japanese companies without a company in the EU?"
+    a: >-
+      Yes. A manufacturer is a person who develops or manufactures a product, or has it designed or manufactured, and markets it under its own name or trademark, regardless of the country where it is established (Article 3(13)). If you sell through an EU importer, the Japanese company is the manufacturer.
+  - q: "Is there an obligation to appoint an EU authorised representative?"
+    a: >-
+      Under the CRA it is optional (Article 18(1)). If you appoint one, you can entrust them with keeping documents and dealing with authorities, but core obligations such as meeting the essential requirements and the risk assessment cannot be delegated (Article 18(2)).
+  - q: "We only sell components to EU device manufacturers. Does this concern us?"
+    a: >-
+      Yes. Components placed on the market on their own are also products under the CRA (Article 3(1)). In addition, the buyer, a device manufacturer, is obliged to exercise due diligence when integrating components (Article 13(5)), so you will often be asked for SBOMs, vulnerability handling and support period information.
+  - q: "Does a Japanese JC-STAR conformity label mean the product conforms to the CRA?"
+    a: >-
+      It is considered that this alone cannot demonstrate it. CRA conformity is demonstrated by carrying out the CRA conformity assessment and affixing CE marking. Design work done for JC-STAR helps, but it does not by itself amount to CRA conformity.
+keywords:
+  - "CRA impact on Japanese companies"
+  - "Cyber Resilience Act Japan"
+  - "CRA export compliance"
+  - "CRA component manufacturers"
+  - "CRA OEM"
+---
+The CRA's impact on Japanese companies is that Japanese companies placing connected products on the EU market take on roles such as manufacturer, depending on how they sell, and bear the obligations of the EU Cyber Resilience Act (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). Whether it applies is determined not by the company's nationality but by whether the product is placed on the EU market.
+
+The overall flow of the CRA is covered in the [CRA compliance article](/guides/cra-overview/). This article focuses, from a Japanese company's point of view, on "what role does our company have" and "where to start". It is not legal advice, so check contracts and individual decisions with a specialist.
+
+## What role does a Japanese company have?
+
+CRA obligations are set by role. A manufacturer is a person who develops or manufactures a product, or has it designed or manufactured, and markets it under its own name or trademark (Article 3(13)). The same applies to companies outside the EU. The table shows the role under each sales model.
+
+<Compare caption="Roles of the Japanese company and the EU company by sales model (compiled from Article 3 and Articles 19-21 of the regulation)">
+
+| Sales model | Japanese company | EU company |
+| --- | --- | --- |
+| Selling own-brand products through an EU importer | Manufacturer | Importer (checks documents and markings) |
+| An EU subsidiary sells under the Japanese parent company's brand | Manufacturer | The subsidiary is the importer |
+| Supplying on an OEM basis under an EU company's brand | Supplier of components etc. | The EU company is the manufacturer (Article 21) |
+| Selling microcontrollers or communication modules on their own in the EU | Manufacturer of the components | The buyer is obliged to exercise due diligence when integrating components |
+| Selling or distributing software directly to EU users | Manufacturer | — |
+
+</Compare>
+
+What importers and distributors check is covered in [CRA obligations of importers and distributors](/guides/cra-importers-distributors/). For a Japanese company, this arrives in the form of business partners asking "please show us the declaration of conformity, whether technical documentation exists, and the indication of the support period".
+
+## How does it affect component manufacturers?
+
+The CRA's "products with digital elements" also include components placed on the market on their own (Article 3(1)). Microcontrollers with security functions, [secure elements](/guides/secure-element/), TPMs and the like can fall under important products or critical products. The categories are covered in [CRA important product classes](/guides/cra-product-classes/).
+
+On the other hand, the category of a device that integrates components is determined by the device's core functionality, and the component's category does not carry over. Even so, device manufacturers are obliged to exercise due diligence when integrating third-party components (Article 13(5)), and are responsible for fixing the whole product, including vulnerabilities in components. Component suppliers should therefore expect to be asked by buyers for SBOMs ([What is an SBOM](/guides/sbom/)), how vulnerabilities will be communicated, the support period and so on.
+
+## Which country do reports go to?
+
+Reports of actively exploited vulnerabilities and the like are submitted to the CSIRT of the member state where the main establishment in the EU is located. A Japanese company without a main establishment in the EU determines the member state in the order: EU authorised representative, importer, distributor, users (Article 14(7)). The detailed rules of this order and internal procedures are covered in [CRA vulnerability reporting](/guides/cra-vulnerability-reporting/).
+
+Appointing an EU authorised representative is optional (Article 18(1)). If you appoint one, you can entrust them with tasks such as keeping the declaration of conformity and technical documentation for 10 years or the support period, whichever is longer, and responding to requests from authorities. However, the manufacturer's core obligations, such as meeting the essential requirements and the risk assessment, cannot be delegated (Article 18(2) and (3)).
+
+## What is needed, and by when?
+
+<Compare caption="CRA timeline from a Japanese company's point of view (compiled from Articles 69 and 71 of the regulation)">
+
+| Date | What starts | Impact on Japanese companies |
+| --- | --- | --- |
+| 11 September 2026 | Reporting obligations | Report actively exploited vulnerabilities and the like, including for products already sold in the EU |
+| 11 December 2027 | Full application | Units placed on the market after this date need to meet the essential requirements and need conformity assessment and CE marking |
+
+</Compare>
+
+Products placed on the market before 11 December 2027 are not subject to the essential requirements unless substantially modified, but the reporting obligations do apply (Article 69(2) and (3)). Until then, radio equipment is subject to the requirements of the Radio Equipment Directive (RED) delegated regulation and [EN 18031](/guides/en-18031/) ([What are harmonised standards](/guides/harmonised-standards/)).
+
+<Callout kind="info" title="Relationship with Japanese schemes">
+
+Design work done for JC-STAR, Japan's labeling scheme for IoT products ([How to obtain JC-STAR ★1](/guides/jc-star-level1/)), overlaps in places with the requirements of CRA Annex I. However, CRA conformity is demonstrated through the CRA conformity assessment and [CE marking](/guides/ce-marking/), and cannot be demonstrated by the JC-STAR label alone.
+
+</Callout>
+
+## Where should you start?
+
+<Steps>
+  <Step title="List the products on the EU market and how they are sold">
+    For each product, write down the brand, business partners, countries where it is sold and components used, and determine your role using the table above.
+  </Step>
+
+  <Step title="Get the reporting contact point running">
+    The reporting obligations have already started. Decide on the contact point and who will submit the 24-hour early warning.
+  </Step>
+
+  <Step title="Decide on categories and how to assess">
+    Decide the category of each product, and estimate whether self-assessment is sufficient or a notified body is needed.
+  </Step>
+
+  <Step title="Decide roles with business partners in contracts">
+    For OEM and component supply, decide who is responsible for technical documentation, SBOMs, fixing vulnerabilities and the support period.
+  </Step>
+</Steps>
+
+## Summary
+
+- The CRA is determined by whether a product is placed on the EU market, and Japanese companies also take on roles such as manufacturer depending on how they sell.
+- Under your own brand, the Japanese company is the manufacturer; for OEM under an EU company's brand, the EU company is the manufacturer. Components sold on their own are also covered.
+- The reporting obligations have already started. Start with a list of products and sales models, a reporting contact point, and agreements on roles with business partners.

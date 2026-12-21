@@ -1,0 +1,117 @@
+---
+title: "ECU security: why diagnostic ports, debug ports and keys are targeted"
+description: >-
+  Security for vehicle ECUs (electronic control units), covering the entry points most often targeted (diagnostic communication, debug ports, reflashing, keys), published cases, what manufacturers should check, what to watch for in servicing and everyday use, and the applicable regulations.
+definition: >-
+  ECU security means protecting the electronic control units (ECUs) that handle a vehicle's engine, brakes, displays and so on from being taken over, or having their keys extracted, through diagnostic communication, debug ports or firmware reflashing.
+keyPoints:
+  - "An ECU is a small computer inside the vehicle. Each vehicle carries many of them, connected by the in-vehicle network"
+  - "The entry points most often targeted are diagnostic communication (UDS), debug ports left on production units, firmware reflashing and where keys are stored"
+  - "UDS SecurityAccess (0x27) is a seed-and-key exchange; if the calculation is shared across all units, analyzing one unit can break it. There is also certificate-based Authentication (0x29)"
+  - "Guidance from the U.S. NHTSA calls for protecting keys that grant elevated privileges, and for keys obtained from one vehicle not to give access to other vehicles"
+faq:
+  - q: "Where are ECUs attacked from?"
+    a: >-
+      Mainly from components that connect to the outside of the vehicle (infotainment units and telematics units) and from the diagnostic port used for servicing. From there, an attacker can sometimes reach other ECUs through the in-vehicle network and diagnostic communication. Debug ports on the board are also a way in for anyone who has the ECU in hand.
+  - q: "Is UDS SecurityAccess alone not enough?"
+    a: >-
+      It depends on how it is built. SecurityAccess is a mechanism in which the ECU issues a seed and the tester answers with the correct key; if the key calculation is shared across all units, anyone who analyzes one unit can answer for every vehicle. It becomes stronger when combined with per-device keys or certificate-based Authentication (0x29).
+  - q: "Is it acceptable to leave debug ports such as JTAG on production ECUs?"
+    a: >-
+      As a rule, remove them or close them so they cannot be read or written. If you keep them, make them openable only by authorized people. Simply removing the connector or pins from the board may not stop someone who wires directly to the board.
+keywords:
+  - "ECU security"
+  - "ECU hacking countermeasures"
+  - "UDS security access"
+  - "UDS 0x27 seed key"
+  - "automotive debug port JTAG"
+---
+
+Today's vehicles carry many ECUs (electronic control units) that handle the engine, brakes, doors, instrument cluster and more. Each one is a small computer; they are connected by the in-vehicle network, and during servicing their settings can be read and changed with diagnostic tools. This article covers the entry points most often targeted on ECUs, published cases, and what manufacturers and service shops should check. Protecting the in-vehicle network (CAN) is covered in "[CAN bus security](/guides/can-bus-security/)", and development processes and regulations as a whole in "[ISO/SAE 21434 and UN-R155](/guides/iso-21434/)", so this article focuses on the ECU itself.
+
+<Terms>
+  <Term name="ECU (Electronic Control Unit)">
+    An electronic control device placed for each vehicle function. It runs on a microcontroller and [firmware](/guides/what-is-firmware/).
+  </Term>
+
+  <Term name="UDS (Unified Diagnostic Services)">
+    The protocol for ECU diagnostic communication (ISO 14229). It is used to read fault records and to change settings and reflash firmware.
+  </Term>
+
+  <Term name="Seed and key">
+    A mechanism in which protected functions are unlocked by returning an answer (key), produced by a set calculation, to a random value (seed) issued by the ECU.
+  </Term>
+</Terms>
+
+## Which parts of an ECU are most often targeted?
+
+ECUs sit where they are hard to reach directly from outside the vehicle. So two paths are considered: "entering through a component connected to the outside and crossing the vehicle to reach it", and "taking the ECU in hand and entering through the board".
+
+<Compare caption="Entry points most often targeted on ECUs">
+
+| Entry point | What can happen | Main protections |
+| --- | --- | --- |
+| Diagnostic communication (UDS) | Protected functions are unlocked and settings or firmware are rewritten | Per-device keys, certificate-based authentication, limits on attempts |
+| Debug ports left on production units ([JTAG, SWD](/guides/jtag-swd/), etc.) | Contents are read or rewritten | Disabling the ports, mechanisms that open them only to authorized people |
+| Firmware reflashing | The ECU runs fake firmware | Signature verification, rollback prevention |
+| Where keys are stored | Extracted keys give access to other ECUs or other vehicles | Storing them in protected areas, different keys per vehicle |
+| Components connected to the outside (infotainment units, telematics units) | Become a foothold into the in-vehicle network | Separation at the gateway, separation of privileges |
+
+</Compare>
+
+### Mechanisms for unlocking diagnostic communication
+
+UDS has two mechanisms for unlocking protected functions. The key points below were confirmed in the AUTOSAR (common standards for automotive component software) specification of the diagnostic communication module ([SWS DiagnosticCommunicationManager, R24-11](https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_DiagnosticCommunicationManager.pdf)).
+
+- **SecurityAccess (0x27)**: Receives a seed from the ECU and answers with a calculated key. A wrong key is rejected, and after a set number of failures the ECU stops accepting attempts for a while
+- **Authentication (0x29)**: Verifies the other party by exchanging public-key certificates. The AUTOSAR module implements the certificate-based method and states that it covers part of ISO 14229-1:2020
+
+With SecurityAccess, if the key calculation is shared across all units, anyone who analyzes one ECU or its diagnostic tool can answer for every ECU of the same type. It is important to use secrets that differ per vehicle and per ECU, or a certificate-based method.
+
+## What published cases are there?
+
+Here is an example confirmed through a [CVE](/guides/cve/). The manufacturer has published countermeasures.
+
+In CVE-2018-9322, published in 2018, the infotainment unit (head unit) of a certain vehicle built between 2012 and 2018 allowed root privileges to be obtained via USB or OBD-II (the service port) by bypassing the signature protection on firmware updates ([NVD record](https://nvd.nist.gov/vuln/detail/CVE-2018-9322)). The [report](https://keenlab.tencent.com/en/2018/05/22/New-CarHacking-Research-by-KeenLab-Experimental-Security-Assessment-of-BMW-Cars/) by the researchers who found it also shows, combined with other flaws, a path crossing the telematics unit and gateway. It is an example of how update signature verification and protection of the service port determine access to deep parts of the vehicle.
+
+## What should manufacturers check?
+
+In September 2022, the U.S. NHTSA (the Department of Transportation's road traffic safety agency) published a revised version of its cybersecurity best practices for vehicles ([Federal Register notice](https://www.govinfo.gov/content/pkg/FR-2022-09-09/html/2022-19507.htm)). Of its 45 general and 25 technical items, the main ones relating to ECUs are set out below as steps.
+
+<Steps>
+  <Step title="Remove debug ports from production units">
+    As a rule, remove or close developer and debug ports on production units, and if you keep them, make them openable only by authorized people. Removing the connector may not stop someone who connects directly to the pads. Readout protection is explained in "[eFuses and readout protection](/guides/efuse-readout-protection/)".
+  </Step>
+
+  <Step title="Protect keys and separate them per vehicle">
+    Item [T.4] of the guidance calls for protecting keys that grant elevated privileges from disclosure and modification, and [T.5] calls for keys obtained from one vehicle not to give access to other vehicles.
+  </Step>
+
+  <Step title="Protect diagnostic communication with authentication">
+    Protect operations from diagnostic tools with authentication and authorization checks. Choose a method with limits on attempts and per-vehicle secrets or certificates.
+  </Step>
+
+  <Step title="Verify reflashing with signatures">
+    For firmware reflashing, verify signatures and prevent rollback to old versions. The approach is described in "[Firmware signing](/guides/firmware-signing/)" and "[Secure boot](/guides/secure-boot/)".
+  </Step>
+</Steps>
+
+## What should be watched for in servicing and everyday use?
+
+- **Control diagnostic tools.** Make the tools and their accounts usable only by the people who need them
+- **Do not connect devices of unknown origin to OBD-II.** Aftermarket devices left plugged in can become a way into the vehicle
+- **Apply updates.** Follow the manufacturer's recalls and software update notices
+
+<Callout kind="warning" title="Only on your own vehicle or equipment you are authorized to test">
+  Examine or modify ECU diagnostic communication only on your own products or on vehicles and parts you have permission to test. Testing on a moving vehicle can lead to accidents.
+</Callout>
+
+## Which regulations apply to ECUs?
+
+There is no direct certification for the ECU itself; requirements come through vehicle type approval.
+
+- **UN-R155**: The cybersecurity management system for vehicles and per-vehicle-type measures. See "[ISO/SAE 21434 and UN-R155](/guides/iso-21434/)"
+- **UN-R156**: The software update management system. See "[UN-R156](/guides/un-r156/)"
+- **ISO/SAE 21434**: The engineering standard, including component suppliers. For how to identify risks, see "[TARA](/guides/tara/)"
+
+<KeyPoints title="Summary" items={["An ECU is a small computer inside the vehicle, reachable through components connected to the outside and through the diagnostic port","The entry points most often targeted are diagnostic communication, debug ports on production units, reflashing and where keys are stored","If the SecurityAccess calculation is shared across all units, analyzing one unit can break it. Use per-vehicle secrets or certificates","As a rule, remove debug ports from production units, and separate keys per vehicle so that one vehicle's key does not reach others"]} />

@@ -1,0 +1,107 @@
+---
+title: "Baby monitor security: targeted entry points and what manufacturers should check"
+description: >-
+  Baby monitor security, covered in order: entry points that are commonly targeted, published CVE cases, what manufacturers should check before shipping, what users should watch out for, and the regulations that apply. Explains the key points for protecting video and audio.
+definition: >-
+  Baby monitor security means protecting the video, audio, location and other data from a child's room so that people outside the family cannot view or control them. The camera itself, the companion app and the cloud all need to be protected together.
+keyPoints:
+  - "The main entry points are four: default passwords, the cloud or P2P connections used for remote viewing, companion apps, and debug ports on the board"
+  - "In 2015, CVEs for hardcoded admin passwords and authentication bypass were assigned to several baby monitors"
+  - "A vulnerability in a P2P connection component (SDK) affects many cameras that use the same component at once"
+  - "In the EU, the RED delegated regulation applies to wireless baby monitors, and under the CRA, baby monitoring systems fall into Class I"
+faq:
+  - q: "Is a baby monitor that does not connect to the internet safe?"
+    a: >-
+      It is less exposed to attacks from the internet, but snooping within radio range and interception when wireless encryption is weak still remain. Whatever the type, the basics are to check in the manual whether it uses encryption and how pairing works.
+  - q: "What should users do first?"
+    a: >-
+      Change the default password (even if it is a unique per-device value, replace it with a strong one rather than using it as is), update the firmware and app, and turn off remote viewing if you do not use it. For second-hand devices, always remove the link to the previous owner's account.
+  - q: "Which regulations should manufacturers check first?"
+    a: >-
+      It depends on the country where you sell. In Japan it is JC-STAR, in the EU the RED for radio equipment and the CRA, and in the UK the PSTI Act. All of them have in common that they require measures on default passwords, updates and receiving vulnerability reports.
+keywords:
+  - "baby monitor security"
+  - "baby monitor vulnerability"
+  - "baby monitor hacked"
+---
+
+A baby monitor is a device for watching a sleeping child from another room or from a smartphone. Most recent ones have a camera, microphone and speaker, and connect to the cloud over Wi-Fi. In other words, inside it is almost the same as a [network camera](/guides/network-camera-security/) placed in the home. Because what it shows is a child's room, the harm from a leak is large, and regulations in various countries specifically name it.
+
+## Where are baby monitors most likely to be attacked?
+
+There are four main entry points.
+
+<Compare caption="Entry points commonly targeted in baby monitors">
+
+| Entry point | Common problems | What goes wrong |
+| --- | --- | --- |
+| Default password | Shared across all units, or easy to guess | Video can be viewed remotely, settings can be changed |
+| Cloud and P2P connections | Connects using only the device ID, no encryption of traffic | Connects to someone else's device video, traffic is intercepted |
+| Companion app | Missing authorization checks, embedded keys | Other people's devices can be linked to your own account |
+| Debug ports on the board | UART and similar left open | Keys and account information extracted from second-hand or stolen units |
+
+</Compare>
+
+P2P connections (a mechanism that connects the device and a smartphone directly, mediated by the cloud) are often used in monitoring devices because they let you view video from outside without configuring the home router. The convenience comes at a cost: if the ID that identifies the device leaks, it becomes a foothold for impersonation. The approach to default passwords is covered in "[Regulations on IoT default passwords](/guides/iot-default-password/)", and how to check the cloud side in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)".
+
+## What published cases are there?
+
+All of these have been made public, and the manufacturers have released fixes. They are listed not to point out any particular company's failings, but to show that problems of the same type can occur anywhere.
+
+- **Hardcoded admin password and authentication bypass (2015).** Researchers examined several baby monitors and reported on them together. [CVE-2015-2887](https://www.cve.org/CVERecord?id=CVE-2015-2887) was a backdoor admin account with a hardcoded password, and [CVE-2015-2888](https://www.cve.org/CVERecord?id=CVE-2015-2888) was an authentication bypass on the cloud side. The key point is that there were holes not only in the devices but also in the cloud services.
+- **Vulnerability in a P2P connection component (2021).** The U.S. CISA issued [advisory ICSA-21-229-01](https://www.cisa.gov/news-events/ics-advisories/icsa-21-229-01) about the SDK (a set of development components) of a company that supplies P2P connection components to many IP camera manufacturers ([CVE-2021-28372](https://www.cve.org/CVERecord?id=CVE-2021-28372)). An attacker who knew a device's ID could impersonate the device, potentially obtaining video and audio or running code remotely. The fix was to update the SDK and enable per-connection authentication keys (AuthKey) and encryption of traffic (DTLS).
+
+As in the second case, **a vulnerability in a component affects many devices that use the same component at once.** Being able to track which version of which SDK is in your products with an [SBOM](/guides/sbom/) (a list of components) is a prerequisite for acting quickly.
+
+## What should manufacturers check before shipping?
+
+<Steps>
+  <Step title="Make default passwords unique per device">
+    Do not use the same value on all units or a value that can be calculated from the serial number. A design that forces the user to change it during initial setup is also acceptable.
+  </Step>
+
+  <Step title="Encrypt the remote viewing path end to end">
+    Check that video and audio passing through cloud or P2P intermediaries cannot be read along the way. Also check that the component's encryption features are not "disabled by default".
+  </Step>
+
+  <Step title="Check how accounts and devices are linked">
+    Test from both the app and the API whether simply knowing a device's ID lets someone link it to another account or view its video.
+  </Step>
+
+  <Step title="Check board ports and stored secrets">
+    Check whether UART or [JTAG](/guides/jtag-swd/) is open, and whether Wi-Fi passwords or cloud keys remain in plain text. Also check that they are erased by a factory reset.
+  </Step>
+
+  <Step title="Prepare updates and a way to receive vulnerability reports">
+    Before selling, decide on signed [firmware](/guides/what-is-firmware/) updates and a contact point where outsiders can report vulnerabilities.
+  </Step>
+</Steps>
+
+How to check board ports is covered in "[Why a shell can be obtained over UART](/guides/uart-shell/)". Check only your own products or devices you have permission to test.
+
+## What should users watch out for?
+
+- **Change the default password and add two-factor authentication to your account.** Check both the device and the app.
+- **Update the firmware and app.** If there are automatic updates, enable them.
+- **Turn off features you do not use.** Turn off remote viewing if you do not watch from outside, and the speaker if you do not talk through it.
+- **Remove the link and reset second-hand devices.** If the previous owner's account remains, the device stays visible to that person.
+- **Check the support period before buying.** Devices that no longer receive updates do not get new vulnerabilities fixed.
+
+## Which regulations apply?
+
+Baby monitors are devices named in regulations in various countries. Only the starting point for whether they apply is shown here. This is not legal advice, so check the details in each article and the original texts.
+
+<Compare caption="Main regulations relating to baby monitors">
+
+| Regulation | How it applies |
+| --- | --- |
+| EU RED Delegated Regulation (EU) 2022/30 | Article 1(2)(b) names "radio equipment designed or intended exclusively for childcare" as subject to the requirement to protect personal data |
+| EU CRA | Smart home products with security functionalities, including baby monitoring systems, are Class I ([product categories](/guides/cra-product-classes/)) |
+| UK PSTI Act | As consumer connectable products, they need measures on default passwords, receiving vulnerability reports and stating the update period ([PSTI Act](/guides/uk-psti/)) |
+| Japan's JC-STAR | A labeling scheme for IoT products. Start by checking conformity with ★1 ([JC-STAR ★1](/guides/jc-star-level1/)) |
+
+</Compare>
+
+The text of the RED delegated regulation can be read on [EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R0030). This delegated regulation will be repealed on 11 December 2027, after which the CRA takes over ([CRA overview](/guides/cra-overview/)).
+
+<KeyPoints title="Summary" items={["Inside, a baby monitor is almost the same as a network camera in the home","The entry points are default passwords, the cloud and P2P, apps, and board ports","A vulnerability in a component affects many devices using the same component, so track components with an SBOM","The EU RED and CRA and the UK PSTI Act specifically address baby monitors"]} />

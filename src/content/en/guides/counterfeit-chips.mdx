@@ -1,0 +1,102 @@
+---
+title: "Counterfeit chip prevention: why fake electronic components get in and how to stop them"
+description: >-
+  What counterfeit chips are and why they end up in device makers' parts, with countermeasures through purchasing, incoming inspection and design. Also introduces US defense procurement rules, GAO findings and the relevant SAE standards.
+definition: >-
+  Counterfeit chips are electronic components sold under the false pretence of being genuine parts from the original manufacturer. They include cheaper chips that have been remarked, used parts passed off as new, and parts that failed testing being sold on. Besides not working or failing early, they can also leave security functions not working.
+keyPoints:
+  - "Types of counterfeit chips include remarking, refurbished used parts, diverted rejects and clones"
+  - "They tend to get in when obsolete or scarce parts are bought in a hurry from unauthorized sellers"
+  - "In a 2012 investigation by the US GAO, all 12 parts bought online and tested were judged to be suspect counterfeits"
+  - "The basics of prevention are buying from authorized distributors and inspecting and recording parts on receipt"
+faq:
+  - q: "Where do counterfeit chips come from?"
+    a: >-
+      Most often, they come in when parts are bought from sellers who are neither the manufacturer nor an authorized distributor. This happens more easily when obsolete or scarce parts are gathered in a hurry, or when sellers are chosen on price.
+  - q: "Can counterfeits be identified by appearance?"
+    a: >-
+      Some can, but others look the same as genuine parts. In addition to examining the markings, the condition of the leads and the package surface, combine methods such as X-ray, electrical testing and opening the package to inspect the die.
+  - q: "Do counterfeit chips also affect security?"
+    a: >-
+      Yes. If a chip has been swapped for one with no or weaker cryptographic functions or readout protection, the assumptions of the design break down. There is also a risk that it contains different firmware.
+  - q: "Are there standards to refer to?"
+    a: >-
+      There are SAE AS5553 (requirements for avoiding counterfeit electronic parts) and AS6171 (test methods for detecting counterfeits), among others. In US defense procurement, DFARS 252.246-7007 requires contractors to have a system for detecting and avoiding counterfeit parts.
+keywords:
+  - "counterfeit chip prevention"
+  - "counterfeit electronic components"
+  - "how to identify fake semiconductors"
+---
+
+Parts run short, the authorized distributor has none in stock, and you find and buy them from an online seller. Then the parts that arrive turn out to be different chips with only the markings made to look genuine. This does happen. Counterfeit chips are often discussed as a quality issue, but they also affect device security. This article covers the types of counterfeit chips, the situations where they tend to get in, and the countermeasures manufacturers can take. The supply chain as a whole is covered in "[Hardware supply chain attacks](/guides/hardware-supply-chain/)".
+
+<Terms>
+  <Term name="Authorized distributor">
+    A company under contract with the part manufacturer that buys directly from the manufacturer and resells. The origin of parts can be traced.
+  </Term>
+
+  <Term name="Traceability">
+    Being able to trace where a part was made and whose hands it passed through to reach you.
+  </Term>
+
+  <Term name="Obsolete part / EOL">
+    A part the manufacturer has stopped producing. As stock dwindles, buyers tend to end up searching unauthorized markets.
+  </Term>
+</Terms>
+
+## What types of counterfeit chips are there?
+
+The US defense procurement rule [DFARS 252.246-7007](https://www.acquisition.gov/dfars/252.246-7007-contractor-counterfeit-electronic-part-detection-and-avoidance-system.) defines a counterfeit electronic part as an unlawful or unauthorized reproduction, substitution or alteration that has been knowingly misrepresented as something else, including used parts represented as new. It also calls a part a "suspect counterfeit electronic part" when visual inspection or testing provides credible evidence that it may be counterfeit.
+
+<Compare caption="Main types of counterfeit chips">
+
+| Type | What it is | Problem |
+| --- | --- | --- |
+| Remarking | A higher part number is printed on a chip of a different part number or lower grade | Performance, temperature range and functions differ |
+| Refurbished used parts | Parts are removed from used boards, leads are straightened, and they are sold as new | Shorter life, already programmed |
+| Diverted rejects | Parts that failed testing circulate through unauthorized channels | Do not work under the specified conditions |
+| Clones | The design is copied and made separately | Security functions are missing or different |
+
+</Compare>
+
+## Why do they get into manufacturers' parts?
+
+They get in when parts that cannot be obtained through authorized channels are bought from unauthorized sellers. This tends to happen with obsolete or scarce parts.
+
+The US Government Accountability Office (GAO) report "[GAO-12-375](https://www.gao.gov/products/gao-12-375)" (February 2012) was an investigation in which GAO, posing as a fictitious company, looked for military parts on online marketplaces. 396 sellers responded with quotes, of which 334 were in China and 25 in the US. When 12 parts with genuine part numbers, including obsolete ones, were bought and sent for testing, all 12 were judged to be suspect counterfeits. However, GAO cautions that the sample was small and that it cannot say how widespread counterfeits are.
+
+## How do counterfeit chips affect security?
+
+Device security is built on the assumption that chips provide certain functions, for example readout protection, cryptographic functions and the quality of random numbers. A counterfeit may lack these or behave differently. Even if you believe you built it as designed, the security assumptions break down.
+
+Refurbished used parts may also retain [firmware](/guides/what-is-firmware/) or settings from the device they were previously used in. Counterfeits do not necessarily fail right away. They may pass pre-shipment testing and only stop after being exposed to heat and cold in the field. When that happens, it takes time to identify the part as the cause, and investigating which product lots are affected becomes a large effort. This is where incoming inspection records pay off.
+
+If an altered part is substituted, there is also a risk that unknown functions get in, just as with a [hardware trojan](/guides/hardware-trojan/).
+
+## How can manufacturers prevent them?
+
+<Steps>
+  <Step title="Buy from authorized distributors">
+    The most effective measure is how you buy. Buy from the manufacturer or an authorized distributor so that the origin can be traced. When you have no choice but to buy from an unauthorized seller, strengthen incoming inspection.
+  </Step>
+
+  <Step title="Inspect and record on receipt">
+    Check and record the part number, lot and date markings, and the condition of the leads and package. When in doubt, send parts for X-ray, electrical testing and decapsulation to inspect the inside. Test methods are compiled in SAE AS6171.
+  </Step>
+
+  <Step title="Quarantine and report suspect parts">
+    Do not use suspect parts; set them aside and share the information with the supplier. DFARS 252.246-7007 also requires reporting and quarantining suspect parts to be part of the system.
+  </Step>
+
+  <Step title="Get ahead of obsolescence">
+    Watch the end-of-life schedules of the parts you use and select replacement parts early. Maintaining a parts list (HBOM) lets you see the scope of impact immediately.
+  </Step>
+</Steps>
+
+SAE AS5553 sets out the overall system for avoiding counterfeits as requirements for buyers of parts. Protection of the process, including incoming inspection and programming at the factory, is covered in "[Manufacturing process security](/guides/secure-manufacturing/)", and methods for checking whether the parts on a board match the list are covered in "[PCB reverse engineering](/guides/pcb-reverse-engineering/)".
+
+<Callout kind="warning" title="When opening parts to inspect them">
+  Tests that open the package destroy the part. Do this only on parts your company bought or parts from devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["Counterfeit chips include remarking, refurbished used parts, diverted rejects and clones","They tend to get in when obsolete or scarce parts are bought from unauthorized sellers","Counterfeits undermine not only quality but also the assumptions behind security functions","Buy from authorized distributors, inspect and record on receipt, and quarantine anything suspect"]} />

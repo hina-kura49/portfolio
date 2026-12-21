@@ -1,0 +1,125 @@
+---
+title: "BMC security: why the management chip in AI servers is a target, and how to protect it"
+description: >-
+  The basics of BMC security from the point of view of AI servers: what a BMC is, why taking it over gives control deeper than the OS, published CVE examples, and the protections CISA and NSA recommend, checked against vendor advisories and government documents.
+definition: >-
+  A BMC is a small management computer on a server board that runs separately from the main CPU and OS. Because it can power the server on and off, operate the console remotely and even update firmware, an attacker who takes it over controls the whole server from outside the OS's defences.
+keyPoints:
+  - "The BMC runs even when the main system is powered off and can control power, the console and firmware updates, making it one of the most privileged components"
+  - "Among published examples, the AMI MegaRAC SPx authentication bypass (CVE-2024-54085) was added to CISA's catalog of known exploited vulnerabilities"
+  - "In GPU servers, a separate management chip that manages the GPU board (NVIDIA's HMC) sits behind the BMC, and cases have been published where control of the BMC reaches it"
+  - "The three pillars of protection are separating the management network, changing default credentials and regularly updating the BMC firmware"
+faq:
+  - q: "How do BMC, IPMI and Redfish differ?"
+    a: >-
+      The BMC is the component (the management chip and the firmware running on it), while IPMI and Redfish are protocols for operating the BMC from outside. IPMI is the long-established method, and Redfish is a newer method that works as a web API. Both are entry points to the BMC, so disable whichever you do not use.
+  - q: "If the server is powered off, is the BMC safe from attack?"
+    a: >-
+      No. On many servers, the BMC keeps running as long as the power cable is connected, even when the main system is off. Even with the main OS stopped, anyone who can reach the BMC's management network can operate it.
+  - q: "Do BMC updates come with OS updates?"
+    a: >-
+      In most cases they do not. BMC firmware is a separate component from the OS, so you apply it separately after checking vendor advisories. Watch both the server vendor's advisories and those of the company that makes the BMC firmware (such as AMI).
+  - q: "What should we check when building our own product with a BMC?"
+    a: >-
+      Start with four things: whether default credentials are unique per device, whether unused entry points (IPMI, the web interface, remote console) can be disabled, whether the BMC firmware has signature verification, and whether you can track advisories for the BMC firmware you based it on.
+keywords:
+  - "BMC security"
+  - "BMC vulnerability"
+  - "Redfish IPMI security"
+  - "GPU server management controller"
+---
+
+GPU servers used for AI training and inference carry a management chip called a BMC, separate from the main CPU. It is an essential component for running a data center, but because it holds powerful privileges, the damage is large when it is taken over. This article covers what a BMC is, what makes it dangerous, published vulnerability examples and how to protect it, based on vendor advisories and government documents. The broader topic of devices with AI is covered in "[Physical AI security](/guides/physical-ai-security/)".
+
+<Terms>
+  <Term name="BMC (Baseboard Management Controller)">
+    A management chip on a server board. It runs its own small OS (usually Linux), separate from the main system, and handles power, temperature, the console and updates remotely.
+  </Term>
+
+  <Term name="IPMI (Intelligent Platform Management Interface)">
+    A long-established protocol for operating a BMC over the network.
+  </Term>
+
+  <Term name="Redfish">
+    A newer protocol defined by DMTF (a management standards organisation) for operating a BMC through a web API.
+  </Term>
+
+  <Term name="HMC (HGX Management Controller)">
+    A management chip, separate from the BMC, that manages NVIDIA's HGX (a board carrying multiple GPUs).
+  </Term>
+</Terms>
+
+## What does a BMC do inside a server?
+
+A BMC is a small computer for management that runs separately from the server's main CPU and OS. Through the BMC, administrators can do the following from a remote location.
+
+- Power the server on, off, or cycle it
+- See the boot screen as is and operate the keyboard and mouse (remote console)
+- Monitor temperature, fans and power status
+- Update the BIOS, [UEFI](/guides/uefi-secure-boot/) (the firmware that runs first at boot) and the BMC's own firmware
+
+What runs inside a BMC is [firmware](/guides/what-is-firmware/), just like an ordinary embedded device. Server vendors sometimes write it in-house, and sometimes base it on commercial BMC firmware such as AMI's MegaRAC, or on the Linux Foundation's [OpenBMC](https://github.com/openbmc/docs) (open-source firmware for BMCs).
+
+## Why is a compromised BMC a problem?
+
+Because the BMC sits outside the OS's defences. The [BMC hardening guidance](https://www.cisa.gov/news-events/alerts/2023/06/14/cisa-and-nsa-release-joint-guidance-hardening-baseboard-management-controllers-bmcs) released by CISA (the US government cybersecurity agency) and NSA in June 2023 describes BMCs as "trusted components embedded in computer hardware" and warns that a weak BMC can give attackers a foothold that runs before the OS even boots.
+
+Specifically, the following problems are possible.
+
+- Power and settings are manipulated without showing up in antivirus or logging on the OS
+- The BIOS, UEFI or BMC firmware is rewritten using the update function. The rewrite persists even if the OS is reinstalled
+- Power is cut all at once, stopping training jobs in progress and inference services
+
+Design and operate on the assumption that **taking over the BMC is close to having the server in your hands**.
+
+## What vulnerabilities have been published for BMCs?
+
+The table lists the main ones among published CVEs (globally shared identifiers for individual vulnerabilities, explained in the [CVE article](/guides/cve/)). All were checked against the vendor advisories and CVE records.
+
+<Compare caption="Examples of published vulnerabilities in BMCs and GPU management chips (compiled from CVE records and vendor advisories)">
+
+| CVE | Vulnerability | Severity (CVSS) | CVE record published |
+| --- | --- | --- | --- |
+| CVE-2024-54085 | In AMI MegaRAC SPx, authentication can be bypassed remotely through the Redfish Host Interface (the path from inside the server to the BMC) | 10.0 (v4.0) | March 2025 |
+| CVE-2023-34329 | In AMI MegaRAC SPx12, authentication can be bypassed by spoofing HTTP headers | 9.1 (v3.1) | July 2023 |
+| CVE-2023-25529 | In the BMC of NVIDIA DGX H100 and A100, the remote console mechanism may leak other users' session tokens | 8.0 (v3.1) | September 2023 |
+| CVE-2024-0114 | In NVIDIA Hopper HGX 8-GPU, a person with BMC administrator privileges can log in to the HMC as an administrator | 8.1 (v3.1) | March 2025 |
+| CVE-2025-23337 | In NVIDIA HGX and DGX GB200, GB300 and B300, likewise, the BMC can be used to log in to the HMC as an administrator | 6.7 (v3.1) | September 2025 |
+
+</Compare>
+
+For CVE-2024-54085, AMI's advisory [AMI-SA-2025003](https://go.ami.com/hubfs/Security%20Advisories/2025/AMI-SA-2025003.pdf) (March 2025) gave the fixed versions (SPx 12.7 and later, and 13.5), and CISA added it to its [Known Exploited Vulnerabilities (KEV) catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) on 25 June 2025. Many server vendors base their products on AMI's BMC firmware, so a single vulnerability spreads across products from multiple companies. For how to read severity, see the "[CVSS article](/guides/cvss/)".
+
+### "Beyond the BMC": what to watch for in GPU servers
+
+In servers carrying multiple GPUs, an HMC that manages the GPU board sits behind the BMC. NVIDIA's advisories ([March 2025](https://github.com/NVIDIA/product-security/blob/main/2025/5561/5561.md) and [September 2025](https://github.com/NVIDIA/product-security/blob/main/2025/5692/5692.md)) fixed vulnerabilities that let BMC administrator privileges be used to log in to the HMC as an administrator. Both advisories add that the risk is reduced if the BMC and HMC are properly hardened. In other words, if the BMC is breached, the attack can chain on to GPU management. Vulnerabilities in GPUs themselves are covered in "[GPU security](/guides/gpu-security/)".
+
+## How should a BMC be protected?
+
+CISA's alert points out that credential hardening, firmware updates and network segmentation are easily overlooked, and that this is what makes BMCs weak. The following organises the measures for those who use BMCs and those who build them.
+
+<Steps>
+  <Step title="Separate the management network">
+    Do not connect the BMC's network port to user or business networks; put it on a dedicated management network. Make sure it cannot be reached directly from the internet.
+  </Step>
+
+  <Step title="Change default credentials and disable unused entry points">
+    Always change the factory password. Disable whichever of IPMI, the web interface, the remote console and the Redfish Host Interface you do not use. IPMI 2.0 has a known issue, built into the specification, that allows password hashes to be obtained (CVE-2013-4786), so take particular care if you keep using it.
+  </Step>
+
+  <Step title="Apply BMC updates on a schedule separate from the OS">
+    BMC updates are often not delivered through the OS update mechanism, so check advisories from both the server vendor and the company that makes the BMC firmware regularly.
+  </Step>
+
+  <Step title="If you build BMCs, add signatures and a root of trust">
+    Add [signature verification](/guides/firmware-signing/) to BMC firmware updates, and verify at boot as well. Anchor the verification in an immutable [Root of Trust](/guides/root-of-trust/).
+  </Step>
+</Steps>
+
+For those who build them, BMC firmware is just another embedded Linux system. The same viewpoints used for other devices, such as [hardcoded passwords](/guides/hardcoded-credentials/) and [admin interface weaknesses](/guides/iot-web-admin/), apply directly. Define the process of tracking advisories for the BMC firmware you based your product on and applying fixes to your product as part of the work of your [PSIRT](/guides/psirt/).
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorised to test">
+  Attempting to connect to another company's BMC or analysing its firmware may violate laws or contracts. Operating a BMC changes the server's power and settings, so it may also stop running services. Do this only on your own devices or devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["The BMC is a management chip that runs outside the main OS and controls power, the console and even firmware updates","The AMI MegaRAC SPx authentication bypass (CVE-2024-54085) was added to CISA's catalog as a known exploited vulnerability","In GPU servers, vulnerabilities have been published that reach the HMC behind the BMC","Separate the network, change default credentials, apply BMC updates separately, and add signatures and a Root of Trust"]} />

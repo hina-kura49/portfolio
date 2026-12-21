@@ -1,0 +1,106 @@
+---
+title: "AI model supply chain attacks: why pickle is dangerous, and how to defend"
+description: >-
+  When you bring in a public AI model, simply loading the model file can run code. This covers how pickle works, published malicious models and CVEs, and safe formats and signature checks, from a device manufacturer's point of view.
+definition: >-
+  An AI model supply chain attack is an attack that tampers with any point along the path by which an AI model reaches a product, such as training data, public models, or conversion and loading tools, in order to change the model's behavior or run code on the machine that loads it.
+keyPoints:
+  - "Models in pickle format can run arbitrary code just by being loaded"
+  - "Malicious models that connect to outside hosts when loaded have been found on public model hubs"
+  - "Gaps have also been found in the safe settings of loading tools and in the hubs' scanning"
+  - "The basics of defense are three: formats that contain no code, verifying provenance (hashes and signatures), and a bill of materials"
+faq:
+  - q: "Is any model safe as long as it is in safetensors?"
+    a: >-
+      safetensors is a format that stores only arrays of numbers (tensors) and has no mechanism for running code on load, unlike pickle. However, it cannot prevent backdoors planted in the model (tampering that makes it err on specific inputs). Verifying provenance is still needed separately.
+  - q: "Am I safe if I use weights_only=True in PyTorch?"
+    a: >-
+      It reduces the risk greatly, but not completely. Up to PyTorch 2.5.1, there was a vulnerability (CVE-2025-32434) that allowed code to run even with weights_only=True; it was fixed in 2.6.0. Upgrade, and make it a rule not to load files from untrusted sources.
+  - q: "Does this affect models that run inside devices too?"
+    a: >-
+      Yes. The risk lies in the development machines that convert and quantize models, and in the update path that delivers models to devices. If a development machine is compromised, the attack may reach signing keys and even the firmware.
+keywords:
+  - "AI model supply chain attack"
+  - "pickle model vulnerability"
+  - "what is safetensors"
+  - "malicious models Hugging Face"
+  - "torch.load weights_only"
+---
+An AI model supply chain attack is an attack that tampers with some point along the path by which an AI model reaches a product. A model shipped in a device is usually a pretrained model taken from a public hub, retrained on the company's own data, converted and quantized (a process that lowers numeric precision to make it lighter), and then delivered to the device through a [firmware](/guides/what-is-firmware/) update. If anything along the way has been tampered with, both the model reaching the product and the development machines are at risk.
+
+The same pattern as the [xz backdoor](/guides/xz-backdoor/), which happened in a software component, exists for AI models too. This article focuses in particular on model files that "run code just by being loaded". Extracting models from devices is covered in [Edge AI model extraction](/guides/edge-ai-model-extraction/), and holes in the LLM runtime inside devices in [On-device LLM security](/guides/on-device-llm-security/).
+
+## Where does the AI model supply chain begin and end?
+
+MITRE ATLAS (a knowledge base of techniques for attacking AI) calls this technique "AI Supply Chain Compromise" (AML.T0010) and divides the targets into four: hardware, AI software, data and models ([ATLAS data](https://github.com/mitre-atlas/atlas-data)). Applied to a device manufacturer's workflow, it looks like this.
+
+<Compare caption="The path by which an AI model reaches a device, and how each part is targeted (based on MITRE ATLAS and OWASP)">
+
+| Stage | Examples | What can happen |
+| --- | --- | --- |
+| Data | Training data, labels | Tampering that makes the model err on specific inputs (backdoors) |
+| Models | Public pretrained models, fine-tuning adapters (LoRA) | Code runs on load, hidden backdoors |
+| AI software | Loading, conversion and quantization tools | Development machines are compromised through tool vulnerabilities |
+| Distribution | Model updates to devices | A model swapped in transit gets into the device |
+
+</Compare>
+
+OWASP's "[LLM03:2025 Supply Chain](https://genai.owasp.org/llmrisk/llm032025-supply-chain/)" lists, in the same framework, weak provenance (model cards do not guarantee provenance), malicious LoRA adapters, abuse of shared services for merging and converting models, and tampering with models on devices.
+
+## Why are pickle model files dangerous?
+
+pickle is a format for saving and restoring Python objects. It has long been used for saving PyTorch models too. The [official Python documentation](https://docs.python.org/3/library/pickle.html) warns at the very top that **pickle is not secure, and unpickling malicious data can run arbitrary code**, and asks that data from untrusted sources never be unpickled.
+
+The reason is that the contents of a pickle are "a sequence of instructions". According to [Hugging Face's documentation](https://huggingface.co/docs/hub/security-pickle), on restore, an instruction that loads a function (GLOBAL, STACK_GLOBAL) and an instruction that calls it (REDUCE) are executed in order. If this combination points to a function that invokes system commands, code runs just by opening the file. In other words, **model files must be treated as "programs", not "data".**
+
+## What do published cases show?
+
+- **Malicious models on public hubs**: In February 2024, JFrog [reported](https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoor/) finding about 100 malicious models on Hugging Face. The PyTorch model it described connected to a fixed destination when loaded, allowing the machine to be controlled from outside. It also pointed out that the hub's scanning flags dangerous models but does not block downloads.
+- **Models that slip past scanning**: In February 2025, ReversingLabs reported a technique it called "[nullifAI](https://www.reversinglabs.com/blog/rl-identifies-malware-ml-model-hosted-on-hugging-face)". By using an unusual compression format and deliberately breaking the pickle stream partway through, the scanning tool stopped with an error, while the malicious code before the break still ran on load. The models were removed within 24 hours of the report, and the scanning tool was fixed.
+- **Holes in safe settings**: PyTorch's `torch.load` has a `weights_only=True` setting that restricts which types can be loaded. A vulnerability that still allowed code to run was published as [CVE-2025-32434](https://github.com/pytorch/pytorch/security/advisories/GHSA-53q9-r3pm-6pq6); versions up to 2.5.1 were affected, and it was fixed in 2.6.0.
+- **Formats other than pickle**: Keras also had a vulnerability where loading a model could run arbitrary code ([CVE-2024-3660](https://github.com/advisories/GHSA-x4wf-678h-2pmq), severity Critical). Changing the format does not end the problem.
+
+## How far can "safe loading" be trusted?
+
+Here are the defenses side by side with their limits.
+
+<Compare caption="Main defenses and their limits (based on each official document)">
+
+| Defense | What it does | Limits |
+| --- | --- | --- |
+| safetensors | Stores only arrays of numbers and runs no code on load ([safetensors documentation](https://huggingface.co/docs/safetensors/index)) | Cannot prevent backdoors inside the model |
+| `weights_only=True` in `torch.load` | Restricts loadable types. Default since 2.6.0 ([PyTorch 2.6.0 release notes](https://github.com/pytorch/pytorch/releases/tag/v2.6.0)) | Older versions had a hole |
+| Hub scanning | Lists the functions called in a pickle and flags suspicious ones | Hugging Face itself says it is "not perfect" |
+| Verifying provenance | Uses hashes and signatures to confirm the author and that contents are unchanged | Whether the author itself can be trusted needs a separate judgment |
+
+</Compare>
+
+No single one is enough. The basics are to layer **formats that contain no code, provenance checks and up-to-date tools**. Holes in the code that parses device-oriented formats such as ONNX and TFLite are covered in [Model file parsing vulnerabilities](/guides/model-file-parsing/).
+
+## What should device manufacturers check?
+
+<Steps>
+  <Step title="List the models and tools you use">
+    Record each model's source, version and hash, and the versions of the tools used for conversion and quantization, just as with an [SBOM](/guides/sbom/) (software bill of materials). OWASP recommends keeping this as an AI BOM (AI bill of materials).
+  </Step>
+
+  <Step title="Standardize on formats that contain no code">
+    Convert to safetensors or similar at intake, and keep pickle files out of the product pipeline. Do the conversion itself in a disposable environment cut off from the network.
+  </Step>
+
+  <Step title="Verify provenance and contents">
+    Record the hash of each downloaded model, and verify the author's signature if one is published. Treat fine-tuning adapters (LoRA) the same way.
+  </Step>
+
+  <Step title="Sign the path that delivers models to devices">
+    Sign models just like firmware, and verify them on the device before use ([Firmware signing](/guides/firmware-signing/)). For encryption on the device, see the [article on model protection](/guides/on-device-model-protection/).
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="When examining malicious models">
+
+Do not load suspicious models on your everyday development machine. Read the contents with tools that do not execute them (such as Python's pickletools), or handle them in an isolated environment. This article introduces defensive thinking and does not describe how to build attacks.
+
+</Callout>
+
+<KeyPoints title="Summary" items={["Treat AI model files as programs, not data","pickle can run code just by being loaded","Gaps have been found in both public hub scanning and safe loading settings","Layer formats that contain no code, provenance checks and a bill of materials","Protect the path that delivers models to devices with signatures, just like firmware"]} />

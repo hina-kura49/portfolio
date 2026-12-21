@@ -1,0 +1,127 @@
+---
+title: "What is ChipWhisperer: how the tool for testing power analysis and fault injection works"
+description: >-
+  What ChipWhisperer is, checked against NewAE's official documentation and repository. Explains the roles of the capture board and target board, the differences between models, what changed in 7.0, and how to use it to check the protections of your own chips.
+definition: >-
+  ChipWhisperer is an open-source toolchain made by NewAE Technology for testing power analysis (inferring secrets from power consumption) and fault injection (disturbing voltage or clock to cause malfunctions). It consists of a measuring board, a target board to test against, and Python software.
+keyPoints:
+  - "ChipWhisperer is used by combining a capture board (the side that measures and disturbs) with a target board (the device under test)"
+  - "According to the official documentation, every model can do power analysis and glitching (fault injection). However, the Nano cannot do clock glitching"
+  - "The software is a Python package; the latest is 7.0.0 (December 2026). It requires Python 3.11 or later"
+  - "Jupyter notebooks for learning and an online course (SCA101) are available"
+  - "It can be used before shipping to test how strong your own chips' cryptographic processing and readout protection checks are"
+faq:
+  - q: "How is ChipWhisperer different from an oscilloscope?"
+    a: >-
+      According to the official documentation, because ChipWhisperer can capture in sync with the target's clock, attacks tend to succeed even at much lower sampling rates than an ordinary oscilloscope needs. It also combines glitch insertion features and analysis software.
+  - q: "Which model should I choose?"
+    a: >-
+      The official documentation describes the Nano as the cheapest option but notes it has many limitations, which matter especially when targeting chips other than NewAE's. It describes the Husky as having better analog performance than the other models and being easier to use with fast-clocked chips. The Pro has been discontinued.
+  - q: "Can I test the chips in my own products too?"
+    a: >-
+      Yes, but it takes preparation. You often need to rework the board, for example to make the target's power line measurable or to provide a trigger (the signal to start measuring). Learning the procedure on the included target board first is the quickest route.
+  - q: "What changed in ChipWhisperer 7.0?"
+    a: >-
+      According to the README, the project storage format changed to one that uses Zarr, the analysis package (Analyzer) was rewritten and made faster, and captured traces are now returned as integers. It advises using the v6.1.0 tag if you need the previous API.
+keywords:
+  - "what is ChipWhisperer"
+  - "how to use ChipWhisperer"
+  - "ChipWhisperer Husky"
+  - "power analysis tool"
+  - "glitching tool"
+---
+
+[Side-channel attacks](/guides/side-channel-attack/) and [fault injection](/guides/fault-injection/) are attacks that are hard to grasp just by reading about them. Actually measuring waveforms and inserting glitches shows you what leaks and where things break easily. ChipWhisperer is a widely used tool for this. This article explains what ChipWhisperer is, what models exist, and what it can be used for.
+
+The contents were checked against the README of the [ChipWhisperer GitHub repository](https://github.com/newaetech/chipwhisperer), the 7.0.0 release notes, and the documentation in the repository.
+
+<Terms>
+  <Term name="Power analysis">
+    An attack that measures changes in a chip's power consumption to infer the values (such as keys) it is processing.
+  </Term>
+
+  <Term name="Glitch">
+    Briefly disturbing the supply voltage or clock to make a chip skip instructions or miscalculate. A type of fault injection.
+  </Term>
+
+  <Term name="Trigger">
+    A signal that determines when to start measuring or when to insert a glitch.
+  </Term>
+</Terms>
+
+## What kind of tool is ChipWhisperer?
+
+The README describes ChipWhisperer as "an open source toolchain dedicated to hardware security research". It is split into three layers.
+
+- Hardware: the "capture board" that measures and disturbs, and the "target board" under test. The schematics and board designs are published
+- [Firmware](/guides/what-is-firmware/): USB control for the capture board, FPGA logic for fast capture, and example programs that run on the target board
+- Software: a Python package that controls the hardware (Capture) and a package that analyzes captured traces (Analyzer)
+
+The comparison page of the official documentation states that ChipWhisperer "focuses on [power analysis](/guides/power-analysis/) and voltage and clock glitching".
+
+## How do the capture board and target board divide the work?
+
+The capture board measures the target board's power consumption and inserts glitches at set times. The target board carries a microcontroller programmed with the processing you want to test (such as cryptographic computation or password checking).
+
+According to the official documentation, every capture board can capture in sync with the target's clock. **This makes attacks more likely to succeed even at much lower sampling rates than an ordinary [oscilloscope](/guides/oscilloscope-basics/) would need.**
+
+## What differs between models?
+
+The main differences, taken from the comparison page of the official documentation, are shown in the table.
+
+<Compare caption="Main differences between capture boards (from the official documentation, “Overview and Comparison”)">
+
+| Model | Capture performance (ADC) | Clock glitching | Positioning in the documentation |
+| --- | --- | --- | --- |
+| Husky Plus | 12-bit, 250 MS/s | Yes | Higher-end version of the Husky |
+| Husky | 12-bit, 200 MS/s | Yes | Better analog performance, easier to use with fast chips |
+| Lite | 10-bit, 105 MS/s | Yes | No continuous transfer of captures to the PC (streaming) |
+| Nano | 8-bit, 20 MS/s | No (voltage glitching is possible) | Cheapest, but with many limitations |
+| Pro | — | — | Discontinued, replaced by the Husky and Husky Plus |
+
+</Compare>
+
+The documentation also states that because the Husky's glitch resolution is not tied to the target's clock, it can insert more precise and stable glitches. The tool for injecting faults with electromagnetic pulses is a separate NewAE product (ChipSHOUTER) with its own documentation.
+
+## How is the software used?
+
+The software is the Python package `chipwhisperer`. As of December 2026, the latest is 7.0.0 (1 December 2026), and according to the PyPI information it requires Python 3.11 or later. The Linux instructions follow a flow of installing it into a virtual environment (a Python environment kept separate so it does not conflict with other packages) and operating it from Jupyter notebooks.
+
+<CodeBlock title="Connecting to the capture board from Python (example from the official documentation)">
+
+```python
+import chipwhisperer as cw
+scope = cw.scope()
+```
+
+</CodeBlock>
+
+In 7.0, according to the README, the project storage format changed to one that uses Zarr, and the package responsible for power analysis computation (CPA) was rewritten and made much faster. Captured traces are now returned as integers by default. **Procedures and notebooks written for the previous API may not work as is.** The README advises using the v6.1.0 tag if you need the previous API.
+
+As learning materials, Jupyter notebook labs and an online course, SCA101, are published. The README introduces SCA101 as a new online course launched together with 7.0.
+
+The 7.0.0 release notes also list a major rework of capture capacity on the Husky and Husky Plus, improvements to serial communication in the capture board firmware, and the addition of a script for quick installation on Linux. If your procedures or teaching materials are for the 6.x series, match the version before using them, or adapt them using the 7.0 documentation.
+
+## What is it used to check in an assessment?
+
+It is used before shipping to test how well your own chips and processing withstand physical attacks.
+
+<Steps>
+  <Step title="Decide which processing is targeted">
+    Choose processing that would cause problems if broken, such as cryptographic computation using keys, checking passwords or signatures, or the checks for [readout protection](/guides/efuse-readout-protection/) and [secure boot](/guides/secure-boot/).
+  </Step>
+
+  <Step title="Check the procedure on the included target">
+    Run the same kind of processing on the included target board, and learn how to measure and how to insert glitches.
+  </Step>
+
+  <Step title="Test on your own board">
+    Rework the board, for example to make the power line measurable or to output a trigger, and try the same measurement and insertion methods. If leaks or malfunctions are found, add countermeasures (such as making processing time constant or performing checks twice) and test again.
+  </Step>
+</Steps>
+
+<Callout kind="warning" title="Only on your own devices or devices you are authorized to test">
+  Trying fault injection or power analysis on another company's chips or devices can violate contracts or laws. Glitches and board rework can also damage the device. Do this only on your own products or on devices you have permission to test.
+</Callout>
+
+<KeyPoints title="Summary" items={["ChipWhisperer is NewAE's open-source toolchain for testing power analysis and fault injection","It combines a capture board and a target board, operated from Python","Performance differs by model; the Nano cannot do clock glitching, and the Pro has been discontinued","The API changed in 7.0, so check the version before using older procedures"]} />

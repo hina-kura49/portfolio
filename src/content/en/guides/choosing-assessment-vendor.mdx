@@ -1,0 +1,106 @@
+---
+title: "How to choose an IoT security assessment vendor: 8 points to check before you commission one"
+description: >-
+  What to check when choosing a company to assess your IoT devices. From scope and methods, sample reports and severity ratings to retesting, handling of test units and information, and how to use public lists, set out from the buyer's point of view.
+definition: >-
+  Choosing an IoT assessment vendor means first deciding which parts of your device you want checked and by what methods, and then asking each company the same questions about whether they can take that on, how they report results, and how they handle test units and information.
+keyPoints:
+  - "Deciding first \"what you want checked\" lets you compare each company's answers on the same scale"
+  - "In device assessments, the companies that can take the work on differ depending on whether they look at the board and firmware or only at communications and apps"
+  - "Check sample reports, severity ratings and how retests are handled before looking at the quoted price"
+  - "Public lists can be used as a starting point, but being listed is not a guarantee of quality"
+faq:
+  - q: "Is there a list of assessment companies that conform to the METI standards?"
+    a: >-
+      Yes. IPA publishes a list of services that conform to METI's "Information Security Service Standards", with categories such as "Vulnerability Assessment Services" and "Device Verification Services". However, IPA states that being on the list is not a guarantee by IPA.
+  - q: "Should we choose the company with the cheapest quote?"
+    a: >-
+      Price alone does not allow comparison. If the scope, methods, report format and whether retesting is included differ, the content differs even under the same name of "assessment". Compare after aligning the scope and conditions.
+  - q: "We are worried about handing over test units. What should we check?"
+    a: >-
+      Check whether the contract states the scope of permitted analysis, how test units and information are stored, returned or disposed of, how reports are handled, and who on the assessment team is involved. For unreleased products, also sign a confidentiality agreement first.
+keywords:
+  - "how to choose an IoT security assessment vendor"
+  - "IoT penetration testing company"
+  - "hardware security assessment vendor comparison"
+---
+Choosing an IoT assessment vendor means first deciding which parts of your device you want checked and by what methods, and comparing each company's answers to the same questions. Assessment companies differ both in the targets they are good at and in how they report results. If you collect quotes without deciding what to ask, you will not be able to tell why the prices differ.
+
+This article neutrally lists the points the buyer should check. How to think about cost and duration is covered separately in the [article on cost](/guides/iot-assessment-cost/), and the difference between vulnerability assessments and penetration tests in the [article on the difference](/guides/pentest-vs-vulnerability-assessment/).
+
+## First, decide what you want checked
+
+Deciding the following three things internally before looking for a company makes comparison easier.
+
+- **Purpose.** Is it a check before shipping, a record to submit to business partners or for certification, or a check on concerns about a product already shipped?
+- **Target.** How much of the following: the device itself (board and [firmware](/guides/what-is-firmware/)), wireless, the [companion app](/guides/iot-companion-app/), and the [cloud API](/guides/iot-cloud-api/)
+- **Information you can provide.** Whether you can hand over design documents or source code ([the difference between black box and white box](/guides/black-box-white-box/))
+
+How to decide the scope is covered in detail in the [article on assessment scope](/guides/assessment-scope/).
+
+## 8 points to check with each company
+
+Ask every company the same questions. Judge whether the answers are good by whether they fit your purpose.
+
+<Compare caption="Points to check with IoT assessment companies">
+
+| Point to check | Example question | Why it matters |
+| --- | --- | --- |
+| 1. Target | Do you take on board and firmware analysis, or only communications and apps? | Whether the inside of the device is examined changes the kinds of problems found |
+| 2. Methods | Which entry points do you examine, and by what methods? Only automated tools, or do people read the results? | With tool output alone, device-specific weaknesses tend to be missed |
+| 3. Report | Can you show us a redacted sample? | How findings are written determines how easy they are to fix |
+| 4. Severity | How do you rate severity? Do you state the reasoning? | It is the basis for deciding the order of fixes |
+| 5. Retest | Do you check after fixes are made? How is the scope decided? | Prevents shipping on the assumption that something was fixed |
+| 6. Test units and information | Scope of permitted analysis, storage, return or disposal, confidentiality agreements | Because you are entrusting unreleased products and designs |
+| 7. People | Who does the hands-on work? Is there a contact who can answer questions promptly? | Reduces rework from questions after the report |
+| 8. Link to regulations | Can results be returned in a form usable as records for the CRA or JC-STAR? | When you plan to use them for certification or to explain to business partners |
+
+</Compare>
+
+Points 1 and 2 show particularly large differences in device assessments. For example, whether a company checks the board's debug ports ([UART](/guides/uart-shell/) and [JTAG](/guides/jtag-swd/)), or [extracts the firmware](/guides/firmware-extraction/) and reads its contents, varies from company to company.
+
+Points 3 and 4 can be checked at once if there is a sample report. The [article on reading reports](/guides/assessment-report/) can be used for what to look at when reading a sample.
+
+## How should public lists be used?
+
+IPA (Information-technology Promotion Agency, Japan) [publishes](https://www.ipa.go.jp/security/service_list.html) a list of services that conform to the "Information Security Service Standards" created by METI (Ministry of Economy, Trade and Industry). Besides "Vulnerability Assessment Services", the categories also include "Device Verification Services", which check devices.
+
+There are two cautions when using it.
+
+- **The list is a starting point, not a guarantee of quality.** IPA states that it does not re-verify conformity with the standards at the time of listing, and that being listed is not a guarantee by IPA.
+- **Companies not on the list are not necessarily worse.** Whether to undergo review is each company's decision.
+
+A practical flow is to widen the candidates using the list, then narrow them down with the 8 points above.
+
+## How should quotes be compared?
+
+Compare quoted prices after aligning the scope and conditions.
+
+<Steps>
+  <Step title="Request with the same wording">
+    Put the purpose, the target device and version, the entry points you want examined, the information you can provide, and the preferred timing on one page, and give the same thing to every company.
+  </Step>
+
+  <Step title="Line up the assumptions behind the quotes">
+    From each company's quote, copy into a table the entry points examined, methods, report format, whether a [retest](/guides/retest/) is included, and duration.
+  </Step>
+
+  <Step title="Ask about the reasons for differences">
+    Where there are large differences in price or duration, ask what is different. Sometimes a misreading of the scope turns up.
+  </Step>
+</Steps>
+
+## What should be checked after commissioning?
+
+Even after choosing a company, there are points worth checking. If discrepancies are noticed only after work starts, both the schedule and the cost tend to shift.
+
+- **Kickoff meeting before starting.** Confirm in writing the scope, version, entry points that may be examined and entry points that will not. If the work touches a live production environment, also decide the times when it may be touched and who to contact if something stops.
+- **Interim communication.** Decide in advance whether you will be told about serious [findings](/guides/findings-management/) without waiting for the report. For findings that affect products already shipped, the sooner you know, the more you can do.
+- **Questions after the report.** Check until when, and through which contact, you can ask questions about the content of findings and how to fix them.
+- **Return of test units and disposal of information.** Check what happens to the test units and the information you provided after the work is finished, and keep a record.
+
+None of these decide whether a company is good or bad; they are points for checking whether it fits the way you work.
+
+What determines cost is covered in the [article on cost](/guides/iot-assessment-cost/), and preparation before commissioning in the [article on preparing to commission an assessment](/guides/assessment-preparation/).
+
+<KeyPoints title="Summary" items={["First decide the purpose, target and information you can provide","Ask every company the same 8 points and judge by whether they fit your purpose","Check sample reports and severity ratings before price","IPA's list can be used as a starting point, but it is not a guarantee of quality","Compare quotes after aligning scope and conditions"]} />

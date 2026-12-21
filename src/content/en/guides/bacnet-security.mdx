@@ -1,0 +1,127 @@
+---
+title: "BACnet security: protecting building systems with BACnet/SC"
+description: >-
+  BACnet security explained in order: why the original BACnet/IP has no protection, how BACnet/SC secures traffic with TLS 1.3 and certificates, common configuration gaps, published vulnerabilities, and what device makers should check, based on the ASHRAE standard addenda.
+definition: >-
+  BACnet security means protecting BACnet, the communication protocol that connects building equipment such as HVAC, lighting and access control, through mutual authentication between devices and encryption of traffic. Because the original BACnet/IP has no protection, it is secured either with BACnet/SC (Secure Connect), which uses TLS 1.3 and certificates, or through network segmentation.
+keyPoints:
+  - "The original BACnet/IP accepts incoming read and write requests without verifying the sender"
+  - "BACnet/SC communicates over TLS 1.3 WebSockets, and devices authenticate each other with certificates"
+  - "Certificates are issued by a certificate authority owned by the building side. Certificates installed at shipment are handled separately from operational certificates"
+  - "The old network security clause (Clause 24) was removed from the standard because it was never widely adopted"
+faq:
+  - q: "When was BACnet/SC added to the standard?"
+    a: >-
+      It was added by Addendum bj to ASHRAE Standard 135-2016 and approved by ASHRAE and ANSI on 18 November 2019. Later addenda added TLS 1.3 cipher suites, procedures for replacing certificates, and authentication and authorization mechanisms.
+  - q: "What changes when you move to BACnet/SC?"
+    a: >-
+      Devices authenticate each other with certificates, and traffic is encrypted with TLS. Devices without certificates cannot join a BACnet/SC network. The network takes a hub-centred form, with devices connecting to the hub.
+  - q: "How should older BACnet devices be protected?"
+    a: >-
+      Make sure they cannot be reached from the internet, separate the building equipment network from the office network, and limit which peers BACnet traffic is allowed to and from. Also plan a migration to BACnet/SC.
+  - q: "Can the BACnet standard be read for free?"
+    a: >-
+      The main standard has to be purchased from ASHRAE. On the BACnet committee's site (bacnet.org), you can read addenda such as Addendum bj, which added BACnet/SC.
+keywords:
+  - "BACnet security"
+  - "BACnet/SC"
+  - "BACnet Secure Connect"
+  - "building management system security"
+---
+
+BACnet is a communication protocol for connecting building equipment such as HVAC, lighting, access control and fire safety, developed by ASHRAE in the US (a society of heating and cooling engineers) as Standard 135. Its purpose is to let building management systems and field control devices talk to each other even when they come from different manufacturers. This article explains BACnet's security mechanisms and the places where gaps tend to appear, based on the standard addenda published on the [BACnet committee's site](https://bacnet.org/addenda/).
+
+<Terms>
+  <Term name="BACnet/IP">
+    The form of BACnet that sends traffic over ordinary networks (UDP/IP). Widely used in today's buildings.
+  </Term>
+
+  <Term name="BACnet/SC (BACnet Secure Connect)">
+    The form of BACnet that sends traffic over WebSockets protected by TLS. Added to the standard in 2019.
+  </Term>
+
+  <Term name="Hub">
+    The centre of a BACnet/SC network, which accepts connections from devices and relays traffic.
+  </Term>
+
+  <Term name="Certificate authority">
+    The role that signs certificates and vouches that "this device is genuine".
+  </Term>
+</Terms>
+
+## Why is the original BACnet weakly protected?
+
+In BACnet/IP, devices accept requests that reach them over the network and return or change values. There is no mechanism to verify the sender of a request, and traffic is not encrypted. As a result, anyone who gets onto the building equipment network can send requests that change setpoint temperatures or how equipment behaves.
+
+The standard once had a network security clause (Clause 24). However, [Addendum by](https://bacnet.org/wp-content/uploads/sites/4/2022/08/Add-135-2016by.pdf), approved in 2019, removed it. The reasons given were that it had gained almost no acceptance in the industry, that it would be used even less once BACnet/SC was added, and that keeping it would cause confusion.
+
+## What does BACnet/SC protect, and how?
+
+BACnet/SC was added by [Addendum bj](https://bacnet.org/wp-content/uploads/sites/4/2022/08/Add-135-2016bj.pdf) (approved 18 November 2019). The key points are as follows.
+
+<Compare caption="Differences between BACnet/IP and BACnet/SC">
+
+| Aspect | BACnet/IP | BACnet/SC |
+| --- | --- | --- |
+| Communication | Sent over UDP within the network | Connects to a hub over WebSockets protected by TLS (direct connections can also be chosen) |
+| Peer authentication | None | Devices authenticate each other with certificates |
+| Encryption | None | Handled by TLS. Built on TLS 1.3 |
+| Keys and certificates | None | Each device is given an operational certificate and private key, and a list of trusted certificate authorities |
+
+</Compare>
+
+Addendum bj requires that, before a device joins the network, it is given **a list of trusted certificate authority certificates** and **a per-device operational certificate and private key**. Operational certificates are signed by a certificate authority managed by the building side. Certificates and keys installed by the manufacturer at shipment are separate from the operational ones and can be treated as part of the factory shipping state.
+
+Further addenda have followed, including Addendum cd (2021), which specified TLS 1.3 cipher suites, Addendum cc (2022), which added procedures for replacing certificates, and Addendum cp (2024), which added authentication and authorization on top of BACnet/SC.
+
+## What are common configuration gaps?
+
+<Compare caption="Gaps commonly found in BACnet devices">
+
+| Gap | What happens |
+| --- | --- |
+| BACnet/IP devices or management interfaces are reachable from the internet | Settings such as HVAC can be read and written from outside |
+| BACnet/IP is left open even after BACnet/SC support is added | An unprotected entry point remains |
+| The same shipping certificate on every unit is also used in operation | If the key is extracted from one unit, the attacker can impersonate other devices |
+| Private keys are generated outside the device and distributed by hand | Keys leak during distribution |
+| Certificate expiry and replacement are not planned for | Building equipment stops when certificates expire, or verification is disabled to keep it running |
+
+</Compare>
+
+Addendum bj lists whether a device can generate its own private key and issue a certificate signing request (CSR) as an item to be stated in the device's description (PICS). The basic rule is that **private keys are generated inside the device and never leave it**. The underlying ideas are covered in "[Factory key provisioning](/guides/factory-key-provisioning/)" and "[Device certificates](/guides/device-certificates/)".
+
+## What published weaknesses are there?
+
+Weaknesses have also been published in BACnet implementations. The open-source BACnet Protocol Stack, in versions up to 0.8.6, has [CVE-2019-12480](https://www.cve.org/CVERecord?id=CVE-2019-12480), where crafted data causes processing to crash and stop. Processing incoming data while trusting its format leads to weaknesses like this.
+
+Like control equipment, building equipment is targeted when it is reachable from the internet. CISA and others list removing control equipment from public networks and segmenting networks as [primary mitigations](https://www.cisa.gov/resources-tools/resources/primary-mitigations-reduce-cyber-threats-operational-technology) (May 2025).
+
+## What should device makers check?
+
+<Steps>
+  <Step title="Decide on BACnet/SC support">
+    Consider BACnet/SC support for new products. If you support it, make it possible to disable BACnet/IP in the settings.
+  </Step>
+
+  <Step title="Provide a procedure for generating keys inside the device and installing operational certificates">
+    Provide, together with the commissioning tools, a procedure for generating the private key inside the device, issuing a signing request and receiving the certificate from the building side's certificate authority.
+  </Step>
+
+  <Step title="Separate shipping certificates from operational certificates">
+    Make sure a device cannot join the operational network using its shipping certificate as is. Also check that operational keys are erased on factory reset.
+  </Step>
+
+  <Step title="Test receive processing with malformed input">
+    Feed in malformed requests and check whether processing stops or overflows ([embedded fuzzing](/guides/fuzzing-embedded/)).
+  </Step>
+
+  <Step title="List the open entry points">
+    List the BACnet listeners and entry points such as management interfaces, and close those that are not needed ([open ports on IoT devices](/guides/iot-open-ports/)).
+  </Step>
+</Steps>
+
+Test only on your own devices or devices you have permission to test. Writing to live building equipment can stop HVAC or access control.
+
+Overall protection of factory equipment is covered in "[Industrial IoT security](/guides/industrial-iot-security/)", and the standards foundation for control equipment in "[IEC 62443](/guides/iec-62443/)".
+
+<KeyPoints title="Summary" items={["The original BACnet/IP does not verify the sender of requests and does not encrypt","BACnet/SC uses TLS 1.3 WebSockets and certificates so devices authenticate each other","Operational certificates are issued by the building side's certificate authority, and private keys are generated inside the device","The old network security clause never caught on and was removed from the standard"]} />

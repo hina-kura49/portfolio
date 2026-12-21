@@ -1,0 +1,131 @@
+---
+title: "Battery storage security: remote control entry points and the JC-STAR requirement for subsidies"
+description: >-
+  Battery storage security covered in order: the entry points most likely to be targeted, published cases (CISA advisories), what manufacturers and installers should check, and the applicable rules (JC-STAR ★1 for DR subsidies, the ERAB guidelines and the EU CRA).
+definition: >-
+  Battery storage security means protecting energy storage systems that store and release electricity, along with the controllers, gateways and cloud services that control them, so that they cannot be taken over to change charging and discharging without permission, be shut down, or be used as a stepping stone for further attacks.
+keyPoints:
+  - "A battery storage system is made up of a battery management system (BMS), a power conditioning system (PCS), an energy management system (EMS) and cloud services"
+  - "Batteries used for demand response (DR) receive charge and discharge instructions from outside, so that path becomes an entry point"
+  - "Published cases include a flaw that allows command injection in a home backup device (CVE-2025-24861)"
+  - "Japan's DR subsidy for home batteries requires main components such as the BMS, PCS and EMS to hold JC-STAR ★1"
+faq:
+  - q: "Do home batteries also need to worry about cyberattacks?"
+    a: >-
+      Yes. Batteries connected to the internet or to grid balancing systems receive charge and discharge instructions from outside. In February 2025, the US CISA issued an advisory about a flaw allowing command injection in a home backup device.
+  - q: "Do battery subsidies have security requirements?"
+    a: >-
+      Yes. The call for applications for the home battery DR subsidy (FY2025 supplementary budget) requires the main control components, such as the BMS, PCS and EMS, to hold JC-STAR ★1. Check the latest call for applications before applying.
+  - q: "Where should battery manufacturers start?"
+    a: >-
+      Start by mapping the paths through which charge and discharge instructions arrive from outside, and checking who can do what to which device. Then look for fixed passwords or keys shared across all units, and check whether updates are signed.
+keywords:
+  - "battery storage security"
+  - "battery energy storage cybersecurity"
+  - "home battery cyberattack"
+  - "battery JC-STAR"
+---
+
+Home batteries that store daytime electricity for use at night, often combined with solar power, and large energy storage systems used for grid balancing are on the rise. These batteries often operate on instructions from outside such as "charge now" or "discharge now", and if that instruction path is not protected, they can be manipulated without permission. This article covers the entry points most likely to be targeted in battery storage, published cases, what manufacturers and installers should check, and the applicable rules.
+
+<Terms>
+  <Term name="BMS (Battery Management System)">
+    A management device that monitors battery voltage, temperature and state of charge to keep the battery safe.
+  </Term>
+
+  <Term name="PCS (Power Conditioning System)">
+    A device that converts between the battery's DC and the AC of the home or the grid. It is sometimes integrated with the solar inverter.
+  </Term>
+
+  <Term name="EMS (Energy Management System)">
+    An energy management system that decides when to charge and when to discharge. In homes it is often called a HEMS.
+  </Term>
+
+  <Term name="DR (Demand Response)">
+    Changing how consumer-side equipment operates to match electricity supply and demand. Batteries change their charging and discharging on instructions from outside.
+  </Term>
+</Terms>
+
+## Which parts of battery storage are most likely to be targeted?
+
+A battery may look like a single box, but inside, the BMS, PCS, EMS and gateway are connected to the cloud services of the manufacturer or an aggregator (a business that coordinates many devices together).
+
+<Compare caption="Entry points most likely to be targeted in and around battery storage">
+
+| Entry point | What can happen | Main protections |
+| --- | --- | --- |
+| Instructions from the cloud or an aggregator | Many batteries can be made to charge or discharge at once | Verifying the sender of instructions, checking permissions, limiting the scope of instructions |
+| Gateway or PCS management interfaces | Takeover through command injection | Input validation, authentication, not exposing them directly to the internet |
+| Device-to-device communication (such as Modbus) | False values or instructions are injected | Keeping traffic where it cannot be reached from outside, filtering through a protocol converter |
+| Fixed passwords and keys shared across all units | Every device of the same product can be accessed | Unique keys and passwords per device |
+| BMS settings | Charging and discharging outside the safe range | A design that does not rely on software alone for the safe range |
+
+</Compare>
+
+Cloud weaknesses are covered in "[IoT cloud API vulnerabilities](/guides/iot-cloud-api/)", fixed passwords in "[Hardcoded credentials](/guides/hardcoded-credentials/)", and device-to-device communication in "[Modbus security](/guides/modbus-security/)".
+
+### Do not rely on software alone for safety protection
+
+Batteries store large amounts of energy. If one is taken over and made to operate outside the BMS's safe range, it may be damaged or overheat. Design the shutdown mechanisms related to battery safety so that they do not rely solely on software settings that can be rewritten over the network.
+
+## What published cases are there?
+
+The following are cases confirmed through [CVE](/guides/cve/) records and announcements by government agencies.
+
+### A flaw allowing command injection in a home backup device (2025)
+
+On 13 February 2025, the US CISA issued an advisory about a battery backup device that connects to the home's power grid ([ICSA-25-044-17](https://www.cisa.gov/news-events/ics-advisories/icsa-25-044-17)). It covered three vulnerabilities, including CVE-2025-24861 (command injection). At the time of the advisory no fix had been released, and CISA recommended disabling the communication function. This is an example of showing installers steps they could take themselves until a fix was available.
+
+### Flaws in surrounding devices also reach the battery
+
+Many flaws have also been published in the solar inverters combined with batteries and in their cloud services. For example, the SUN:DOWN report in March 2025 found 46 flaws in inverters and their clouds. See "[Solar inverter security](/guides/solar-inverter-security/)" for details.
+
+## What should manufacturers check?
+
+<Steps>
+  <Step title="Map the instruction paths">
+    Write down the route by which charge and discharge instructions travel from the cloud, aggregators, apps and the HEMS to the BMS or PCS.
+  </Step>
+
+  <Step title="Narrow the paths that allow bulk control">
+    Avoid designs where a single account or a single key can send instructions to many batteries. Verify the sender of instructions, and set upper limits on how much and how widely settings can be changed at once.
+  </Step>
+
+  <Step title="Eliminate fixed secrets and close ports">
+    Use unique keys and passwords per device. Check that maintenance ports and non-IP device-to-device communication are not exposed where they can be reached from outside.
+  </Step>
+
+  <Step title="Deliver signed updates and keep fixing for the long term">
+    Batteries are used for more than 10 years. Provide signed updates and a contact point for receiving vulnerability reports.
+  </Step>
+</Steps>
+
+## What should installers and owners watch out for?
+
+- **Keep the [firmware](/guides/what-is-firmware/) up to date.** Ask the installer whether updates are available for each of the battery, the PCS and the gateway
+- **Change the default passwords.** Check that the passwords for the management interface and app have not been left as they were at installation
+- **Do not expose the management interface directly to the internet.** If it is visible, consult the installer or the manufacturer
+- **When an advisory is issued, take the recommended steps.** Follow guidance such as disabling the communication function until a fix is released
+
+<Callout kind="warning" title="Only on your own equipment or devices you are authorised to test">
+  Investigate a battery's communication or settings only on your own equipment or devices you have permission to test. Batteries store large amounts of energy, so incorrect operation can lead to accidents.
+</Callout>
+
+## What rules apply to battery storage?
+
+<Compare caption="Main rules relevant to battery storage">
+
+| Rule | What it requires |
+| --- | --- |
+| Home battery DR subsidy (FY2025 supplementary budget) | JC-STAR ★1 for the main control components such as the BMS, PCS and EMS. Non-IP devices obtain it in a configuration that includes a protocol converter, and newly installed HEMS gateways and similar also need ★1 |
+| Cybersecurity Guidelines for ERAB (Energy Resource Aggregation Business) | Protection of the businesses and devices involved in coordinating many devices together |
+| EU CRA | Security of products with digital elements. Applies in full from 11 December 2027 |
+| EU network code for the electricity sector (2024/1366) | Measures and risk assessment for entities involved in cross-border electricity flows |
+
+</Compare>
+
+The subsidy requirements were checked in the implementing body's [call for applications (version 1.1, 26 March 2026)](https://dr-battery.sii.or.jp/r7h/assets/doc/aggregator/R7r_dr_ess_kateiyoukouboyouryou.pdf). What ★1 involves is explained in "[JC-STAR ★1](/guides/jc-star-level1/)". Subsidy requirements change every fiscal year, so read the latest call for applications before applying.
+
+In the [text of the EU CRA](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng), the list of "important products with digital elements" (Annex III) has no entry for batteries or inverters, while the list of "critical products with digital elements" (Annex IV) includes smart meter gateways. For product categories, see "[CRA product classes](/guides/cra-product-classes/)". Smart meters are covered in "[Smart meter security](/guides/smart-meter-security/)". This article is not legal advice, so confirm with a specialist which category your products fall into.
+
+<KeyPoints title="Summary" items={["A battery storage system combines a BMS, PCS, EMS and cloud services, and the path for charge and discharge instructions from outside is an entry point","Published cases include a flaw allowing command injection in a home backup device (CVE-2025-24861)","Manufacturers should narrow the paths that allow bulk control, eliminate fixed secrets and not rely on software alone for safety protection","Japan's DR subsidy for home batteries requires the main control components to hold JC-STAR ★1"]} />

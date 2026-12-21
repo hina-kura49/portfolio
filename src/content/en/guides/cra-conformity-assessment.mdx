@@ -1,0 +1,110 @@
+---
+title: "CRA conformity assessment: products that can self-assess, and products that need a notified body"
+description: >-
+  CRA conformity assessment explained by the procedures available for each category (Module A, B+C, H, European certification), what notified bodies check, how testing is done, and what happens after a substantial modification. It also sets out the order of preparation.
+definition: >-
+  CRA conformity assessment is the procedure by which a manufacturer shows that a product and its vulnerability handling processes meet the essential requirements of Annex I. The routes are self-assessment (Module A), Modules B+C and H involving a notified body, and European cybersecurity certification (Article 32).
+keyPoints:
+  - "Default products can be self-assessed. Important products in Class I can be self-assessed only when harmonised standards and the like are applied in full"
+  - "Class II and critical products need a notified body or European certification"
+  - "Notified bodies test samples, not just documents, and periodically audit the vulnerability handling processes too (B+C)"
+  - "Units placed on the market after December 11, 2027 need assessment, even for older models"
+  - "The testing method is not prescribed. It can be done in your own lab or at an external lab"
+faq:
+  - q: "Does CRA conformity assessment always have to go to an external body?"
+    a: >-
+      No. Default products that are neither important nor critical can use Module A, where the manufacturer checks and declares conformity itself. Class I can also be self-assessed if harmonised standards, common specifications or European certification at assurance level "substantial" or higher are applied in full (Article 32(1)-(2)).
+  - q: "If we self-assess, do we not need to test?"
+    a: >-
+      No. The European Commission's CRA FAQ (6.1) requires that, even under Module A, conformity with the essential requirements be checked through testing or similar means. No testing method is prescribed, but the results go into the technical documentation.
+  - q: "What happens if we update the firmware after a notified body assessment?"
+    a: >-
+      If it amounts to a substantial modification, the product is assessed again by the same or a different notified body. A change that does not affect conformity with the requirements does not need reassessment (FAQ 6.2).
+  - q: "Are the costs lower for SMEs?"
+    a: >-
+      Article 32(6) requires that, when setting fees for conformity assessment, the specific interests and needs of microenterprises, SMEs and start-ups be taken into account and fees reduced proportionately. The actual amount depends on the notified body.
+keywords:
+  - "CRA conformity assessment"
+  - "CRA self-assessment"
+  - "CRA notified body"
+  - "CRA module B+C"
+  - "CRA Article 32"
+---
+CRA conformity assessment is the procedure for showing that a product itself and its vulnerability handling processes meet the essential requirements of Annex I of the EU [Cyber Resilience Act](/guides/cra-overview/) (CRA, [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). If the outcome is positive, you draw up an EU declaration of conformity, affix the CE marking and can sell the product.
+
+The three modules themselves are tabulated in [What is CE marking](/guides/ce-marking/). This article focuses on "which procedure does our product need, and what should we prepare". The legal text was checked against Article 32 and Annex VIII, and the practice against the European Commission's [CRA FAQ](https://ec.europa.eu/newsroom/dae/redirection/document/122331) (Chapter 6). This is not legal advice, so check individual decisions with an expert.
+
+## Which products need which procedure?
+
+The procedures available are set per category. How to tell the categories apart is covered in [CRA important product classes](/guides/cra-product-classes/).
+
+<Compare caption="Conformity assessment procedures available per category (based on Article 32(1)-(5) of the Regulation)">
+
+| Category | Self-assessment (A) | Notified body (B+C, H) | European certification |
+| --- | --- | --- | --- |
+| Default products | Available | Available | Available if one exists |
+| Important products, Class I | Only when harmonised standards, common specifications or certification at level substantial or higher are applied in full | One of these is required if the above are not used | Available at level substantial or higher |
+| Important products, Class II | Not available | One of these is required | Available at level substantial or higher |
+| Critical products | Not available | One of these is required until a delegated act makes certification mandatory | Used once a delegated act makes it mandatory |
+
+</Compare>
+
+There is one exception. Open-source software that falls into an Annex III category can use self-assessment even in Class I or II, provided the technical documentation is made public when it is placed on the market (Article 32(5)). Details are in [The CRA and open source](/guides/cra-open-source/).
+
+For Class I devices, what matters is whether harmonised standards are available. As explained in [What are harmonised standards](/guides/harmonised-standards/), the CRA's harmonised standards are not all in place yet. Depending on when they are published in the Official Journal, you either can self-assess or need to book a notified body.
+
+## What does a notified body check?
+
+A notified body is a third-party assessment body designated by a member state, and the list can be viewed in the European Commission's NANDO database. According to the FAQ, each procedure checks the following.
+
+<Compare caption="What the procedures involving a notified body cover (based on the European Commission's CRA FAQ 6.2 and 6.3)">
+
+| Aspect | Module B+C | Module H |
+| --- | --- | --- |
+| What is assessed | The design of one product (technical documentation and one sample) | The entire quality system from design to production |
+| Testing | Not just documents: the notified body or an external lab tests the product | The manufacturer tests within the system, and the notified body checks periodically |
+| Result | EU-type examination certificate (validity period set by the notified body) | Approval of the quality system. The notified body's number is added next to the CE marking |
+| After sale | The notified body periodically audits the vulnerability handling processes | Surveillance of the system continues |
+| New products | Each product is assessed | The procedure can be lighter by extending the scope of the system |
+
+</Compare>
+
+Under B+C, the production process is not part of the notified body's assessment. Making sure production units are built as designed is the manufacturer's responsibility (FAQ 6.2). H is said to suit companies with many product types or frequent updates.
+
+## How should testing be done?
+
+The CRA does not prescribe a testing method (FAQ 6.5). Following harmonised standards or technical specifications is the norm, testing can be done in your own lab or at an external lab, and there are no special requirements for the lab. The responsibility, however, lies with the manufacturer. During inspections, authorities may test using the same method as the manufacturer, or a different one if there is reason to. The FAQ also notes that, unlike other fields, security testing does not have a single definitive outcome.
+
+For embedded devices, this means checking things like the [firmware](/guides/what-is-firmware/) contents, debug interfaces, update signatures and default settings on the actual hardware. How to check each item is described in the [article on checking Annex I against firmware](/guides/cra-annex-i-firmware/).
+
+## What needs to be prepared, and by when?
+
+Conformity assessment applies to each unit placed on the market after December 11, 2027. The FAQ (6.4) states that units of older models newly placed on the market after that date are also covered. The rules on notification of conformity assessment bodies have applied since June 11, 2026.
+
+<Steps>
+  <Step title="Decide the category for each product">
+    Decide whether it is default, Class I, Class II or critical, and narrow down the available procedures using the table above.
+  </Step>
+
+  <Step title="Check whether harmonised standards can be used">
+    For Class I, whether harmonised standards arrive in time decides between self-assessment and a notified body. If they look unlikely to be ready, start looking for a notified body early.
+  </Step>
+
+  <Step title="Assemble the technical documentation and test results">
+    Compile the risk assessment, test reports, [SBOM](/guides/sbom/) and so on in the form set out in Annex VII. For the contents, see [CRA technical documentation](/guides/cra-technical-documentation/).
+  </Step>
+
+  <Step title="Undergo assessment and prepare the declaration and CE marking">
+    If the outcome is positive, draw up the EU declaration of conformity and affix the CE marking. It cannot be affixed before a positive outcome.
+  </Step>
+
+  <Step title="Decide the procedure for substantial modifications in advance">
+    Decide who judges, at each update, whether it counts as a substantial modification. If it does, reassessment is needed.
+  </Step>
+</Steps>
+
+## Summary
+
+- Default products can be self-assessed, Class I can be self-assessed if harmonised standards and the like are applied in full, and Class II and critical products need a notified body or European certification.
+- Notified bodies go as far as testing samples and auditing vulnerability handling after sale.
+- Units placed on the market after December 11, 2027 are covered even for older models. Settle the category and the outlook for harmonised standards first.

@@ -1,0 +1,104 @@
+---
+title: "Attacks on autonomous driving perception: how lane detection, tracking and localization are targeted"
+description: >-
+  Autonomous driving perception is split into several stages: detection, tracking, lane detection, localization and sensor fusion. Drawing on peer-reviewed research, this guide covers which attacks papers have demonstrated at each stage and what developers should check.
+definition: >-
+  An attack on autonomous driving perception makes one of the stages by which a vehicle understands its surroundings (object detection, tracking, lane detection, localization or sensor fusion) go wrong using road patterns, images or fake radio signals, so as to change how the vehicle drives.
+keyPoints:
+  - "Perception is split into several stages, and attacks differ in target and technique at each stage"
+  - "One study used patterns on the road surface to throw off lane detection and make a vehicle leave its lane in under a second"
+  - "The real danger cannot be understood without testing beyond detection, including tracking and localization"
+  - "Even with sensor fusion, attacks that target all inputs at once, and attacks that exploit gaps in the fusion mechanism, have been demonstrated"
+  - "Defenses should connect three areas: functional safety, SOTIF and cybersecurity"
+faq:
+  - q: "Does combining multiple sensors prevent attacks on perception?"
+    a: >-
+      Not on its own. There is research that used GPS spoofing to push a localization system fusing GPS with other sensors off the road, and research that created a 3D object invisible to both camera and LiDAR at the same time. Fusion is a foundation for defense, but the fusion mechanism itself also needs to be tested.
+  - q: "Do the attacks in research happen on real roads?"
+    a: >-
+      Most papers demonstrate attacks using real-vehicle recordings, simulators or test tracks, and do not show cases of abuse on public roads. However, some techniques, such as road patterns or advertising screens, need no special equipment, so they are worth considering at the design stage.
+  - q: "Are attacks on perception within the scope of UN R155?"
+    a: >-
+      UN R155 is a regulation that requires a system for managing vehicle cybersecurity and a risk assessment for each vehicle type. Which attacks are included in the assessment, and to what extent, is decided by the manufacturer's risk assessment. See the article on ISO/SAE 21434 and UN R155 for details.
+keywords:
+  - "autonomous driving perception attacks"
+  - "autonomous vehicle security research"
+  - "sensor fusion attack"
+---
+An attack on autonomous driving perception makes one of the stages by which a vehicle understands its surroundings go wrong, so as to change how it drives. Signals received by cameras and LiDAR (a sensor that measures distance by emitting light) pass through several stages of processing, namely object detection, tracking, lane detection, localization and sensor fusion, before they reach steering and braking decisions.
+
+Putting stickers on stop signs is covered in the [article on physical adversarial examples](/guides/adversarial-examples-physical/), and injecting fake points into LiDAR in the [article on sensor spoofing](/guides/sensor-spoofing/). This article places those on a map of "which stage the attack targets" and introduces research that reached the later stages. For the overall approach, also see the [Physical AI security article](/guides/physical-ai-security/).
+
+## How is autonomous driving perception structured?
+
+Broadly, it is split into the following stages. Each stage is targeted differently.
+
+<Compare caption="Perception stages and demonstrated attacks (compiled from each paper)">
+
+| Stage | What it does | Examples of demonstrated attacks |
+| --- | --- | --- |
+| Sensors | Turn light, radio waves and sound into signals | Fake points in LiDAR, GPS spoofing ([sensor spoofing](/guides/sensor-spoofing/), [GPS spoofing](/guides/gnss-spoofing/)) |
+| Detection | Find objects in images or point clouds | Stickers on signs, projected phantoms |
+| Tracking | Link objects between the previous frame and the current one, and estimate motion | Shifting an object's position with a few frames of false detections |
+| Lanes | Find the lane being driven and keep to its center | Patterns placed on the road surface |
+| Localization | Determine where the vehicle is on the map | Shifting the fused position with GPS spoofing |
+| Fusion | Combine the results of multiple sensors | Objects that hide from all sensors at once |
+
+</Compare>
+
+What matters is that **an error in an earlier stage does not necessarily become a driving error in a later stage**. Tracking and fusion are designed in the first place to absorb temporary errors. So testing only the detection stage does not measure the danger, and conversely, attacks that know how the later stages work can be effective with little effort.
+
+## Can road patterns make a vehicle leave its lane?
+
+"[Dirty Road Can Attack](https://www.usenix.org/conference/usenixsecurity21/presentation/sato)" by Sato et al. (USENIX Security 2021) is a study that fooled a function that finds lanes with deep learning and keeps to their center (automated lane centering) using "dirty-looking" patterns placed on the road surface. According to the paper, it succeeded at a rate above 97.5% in 80 real driving scenarios, and in most cases made the vehicle leave its lane in about 0.9 seconds. That is faster than a person can notice and steer back. In simulation and real-vehicle tests, it reports that collisions occurred in all scenarios tested, even with automatic emergency braking enabled.
+
+This study is an example showing that **not only signs but the road surface itself becomes an input**.
+
+## Can a momentary phantom stop a vehicle?
+
+"[Phantom of the ADAS](https://www.nassiben.com/phantoms)" by Nassi et al. (ACM CCS 2020) is an attack using "phantoms" that briefly show objects that do not exist. According to the authors' public page, pedestrians projected onto the road with a projector and signs embedded in digital advertising screens made the Tesla Model X driver assistance stop and made the Mobileye 630 issue false notifications. It states that a stop sign shown on an advertising screen for only 125 milliseconds triggered a stopping action.
+
+The study also presents, as a proposed defense, a mechanism (GhostBusters) that uses four small AI models to check whether what is seen is "real". It shows that designs that decide using cameras alone need **a stage that checks "whether what was seen actually exists"**.
+
+## Does fooling detection for a few frames shift tracking?
+
+"[Fooling Detection Alone is Not Enough](https://iclr.cc/virtual_2020/poster_rJl31TNYPr.html)" by Jia et al. (ICLR 2020, [arXiv version](https://arxiv.org/abs/1905.11026)) is a study that attacked up to and including the tracking stage. Because tracking is robust to detection errors, it estimates that an attack targeting only detection needs a success rate above 98% to change tracking results.
+
+So the authors demonstrated "tracker hijacking", which fools detection in a way tailored to how tracking works. By attacking only 3 frames on average, they could move objects into or out of the vehicle's path, and they report a success rate of nearly 100% (methods targeting only detection reached at most 25%). It is a study showing that **the conclusion changes depending on which stage you evaluate at**.
+
+## Is a vehicle safe if it fuses sensors?
+
+Fusion is a foundation for defense, but there is research that targets the fusion mechanism itself.
+
+- **Localization fusion**: "[Drift with Devil](https://www.usenix.org/conference/usenixsecurity20/presentation/shen)" by Shen et al. (USENIX Security 2020) applied GPS spoofing to a mechanism that determines the vehicle's position by fusing GPS with other sensors. It found that, depending on the state of the fusion, there are moments when GPS errors "take over" the position estimate, and with FusionRipper, which targets those moments, it reports success rates of 97% or more for attacks that push the vehicle off the road and 91.3% for attacks that make it drive into the wrong way, across 6 real recordings.
+- **Object perception fusion**: "[Invisible for both Camera and LiDAR](https://arxiv.org/abs/2106.09249)" by Cao et al. (IEEE S&P 2021) optimized a 3D object that is invisible to both camera and LiDAR at the same time and made it with a 3D printer. It reports success above 90% across different object shapes and fusion settings, and collisions in 100% of cases in simulation using production-grade autonomous driving software.
+
+This means that the assumption "you cannot fool all sensors at once" does not hold as is.
+
+<Callout kind="warning" title="Test only on your own vehicles or in authorized environments">
+
+Testing attacks on perception on public roads or other people's vehicles can lead to accidents and may violate the law. This article is limited to explaining the ideas and defenses. Carry out tests on test tracks, in simulators, or in environments where you have permission.
+
+</Callout>
+
+## How should developers prepare?
+
+<Steps>
+  <Step title="List threats for each perception stage">
+    As in the table above, list who can change the inputs at each stage: sensors, detection, tracking, lanes, localization and fusion. Include inputs that cause AI errors among the items in your [TARA](/guides/tara/) (threat analysis and risk assessment).
+  </Step>
+
+  <Step title="Evaluate through to driving outcomes">
+    Evaluate not only detection accuracy but also the driving that results after tracking and planning (lane departure, sudden stops). Use a simulator to check by applying the same kinds of inputs as in the papers.
+  </Step>
+
+  <Step title="Add mechanisms that cross-check each other">
+    Design the system to compare results from independent sources, such as maps and lanes, GPS and wheel rotation, or camera and LiDAR, and to fall back to the safe side when they disagree.
+  </Step>
+
+  <Step title="Connect safety and cybersecurity processes">
+    Unintended performance limitations are within the scope of SOTIF, and malicious inputs within the scope of cybersecurity. Connect to [ECU security](/guides/automotive-ecu-security/) for protecting ECUs and networks, and to [ISO/SAE 21434 and UN R155](/guides/iso-21434/) for management processes.
+  </Step>
+</Steps>
+
+<KeyPoints title="Summary" items={["Autonomous driving perception is split into detection, tracking, lane, localization and fusion stages","It has been shown that even road patterns or momentary phantoms can change how a vehicle moves","Evaluating detection alone misjudges the danger","Fusion is not a cure-all; test the fusion mechanism itself too","Prepare by connecting SOTIF, cybersecurity and driving evaluation"]} />

@@ -1,0 +1,117 @@
+---
+title: "What is CVSS: the differences between v3.1 and v4.0, and how to read scores correctly"
+description: >-
+  CVSS is a common yardstick that expresses the severity of a vulnerability as a score from 0.0 to 10.0 plus a string showing the basis for it. This guide covers the differences between v3.1 and v4.0, the base, threat and environmental metrics, how to read the vector, and what device manufacturers should watch for when using scores.
+definition: >-
+  CVSS is a common yardstick that expresses the severity of a vulnerability as a score from 0.0 to 10.0 and a string (vector) listing the basis for that score. It is maintained by FIRST (the global association of security response teams), and the current version is v4.0, published in November 2023.
+keyPoints:
+  - "The CVSS base score is \"severity\", not \"risk\" to your organisation. FIRST also says risk should not be determined from the base score alone"
+  - "In v4.0, the time-dependent metrics were renamed from Temporal to Threat, Scope was removed, and Attack Requirements (AT) was added"
+  - "Scores cannot be compared across versions. Keep the vector string, such as \"CVSS:4.0/...\", together with the score"
+  - "Attacks that require physical access to the device (AV:P) tend to score low. Consider where the device is placed and the impact on human safety separately"
+faq:
+  - q: "Between CVSS 9.8 and 7.5, which should be fixed first?"
+    a: >-
+      The score alone does not decide it. The base score is the severity of the vulnerability itself; it does not include whether it is being exploited, whether your devices use that feature, or where the device is placed. Make the decision by adding the exploitation status and your own environment.
+  - q: "Can v3.1 and v4.0 scores be compared?"
+    a: >-
+      No. The metrics and the calculation differ, so the same vulnerability gets a different score. Keep the full vector string so that it is clear which version was used.
+  - q: "Can vulnerabilities that require physical access be put off because their scores are low?"
+    a: >-
+      It depends on the device. For devices placed where anyone can touch them, or devices that can be obtained and taken apart, physical attacks are realistic. In v4.0, the impact on human safety can be expressed with the environmental and supplemental metrics.
+  - q: "How does JC-STAR use CVSS?"
+    a: >-
+      The ★1 conformance criteria include a threshold that no vulnerability of CVSSv3 7.0 or higher should appear on open ports. For ★3 network cameras, it drops to 4.0 or higher.
+keywords:
+  - "what is CVSS"
+  - "CVSS v4.0 vs v3.1"
+  - "how to read a CVSS vector"
+  - "CVSS base score vs environmental score"
+  - "CVSS physical attack vector"
+---
+CVSS (Common Vulnerability Scoring System) is a common yardstick that expresses the severity of a vulnerability as a score from 0.0 to 10.0 and a string (vector) listing the basis for that score. It is maintained by FIRST, and the current version is v4.0, published in November 2023. Because of client and industry requirements, the previous version, v3.1, is also still widely used.
+
+This article covers what CVSS represents, the differences between v3.1 and v4.0, how to read the vector, and what to watch for when using scores. The content was checked against FIRST's [v4.0 specification](https://www.first.org/cvss/v4.0/specification-document), [v4.0 user guide](https://www.first.org/cvss/v4.0/user-guide) and [v3.1 specification](https://www.first.org/cvss/v3-1/specification-document). CVSS scores are attached to [CVE](/guides/cve/) records and to findings in assessment reports.
+
+## What does CVSS measure?
+
+CVSS represents **the severity of the vulnerability itself**. The v4.0 user guide has a heading stating that "CVSS base score measures severity, not risk", and says risk should not be judged from the base score alone.
+
+In both versions, scores are given the same rating names.
+
+<Compare caption="CVSS scores and ratings (common to the v3.1 and v4.0 specifications)">
+
+| Score | Rating |
+| --- | --- |
+| 0.0 | None |
+| 0.1-3.9 | Low |
+| 4.0-6.9 | Medium |
+| 7.0-8.9 | High |
+| 9.0-10.0 | Critical |
+
+</Compare>
+
+## How are the metrics grouped?
+
+CVSS calculates a score from the answers to a number of metrics. The metrics are divided into groups, whose names and number changed in v4.0.
+
+<Compare caption="Comparison of metric groups (compiled from FIRST's specifications)">
+
+| Group | v3.1 | v4.0 | Who sets it |
+| --- | --- | --- | --- |
+| Base | Base | Base | The maker or the author of the advisory |
+| Time-dependent | Temporal | Renamed to Threat | The consumer |
+| Environment | Environmental | Environmental | The consumer |
+| Supplemental | None | Supplemental (new; does not change the score) | The maker and others |
+
+</Compare>
+
+The v4.0 specification asks that the name indicate which groups were used in the calculation: CVSS-B for base only, CVSS-BT with threat added, CVSS-BE with environmental added, and CVSS-BTE for all of them. It also says that adding threat and environmental metrics is the responsibility of the "consumer". The use of these names is also touched on in the [findings management article](/guides/findings-management/).
+
+## What are the differences between v3.1 and v4.0?
+
+The main changes, taken from the list of changes in the [v4.0 user guide](https://www.first.org/cvss/v4.0/user-guide), are shown in the table.
+
+<Compare caption="Main changes from v3.1 to v4.0 (compiled from FIRST's v4.0 user guide)">
+
+| Point | v3.1 | v4.0 |
+| --- | --- | --- |
+| Scope of impact | Expressed with Scope (whether the scope changes) | Scope removed. Split into impact on the vulnerable system (VC, VI, VA) and impact on subsequent systems (SC, SI, SA) |
+| Attack prerequisites | Included in Attack Complexity (AC) | Separated out as Attack Requirements (AT) |
+| User interaction | Two values: required or not | Three values: none, passive, active |
+| Time-dependent metrics | Exploit Code Maturity, Remediation Level, Report Confidence | Only Exploit Maturity retained |
+| Supplemental metrics | None | Six, including Safety, Automatable and Recovery. They do not change the score |
+
+</Compare>
+
+**For device manufacturers, the big change is that v4.0 can express "human safety".** The supplemental metrics include Safety, which uses the categories of IEC 61508 (the international standard for functional safety) to show whether consequences worse than minor injury are expected. In the environmental metrics, the "Safety (S)" value can also be chosen for the integrity and availability of subsequent systems (MSI and MSA), and this value is used in the score calculation. For devices such as robots and industrial equipment, where a takeover could injure people, whether you fill this in changes how the issue is understood.
+
+## How do you read the vector string?
+
+The vector is a string listing the answers to the metrics. It starts with `CVSS:3.1/` for v3.1 and `CVSS:4.0/` for v4.0. As an example, compare the following two in v3.1.
+
+<CodeBlock title="Two vectors with the same impact, differing only in attack vector (CVSS v3.1)">
+
+```text
+CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H   → 9.8 (Critical)
+CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H   → 6.8 (Medium)
+```
+
+</CodeBlock>
+
+`AV` is the Attack Vector: `N` means over the network and `P` means physical. The specification defines physical as "the attack requires the attacker to physically touch or manipulate the vulnerable component". `C`, `I` and `A` are the impact on confidentiality, integrity and availability (information not leaking, not being altered, not stopping), and `H` means high. Even with the maximum impact on all of them, **simply requiring physical access drops the score from 9.8 to 6.8**. You can check scores with [FIRST's v3.1 calculator](https://www.first.org/cvss/calculator/3.1).
+
+Many hardware assessment findings require touching a debug port or the circuit board, so for this reason they tend to land at medium scores. Do not put them off based on the score alone; read what is in the vector.
+
+## What should you watch for when using scores?
+
+Here are four points to keep in mind when using scores for internal decisions.
+
+1. **Do not decide priorities from the base score alone.** Add whether it is being exploited (threat) and whether your devices use that feature (environmental). Exploitation status can be checked in sources such as CISA's [KEV](/guides/kev/) (the catalogue of vulnerabilities confirmed to be exploited) (see the [zero-day article](/guides/zero-day/)).
+2. **Do not compare across versions.** A 7.5 in v3.1 and a 7.5 in v4.0 are different things. Keep the full vector to show which version was used.
+3. **Check where the score comes from.** The same CVE may have different scores from the maker, the CNA and NVD. Since April 2026, NVD generally no longer adds its own score when a CNA has provided one ([NIST's announcement](https://www.nist.gov/news-events/news/2026/04/nist-updates-nvd-operations-address-record-cve-growth)).
+4. **Match versions when using scores as a threshold.** For example, JC-STAR ★1 sets the threshold at CVSSv3 7.0 or higher, and ★3 for network cameras at 4.0 or higher ([★1 article](/guides/jc-star-level1/), [★3 article](/guides/jc-star-level3-camera/)).
+
+A Japanese-language explanation is available on [IPA's CVSS page](https://www.ipa.go.jp/security/vuln/CVSS.html).
+
+<KeyPoints title="Summary" items={["CVSS is a yardstick for the severity of a vulnerability, not risk itself","The main changes in v4.0 are the rename to Threat, the removal of Scope, the addition of AT and the supplemental metrics","Keep scores together with the vector string and the version","Physical attacks tend to score low, so consider placement and the impact on safety separately"]} />
