@@ -26,7 +26,7 @@ export const stages: [Stage, string][] = [
 const stageLabel = Object.fromEntries(stages) as Record<Stage, string>
 const programs: [Program, string][] = [['oss', 'OSS'], ['bounty', 'バグバウンティ'], ['vendor', '企業']]
 const programLabel = Object.fromEntries(programs) as Record<Program, string>
-const severities: [string, string][] = [['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['', '—']]
+const severities: [string, string][] = [['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['none', 'なし'], ['', '—']]
 const filters: { id: string; label: string; test: (r: Report) => boolean }[] = [
   { id: 'active', label: '進行中', test: r => ['submitted', 'triage', 'accepted'].includes(r.stage) },
   { id: 'published', label: '公開', test: r => r.stage === 'published' },
