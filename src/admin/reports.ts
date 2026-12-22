@@ -50,7 +50,7 @@ const list = (text: string) => text.split(/[\s,、]+/).map(s => s.trim()).filter
 const headers = () => ({ authorization: `Bearer ${savedToken()}`, accept: 'application/vnd.github+json' })
 const fetchData = async (): Promise<{ data: Data; sha: string }> => {
   const res = await fetch(`${api}?ref=main`, { headers: headers(), cache: 'no-store' })
-  if (res.status === 404) throw new Error(`${repo} が見つからないか、このアカウントに読む権限がありません`)
+  if (res.status === 404) throw new Error(`${repo} を読めません。GitHub の設定（Settings → Applications → Installed GitHub Apps → hkurashina-dev-admin → Configure）で、このリポジトリを対象に足してください`)
   if (res.status === 401) throw new Error('GitHub のログインの期限が切れました。左下の「ログアウト」から入り直してください')
   if (!res.ok) throw new Error(`GitHub が ${res.status} を返しました`)
   const body = await res.json() as { content: string; sha: string }
