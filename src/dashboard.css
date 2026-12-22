@@ -404,3 +404,4 @@ button.rail-item { border: 0; background: none; cursor: pointer; text-align: lef
 }
 button.icon-btn { border: 0; background: none; cursor: pointer; }
 button.icon-btn:hover { background: rgb(25 28 35 / .08); }
+.rp-news { display: grid; gap: 4px; padding: 12px 16px; border-radius: 12px; background: var(--green-container); color: var(--on-green-container); }
