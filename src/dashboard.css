@@ -214,7 +214,7 @@ code { font-size: 13px; }
 
 /* Google Analytics–style access card: metric tabs over a line chart, the axis on the right */
 .row-ga { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
-.mtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 8px; }
+.mtabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 8px; }
 .mtab { position: relative; display: grid; gap: 2px; justify-items: start; padding: 18px 16px 12px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--on-surface-variant); }
 .mtab::before { content: ''; position: absolute; left: 16px; right: 16px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--primary); transform: scaleX(0); transition: transform 250ms var(--ease); }
 .mtab[aria-selected='true']::before { transform: scaleX(1); }
@@ -329,3 +329,10 @@ i.dashed { border-top-style: dashed; opacity: .6; }
 }
 .shell .panel { max-height: calc(100vh - 230px); }
 @media (max-width: 640px) { .shell .panel { max-height: none; } }
+
+/* Search Console: a row with search numbers opens the searched words under it. */
+#ga-rows tr.has-search { cursor: pointer; }
+#ga-rows tr.has-search:hover, #ga-rows tr.open { background: rgb(25 28 35 / .04); }
+#ga-rows tr.queries > td { padding: 4px 16px 16px 32px; background: var(--surface-low, #f7f8fc); }
+#ga-rows tr.queries .dt { width: 100%; }
+#sc-note { margin-top: 2px; }

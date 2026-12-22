@@ -124,7 +124,7 @@ const views = [
           {analytics.propertyId && analytics.clientId ? (
             <div id="ga" data-property={analytics.propertyId} data-client={analytics.clientId}>
               <div class="mtabs" role="tablist" aria-label="グラフにする数字">
-                {[['pv', 'ページビュー'], ['users', 'ユーザー'], ['guides', 'Guides の PV'], ['articles', '記事の PV']].map(([key, label], index) => (
+                {[['pv', 'ページビュー'], ['users', 'ユーザー'], ['guides', 'Guides の PV'], ['articles', '記事の PV'], ['search', '検索のクリック']].map(([key, label], index) => (
                   <button type="button" class="mtab" role="tab" data-metric={key} aria-selected={String(index === 0)}>
                     <span class="ml">{label}</span>
                     <span class="mv" id={`k-${key}`}>—</span>
@@ -134,7 +134,7 @@ const views = [
               </div>
               <div class="signin" id="ga-signin">
                 <p class="lead">数字を見るには Google でログインします</p>
-                <p class="small muted">読むだけの許可です。このタブを閉じるまで有効で、秘密の値はどこにも残しません。</p>
+                <p class="small muted">Google アナリティクスと Search Console を読むだけの許可です。このタブを閉じるまで有効で、秘密の値はどこにも残しません。</p>
                 <button type="button" class="btn btn-filled" id="ga-login">Google でログインして読む</button>
                 <p class="err small" id="ga-err" hidden></p>
               </div>
@@ -177,11 +177,11 @@ const views = [
       </div>
 
       <section class="card" aria-labelledby="h-top">
-        <div class="card-head"><div><h2 id="h-top">よく読まれたページ</h2><p class="small muted" id="ga-rows-n">ログインすると出ます</p></div></div>
+        <div class="card-head"><div><h2 id="h-top">よく読まれたページ</h2><p class="small muted" id="ga-rows-n">ログインすると出ます</p><p class="small muted" id="sc-note" hidden></p></div></div>
         <div class="scroll top-pages">
           <table class="dt compact">
-            <thead><tr><th>ページ</th><th class="num">PV</th><th class="num hide-sm">前の期間</th><th class="num">伸び</th></tr></thead>
-            <tbody id="ga-rows"><tr><td colspan="4" class="empty">—</td></tr></tbody>
+            <thead><tr><th>ページ</th><th class="num">PV</th><th class="num hide-sm">前の期間</th><th class="num">伸び</th><th class="num hide-sm" title="Google の検索結果に出た回数">検索の表示</th><th class="num" title="Google の検索結果から来た回数">クリック</th><th class="num" title="Google の検索結果での平均の順位">順位</th></tr></thead>
+            <tbody id="ga-rows"><tr><td colspan="7" class="empty">—</td></tr></tbody>
           </table>
         </div>
       </section>
@@ -360,7 +360,7 @@ const views = [
       const box = document.getElementById('ga')
       type Page = { path: string; title: string; queue: string; date: string }
       type Report = { rows?: { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[] }
-      type Metric = 'pv' | 'users' | 'guides' | 'articles'
+      type Metric = 'pv' | 'users' | 'guides' | 'articles' | 'search'
       type Series = Record<Metric, { now: number[]; before: number[] }>
       if (box) {
         const pages: Page[] = JSON.parse(document.getElementById('pages')!.textContent!)
@@ -387,6 +387,40 @@ const views = [
           if (!res.ok) throw new Error(`Google アナリティクスが ${res.status} を返しました（プロパティ ID と権限を確かめてください）`)
           return (await res.json()) as Report
         }
+        // Google Search Console: the site is looked up once among the properties this account can read
+        // (a domain property sc-domain:hkurashina.dev, or a URL-prefix one). Numbers arrive two or three days late.
+        type Search = { clicks: number; impressions: number; position: number }
+        type SearchRow = Search & { keys: string[] }
+        const sc = async (path: string, body?: object) => {
+          const res = await fetch(`https://www.googleapis.com/webmasters/v3/${path}`, body
+            ? { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }
+            : { headers: { authorization: `Bearer ${token}` } })
+          if (res.status === 403) {
+            const text = await res.text()
+            throw new Error(/has not been used|is disabled/.test(text)
+              ? 'Search Console の API が Google Cloud のプロジェクトで有効になっていません'
+              : '検索の数字を読む許可がありません。もう一度「Google でログインして読む」を押してください')
+          }
+          if (!res.ok) throw new Error(`Search Console が ${res.status} を返しました`)
+          return res.json()
+        }
+        let site: string | undefined
+        const findSite = async () => {
+          if (site) return site
+          const { siteEntry = [] } = await sc('sites') as { siteEntry?: { siteUrl: string }[] }
+          const urls = siteEntry.map(entry => entry.siteUrl)
+          site = urls.find(url => url === 'sc-domain:hkurashina.dev') ?? urls.find(url => /^https?:\/\/(www\.)?hkurashina\.dev\/$/.test(url))
+          if (!site) throw new Error('Search Console に hkurashina.dev が登録されていません（または、このアカウントに権限がありません）')
+          return site
+        }
+        const ymd = (back: number) => { const d = new Date(today - back * 86400e3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+        const searchQuery = async (back: number, body: object) => {
+          const rows = ((await sc(`sites/${encodeURIComponent(await findSite())}/searchAnalytics/query`, { startDate: ymd(back + days - 1), endDate: ymd(back), rowLimit: 1000, ...body })) as { rows?: SearchRow[] }).rows ?? []
+          return rows
+        }
+        const pathOf = (url: string) => { try { return new URL(url).pathname.replace(/\/?$/, '/') } catch { return url } }
+        const position = (value?: number) => value ? value.toFixed(1) : '—'
+
         const ranges = () => [
           { startDate: `${days - 1}daysAgo`, endDate: 'today', name: 'now' },
           { startDate: `${days * 2 - 1}daysAgo`, endDate: `${days}daysAgo`, name: 'before' },
@@ -484,9 +518,16 @@ const views = [
               report({ dateRanges: ranges(), dimensions: [{ name: 'date' }], metrics: [{ name: 'screenPageViews' }, { name: 'totalUsers' }], limit: 1000 }),
               report({ dateRanges: ranges(), dimensions: [{ name: 'date' }, { name: 'pagePath' }], metrics: [{ name: 'screenPageViews' }], limit: 25000 }),
             ])
+            // Search Console is optional: when it fails, Google Analytics still shows and a note says why.
+            const search = await Promise.all([
+              searchQuery(0, { dimensions: ['page'] }),
+              searchQuery(days, { dimensions: ['page'] }),
+              searchQuery(0, { dimensions: ['date'] }),
+              searchQuery(days, { dimensions: ['date'] }),
+            ]).then(value => ({ value }), (error: Error) => ({ error }))
             // With two date ranges, each row also carries a dateRange dimension (named now / before).
             const empty = () => ({ now: Array(days).fill(0), before: Array(days).fill(0) })
-            const next: Series = { pv: empty(), users: empty(), guides: empty(), articles: empty() }
+            const next: Series = { pv: empty(), users: empty(), guides: empty(), articles: empty(), search: empty() }
             for (const row of daily.rows ?? []) {
               const range = row.dimensionValues.at(-1)!.value === 'before' ? 'before' : 'now'
               const i = dayIndex(row.dimensionValues[0].value, range)
@@ -510,21 +551,52 @@ const views = [
               entry[range] += views
               perPage.set(path, entry)
             }
+            const bySearch = new Map<string, Search>()
+            const note = $('sc-note')
+            if ('value' in search) {
+              const [pagesNow, pagesBefore, datesNow, datesBefore] = search.value
+              for (const row of pagesNow) {
+                const path = pathOf(row.keys[0])
+                bySearch.set(path, { clicks: row.clicks, impressions: row.impressions, position: row.position })
+                if (!perPage.has(path)) perPage.set(path, { now: 0, before: 0 })
+              }
+              for (const [rows, range] of [[datesNow, 'now'], [datesBefore, 'before']] as const) {
+                for (const row of rows) {
+                  const back = Math.round((today - new Date(`${row.keys[0]}T00:00`).getTime()) / 86400e3) - (range === 'before' ? days : 0)
+                  const i = days - 1 - back
+                  if (i >= 0 && i < days) next.search[range][i] += row.clicks
+                }
+              }
+              void pagesBefore
+              note.hidden = false
+              note.textContent = '検索の数字は Google Search Console から（2〜3 日遅れ）。行を押すと、検索された語句が出ます'
+            } else {
+              note.hidden = false
+              note.textContent = search.error.message
+            }
             series = next
             const totalOf = (range: string, index: number) => (total.rows ?? []).filter(row => row.dimensionValues.at(-1)?.value === range).reduce((n, row) => n + Number(row.metricValues[index].value), 0)
             setTab('pv', totalOf('now', 0), totalOf('before', 0))
             setTab('users', totalOf('now', 1), totalOf('before', 1))
             setTab('guides', sum(next.guides.now), sum(next.guides.before))
             setTab('articles', sum(next.articles.now), sum(next.articles.before))
+            if ('value' in search) setTab('search', sum(next.search.now), sum(next.search.before))
+            else { $('k-search').textContent = '—'; $('k-search-d').textContent = '\u00a0' }
 
-            const rows = [...perPage].filter(([, v]) => v.now > 0).sort((a, b) => b[1].now - a[1].now).slice(0, 50)
+            const impressions = (path: string) => bySearch.get(path)?.impressions ?? 0
+            const rows = [...perPage].filter(([path, v]) => v.now > 0 || impressions(path) > 0).sort((a, b) => b[1].now - a[1].now || impressions(b[0]) - impressions(a[0])).slice(0, 50)
             $('ga-rows-n').textContent = `過去 ${days} 日 · ${rows.length} ページ`
             $('ga-rows').innerHTML = rows.map(([path, v]) => {
-              const page = byPath.get(path)
-              const name = page ? escape(page.title) : sectionNames[path] ?? escape(path)
-              return `<tr><td class="page"><a href="${escape(path)}" title="${escape(path)}">${name}</a><span class="sub">${page ? `${escape(page.queue)} · ` : ''}${escape(path)}</span></td>`
-                + `<td class="num">${fmt(v.now)}</td><td class="num muted hide-sm">${fmt(v.before)}</td><td class="num"><span class="dl ${deltaClass(v.now, v.before)}">${delta(v.now, v.before)}</span></td></tr>`
-            }).join('') || '<tr><td colspan="4" class="empty">この期間に読まれたページはありません</td></tr>'
+              // English pages (/en/…) are named after their Japanese page.
+              const english = path.startsWith('/en/')
+              const page = byPath.get(english ? path.slice(3) : path)
+              const base = page ? escape(page.title) : sectionNames[english ? path.slice(3) : path] ?? escape(path)
+              const name = english && (page || sectionNames[path.slice(3)]) ? `${base}（英語版）` : base
+              const s = bySearch.get(path)
+              return `<tr class="${s ? 'has-search' : ''}" data-path="${escape(path)}"><td class="page"><a href="${escape(path)}" title="${escape(path)}">${name}</a><span class="sub">${page ? `${escape(page.queue)} · ` : ''}${escape(path)}</span></td>`
+                + `<td class="num">${fmt(v.now)}</td><td class="num muted hide-sm">${fmt(v.before)}</td><td class="num"><span class="dl ${deltaClass(v.now, v.before)}">${delta(v.now, v.before)}</span></td>`
+                + `<td class="num muted hide-sm">${s ? fmt(s.impressions) : '—'}</td><td class="num">${s ? fmt(s.clicks) : '—'}</td><td class="num">${position(s?.position)}</td></tr>`
+            }).join('') || '<tr><td colspan="7" class="empty">この期間に読まれたページはありません</td></tr>'
             $('ga-signin').hidden = true
             $('ga-body').hidden = false
             draw()
@@ -535,6 +607,30 @@ const views = [
             $('ga-err').textContent = (error as Error).message
           }
         }
+        // A row with search numbers opens the words people searched for when the page came up.
+        $('ga-rows').addEventListener('click', async event => {
+          if ((event.target as Element).closest('a')) return
+          const row = (event.target as Element).closest<HTMLTableRowElement>('tr.has-search')
+          if (!row) return
+          const open = row.nextElementSibling?.classList.contains('queries')
+          for (const other of $('ga-rows').querySelectorAll('tr.queries')) other.remove()
+          for (const other of $('ga-rows').querySelectorAll('tr.open')) other.classList.remove('open')
+          if (open) return
+          row.classList.add('open')
+          const box = document.createElement('tr')
+          box.className = 'queries'
+          box.innerHTML = '<td colspan="7"><p class="small muted">読み込み中…</p></td>'
+          row.after(box)
+          try {
+            const url = new URL(row.dataset.path!, 'https://hkurashina.dev').href
+            const rows = await searchQuery(0, { dimensions: ['query'], rowLimit: 20, dimensionFilterGroups: [{ filters: [{ dimension: 'page', operator: 'equals', expression: url }] }] })
+            box.firstElementChild!.innerHTML = rows.length
+              ? `<table class="dt compact q"><thead><tr><th>検索された語句</th><th class="num">表示</th><th class="num">クリック</th><th class="num">順位</th></tr></thead><tbody>${rows.map(q => `<tr><td>${escape(q.keys[0])}</td><td class="num">${fmt(q.impressions)}</td><td class="num">${fmt(q.clicks)}</td><td class="num">${position(q.position)}</td></tr>`).join('')}</tbody></table>`
+              : '<p class="small muted">語句はまだありません（表示が少ない語句は、Google が伏せます）</p>'
+          } catch (error) {
+            box.firstElementChild!.innerHTML = `<p class="small err">${escape((error as Error).message)}</p>`
+          }
+        })
         for (const tab of document.querySelectorAll<HTMLButtonElement>('.mtab')) {
           tab.addEventListener('click', () => {
             metric = tab.dataset.metric as Metric
@@ -547,7 +643,7 @@ const views = [
           if (!google) { $('ga-err').hidden = false; $('ga-err').textContent = 'Google のログインの部品を読み込めませんでした。少し待ってからもう一度押してください'; return }
           google.accounts.oauth2.initTokenClient({
             client_id: box.dataset.client,
-            scope: 'https://www.googleapis.com/auth/analytics.readonly',
+            scope: 'https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly',
             callback: (response: { access_token?: string; error?: string }) => {
               if (!response.access_token) { $('ga-err').hidden = false; $('ga-err').textContent = `ログインできませんでした（${response.error ?? '不明'}）`; return }
               token = response.access_token
