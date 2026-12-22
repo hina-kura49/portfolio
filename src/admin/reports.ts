@@ -84,7 +84,7 @@ const osvCves = async (ghsa: string) => {
 const findNews = async (reports: Report[]) => {
   const news: { id: string; cve: string[]; publish: boolean; severity?: string; text: string[] }[] = []
   const rank = (s?: string | null) => ['low', 'medium', 'high', 'critical'].indexOf(s ?? '')
-  await Promise.all(reports.filter(r => r.ghsa.length && r.repo && r.stage !== 'dropped').map(async r => {
+  await Promise.all(reports.filter(r => r.ghsa.length && r.repo && !['dropped', 'closed'].includes(r.stage)).map(async r => {
     const item: (typeof news)[number] = { id: r.id, cve: [], publish: false, text: [] }
     let published = ''
     for (const ghsa of r.ghsa) {
