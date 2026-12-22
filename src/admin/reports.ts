@@ -15,7 +15,7 @@ export type Report = {
   status: string; stage: Stage; severity: string; ghsa: string[]; cve: string[]
   reported: string; updated: string; created: string
   bounty: { amount: number; currency: string } | null
-  linear: string; url: string; summary: string; notes: string
+  linear: string; url: string; summary: string; notes: string; repo?: string
 }
 type Data = { version: number; updated: string; reports: Report[] }
 
@@ -64,6 +64,37 @@ const putData = async (data: Data, sha: string, message: string) => {
   if (res.status === 409 || res.status === 422) return null // someone (another tab) saved first
   if (!res.ok) throw new Error(`保存できませんでした（GitHub が ${res.status} を返しました）`)
   return ((await res.json()) as { content: { sha: string } }).content.sha
+}
+
+// What became public since last time: a published advisory moves a report to 公開, and a CVE id on the
+// advisory (or an alias in OSV) is written down. Only public information is read.
+const advisory = async (repo: string, ghsa: string) => {
+  for (const auth of [true, false]) {
+    const res = await fetch(`https://api.github.com/repos/${repo}/security-advisories/${ghsa}`, { headers: auth ? headers() : { accept: 'application/vnd.github+json' } }).catch(() => null)
+    if (res?.ok) return (await res.json()) as { state?: string; cve_id?: string | null }
+    if (res?.status === 404) return null
+  }
+  return null
+}
+const osvCves = async (ghsa: string) => {
+  const res = await fetch(`https://api.osv.dev/v1/vulns/${ghsa}`).catch(() => null)
+  if (!res?.ok) return []
+  return (((await res.json()) as { aliases?: string[] }).aliases ?? []).filter(id => id.startsWith('CVE-'))
+}
+const findNews = async (reports: Report[]) => {
+  const news: { id: string; cve: string[]; publish: boolean; text: string[] }[] = []
+  await Promise.all(reports.filter(r => r.ghsa.length && r.repo && r.stage !== 'dropped').map(async r => {
+    const item = { id: r.id, cve: [] as string[], publish: false, text: [] as string[] }
+    for (const ghsa of r.ghsa) {
+      const [found, aliases] = await Promise.all([advisory(r.repo!, ghsa), osvCves(ghsa)])
+      for (const cve of new Set([...(found?.cve_id ? [found.cve_id] : []), ...aliases])) {
+        if (!r.cve.includes(cve) && !item.cve.includes(cve)) { item.cve.push(cve); item.text.push(`${r.product} に ${cve} が付きました`) }
+      }
+      if (found?.state === 'published' && !['published', 'closed'].includes(r.stage) && !item.publish) { item.publish = true; item.text.push(`${r.product} の ${ghsa} が公開されました`) }
+    }
+    if (item.text.length) news.push(item)
+  }))
+  return news
 }
 
 export const mountReports = (root: HTMLElement) => {
@@ -216,6 +247,32 @@ export const mountReports = (root: HTMLElement) => {
   $<HTMLInputElement>('#rp-q').addEventListener('input', event => { query = (event.target as HTMLInputElement).value; render() })
   $('#rp-reload').addEventListener('click', () => { loading = undefined; load() })
 
+  // After reading, look for what became public and write it down (one commit for all of it).
+  const checkNews = async () => {
+    const news = await findNews(data!.reports).catch(() => [])
+    if (!news.length) return
+    const apply = (d: Data): Data => ({
+      ...d, updated: today(),
+      reports: d.reports.map(r => {
+        const n = news.find(n => n.id === r.id)
+        if (!n) return r
+        return { ...r, cve: [...r.cve, ...n.cve.filter(c => !r.cve.includes(c))], ...(n.publish ? { stage: 'published' as Stage, status: '公開/採番' } : {}), updated: today() }
+      }),
+    })
+    const lines = news.flatMap(n => n.text)
+    const message = `自動の更新: ${lines.join(' / ')}`
+    try {
+      let next = await putData(apply(data!), sha, message)
+      if (next === null) { const fresh = await fetchData(); data = fresh.data; next = await putData(apply(data), fresh.sha, message) }
+      if (next === null) return
+      data = apply(data!)
+      sha = next
+      render()
+      $('#rp-news').hidden = false
+      $('#rp-news').innerHTML = `<b>新しい動き</b>${lines.map(line => `<span>${escape(line)}</span>`).join('')}`
+    } catch { /* shown again next time */ }
+  }
+
   // Read once, when the screen is first shown (and again on "読み直す").
   const load = () => loading ??= (async () => {
     $('#rp-state').hidden = false
@@ -225,6 +282,7 @@ export const mountReports = (root: HTMLElement) => {
       $('#rp-state').hidden = true
       $('#rp-body').hidden = false
       render()
+      checkNews()
     } catch (error) {
       loading = undefined
       $('#rp-state').innerHTML = `<p class="err small">${escape((error as Error).message)}</p>`
