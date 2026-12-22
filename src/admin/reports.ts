@@ -71,7 +71,7 @@ const putData = async (data: Data, sha: string, message: string) => {
 const advisory = async (repo: string, ghsa: string) => {
   for (const auth of [true, false]) {
     const res = await fetch(`https://api.github.com/repos/${repo}/security-advisories/${ghsa}`, { headers: auth ? headers() : { accept: 'application/vnd.github+json' } }).catch(() => null)
-    if (res?.ok) return (await res.json()) as { state?: string; cve_id?: string | null }
+    if (res?.ok) return (await res.json()) as { state?: string; cve_id?: string | null; severity?: string | null }
     if (res?.status === 404) return null
   }
   return null
@@ -82,16 +82,21 @@ const osvCves = async (ghsa: string) => {
   return (((await res.json()) as { aliases?: string[] }).aliases ?? []).filter(id => id.startsWith('CVE-'))
 }
 const findNews = async (reports: Report[]) => {
-  const news: { id: string; cve: string[]; publish: boolean; text: string[] }[] = []
+  const news: { id: string; cve: string[]; publish: boolean; severity?: string; text: string[] }[] = []
+  const rank = (s?: string | null) => ['low', 'medium', 'high', 'critical'].indexOf(s ?? '')
   await Promise.all(reports.filter(r => r.ghsa.length && r.repo && r.stage !== 'dropped').map(async r => {
-    const item = { id: r.id, cve: [] as string[], publish: false, text: [] as string[] }
+    const item: (typeof news)[number] = { id: r.id, cve: [], publish: false, text: [] }
+    let published = ''
     for (const ghsa of r.ghsa) {
       const [found, aliases] = await Promise.all([advisory(r.repo!, ghsa), osvCves(ghsa)])
       for (const cve of new Set([...(found?.cve_id ? [found.cve_id] : []), ...aliases])) {
         if (!r.cve.includes(cve) && !item.cve.includes(cve)) { item.cve.push(cve); item.text.push(`${r.product} に ${cve} が付きました`) }
       }
       if (found?.state === 'published' && !['published', 'closed'].includes(r.stage) && !item.publish) { item.publish = true; item.text.push(`${r.product} の ${ghsa} が公開されました`) }
+      // The published advisory's severity is the official one; with several advisories, keep the highest.
+      if (found?.state === 'published' && rank(found.severity) > rank(published)) published = found.severity!
     }
+    if (published && published !== r.severity) { item.severity = published; item.text.push(`${r.product} の深刻度を公開の値（${published}）にしました`) }
     if (item.text.length) news.push(item)
   }))
   return news
@@ -256,7 +261,7 @@ export const mountReports = (root: HTMLElement) => {
       reports: d.reports.map(r => {
         const n = news.find(n => n.id === r.id)
         if (!n) return r
-        return { ...r, cve: [...r.cve, ...n.cve.filter(c => !r.cve.includes(c))], ...(n.publish ? { stage: 'published' as Stage, status: '公開/採番' } : {}), updated: today() }
+        return { ...r, cve: [...r.cve, ...n.cve.filter(c => !r.cve.includes(c))], ...(n.publish ? { stage: 'published' as Stage, status: '公開/採番' } : {}), ...(n.severity ? { severity: n.severity } : {}), updated: today() }
       }),
     })
     const lines = news.flatMap(n => n.text)
