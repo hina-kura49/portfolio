@@ -336,3 +336,71 @@ i.dashed { border-top-style: dashed; opacity: .6; }
 #ga-rows tr.queries > td { padding: 4px 16px 16px 32px; background: var(--surface-low, #f7f8fc); }
 #ga-rows tr.queries .dt { width: 100%; }
 #sc-note { margin-top: 2px; }
+
+/* The gate: nothing of the screen shows until GitHub says the token is the owner's */
+body.locked > :not(.gate):not(script) { display: none !important; }
+body:not(.locked) > .gate { display: none; }
+.gate { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--surface-low); }
+.gate-card { display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(400px, 100%); padding: 40px 32px; border: 1px solid var(--surface-highest); border-radius: 28px; background: var(--surface-lowest); text-align: center; }
+.gate-card img { border-radius: 12px; }
+.gate-card h1 { font-size: 24px; line-height: 32px; font-weight: 400; }
+.gate-card .btn { margin-top: 8px; }
+.gate-card .btn .i { width: 18px; height: 18px; }
+.gate-card .err, .rp-dialog .err, #rp-state .err { padding: 8px 16px; border-radius: 8px; background: var(--error-container); color: var(--on-error-container); }
+button.rail-item { border: 0; background: none; cursor: pointer; text-align: left; font: inherit; font-size: 14px; font-weight: 500; }
+
+/* 脆弱性の報告 */
+.rp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+#rp-body { display: grid; gap: 20px; }
+.rp-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.rp-tile { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--surface-highest); border-radius: 12px; background: var(--surface-lowest); min-width: 0; }
+.rp-tile b { font-size: 28px; line-height: 36px; font-weight: 400; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp-tile.strong { background: var(--primary-fixed); border-color: transparent; color: var(--on-primary-fixed); }
+.rp-tile.strong .muted { color: inherit; opacity: .8; }
+.rp-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 16px 16px 8px; }
+.rp-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.rp-filter { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--outline-variant); border-radius: 8px; background: none; color: var(--on-surface-variant); cursor: pointer; font-weight: 500; }
+.rp-filter:hover { background: rgb(25 28 35 / .06); }
+.rp-filter[aria-pressed="true"] { border-color: transparent; background: var(--secondary-container); color: var(--on-secondary-container); }
+.rp-filter .badge { font-size: 12px; opacity: .8; }
+.rp-space { flex: 1; }
+.rp-tools select, .rp-tools input { height: 36px; padding: 0 12px; border: 1px solid var(--outline-variant); border-radius: 8px; background: var(--surface-lowest); font: inherit; color: inherit; }
+.rp-tools input { width: 200px; }
+.rp-n { padding: 0 16px 8px; }
+.rp-table tbody tr { cursor: pointer; }
+.rp-table tbody tr:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.rp-title { display: block; max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-ids { max-width: 260px; }
+.rp-ids .chip { height: 20px; margin: 1px 0; font-size: 11px; }
+.rp-stage { background: var(--surface-high); color: var(--on-surface-variant); }
+.rp-stage.submitted { background: var(--primary-fixed); color: var(--on-primary-fixed); }
+.rp-stage.triage { background: var(--secondary-container); color: var(--on-secondary-container); }
+.rp-stage.accepted { background: var(--tertiary-fixed); color: #351000; }
+.rp-stage.published { background: var(--green-container); color: var(--on-green-container); }
+.rp-stage.closed, .rp-stage.dropped { background: none; border: 1px solid var(--outline-variant); }
+.rp-sev { font-size: 12px; font-weight: 500; }
+.rp-sev.critical { color: #93000a; }
+.rp-sev.high { color: var(--tertiary); }
+.rp-sev.medium, .rp-sev.low { color: var(--on-surface-variant); }
+.rp-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 0; border: 0; border-radius: 28px; background: var(--surface-lowest); color: inherit; box-shadow: 0 4px 8px 3px rgb(0 0 0 / .15), 0 1px 3px rgb(0 0 0 / .3); }
+.rp-dialog::backdrop { background: rgb(0 0 0 / .32); }
+.rp-dialog form { display: grid; gap: 16px; padding: 24px; }
+.rp-dialog h2 { font-size: 24px; line-height: 32px; font-weight: 400; }
+.rp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.rp-grid label { display: grid; gap: 4px; font-size: 12px; color: var(--on-surface-variant); }
+.rp-grid .wide { grid-column: 1 / -1; }
+.rp-grid input, .rp-grid select, .rp-grid textarea { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--outline-variant); border-radius: 8px; background: none; font: inherit; font-size: 14px; color: var(--on-surface); }
+.rp-grid input:focus, .rp-grid select:focus, .rp-grid textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
+.rp-money { display: grid; grid-template-columns: 1fr 80px; gap: 8px; }
+.rp-summary { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface-low); }
+.rp-summary pre { max-height: 200px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 12px; line-height: 18px; color: var(--on-surface-variant); }
+.rp-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 1100px) { .rp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-grid { grid-template-columns: 1fr; }
+  .rp-tools input { width: 100%; }
+  .rp-title { max-width: 220px; }
+}
+button.icon-btn { border: 0; background: none; cursor: pointer; }
+button.icon-btn:hover { background: rgb(25 28 35 / .08); }
