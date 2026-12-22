@@ -8,6 +8,7 @@ import { plan, queues, unfinished } from '../../../scripts/queue-core.mjs'
 import { analytics } from '../../data/dashboard'
 import { pillars } from '../../guides'
 import { kinds } from '../../articles'
+import { choices } from '../../admin/reports'
 
 const guides = await getCollection('guides')
 const articles = await getCollection('articles')
@@ -81,11 +82,16 @@ const icons = {
   arrow: 'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z',
   home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  bug: 'M20 8h-2.81a5.985 5.985 0 0 0-1.82-1.96L17 4.41 15.59 3l-2.17 2.17a6.002 6.002 0 0 0-2.83 0L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z',
+  logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
+  add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  refresh: 'M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
 }
 const views = [
   { id: 'home', label: 'ホーム', icon: icons.home, count: undefined as number | undefined },
   { id: 'schedule', label: '公開の予定', icon: icons.calendar, count: undefined as number | undefined },
   { id: 'queue', label: '公開待ちと下書き', icon: icons.list, count: lists.filter(list => list.waiting).reduce((n, list) => n + list.items.length, 0) as number | undefined },
+  { id: 'reports', label: '脆弱性の報告', icon: icons.bug, count: undefined as number | undefined },
   { id: 'edit', label: '編集', icon: icons.edit, count: undefined as number | undefined },
 ]
 ---
@@ -101,7 +107,24 @@ const views = [
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" />
     <title>管理画面 — hkurashina.dev</title>
   </head>
-  <body class="md shell">
+  <body class="md shell locked">
+    <script is:inline>
+      // Open straight away when this tab already got in with the same token (checked again in the background).
+      try {
+        const token = JSON.parse(localStorage.getItem('sveltia-cms.user') || 'null')?.token || ''
+        if (token && sessionStorage.getItem('gate-ok') === token.slice(-8)) document.body.classList.remove('locked')
+      } catch {}
+    </script>
+    <div class="gate" id="gate">
+      <div class="gate-card">
+        <img src="/images/brand/kura-icon-square.svg" alt="" width="48" height="48" />
+        <h1>管理画面</h1>
+        <p class="muted">GitHub でログインしてください。<br />入れるのは持ち主のアカウントだけです。</p>
+        <button type="button" class="btn btn-filled" id="gate-login"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub でログイン</button>
+        <p class="small muted" id="gate-wait" hidden>確かめています…</p>
+        <p class="err small" id="gate-err" hidden></p>
+      </div>
+    </div>
     <header class="appbar">
       <a href="#home" class="appbar-logo" aria-label="ホームへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /><span>管理画面</span></a>
       <div class="appbar-where"><span class="small muted">hkurashina.dev</span><b id="view-title">ホーム</b></div>
@@ -115,6 +138,7 @@ const views = [
       ))}
       <span class="rail-space"></span>
       <a class="rail-item" href="/" target="_blank" rel="noopener"><span class="rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg></span><span class="rail-label">サイトを開く</span></a>
+      <button type="button" class="rail-item" id="sign-out"><span class="rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.logout} /></svg></span><span class="rail-label">ログアウト</span></button>
     </nav>
 
     <main class="wrap view" id="view-home" data-title="ホーム">
@@ -261,6 +285,62 @@ const views = [
       </section>
     </main>
 
+    <main class="wrap view" id="view-reports" data-title="脆弱性の報告" hidden>
+      <div class="rp-head">
+        <h1 class="page-title">脆弱性の報告</h1>
+        <span class="small muted hide-sm">非公開のリポジトリ hina-kura49/vuln-tracker から読み書きします</span>
+      </div>
+      <div id="rp-state" class="card"><p class="empty">—</p></div>
+      <div id="rp-body" hidden>
+        <div class="rp-tiles" id="rp-tiles"></div>
+        <section class="card">
+          <div class="rp-tools">
+            <div class="rp-filters" role="group" aria-label="段階で絞る">
+              {choices.filters.map(f => <button type="button" class="rp-filter" data-filter={f.id} aria-pressed="false">{f.label}<span class="badge"></span></button>)}
+            </div>
+            <span class="rp-space"></span>
+            <label><span class="sr">種類</span><select id="rp-program"><option value="">すべての種類</option>{choices.programs.map(([id, label]) => <option value={id}>{label}</option>)}</select></label>
+            <label><span class="sr">さがす</span><input id="rp-q" type="search" placeholder="製品・番号でさがす" /></label>
+            <button type="button" class="icon-btn" id="rp-reload" title="読み直す" aria-label="読み直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.refresh} /></svg></button>
+            <button type="button" class="btn btn-filled" id="rp-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons.add} /></svg>報告を足す</button>
+          </div>
+          <p class="small muted rp-n" id="rp-n"></p>
+          <div class="scroll">
+            <table class="dt rp-table">
+              <thead><tr><th>報告</th><th>段階</th><th class="hide-sm">深刻度</th><th class="hide-sm">番号</th><th class="num hide-sm">報告日</th><th class="num">更新</th></tr></thead>
+              <tbody id="rp-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <dialog class="rp-dialog" id="rp-dialog" aria-labelledby="rp-dialog-title">
+        <form id="rp-form" method="dialog">
+          <h2 id="rp-dialog-title">報告を直す</h2>
+          <div class="rp-grid">
+            <label class="wide">題<input name="title" required /></label>
+            <label>製品<input name="product" /></label>
+            <label>種類<select name="program">{choices.programs.map(([id, label]) => <option value={id}>{label}</option>)}</select></label>
+            <label>段階<select name="stage">{choices.stages.map(([id, label]) => <option value={id}>{label}</option>)}</select></label>
+            <label>詳しい状態<input name="status" placeholder="例: 監査待ち" /></label>
+            <label>深刻度<select name="severity">{choices.severities.map(([id, label]) => <option value={id}>{label}</option>)}</select></label>
+            <label>出した窓口<input name="channel" placeholder="例: GitHub PVR・HackerOne" /></label>
+            <label>GHSA<input name="ghsa" placeholder="GHSA-xxxx-xxxx-xxxx（複数はカンマ）" /></label>
+            <label>CVE<input name="cve" placeholder="CVE-2026-12345" /></label>
+            <label>報告日<input name="reported" type="date" /></label>
+            <label>報奨金<span class="rp-money"><input name="amount" type="number" min="0" step="any" placeholder="0" /><input name="currency" aria-label="通貨" /></span></label>
+            <label class="wide">リンク<input name="url" type="url" placeholder="https://" /></label>
+            <label class="wide">メモ<textarea name="notes" rows="4"></textarea></label>
+          </div>
+          <div class="rp-summary" id="rp-summary" hidden></div>
+          <p class="err small" id="rp-err" hidden></p>
+          <div class="rp-actions">
+            <button type="submit" class="btn btn-text" value="cancel" formnovalidate>やめる</button>
+            <button type="submit" class="btn btn-filled" id="rp-save" value="save">保存</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+
     <div class="view view-edit" id="view-edit" data-title="編集" hidden>
       <iframe id="editor" title="編集画面"></iframe>
     </div>
@@ -268,6 +348,63 @@ const views = [
     <script is:inline src="https://accounts.google.com/gsi/client" async></script>
     <script is:inline src="/admin/ripple.js" defer></script>
     <script>
+      import { forget, remember, savedToken, signIn, verify } from '../../admin/github'
+      import { mountReports } from '../../admin/reports'
+
+      // The gate: the screen stays hidden until GitHub says the token belongs to the owner.
+      const gate = {
+        wait: document.getElementById('gate-wait')!,
+        err: document.getElementById('gate-err')!,
+        button: document.getElementById('gate-login') as HTMLButtonElement,
+      }
+      const unlock = (token: string) => {
+        sessionStorage.setItem('gate-ok', token.slice(-8))
+        document.body.classList.remove('locked')
+        dispatchEvent(new Event('view'))
+      }
+      const lock = (message = '') => {
+        sessionStorage.removeItem('gate-ok')
+        document.body.classList.add('locked')
+        gate.wait.hidden = true
+        gate.button.hidden = false
+        gate.err.hidden = !message
+        gate.err.textContent = message
+      }
+      const check = async () => {
+        const token = savedToken()
+        if (!token) return lock()
+        if (document.body.classList.contains('locked')) { gate.wait.hidden = false; gate.button.hidden = true }
+        try {
+          const user = await verify(token)
+          if (user) unlock(token)
+          else if (user === false) { forget(); lock('このアカウントでは入れません') }
+          else lock()
+        } catch {
+          lock('GitHub に問い合わせられませんでした。通信を確かめてください')
+        }
+      }
+      gate.button.addEventListener('click', async () => {
+        gate.err.hidden = true
+        try {
+          const token = await signIn()
+          gate.wait.hidden = false
+          gate.button.hidden = true
+          const user = await verify(token)
+          if (!user) return lock(user === false ? 'このアカウントでは入れません' : 'ログインできませんでした')
+          remember(token, user)
+          unlock(token)
+        } catch (error) {
+          lock((error as Error).message)
+        }
+      })
+      document.getElementById('sign-out')!.addEventListener('click', () => { forget(); location.reload() })
+      check()
+
+      const reports = mountReports(document.getElementById('view-reports')!)
+      addEventListener('view', () => {
+        if (!document.getElementById('view-reports')!.hidden && !document.body.classList.contains('locked')) reports.load()
+      })
+
       // Tabs inside a card, with an indicator that slides to the chosen tab (one per tab list).
       const inks: (() => void)[] = []
       for (const list of document.querySelectorAll<HTMLElement>('.tabs')) {
