@@ -7,7 +7,7 @@ field: security
 summary: "実行中に自分のコードを復号する、デバッガー嫌いの暗号化プログラムの問題。隠されたコードと文字列を動かさずに戻し、RC4 の鍵が OS 名の SHA-256 だと読み取って、名前の候補から当てるまでの記録。"
 draft: true
 status: "⏳ 2026/12/25 公開予定"
-queue: 4
+queue: 3
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「TrickyTricks」の writeup。実行時に復号されるコードを動かさずに戻し、環境から来る鍵を当てる。

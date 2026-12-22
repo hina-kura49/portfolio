@@ -7,7 +7,7 @@ field: security
 summary: "C++ の値渡しで起きる解放後使用の問題（glibc 2.39）。解放済みの宝箱に Hero を重ね、std::string のポインターと長さを書き換えて任意の読み書きを作り、戻り番地に ROP を書いてシェルを取るまでの記録。"
 draft: true
 status: "⏳ 2027/01/11 公開予定"
-queue: 27
+queue: 26
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「Heap Quest」の writeup。C++ の値渡しが生む解放後使用を、std::string を重ねることで任意の読み書きに変える。

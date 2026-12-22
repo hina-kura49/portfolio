@@ -7,7 +7,7 @@ field: security
 summary: "Android 端末の写しから、メッセージアプリの暗号化された本文を読む問題。Hermes のバイトコードを逆コンパイルして鍵の作り方を読み、保存されないはずのリンクコードを画面の写しから拾って復号するまでの記録。"
 draft: true
 status: "⏳ 2026/12/27 公開予定"
-queue: 6
+queue: 5
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「SignalTa3Bladi」の writeup。アプリが保存しない秘密が、OS の残した画面の写しから漏れる。

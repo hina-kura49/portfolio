@@ -7,7 +7,7 @@ field: security
 summary: "注入がすべてふさがれた確認画面で、ボットに押させるボタンを入れ替える問題。CSS のアンカー配置と reading-flow の動きを注釈の並べ方と右から左の見出しで操り、Tab の順を変えた記録。"
 draft: true
 status: "⏳ 2027/02/03 公開予定"
-queue: 55
+queue: 54
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Margin Call」の writeup。HTML も CSS も入れられない画面で、置いてある CSS の動きだけを使い、ボットが Tab で選ぶボタンを入れ替える。

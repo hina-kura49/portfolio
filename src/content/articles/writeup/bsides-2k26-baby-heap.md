@@ -7,7 +7,7 @@ field: security
 summary: "malloc(0x20) の領域に 0x100 バイト読み込む、ヒープのあふれの入門問題。チャンクのサイズ欄を元の値で書き戻しつつ、隣のチャンクのユーザー名を admin に書き換えるまでの記録。"
 draft: true
 status: "⏳ 2026/12/30 公開予定"
-queue: 9
+queue: 8
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyHeap」の writeup。ヒープの上で隣り合うチャンクを、あふれで書き換える。

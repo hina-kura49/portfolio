@@ -7,7 +7,7 @@ field: security
 summary: "検索条件をそのまま Prisma に渡す API の問題。つながった表のパスワードで絞り込めることを使い、商品が返るかどうかを手がかりに 1 文字ずつ二分探索して、ログインするまでの記録。"
 draft: true
 status: "⏳ 2027/02/04 公開予定"
-queue: 56
+queue: 55
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Two Halves」の writeup。利用者の検索条件がそのまま ORM に渡るので、商品が返るかどうかだけを手がかりに、売り手のパスワードを 1 文字ずつ読み出せる。

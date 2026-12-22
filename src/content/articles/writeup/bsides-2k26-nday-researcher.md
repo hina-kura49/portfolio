@@ -7,7 +7,7 @@ field: security
 summary: "setuid の道具が翻訳文を printf の書式に使っている問題。glibc が消し忘れる環境変数 OUTPUT_CHARSET で翻訳文を ISO-2022-JP に変換させ、カタカナを %s に化けさせてフラグの全文を読むまでの記録。"
 draft: true
 status: "⏳ 2027/01/24 公開予定"
-queue: 43
+queue: 42
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「NDayResearcher」の writeup。文字コードの変換で、翻訳文の中に `%s` が生まれてしまう。

@@ -7,7 +7,7 @@ field: security
 summary: "AI のコーディングエージェントと MCP サーバーの通信を Mac の中で見張り、秘密の持ち出しやプロンプトインジェクションを見つけたら、通す前に確かめる agent-door の紹介です。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
-queue: 44
+queue: 43
 ---
 
 agent-door は、macOS で動く、AI のコーディングエージェントのための見張り役です。Claude Code・Codex・Gemini CLI・aider・Cursor などのエージェントと、それらが動かす MCP サーバー（AI に道具を足すための小さなプログラム）の通信を手元で調べます。危ないものを見つけると止めておき、通すかどうかを画面で聞きます。アカウントも API キーも要らず、調べた内容は Mac の外に出ません。MIT ライセンスで公開しています。

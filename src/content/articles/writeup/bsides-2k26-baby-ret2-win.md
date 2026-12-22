@@ -7,7 +7,7 @@ field: security
 summary: "32 バイトの配列に 256 バイト読み込む、スタックのあふれの入門問題。逆アセンブルで戻り先までの距離（40 バイト）を確かめ、戻り先をどこからも呼ばれない win() の番地に書き換えるまでの記録。"
 draft: true
 status: "⏳ 2027/02/02 公開予定"
-queue: 54
+queue: 53
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyRet2Win」の writeup。スタックのあふれで戻り先を書き換え、用意された関数に飛ぶ（ret2win）の基本形。
