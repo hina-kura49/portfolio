@@ -7,7 +7,7 @@ field: security
 summary: "Electron 製の金庫アプリの問題。AppImage を起動せずに squashfs と app.asar を取り出し、JavaScript の 3 桁の番号による XOR を逆算してフラグを出すまでの記録。"
 draft: true
 status: "⏳ 2027/01/07 公開予定"
-queue: 22
+queue: 21
 ---
 
 BSides Algiers 2k26 CTF の warmup（reverse） の問題「CodeCracker」の writeup。Electron のアプリを起動せずに中の JavaScript を取り出し、金庫の番号を逆算する。

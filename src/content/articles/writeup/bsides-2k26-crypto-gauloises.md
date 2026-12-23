@@ -7,7 +7,7 @@ field: security
 summary: "RSA の p・q・dp・dq を 32 ビットずつ混ぜた値から、5 秒以内に p と q を答える問題。e = 17 が小さいことを使い、下位ビットから 1 ビットずつ決めて合わない候補を捨てる探索で解いた記録。"
 draft: true
 status: "⏳ 2027/01/22 公開予定"
-queue: 40
+queue: 39
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Gauloises」の writeup。混ぜ合わされた 4 つの秘密を、下位ビットから 1 ビットずつ決めていく探索（branch and prune）で戻す。

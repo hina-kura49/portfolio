@@ -7,7 +7,7 @@ field: development
 summary: "Wayland の GNOME Shell の上で、窓を自動でタイル状に並べ、キーボードでフォーカスや移動をする道具 liwin の紹介です。i3 や AeroSpace の操作感を、GNOME を入れ替えずに使えます。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
-queue: 9
+queue: 8
 ---
 
 liwin は、標準の GNOME Shell（Linux のデスクトップ環境）に、i3 や AeroSpace のようなタイル配置を足す道具です。窓は開いたときに自動で画面を分け合って並び、フォーカスの移動・窓の移動・並べ方の変更をキーボードで行います。デスクトップやセッションを入れ替える必要はありません。

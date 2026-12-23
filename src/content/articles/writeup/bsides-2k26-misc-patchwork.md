@@ -7,7 +7,7 @@ field: security
 summary: "連合学習で 10 のクライアントが送った勾配から、学習に使った絵を復元する問題。最後の層のバイアスの勾配で位置を決め、勾配が一致する絵を L-BFGS で探して並べ、文字を読むまでの記録。"
 draft: true
 status: "⏳ 2027/01/05 公開予定"
-queue: 17
+queue: 16
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Patchwork」の writeup。1 枚の絵だけで計算した勾配から、その絵を復元する（勾配からの復元）。

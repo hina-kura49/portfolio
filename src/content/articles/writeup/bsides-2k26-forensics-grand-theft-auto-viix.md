@@ -7,7 +7,7 @@ field: security
 summary: "V2X の車載クライアントのメモリの写しから、送信した CAM の記録を探して UPER として読む問題。ランプの状態の欄の下位 4 ビットに乗せて漏らされていたフラグを取り出すまでの記録。"
 draft: true
 status: "⏳ 2027/01/16 公開予定"
-queue: 33
+queue: 32
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Grand Theft Auto VIIX」の writeup。実行ファイルの無いメモリの写しから、車が送った知らせ（CAM）を掘り出し、ランプの欄に隠されたデータを読む。

@@ -7,7 +7,7 @@ field: security
 summary: "落ちた画像処理サービスのコンテナを調べる問題。細工された画像の ROP とシェルコードを読み、AES-CTR・UPX・AES-CTR の順に中身を戻して、最後の JPEG に描かれたフラグを読むまでの記録。"
 draft: true
 status: "⏳ 2027/02/01 公開予定"
-queue: 52
+queue: 51
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「Old and Not Reliable」の writeup。落ちたサービスに残った画像から、失敗した攻撃の中身を 1 段ずつ戻す。

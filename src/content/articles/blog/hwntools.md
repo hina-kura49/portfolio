@@ -7,7 +7,7 @@ field: security
 summary: "UART・U-Boot・SPI フラッシュ・JTAG の操作と、取り出したファームウェアの調査を、Python の 1 ファイルから書けるライブラリ hwntools の紹介です。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
-queue: 30
+queue: 29
 ---
 
 hwntools は、「ハードウェアのための pwntools」です。UART（機器の中にあるシリアルの口）のコンソール、U-Boot（起動のときに動くプログラム）、Linux のシェル、JTAG、SPI フラッシュを Python の 1 ファイルから操作し、取り出したファームウェアの調査までを行います。MIT ライセンスで公開しています。

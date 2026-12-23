@@ -7,7 +7,7 @@ field: security
 summary: "大きな数を N で割った小数が 32 回返ってくる問題。浮動小数から漏れる上位 53 ビットを集めて隠れ数問題（HNP）として格子で f(flag) を戻し、Coppersmith の方法でフラグを求めるまでの記録。"
 draft: true
 status: "⏳ 2027/01/26 公開予定"
-queue: 46
+queue: 45
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Boneh Appetit」の writeup。浮動小数の表示から漏れる上位ビットを集め、隠れ数問題と Coppersmith の方法の 2 段で解く。

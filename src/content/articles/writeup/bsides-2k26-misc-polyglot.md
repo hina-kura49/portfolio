@@ -7,7 +7,7 @@ field: security
 summary: "同じ 1 つのファイルを python3・node・ruby・bash で実行し、それぞれに別の決まった出力をさせる問題。言語ごとの読み方の違いを使って、9 行のポリグロットを組み立てた記録。"
 draft: true
 status: "⏳ 2027/01/19 公開予定"
-queue: 36
+queue: 35
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Polyglot」の writeup。4 つの言語で同時に正しく動く 1 つのファイル（ポリグロット）を書く。
