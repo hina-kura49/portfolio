@@ -8,7 +8,7 @@ summary: "Android 端末の写しから、メッセージアプリの暗号化�
 comment: "保存されないはずのリンクコードが、画面の写しに残ってた。暗号が強くても、周りから漏れるんだよな。"
 draft: true
 status: "⏳ 2026/12/28 公開予定"
-queue: 4
+queue: 3
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「SignalTa3Bladi」の writeup。アプリが保存しない秘密が、OS の残した画面の写しから漏れる。

@@ -8,7 +8,7 @@ summary: "段ごとに自分のコードを復号して実行する単語当て�
 comment: "段ごとに自分を復号していく作り、読むほうは根気がいる。最後に単語を当てるところだけ急にゲームっぽくなるのが面白かった。"
 draft: true
 status: "⏳ 2027/02/06 公開予定"
-queue: 55
+queue: 54
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「Chained Wordle」の writeup。段ごとに暗号化されたコードを、入力を知らないまま最後まで復号する。

@@ -8,7 +8,7 @@ summary: "連合学習で 10 のクライアントが送った勾配から、学
 comment: "勾配を送るだけなら安全、ってわけじゃないのがよく分かる問題。学習に使った絵が戻ってくるのはちょっと怖い。"
 draft: true
 status: "⏳ 2027/01/06 公開予定"
-queue: 16
+queue: 15
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Patchwork」の writeup。1 枚の絵だけで計算した勾配から、その絵を復元する（勾配からの復元）。

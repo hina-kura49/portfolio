@@ -8,7 +8,7 @@ summary: "タイピングの速さを競うページで、1 位の 50,000 wpm �
 comment: "かかった時間を利用者に申告させてる時点で終わってる。duration_ms に 1 を送るだけで 1 位、さすがに笑った。"
 draft: true
 status: "⏳ 2027/01/24 公開予定"
-queue: 40
+queue: 39
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「mechanical keyboard」の writeup。かかった時間をブラウザが自分で測って送っているので、その値を書き換えるだけで記録を超えられる。

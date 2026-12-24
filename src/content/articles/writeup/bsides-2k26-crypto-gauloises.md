@@ -8,7 +8,7 @@ summary: "RSA の p・q・dp・dq を 32 ビットずつ混ぜた値から、5 �
 comment: "e が小さいだけで、下から 1 ビットずつ決めていける。5 秒の制限があると、探索の枝刈りの大事さがよく分かる。"
 draft: true
 status: "⏳ 2027/01/23 公開予定"
-queue: 39
+queue: 38
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Gauloises」の writeup。混ぜ合わされた 4 つの秘密を、下位ビットから 1 ビットずつ決めていく探索（branch and prune）で戻す。

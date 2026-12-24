@@ -8,7 +8,7 @@ summary: "フラグの整数 a に 256 ビットの素数を掛け、128 ビッ�
 comment: "近似公約数と気づけば、あとは格子を組むだけ。LLL を自分で書いたのは、仕組みを手で確かめたかったからなんだよね。"
 draft: true
 status: "⏳ 2027/02/01 公開予定"
-queue: 50
+queue: 49
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Camel」の writeup。共通の数に小さな誤差が足された「近似公約数」を、格子の簡約（LLL）で解く。

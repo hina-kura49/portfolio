@@ -8,7 +8,7 @@ summary: "32 バイトの name に 48 バイト読み込む、スタックのあ
 comment: "戻り先まで行かなくても、隣の変数を書き換えるだけで勝てる。あふれの入門としていちばん素直な形だと思う。"
 draft: true
 status: "⏳ 2027/01/26 公開予定"
-queue: 44
+queue: 43
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyBof」の writeup。スタックのあふれで、戻り先ではなく隣の変数を書き換える。

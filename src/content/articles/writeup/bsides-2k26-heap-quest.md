@@ -8,7 +8,7 @@ summary: "C++ の値渡しで起きる解放後使用の問題（glibc 2.39）�
 comment: "C++ の値渡しで解放後使用が起きるの、気づかないうちに踏みそう。std::string の中身を書き換えて任意の読み書きにつなぐ流れがきれい。"
 draft: true
 status: "⏳ 2027/01/12 公開予定"
-queue: 25
+queue: 24
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「Heap Quest」の writeup。C++ の値渡しが生む解放後使用を、std::string を重ねることで任意の読み書きに変える。

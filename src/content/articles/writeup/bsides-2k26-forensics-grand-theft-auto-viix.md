@@ -8,7 +8,7 @@ summary: "V2X の車載クライアントのメモリの写しから、送信し
 comment: "車のランプの状態の欄に、こっそりデータを乗せて漏らすの発想が面白い。UPER を手で読むのはなかなかしんどかった。"
 draft: true
 status: "⏳ 2027/01/17 公開予定"
-queue: 32
+queue: 31
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Grand Theft Auto VIIX」の writeup。実行ファイルの無いメモリの写しから、車が送った知らせ（CAM）を掘り出し、ランプの欄に隠されたデータを読む。

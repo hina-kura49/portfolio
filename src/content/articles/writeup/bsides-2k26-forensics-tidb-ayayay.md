@@ -8,7 +8,7 @@ summary: "共有の TiDB に、誰も作っていない全権限のアカウン�
 comment: "認証に失敗したあとに権限確認が効かなくなるっていうの、本物の事件でもありそうで怖い。ログと pcap を突き合わせるのが楽しかった。"
 draft: true
 status: "⏳ 2027/01/11 公開予定"
-queue: 24
+queue: 23
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「tidb ayayay」の writeup。失敗したユーザー切り替えのあとに権限確認が効かなくなる TiDB の欠陥を使った侵害を、pcap とログからたどる。

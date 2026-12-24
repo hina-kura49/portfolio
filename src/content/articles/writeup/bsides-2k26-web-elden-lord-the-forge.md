@@ -8,7 +8,7 @@ summary: "配布物なしのサイトから 3 つのかけらを集める問題�
 comment: "配布物なしで 3 つの穴を順に見つけるのは、本物の診断にちょっと近い。競合状態のかけらが一番手こずった。"
 draft: true
 status: "⏳ 2026/12/30 公開予定"
-queue: 6
+queue: 5
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Forge」の writeup。フラグが 3 つのかけらに分かれていて、かけらごとに別の穴（先読みできるゲーム・隠れた番号・競合状態）を突く。

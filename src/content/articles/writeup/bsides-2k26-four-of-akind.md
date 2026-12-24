@@ -8,7 +8,7 @@ summary: "SHA-256 を 64 ビットに切り詰めたハッシュで、4 つと�
 comment: "Wagner の一般化誕生日攻撃、知識としては知ってても書くのは初めてだった。120 秒の制限で C を選んだのは正解だったと思う。"
 draft: true
 status: "⏳ 2027/01/14 公開予定"
-queue: 27
+queue: 26
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Four Of A Kind」の writeup。64 ビットに切り詰めたハッシュで、XOR が 0 になる 4 つ組を、Wagner の一般化誕生日攻撃で探す。

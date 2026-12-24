@@ -8,7 +8,7 @@ summary: "1000 個掘ると勝ちになるゲームの問題。逆アセンブ�
 comment: "点数をサーバーに申告するだけの作りなら、掘らなくても勝てる。クライアントの言うことを信じちゃだめっていう典型。"
 draft: true
 status: "⏳ 2027/01/21 公開予定"
-queue: 37
+queue: 36
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Space Miner」の writeup。点数を数えるのがゲームの側だけなので、申告をまねて送れば済む。

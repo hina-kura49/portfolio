@@ -8,7 +8,7 @@ summary: "自作のプロキシが閉ざしているパスに届かせる問題�
 comment: "スマグリングの見立てまでは立てたけど、届かなかった。次に似た構成を見たら、ここから続きをやりたい。"
 draft: true
 status: "⏳ 2027/01/31 公開予定"
-queue: 49
+queue: 48
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Hidden Dimension」の writeup。この問題は解き切れていない。途中までの記録で、プロキシとバックエンドで要求の区切りの数え方が食い違う点（HTTP リクエストスマグリング）を狙う、という見立てまでをまとめる。

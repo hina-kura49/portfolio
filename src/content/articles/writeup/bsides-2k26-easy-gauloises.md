@@ -8,7 +8,7 @@ summary: "RSA の p・q を 32 ビットずつに切り、区切りどうしの�
 comment: "積も和も XOR も、下位のビットは下位だけで決まる。言われてみれば当たり前なのに、気づくと一気に解ける。"
 draft: true
 status: "⏳ 2027/01/03 公開予定"
-queue: 11
+queue: 10
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Easy Gauloises」の writeup。積・和・XOR は下位のビットだけで下位が決まるので、最下位ビットから順に解ける。

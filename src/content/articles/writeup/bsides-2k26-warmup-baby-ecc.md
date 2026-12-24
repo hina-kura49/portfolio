@@ -8,7 +8,7 @@ summary: "同じ nonce で 2 回署名してしまった ECDSA の問題。2 つ
 comment: "nonce を使い回すと、署名 2 つで秘密鍵が出てくる。ECDSA で一番やっちゃいけないやつを、ちゃんと体で覚えられる問題。"
 draft: true
 status: "⏳ 2027/01/10 公開予定"
-queue: 23
+queue: 22
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「Baby ECC」の writeup。ECDSA で同じ nonce を 2 回使うと、秘密鍵が計算で出てしまう。

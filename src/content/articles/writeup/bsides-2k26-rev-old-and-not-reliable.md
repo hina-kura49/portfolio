@@ -8,7 +8,7 @@ summary: "落ちた画像処理サービスのコンテナを調べる問題。�
 comment: "AES-CTR と UPX が何重にも重なってて、はがすたびに次が出てくる。最後が JPEG の絵っていうオチが好き。"
 draft: true
 status: "⏳ 2027/02/02 公開予定"
-queue: 51
+queue: 50
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「Old and Not Reliable」の writeup。落ちたサービスに残った画像から、失敗した攻撃の中身を 1 段ずつ戻す。

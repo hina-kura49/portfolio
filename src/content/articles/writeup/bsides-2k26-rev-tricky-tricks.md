@@ -8,7 +8,7 @@ summary: "実行中に自分のコードを復号する、デバッガー嫌い�
 comment: "デバッガー嫌いのプログラムは、動かさずに読めばいい。鍵が OS 名のハッシュだったのは、当てられてちょっとうれしかった。"
 draft: true
 status: "⏳ 2026/12/26 公開予定"
-queue: 2
+queue: 1
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「TrickyTricks」の writeup。実行時に復号されるコードを動かさずに戻し、環境から来る鍵を当てる。

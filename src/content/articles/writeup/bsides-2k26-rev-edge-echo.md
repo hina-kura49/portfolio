@@ -8,7 +8,7 @@ summary: "Edge に機械語を注入する Windows の exe の問題。exe は�
 comment: "exe は動かさずに、中身を取り出して読むだけで解く。xorshift32 と RC4 を順にはがしていくのは、玉ねぎむいてる気分だった。"
 draft: true
 status: "⏳ 2027/01/07 公開予定"
-queue: 18
+queue: 17
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Edge_echo」の writeup。ほかのプロセスに注入される機械語を取り出して、動かさずに読む。

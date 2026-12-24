@@ -8,7 +8,7 @@ summary: "大きな数を N で割った小数が 32 回返ってくる問題。
 comment: "浮動小数から上位ビットが漏れてるっていうのが、まず面白い。HNP と Coppersmith の合わせ技、きれいにはまると気持ちいい。"
 draft: true
 status: "⏳ 2027/01/27 公開予定"
-queue: 45
+queue: 44
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Boneh Appetit」の writeup。浮動小数の表示から漏れる上位ビットを集め、隠れ数問題と Coppersmith の方法の 2 段で解く。

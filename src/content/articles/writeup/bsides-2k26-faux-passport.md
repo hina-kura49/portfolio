@@ -8,7 +8,7 @@ summary: "glibc 2.23 のヒープの問題。1 バイトのはみ出しでグロ
 comment: "1 バイトのはみ出しで偽のチャンクを作れるのが古い glibc の怖さ。fastbin の二重解放、久しぶりに手で追った。"
 draft: true
 status: "⏳ 2027/01/16 公開予定"
-queue: 31
+queue: 30
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「FauxPassport」の writeup。1 バイトのはみ出しで偽のチャンクを作り、fastbin の二重解放でそこを確保する。

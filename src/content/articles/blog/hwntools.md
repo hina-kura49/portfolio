@@ -8,7 +8,7 @@ summary: "UART・U-Boot・SPI フラッシュ・JTAG の操作と、取り出し
 comment: "UART も SPI も JTAG も、毎回ツールが違うのが面倒だったんだよね。CTF の pwntools みたいに、1 ファイルで全部書けたら楽だろうなと思って。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
-queue: 29
+queue: 28
 ---
 
 hwntools は、「ハードウェアのための pwntools」です。UART（機器の中にあるシリアルの口）のコンソール、U-Boot（起動のときに動くプログラム）、Linux のシェル、JTAG、SPI フラッシュを Python の 1 ファイルから操作し、取り出したファームウェアの調査までを行います。MIT ライセンスで公開しています。

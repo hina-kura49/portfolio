@@ -8,7 +8,7 @@ summary: "禁止語つきの Jinja2 テンプレート注入の問題。再生�
 comment: "弾幕ゲームを先読みで勝つところから始まるの、入口が凝りすぎてる。禁止語をクエリ文字列に逃がす手は覚えておきたい。"
 draft: true
 status: "⏳ 2027/01/04 公開予定"
-queue: 12
+queue: 11
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: Messmer the Impaler」の writeup。禁止語の検査をくぐる Jinja2 のテンプレート注入が主題で、そこへたどり着く前に、サーバーが再生して検証するゲームに勝つ必要がある。

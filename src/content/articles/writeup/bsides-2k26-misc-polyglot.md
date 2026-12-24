@@ -8,7 +8,7 @@ summary: "同じ 1 つのファイルを python3・node・ruby・bash で実行�
 comment: "4 つの言語に同時に違うことをさせるの、パズルとして普通に楽しい。読み方の違いを一個ずつ探すのが好きなんだよね。"
 draft: true
 status: "⏳ 2027/01/20 公開予定"
-queue: 35
+queue: 34
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Polyglot」の writeup。4 つの言語で同時に正しく動く 1 つのファイル（ポリグロット）を書く。

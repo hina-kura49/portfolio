@@ -8,7 +8,7 @@ summary: "Windows のグループポリシーの基本設定（GPP）に残っ�
 comment: "cpassword の鍵が公開されてるの、知ってると一瞬で終わる。昔の設定が残ってるだけで危ないっていう典型だと思う。"
 draft: true
 status: "⏳ 2027/01/15 公開予定"
-queue: 30
+queue: 29
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Policies」の writeup。グループポリシーの設定に残った cpassword は、鍵が公開されているので誰でも元のパスワードに戻せる。

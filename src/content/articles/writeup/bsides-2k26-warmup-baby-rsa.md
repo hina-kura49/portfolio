@@ -8,7 +8,7 @@ summary: "2 つの素数がごく近い RSA の問題。フェルマー法で n 
 comment: "素数が近すぎると、フェルマー法で一瞬で割れる。RSA の素数選びの大事さが一番分かりやすい形。"
 draft: true
 status: "⏳ 2027/01/09 公開予定"
-queue: 22
+queue: 21
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「Baby RSA」の writeup。2 つの素数が近すぎる RSA は、フェルマー法ですぐに分けられる。

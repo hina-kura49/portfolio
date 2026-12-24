@@ -8,7 +8,7 @@ summary: "消された TLS の鍵ログをディスクの空き領域から拾�
 comment: "消したはずの鍵ログが空き領域に残ってた。消したつもりでも消えてないっていうのは、forensics の基本なんだよな。"
 draft: true
 status: "⏳ 2026/12/29 公開予定"
-queue: 5
+queue: 4
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「anonymous launch」の writeup。消された TLS の鍵ログをディスクのイメージから拾い、通信を復号して、漏れた署名鍵までたどる。

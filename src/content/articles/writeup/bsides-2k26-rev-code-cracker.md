@@ -8,7 +8,7 @@ summary: "Electron 製の金庫アプリの問題。AppImage を起動せずに 
 comment: "Electron のアプリは、起動しなくても asar を開けば JS がそのまま読める。中身が丸見えなのは作る側として気をつけたい。"
 draft: true
 status: "⏳ 2027/01/08 公開予定"
-queue: 21
+queue: 20
 ---
 
 BSides Algiers 2k26 CTF の warmup（reverse） の問題「CodeCracker」の writeup。Electron のアプリを起動せずに中の JavaScript を取り出し、金庫の番号を逆算する。

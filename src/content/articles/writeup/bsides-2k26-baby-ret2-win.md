@@ -8,7 +8,7 @@ summary: "32 バイトの配列に 256 バイト読み込む、スタックの�
 comment: "距離をちゃんと測って、戻り先を書き換えるだけ。基本だけど、ここを手で確かめる癖はずっと大事にしたい。"
 draft: true
 status: "⏳ 2027/02/03 公開予定"
-queue: 52
+queue: 51
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyRet2Win」の writeup。スタックのあふれで戻り先を書き換え、用意された関数に飛ぶ（ret2win）の基本形。

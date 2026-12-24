@@ -8,7 +8,7 @@ summary: "64 本の遅い HTTP/2 接続のうち 8 本だけが、CONTINUATION �
 comment: "フレームの間隔に情報を乗せるっていう発想がずるい。64 本の中から 8 本を見つけるのが一番大変だった。"
 draft: true
 status: "⏳ 2027/01/30 公開予定"
-queue: 48
+queue: 47
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Dead Air」の writeup。遅いヘッダ攻撃に紛れた、フレームの間隔で情報を運ぶ隠し通信を見つけて読む。

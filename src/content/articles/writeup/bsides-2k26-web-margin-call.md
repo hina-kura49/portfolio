@@ -8,7 +8,7 @@ summary: "注入がすべてふさがれた確認画面で、ボットに押さ�
 comment: "注入が全部ふさがれてても、CSS でボタンの順番を入れ替えられる。reading-flow みたいな新しい仕様は、攻撃にも使えるんだよな。"
 draft: true
 status: "⏳ 2027/02/04 公開予定"
-queue: 53
+queue: 52
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Margin Call」の writeup。HTML も CSS も入れられない画面で、置いてある CSS の動きだけを使い、ボットが Tab で選ぶボタンを入れ替える。

@@ -8,7 +8,7 @@ summary: "プロトタイプ汚染と Handlebars を組み合わせる問題。�
 comment: "プロトタイプ汚染から Handlebars の構文木につなぐ流れ、組み立ててて楽しかった。後半を例外の文から読むのもずるい。"
 draft: true
 status: "⏳ 2027/01/18 公開予定"
-queue: 33
+queue: 32
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Protectors of the Erdtree」の writeup。片方の番人に入れたプロトタイプ汚染が、同じプロセスにいるもう片方の Handlebars でコードの実行になる。

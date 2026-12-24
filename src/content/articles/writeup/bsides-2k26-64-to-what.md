@@ -8,7 +8,7 @@ summary: "seccomp で open・read・execve を禁じた上で 40 バイトの機
 comment: "seccomp の規則が arch を見てないだけで、64 ビットの禁止が丸ごと素通りになる。こういう一行の見落としが一番効くんだよな。"
 draft: true
 status: "⏳ 2027/01/19 公開予定"
-queue: 34
+queue: 33
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「64ToWhat」の writeup。seccomp の規則がシステムコールの番号しか見ていないので、32 ビットの入口 `int 0x80` から素通りできる。

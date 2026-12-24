@@ -8,7 +8,7 @@ summary: "返す列は絞るが並べ替えの列は絞らない API の問題�
 comment: "返す列は絞っても、並べ替えの列を絞ってないと並び順から漏れる。地味だけど実務でもありそうな穴。"
 draft: true
 status: "⏳ 2027/01/29 公開予定"
-queue: 47
+queue: 46
 ---
 
 BSides Algiers 2k26 CTF の web の問題「LibraryVault」の writeup。値は返さなくても、その列で並べ替えられるだけで、並び順から中身が漏れる。

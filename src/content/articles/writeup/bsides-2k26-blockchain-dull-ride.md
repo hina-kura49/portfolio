@@ -8,7 +8,7 @@ summary: "ハッシュだけが書かれた「答えの数」を当てるコン�
 comment: "答えがタクシー数の 1729 なの、ちょっとニヤッとした。コントラクトより、起動前の計算問題のほうが手間だったかも。"
 draft: true
 status: "⏳ 2027/01/01 公開予定"
-queue: 9
+queue: 8
 ---
 
 BSides Algiers 2k26 CTF の blockchain の問題「Dull Ride」の writeup。答えは有名な数で、手間がかかるのはチェーンを起動して呼び出しを送るまでの手続きのほう。

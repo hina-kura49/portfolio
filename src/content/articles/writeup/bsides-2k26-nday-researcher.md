@@ -8,7 +8,7 @@ summary: "setuid の道具が翻訳文を printf の書式に使っている問�
 comment: "翻訳文を printf の書式に使うのは怖すぎる。文字コードの変換でカタカナが %s に化けるの、知ったときちょっと笑った。"
 draft: true
 status: "⏳ 2027/01/25 公開予定"
-queue: 41
+queue: 40
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「NDayResearcher」の writeup。文字コードの変換で、翻訳文の中に `%s` が生まれてしまう。

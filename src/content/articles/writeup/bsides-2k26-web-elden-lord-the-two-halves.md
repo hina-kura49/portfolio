@@ -8,7 +8,7 @@ summary: "検索条件をそのまま Prisma に渡す API の問題。つなが
 comment: "検索条件をそのまま Prisma に渡すと、つながった表のパスワードまで絞り込める。ORM を使ってても安全とは限らないんだよな。"
 draft: true
 status: "⏳ 2027/02/05 公開予定"
-queue: 54
+queue: 53
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Two Halves」の writeup。利用者の検索条件がそのまま ORM に渡るので、商品が返るかどうかだけを手がかりに、売り手のパスワードを 1 文字ずつ読み出せる。

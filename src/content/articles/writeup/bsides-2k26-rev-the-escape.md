@@ -8,7 +8,7 @@ summary: "ソース付きの pygame のカーゲームの問題。AES-GCM の鍵
 comment: "運転の中身に関係なく鍵が決まるなら、遊ばなくていい。ゲームの問題でゲームをしないで解くの、ちょっと好き。"
 draft: true
 status: "⏳ 2027/01/28 公開予定"
-queue: 46
+queue: 45
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「TheEscape」の writeup。ゲームを遊ばずに、ソースから復号の鍵を作り直す。
