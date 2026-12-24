@@ -4,7 +4,7 @@
 // The page views come from Google Analytics in the browser, after signing in with Google (read only).
 import { getCollection } from 'astro:content'
 import '../../dashboard.css'
-import { plan, queues, unfinished } from '../../../scripts/queue-core.mjs'
+import { held, plan, queues, unfinished } from '../../../scripts/queue-core.mjs'
 import { analytics } from '../../data/dashboard'
 import { pillars } from '../../guides'
 import { kinds } from '../../articles'
@@ -21,7 +21,7 @@ const items: Item[] = [
   })),
   ...articles.map(article => ({
     queue: 'articles' as const, id: article.id, title: article.data.title, path: `/articles/${article.id}/`, group: kinds.find(kind => kind.id === article.data.kind)?.label ?? '',
-    draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`, blocked: unfinished(article.body),
+    draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`, blocked: held({ kind: article.data.kind, body: article.body, comment: article.data.comment }),
   })),
 ]
 const builtNow = Date.now()

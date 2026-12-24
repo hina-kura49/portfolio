@@ -13,6 +13,8 @@ const articles = defineCollection({
     kind: z.enum(['news', 'writeup', 'blog', 'interview']),
     // Which field it belongs to: the small tag on each row.
     field: z.enum(['security', 'development']),
+    // The author's own short take, shown in a box near the top. Required before a News piece goes out.
+    comment: z.string().optional(),
     summary: z.string(),
     // Drafts show up in `npm run dev` only; they are never built for the public site.
     draft: z.boolean().default(false),
@@ -55,7 +57,7 @@ const guides = defineCollection({
 const byFileName = ({ entry }: { entry: string }) => entry.split('/').pop()!.replace(/\.mdx?$/, '')
 const articlesEn = defineCollection({
   loader: glob({ pattern: '[^_]*.md', base: './src/content/en/articles', generateId: byFileName }),
-  schema: z.object({ title: z.string(), summary: z.string() }),
+  schema: z.object({ title: z.string(), summary: z.string(), comment: z.string().optional() }),
 })
 const guidesEn = defineCollection({
   loader: glob({ pattern: '[^_]*.{md,mdx}', base: './src/content/en/guides', generateId: byFileName }),

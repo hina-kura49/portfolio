@@ -1,6 +1,7 @@
 // Checks every article before a build. Problems in a published article stop the build;
 // the same problems in a draft are only listed, so a draft never blocks a release.
 import { readdirSync, readFileSync } from 'node:fs'
+import { commentIn, needsComment } from './queue-core.mjs'
 
 const dir = new URL('../src/content/articles/', import.meta.url)
 const kinds = ['news', 'writeup', 'blog', 'interview']
@@ -34,6 +35,7 @@ for (const name of files) {
   if (folder !== get('kind')) problems.push(`種類「${get('kind')}」と、置いてあるフォルダ「${folder || '（直下）'}」が合っていません`)
   if (!kinds.includes(get('kind'))) problems.push(`種類は ${kinds.join('・')} のどれかにしてください`)
   if (!fields.includes(get('field'))) problems.push(`分野は ${fields.join('・')} のどちらかにしてください`)
+  if (needsComment(get('kind')) && !commentIn(head)) problems.push('著者の一言（comment）がありません。News は、自分の一言を書かないと公開できません')
   if (length(body.replace(/```[\s\S]*?```/g, '')) < 400) problems.push('本文が短すぎます（コードを除いて 400 字以上）')
   if (!/^## /m.test(body)) problems.push('本文に見出し（## ）がありません')
   if (/^# /m.test(body.replace(/```[\s\S]*?```/g, ''))) problems.push('本文に「# 」の大見出しがあります。題と重なるので「## 」から始めてください')

@@ -18,6 +18,24 @@ export const queues = {
 /** Whether a body still has a part left for the author to write. */
 export const unfinished = body => /<!--/.test(body ?? '')
 
+/** News pieces need the author's own short comment (`comment` in the front matter) before they go out. */
+export const needsComment = kind => kind === 'news'
+
+/** The `comment` field of a front matter block, as text ('' when missing). Handles `comment: |` followed by indented lines. */
+export function commentIn(head) {
+  const match = /^comment:[ \t]*(.*)$/m.exec(head ?? '')
+  if (!match) return ''
+  const value = match[1].trim()
+  if (!/^[|>][+-]?$/.test(value)) return value.replace(/^(["'])(.*)\1$/, '$2').trim()
+  const rest = head.slice(match.index + match[0].length).split('\n').slice(1)
+  const lines = []
+  for (const line of rest) { if (line && !/^\s/.test(line)) break; lines.push(line) }
+  return lines.join('\n').trim()
+}
+
+/** Whether a piece is held back: a part left to write, or a missing author comment. */
+export const held = ({ kind, body, comment }) => unfinished(body) || (needsComment(kind) && !comment?.trim())
+
 /** Pieces waiting in the queue, in the order they go out. Each item: { id, draft, queue, date, blocked? }. */
 export const waiting = items => items.filter(item => item.draft && item.queue !== undefined)
   .sort((a, b) => a.queue - b.queue || a.id.localeCompare(b.id))
@@ -43,6 +61,7 @@ export function status(item, day) {
   const short = date => date.replaceAll('-', '/')
   if (!item.draft) return `🟢 公開中（${short(item.date)}）`
   if (day) return `⏳ ${short(day)} 公開予定`
+  if (item.noComment && item.queue !== undefined) return '✍️ 著者の一言がまだです（書くと順番が来ます）'
   if (item.blocked && item.queue !== undefined) return '✍️ 書きかけ（書き終えると順番が来ます）'
   return '📝 下書き'
 }
