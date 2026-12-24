@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: development
 summary: "選んだフォルダの .md ファイルをそのまま読み書きする Markdown のノートアプリ Jot の紹介です。ブロックエディタ、コマンドパレット、Vim モードがあります。"
+comment: "ノートはアプリに閉じ込めずに、ただの .md で持っておきたい。いつでもほかの道具で開けるっていう安心感が大きい。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 20

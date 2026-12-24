@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: development
 summary: "Wayland の GNOME Shell の上で、窓を自動でタイル状に並べ、キーボードでフォーカスや移動をする道具 liwin の紹介です。i3 や AeroSpace の操作感を、GNOME を入れ替えずに使えます。"
+comment: "タイル型の操作感は欲しいけど、GNOME を捨てるほどでもない。その間を埋めたかったんだよね。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 8

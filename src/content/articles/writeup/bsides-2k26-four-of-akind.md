@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "SHA-256 を 64 ビットに切り詰めたハッシュで、4 つとも異なり XOR が 0 になる入力を 120 秒以内に答える問題。Wagner の一般化誕生日攻撃を C で実装して 4 つ組を見つけた記録。"
+comment: "Wagner の一般化誕生日攻撃、知識としては知ってても書くのは初めてだった。120 秒の制限で C を選んだのは正解だったと思う。"
 draft: true
 status: "⏳ 2027/01/13 公開予定"
 queue: 27

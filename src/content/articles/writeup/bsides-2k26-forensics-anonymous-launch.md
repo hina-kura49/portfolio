@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "消された TLS の鍵ログをディスクの空き領域から拾って pcap を復号する forensics の問題。ワーカーを外へ向けた起動要求、そこで出した資格情報、漏れた署名鍵の 3 つを突き止めるまでの記録。"
+comment: "消したはずの鍵ログが空き領域に残ってた。消したつもりでも消えてないっていうのは、forensics の基本なんだよな。"
 draft: true
 status: "⏳ 2026/12/28 公開予定"
 queue: 5

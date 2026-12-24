@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: e = 3 の RSA で、同じフラグに別々の乱数を付け、違う法で暗号化した 2 つの暗号文から解く問題。CRT で 1 本にまとめ、乱数の差を未知数に加えた 2 変数の Coppersmith で解いた記録。
+comment: "e = 3 で、同じフラグを違う法で 2 回暗号化。乱数の差を未知数に足して 2 変数の Coppersmith に持ち込むのが鍵だった。"
 draft: false
 status: "🟢 公開中（2026/12/19）"
 ---

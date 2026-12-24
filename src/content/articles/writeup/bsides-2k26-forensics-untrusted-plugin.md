@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: ノードの /var の ext4 イメージだけから、承認チケットの無い保守ジョブ・対象のサイト・実行の UUID をつなぐ問題。消された出力を空き領域から拾い、顧客の PHP がノード側で root として動いたことを示した記録。
+comment: "顧客の PHP が root で動いてたっていう結論、地味にぞっとする。ext4 の空き領域を漁るのは、根気勝負だったな。"
 draft: false
 status: "🟢 公開中（2026/12/19）"
 ---

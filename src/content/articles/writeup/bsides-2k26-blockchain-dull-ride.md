@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "ハッシュだけが書かれた「答えの数」を当てるコントラクトの問題。答えはタクシー数の 1729。起動前の計算問題（proof of work）を Python で解き、guess(1729) を送ってフラグをもらうまでの記録。"
+comment: "答えがタクシー数の 1729 なの、ちょっとニヤッとした。コントラクトより、起動前の計算問題のほうが手間だったかも。"
 draft: true
 status: "⏳ 2026/12/31 公開予定"
 queue: 9
