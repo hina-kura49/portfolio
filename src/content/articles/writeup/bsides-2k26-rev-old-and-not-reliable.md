@@ -7,7 +7,7 @@ field: security
 summary: "落ちた画像処理サービスのコンテナを調べる問題。細工された画像の ROP とシェルコードを読み、AES-CTR・UPX・AES-CTR の順に中身を戻して、最後の JPEG に描かれたフラグを読むまでの記録。"
 comment: "AES-CTR と UPX が何重にも重なってて、はがすたびに次が出てくる。最後が JPEG の絵っていうオチが好き。"
 draft: true
-status: "⏳ 2027/02/01 公開予定"
+status: "⏳ 2027/02/02 公開予定"
 queue: 51
 ---
 

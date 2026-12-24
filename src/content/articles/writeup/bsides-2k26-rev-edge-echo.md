@@ -7,7 +7,7 @@ field: security
 summary: "Edge に機械語を注入する Windows の exe の問題。exe は動かさず、XOR で隠された中身を取り出して逆アセンブルし、xorshift32 と RC4 を順に戻してフラグを出すまでの記録。"
 comment: "exe は動かさずに、中身を取り出して読むだけで解く。xorshift32 と RC4 を順にはがしていくのは、玉ねぎむいてる気分だった。"
 draft: true
-status: "⏳ 2027/01/06 公開予定"
+status: "⏳ 2027/01/07 公開予定"
 queue: 18
 ---
 

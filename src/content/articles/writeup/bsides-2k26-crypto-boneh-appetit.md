@@ -7,7 +7,7 @@ field: security
 summary: "大きな数を N で割った小数が 32 回返ってくる問題。浮動小数から漏れる上位 53 ビットを集めて隠れ数問題（HNP）として格子で f(flag) を戻し、Coppersmith の方法でフラグを求めるまでの記録。"
 comment: "浮動小数から上位ビットが漏れてるっていうのが、まず面白い。HNP と Coppersmith の合わせ技、きれいにはまると気持ちいい。"
 draft: true
-status: "⏳ 2027/01/26 公開予定"
+status: "⏳ 2027/01/27 公開予定"
 queue: 45
 ---
 

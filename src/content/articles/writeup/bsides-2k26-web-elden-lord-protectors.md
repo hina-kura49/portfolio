@@ -7,7 +7,7 @@ field: security
 summary: "プロトタイプ汚染と Handlebars を組み合わせる問題。再帰マージで Object.prototype を汚して前半を取り、偽のパーシャル（構文木）で式を動かして後半を例外の文から読み出した記録。"
 comment: "プロトタイプ汚染から Handlebars の構文木につなぐ流れ、組み立ててて楽しかった。後半を例外の文から読むのもずるい。"
 draft: true
-status: "⏳ 2027/01/17 公開予定"
+status: "⏳ 2027/01/18 公開予定"
 queue: 33
 ---
 

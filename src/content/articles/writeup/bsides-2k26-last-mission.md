@@ -7,7 +7,7 @@ field: security
 summary: "Qt の画面アプリが入った AppImage から、写真に隠されたフラグを取り出す問題。Linux の実機も upx も無い Mac の上で、AppImage を動かさずに開き、UPX を自前で展開して解いた記録。"
 comment: "Linux の実機がない Mac で、AppImage を動かさずに開くことになった。道具がなくても中身は読める、っていうのが今回いちばんの学び。"
 draft: true
-status: "⏳ 2027/01/12 公開予定"
+status: "⏳ 2027/01/13 公開予定"
 queue: 26
 ---
 
