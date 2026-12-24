@@ -9,7 +9,7 @@
 //
 // <name> is the file name without the extension (for articles, the slug).
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { japanDay, plan, queues, status, unfinished, waiting } from './queue-core.mjs'
+import { commentIn, held, japanDay, needsComment, plan, queues, status, waiting } from './queue-core.mjs'
 
 const root = new URL('../', import.meta.url)
 
@@ -27,6 +27,8 @@ function read(queue, path) {
     queueNumber: field('queue') === undefined || field('queue') === '' ? undefined : Number(field('queue')),
     date: field(queues[queue].dateField)?.slice(0, 10),
     status: field('status'),
+    kind: field('kind'),
+    comment: commentIn(head),
   }
 }
 
@@ -52,7 +54,7 @@ function load(queue) {
     .filter(name => name.endsWith(ext) && !name.split('/').pop().startsWith('_'))
     .map(name => read(queue, `${dir}/${name}`))
 }
-const asPlanItem = item => ({ id: item.id, draft: item.draft, queue: item.queueNumber, date: item.date, blocked: unfinished(item.body) })
+const asPlanItem = item => ({ id: item.id, draft: item.draft, queue: item.queueNumber, date: item.date, blocked: held(item), noComment: needsComment(item.kind) && !item.comment })
 const ordered = items => waiting(items.map(asPlanItem)).map(planned => items.find(item => item.id === planned.id))
 
 const [command, ...rest] = process.argv.slice(2)
@@ -85,7 +87,7 @@ if (command === 'publish-next') {
   const published = []
   for (const [queue, items] of Object.entries(all)) {
     const room = queues[queue].perDay - items.filter(item => !item.draft && item.date === today).length
-    const next = ordered(items).filter(item => !unfinished(item.body)).slice(0, Math.max(0, room))
+    const next = ordered(items).filter(item => !held(item)).slice(0, Math.max(0, room))
     if (room <= 0) console.log(`${queue} ${today}: already has ${queues[queue].perDay}; nothing to publish`)
     else if (!next.length) console.log(`${queue} ${today}: the queue is empty`)
     for (const item of next) {

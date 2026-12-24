@@ -16,6 +16,8 @@ const words = en ? english! : article
 const { Content, headings } = await render(words)
 const title = words.data.title
 const summary = words.data.summary
+// The author's own short take (News). On English pages only when it has been translated.
+const comment = words.data.comment?.trim()
 const reading = readingIn(lang, words.body)
 const prefix = en ? '/en' : ''
 const path = `${prefix}/articles/${article.id}/`
@@ -71,6 +73,15 @@ const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric
           {!en && hasEnglish && <p class="lang-note"><a href={alternates.en} hreflang="en" lang="en">Read this in English →</a></p>}
           {en && <p class="lang-note"><a href={alternates.ja} hreflang="ja" lang="ja">日本語で読む →</a></p>}
           <p class="article-lead">{summary}</p>
+          {comment && (
+            <aside class="author-comment" aria-label={en ? 'Author’s note' : '著者の一言'}>
+              <img src="/images/brand/kura-icon-square.svg" alt="" width="40" height="40" />
+              <div>
+                <p class="author-comment-head">{en ? 'Author’s note' : '著者の一言'}<span>{en ? 'Hinata Kurashina' : '蔵品 日向'}</span></p>
+                <p class="author-comment-body">{comment}</p>
+              </div>
+            </aside>
+          )}
           <div class="prose"><Content /></div>
           <a class="article-back" href={`${prefix}/articles/`}>{t.back}</a>
         </article>
