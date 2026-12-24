@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: security
 summary: "UART・U-Boot・SPI フラッシュ・JTAG の操作と、取り出したファームウェアの調査を、Python の 1 ファイルから書けるライブラリ hwntools の紹介です。"
+comment: "UART も SPI も JTAG も、毎回ツールが違うのが面倒だったんだよね。CTF の pwntools みたいに、1 ファイルで全部書けたら楽だろうなと思って。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 29

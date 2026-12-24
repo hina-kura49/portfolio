@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "返す列は絞るが並べ替えの列は絞らない API の問題。passwordhash での並び順を手がかりに admin のハッシュを二分探索で絞り、10 億通りの総当たりと合わせてパスワードを割り出した記録。"
+comment: "返す列は絞っても、並べ替えの列を絞ってないと並び順から漏れる。地味だけど実務でもありそうな穴。"
 draft: true
 status: "⏳ 2027/01/28 公開予定"
 queue: 47

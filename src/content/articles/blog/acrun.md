@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: development
 summary: "AtCoder の例題をまとめて取得し、1 つのコマンドで全部を手元で試して、提出の準備までするコマンド acrun の紹介です。Rust 製で、Neovim からも使えます。"
+comment: "例題を一個ずつコピペして試すの、地味に時間食うんだよね。全部まとめて一発で回せるだけで、コンテスト中の気持ちの余裕がだいぶ違う。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 28

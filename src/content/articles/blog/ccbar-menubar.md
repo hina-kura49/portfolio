@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: development
 summary: Claude Code の利用枠の残りを、macOS のメニューバーにいつも出しておく小さなアプリ ccbar を作りました。きっかけと、しくみの話です。
+comment: "作業の途中で枠が切れて止まるのが一番つらい。残りがいつも目に入るだけで、ペース配分がかなり変わった。"
 draft: false
 status: "🟢 公開中（2026/12/20）"
 ---

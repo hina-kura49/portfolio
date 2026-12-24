@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "同じ 1 つのファイルを python3・node・ruby・bash で実行し、それぞれに別の決まった出力をさせる問題。言語ごとの読み方の違いを使って、9 行のポリグロットを組み立てた記録。"
+comment: "4 つの言語に同時に違うことをさせるの、パズルとして普通に楽しい。読み方の違いを一個ずつ探すのが好きなんだよね。"
 draft: true
 status: "⏳ 2027/01/19 公開予定"
 queue: 35

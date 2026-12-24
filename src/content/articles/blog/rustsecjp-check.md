@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: security
 summary: "Rust の依存の一覧（Cargo.lock）を読み、悪意のある crate・既知の脆弱性・名前の似た crate を、プルリクエストのコメントで日本語で知らせる道具 RustSecJP check の紹介です。"
+comment: "依存の中に何が紛れ込んでるか、PR のたびに目で追うのは無理がある。日本語で教えてくれるだけで、読む気になるかどうかが全然違う。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 17

@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "注入がすべてふさがれた確認画面で、ボットに押させるボタンを入れ替える問題。CSS のアンカー配置と reading-flow の動きを注釈の並べ方と右から左の見出しで操り、Tab の順を変えた記録。"
+comment: "注入が全部ふさがれてても、CSS でボタンの順番を入れ替えられる。reading-flow みたいな新しい仕様は、攻撃にも使えるんだよな。"
 draft: true
 status: "⏳ 2027/02/03 公開予定"
 queue: 53

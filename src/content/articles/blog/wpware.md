@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: security
 summary: "WordPress のサイトに仕込まれた Web シェル・裏口・改ざんを探す CLI、WPware の紹介です。ファイルを読むだけで、PHP は 1 行も実行しません。"
+comment: "怪しいサイトを調べるのに、怪しい PHP を動かしたくはないんだよね。読むだけで見つけられるなら、それが一番安全。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 19

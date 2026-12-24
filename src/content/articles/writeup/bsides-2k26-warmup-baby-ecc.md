@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "同じ nonce で 2 回署名してしまった ECDSA の問題。2 つの署名の式を引き算して nonce を求め、そこから秘密鍵（フラグそのもの）を計算するまでの記録。"
+comment: "nonce を使い回すと、署名 2 つで秘密鍵が出てくる。ECDSA で一番やっちゃいけないやつを、ちゃんと体で覚えられる問題。"
 draft: true
 status: "⏳ 2027/01/09 公開予定"
 queue: 23

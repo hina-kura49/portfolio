@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: 好きなファイルを読み書きできる小さなエディタで、flag.txt だけが禁じられている問題。/proc/self/mem に書き込んで、実行中のコードそのものを書き換えてフラグを読むまでの記録。
+comment: "flag.txt を禁じても、/proc/self/mem に書けたら意味がない。実行中のコードそのものを書き換えるの、何度やっても気持ちいい。"
 draft: false
 status: "🟢 公開中（2026/12/19）"
 ---

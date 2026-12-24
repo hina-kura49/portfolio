@@ -5,6 +5,7 @@ date: 2026-12-20
 kind: blog
 field: development
 summary: "Mac のアプリのアイコンを、アプリごとに色と見た目を選んで塗り替える Hue の紹介です。Liquid Glass 風のスタイルと、デスクトップのウィジェットもあります。"
+comment: "Dock のアイコン、色がバラバラなのがずっと気になってた。そろえるだけで画面が落ち着くの、自分でもちょっと意外だった。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
 queue: 43

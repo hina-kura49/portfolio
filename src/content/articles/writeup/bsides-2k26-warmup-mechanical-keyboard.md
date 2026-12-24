@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "タイピングの速さを競うページで、1 位の 50,000 wpm を超える問題。かかった時間を利用者側が申告している点を突き、API に duration_ms を 1 で直接送ってフラグを得るまでの記録。"
+comment: "かかった時間を利用者に申告させてる時点で終わってる。duration_ms に 1 を送るだけで 1 位、さすがに笑った。"
 draft: true
 status: "⏳ 2027/01/23 公開予定"
 queue: 40

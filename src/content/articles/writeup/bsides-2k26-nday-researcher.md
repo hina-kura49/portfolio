@@ -5,6 +5,7 @@ date: 2026-12-19
 kind: writeup
 field: security
 summary: "setuid の道具が翻訳文を printf の書式に使っている問題。glibc が消し忘れる環境変数 OUTPUT_CHARSET で翻訳文を ISO-2022-JP に変換させ、カタカナを %s に化けさせてフラグの全文を読むまでの記録。"
+comment: "翻訳文を printf の書式に使うのは怖すぎる。文字コードの変換でカタカナが %s に化けるの、知ったときちょっと笑った。"
 draft: true
 status: "⏳ 2027/01/24 公開予定"
 queue: 41
