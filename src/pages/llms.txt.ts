@@ -21,7 +21,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...(guides.length ? [`- [Guides](${base}/guides/): ${guides.length} guides on hardware, IoT and embedded security (in Japanese)`] : []),
     '',
     '## Products',
-    ...featured.items.map(item => `- [${item.title.en}](${item.url}): ${item.roles.en.join(', ')}`),
+    ...featured.items.map(item => `- ${item.soon ? `${item.title.en} (${featured.soon.en})` : `[${item.title.en}](${item.url})`}: ${item.roles.en.join(', ')}`),
     ...moreProjects.items.map(item => `- [${item.name}](${item.url}): ${item.line.en}`),
   ]
   if (articles.length) {

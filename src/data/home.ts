@@ -152,13 +152,15 @@ export const featured = {
   // Big cards with a live preview, two per row.
   items: [
     {
-      id: 'ccbar',
-      icon: '/images/projects/ccbar-icon.png',
-      url: 'https://github.com/hina-kura49/ccbar',
-      media: { kind: 'scene', scene: 'ccbar' },
-      tags: { en: ['Developer tool', 'macOS'], ja: ['開発者ツール', 'macOS'] },
-      title: { en: 'ccbar — Your Claude Code limit, always in sight', ja: 'ccbar — Claude Code の残りを、いつも目の端に' },
-      roles: { en: ['Menu bar app', 'Reset notifications', 'Swift · Rust'], ja: ['メニューバーのアプリ', '回復の通知', 'Swift・Rust'] },
+      // Not open to the public yet, so it has no link.
+      id: 'kaihatsusha-shimbun',
+      icon: '/images/projects/kaihatsusha-shimbun-icon.svg',
+      url: '',
+      soon: true,
+      media: { kind: 'image', src: '/images/projects/kaihatsusha-shimbun/home.webp' },
+      tags: { en: ['News media', 'Web · iOS · Android'], ja: ['ニュースメディア', 'Web・iOS・Android'] },
+      title: { en: 'Kaihatsusha Shimbun — News for the people who fix things', ja: '開発者新聞 — 直す人に、先に届く' },
+      roles: { en: ['Vulnerabilities · incidents · OSS · AI', 'What to fix comes first', 'TypeScript · Swift · Kotlin'], ja: ['脆弱性・事件・OSS・AI', '直すために要ることから先に', 'TypeScript・Swift・Kotlin'] },
     },
     {
       id: 'atlas',
@@ -170,13 +172,14 @@ export const featured = {
       roles: { en: ['Findings with severity · CVSS · CWE', 'Table and board', 'Automations', 'Built-in MCP server', 'TypeScript'], ja: ['深刻度・CVSS・CWE つきの所見', '表とボード', '自動化', 'MCP サーバー内蔵', 'TypeScript'] },
     },
     {
-      id: 'hue',
-      icon: '/images/projects/hue-icon.png',
-      url: 'https://github.com/hina-kura49/hue',
-      media: { kind: 'scene', scene: 'hue' },
-      tags: { en: ['Customization', 'macOS'], ja: ['カスタマイズ', 'macOS'] },
-      title: { en: 'Hue — Recolor and unify your Mac app icons', ja: 'Hue — Mac のアイコンを、好きな色と見た目にそろえる' },
-      roles: { en: ['Liquid Glass styles', 'Desktop widgets', 'Undo anytime', 'Swift · SwiftUI'], ja: ['Liquid Glass の見た目', 'デスクトップのウィジェット', 'いつでも元に戻せる', 'Swift・SwiftUI'] },
+      id: 'jinbutsu-meikan',
+      icon: '/images/projects/jinbutsu-meikan-icon.png',
+      url: 'https://github.com/hina-kura49/jinbutsu-meikan',
+      media: { kind: 'image', src: '/images/projects/jinbutsu-meikan/today.webp' },
+      tags: { en: ['People directory', 'Mac · iPhone · iPad'], ja: ['名鑑アプリ', 'Mac・iPhone・iPad'] },
+      title: { en: 'Jinbutsu Meikan — A private directory of the people you meet', ja: '人物名鑑 — 会った人を残す、自分だけの名鑑' },
+      roles: { en: ['Meetings and promises', 'Introductions', 'Works offline', 'Swift · SwiftUI'], ja: ['話したことと約束の記録', '人と人をつなぐ', '端末の中だけでも使える', 'Swift・SwiftUI'] },
+      note: { en: 'App Store version in preparation', ja: 'App Store 版を準備中' },
     },
     {
       id: 'hwntools',
@@ -189,7 +192,7 @@ export const featured = {
     },
   ] as {
     id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>; brand?: { logo: string; text: Record<Lang, string> }
-    media: { kind: 'gif'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' | 'hwntools' }
+    media: { kind: 'image'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' | 'hwntools' }
     tags: Record<Lang, string[]>; title: Record<Lang, string>; roles: Record<Lang, string[]>
   }[],
 }
@@ -198,6 +201,14 @@ export const featured = {
 export const moreProjects = {
   title: { en: 'More projects', ja: 'そのほかの作品' },
   items: [
+    {
+      id: 'ccbar', name: 'ccbar', icon: '/images/projects/ccbar-icon.png', url: 'https://github.com/hina-kura49/ccbar',
+      line: { en: 'Your Claude Code limit in the macOS menu bar, with a notice when it resets.', ja: 'Claude Code の残りを、Mac のメニューバーに。回復したら通知で知らせる。' },
+    },
+    {
+      id: 'hue', name: 'Hue', icon: '/images/projects/hue-icon.png', url: 'https://github.com/hina-kura49/hue',
+      line: { en: 'Recolor and unify your Mac app icons. Undo anytime.', ja: 'Mac のアイコンを、好きな色と見た目にそろえる。いつでも元に戻せる。' },
+    },
     {
       id: 'agent-door', name: 'agent-door', icon: '/images/projects/agent-door-icon.svg', url: 'https://github.com/hina-kura49/agent-door',
       line: { en: 'A local guard for AI coding agents: asks before it blocks, checks MCP servers.', ja: 'AI コーディングエージェントの出入り口に置く、手元の番人。止める前に聞き、MCP も点検する。' },
