@@ -152,15 +152,14 @@ export const featured = {
   // Big cards with a live preview, two per row.
   items: [
     {
-      // Not open to the public yet, so it has no link.
       id: 'kaihatsusha-shimbun',
       icon: '/images/projects/kaihatsusha-shimbun-icon.svg',
-      url: '',
-      soon: true,
+      url: 'https://kaishin.dev/',
       media: { kind: 'video', src: '/images/projects/kaihatsusha-shimbun/demo.webm', poster: '/images/projects/kaihatsusha-shimbun/demo-poster.webp' },
       tags: { en: ['News media', 'Web · iOS · Android'], ja: ['ニュースメディア', 'Web・iOS・Android'] },
       title: { en: 'Kaihatsusha Shimbun — News for the people who fix things', ja: '開発者新聞 — 直す人に、先に届く' },
       roles: { en: ['Vulnerabilities · incidents · OSS · AI', 'What to fix comes first', 'TypeScript · Swift · Kotlin'], ja: ['脆弱性・事件・OSS・AI', '直すために要ることから先に', 'TypeScript・Swift・Kotlin'] },
+      note: { en: 'iOS and Android apps in preparation', ja: 'iOS・Android 版を準備中' },
     },
     {
       id: 'atlas',
