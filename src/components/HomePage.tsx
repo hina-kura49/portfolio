@@ -113,7 +113,7 @@ function WorkMedia({ work }: { work: Work }) {
   return <div className="work-window">
     <div className="work-window-bar"><i /><i /><i /></div>
     <div className="work-window-body">
-      {work.media.kind === 'gif'
+      {work.media.kind === 'image'
         ? <img src={sitePath(work.media.src)} alt="" loading="lazy" />
         : work.media.kind === 'video'
         ? <WorkVideo src={work.media.src} poster={work.media.poster} />

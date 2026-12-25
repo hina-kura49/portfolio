@@ -61,6 +61,7 @@ test('products: big cards and the list of other projects', async ({ page }) => {
   await page.goto('/products/?lang=en')
   await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible()
   await expect(page.locator('.work')).toHaveCount(4)
+  await expect(page.locator('.work:not([href])')).toHaveCount(await page.locator('.work.is-soon').count())
   expect(await page.locator('.more-card').count()).toBeGreaterThan(5)
   await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Products')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
