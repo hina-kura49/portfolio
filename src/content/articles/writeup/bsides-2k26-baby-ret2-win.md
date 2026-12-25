@@ -1,14 +1,13 @@
 ---
 title: "戻り先を書き換えて win を呼ぶ｜BSides Algiers 2k26 BabyRet2Win writeup"
 slug: bsides-2k26-baby-ret2-win
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "32 バイトの配列に 256 バイト読み込む、スタックのあふれの入門問題。逆アセンブルで戻り先までの距離（40 バイト）を確かめ、戻り先をどこからも呼ばれない win() の番地に書き換えるまでの記録。"
 comment: "距離をちゃんと測って、戻り先を書き換えるだけ。基本だけど、ここを手で確かめる癖はずっと大事にしたい。"
-draft: true
-status: "⏳ 2027/02/03 公開予定"
-queue: 51
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyRet2Win」の writeup。スタックのあふれで戻り先を書き換え、用意された関数に飛ぶ（ret2win）の基本形。

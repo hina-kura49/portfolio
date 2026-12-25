@@ -1,14 +1,13 @@
 ---
 title: "掘らずにサーバーへ知らせを送る｜BSides Algiers 2k26 Space Miner writeup"
 slug: bsides-2k26-rev-space-miner
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "1000 個掘ると勝ちになるゲームの問題。逆アセンブルから、点数をサーバーに申告するだけの作りだと読み取り、ゲームを動かさずに同じ HTTP の要求を curl で送ってフラグを受け取るまでの記録。"
 comment: "点数をサーバーに申告するだけの作りなら、掘らなくても勝てる。クライアントの言うことを信じちゃだめっていう典型。"
-draft: true
-status: "⏳ 2027/01/21 公開予定"
-queue: 36
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Space Miner」の writeup。点数を数えるのがゲームの側だけなので、申告をまねて送れば済む。

@@ -1,14 +1,13 @@
 ---
 title: "勾配から学習の絵を戻す｜BSides Algiers 2k26 Patchwork writeup"
 slug: bsides-2k26-misc-patchwork
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "連合学習で 10 のクライアントが送った勾配から、学習に使った絵を復元する問題。最後の層のバイアスの勾配で位置を決め、勾配が一致する絵を L-BFGS で探して並べ、文字を読むまでの記録。"
 comment: "勾配を送るだけなら安全、ってわけじゃないのがよく分かる問題。学習に使った絵が戻ってくるのはちょっと怖い。"
-draft: true
-status: "⏳ 2027/01/06 公開予定"
-queue: 15
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の misc の問題「Patchwork」の writeup。1 枚の絵だけで計算した勾配から、その絵を復元する（勾配からの復元）。

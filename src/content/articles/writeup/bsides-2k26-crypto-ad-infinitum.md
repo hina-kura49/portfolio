@@ -1,14 +1,13 @@
 ---
 title: "繰り返す連分数からフラグを戻す｜BSides Algiers 2k26 Ad Infinitum writeup"
 slug: bsides-2k26-crypto-ad-infinitum
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "フラグのバイト列を無限に繰り返す連分数の値が、乱数 k を掛けた二次無理数の形で与えられる問題。k を総当たりし、整数だけの計算で連分数に展開し直してフラグを読むまでの記録。"
 comment: "無限に続く連分数って聞くと身構えるけど、整数だけで計算し直せば素直に戻る。浮動小数に頼らないのが大事だった。"
-draft: true
-status: "⏳ 2027/01/22 公開予定"
-queue: 37
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Ad Infinitum」の writeup。周期的な連分数と二次無理数の対応が、そのまま問題になっている。

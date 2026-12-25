@@ -12,8 +12,11 @@ export const japanDay = (offset = 0, now = Date.now()) => new Date(now + 9 * 360
 
 export const queues = {
   guides: { label: 'Guides', dir: 'src/content/guides', ext: '.mdx', dateField: 'published', cms: 'guides', perDay: 3 },
-  articles: { label: '記事', dir: 'src/content/articles', ext: '.md', dateField: 'date', cms: null, perDay: 1 },
+  articles: { label: '記事', dir: 'src/content/articles', ext: '.md', dateField: 'date', cms: null, perDay: 1, days: { '2026-12-26': 4 } },
 }
+
+/** How many pieces of a queue may go live on a day: `days` holds the exceptions to `perDay`. */
+export const limitOn = (queue, day) => queues[queue].days?.[day] ?? queues[queue].perDay
 
 /** Whether a body still has a part left for the author to write. */
 export const unfinished = body => /<!--/.test(body ?? '')
@@ -40,15 +43,15 @@ export const held = ({ kind, body, comment }) => unfinished(body) || (needsComme
 export const waiting = items => items.filter(item => item.draft && item.queue !== undefined)
   .sort((a, b) => a.queue - b.queue || a.id.localeCompare(b.id))
 
-/** The day each waiting piece is expected to go live: Map(id → YYYY-MM-DD). */
-export function plan(items, now = Date.now(), perDay = 1) {
+/** The day each waiting piece of a queue is expected to go live: Map(id → YYYY-MM-DD). */
+export function plan(items, now, queue) {
   const used = new Map()
   for (const item of items.filter(item => !item.draft)) used.set(item.date, (used.get(item.date) ?? 0) + 1)
   const days = new Map()
   // The daily run (00:00 in Japan) has already happened today, so the first free day is tomorrow.
   let offset = 1
   for (const item of waiting(items).filter(item => !item.blocked)) {
-    while ((used.get(japanDay(offset, now)) ?? 0) >= perDay) offset++
+    while ((used.get(japanDay(offset, now)) ?? 0) >= limitOn(queue, japanDay(offset, now))) offset++
     const day = japanDay(offset, now)
     used.set(day, (used.get(day) ?? 0) + 1)
     days.set(item.id, day)

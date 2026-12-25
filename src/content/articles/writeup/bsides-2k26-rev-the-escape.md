@@ -1,14 +1,13 @@
 ---
 title: "道中で足される鍵を集める｜BSides Algiers 2k26 TheEscape writeup"
 slug: bsides-2k26-rev-the-escape
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "ソース付きの pygame のカーゲームの問題。AES-GCM の鍵が運転の内容によらず 4 つの地点の値だけで決まることを読み取り、遊ばずに鍵を再現して復号するまでの記録。"
 comment: "運転の中身に関係なく鍵が決まるなら、遊ばなくていい。ゲームの問題でゲームをしないで解くの、ちょっと好き。"
-draft: true
-status: "⏳ 2027/01/28 公開予定"
-queue: 45
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「TheEscape」の writeup。ゲームを遊ばずに、ソースから復号の鍵を作り直す。

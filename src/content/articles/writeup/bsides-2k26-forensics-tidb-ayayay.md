@@ -1,14 +1,13 @@
 ---
 title: "ログと pcap で侵入を追う｜BSides Algiers 2k26 tidb ayayay writeup"
 slug: bsides-2k26-forensics-tidb-ayayay
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "共有の TiDB に、誰も作っていない全権限のアカウントができた事件を pcap とログから追う問題。認証に失敗した COM_CHANGE_USER のあと権限確認が効かなくなる欠陥を使った顧客と、書き換えられたサイトを特定した記録。"
 comment: "認証に失敗したあとに権限確認が効かなくなるっていうの、本物の事件でもありそうで怖い。ログと pcap を突き合わせるのが楽しかった。"
-draft: true
-status: "⏳ 2027/01/11 公開予定"
-queue: 23
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「tidb ayayay」の writeup。失敗したユーザー切り替えのあとに権限確認が効かなくなる TiDB の欠陥を使った侵害を、pcap とログからたどる。

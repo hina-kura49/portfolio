@@ -1,14 +1,13 @@
 ---
 title: "UPX を外して手順を読む｜BSides Algiers 2k26 LastMission writeup"
 slug: bsides-2k26-last-mission
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "Qt の画面アプリが入った AppImage から、写真に隠されたフラグを取り出す問題。Linux の実機も upx も無い Mac の上で、AppImage を動かさずに開き、UPX を自前で展開して解いた記録。"
 comment: "Linux の実機がない Mac で、AppImage を動かさずに開くことになった。道具がなくても中身は読める、っていうのが今回いちばんの学び。"
-draft: true
-status: "⏳ 2027/01/13 公開予定"
-queue: 25
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「LastMission」の writeup。想定の道具が手元に無かったので、形式を読んで自分で展開する、という回り道をした。

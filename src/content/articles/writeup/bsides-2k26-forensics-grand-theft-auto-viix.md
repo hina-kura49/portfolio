@@ -1,14 +1,13 @@
 ---
 title: "車の CAM のランプ欄から漏れを読む｜BSides Algiers 2k26 GTA VIIX writeup"
 slug: bsides-2k26-forensics-grand-theft-auto-viix
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "V2X の車載クライアントのメモリの写しから、送信した CAM の記録を探して UPER として読む問題。ランプの状態の欄の下位 4 ビットに乗せて漏らされていたフラグを取り出すまでの記録。"
 comment: "車のランプの状態の欄に、こっそりデータを乗せて漏らすの発想が面白い。UPER を手で読むのはなかなかしんどかった。"
-draft: true
-status: "⏳ 2027/01/17 公開予定"
-queue: 31
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Grand Theft Auto VIIX」の writeup。実行ファイルの無いメモリの写しから、車が送った知らせ（CAM）を掘り出し、ランプの欄に隠されたデータを読む。

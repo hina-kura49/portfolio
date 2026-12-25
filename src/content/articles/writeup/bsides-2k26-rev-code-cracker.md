@@ -1,14 +1,13 @@
 ---
 title: "asar の JS を読む｜BSides Algiers 2k26 CodeCracker writeup"
 slug: bsides-2k26-rev-code-cracker
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "Electron 製の金庫アプリの問題。AppImage を起動せずに squashfs と app.asar を取り出し、JavaScript の 3 桁の番号による XOR を逆算してフラグを出すまでの記録。"
 comment: "Electron のアプリは、起動しなくても asar を開けば JS がそのまま読める。中身が丸見えなのは作る側として気をつけたい。"
-draft: true
-status: "⏳ 2027/01/08 公開予定"
-queue: 20
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の warmup（reverse） の問題「CodeCracker」の writeup。Electron のアプリを起動せずに中の JavaScript を取り出し、金庫の番号を逆算する。

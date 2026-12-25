@@ -1,14 +1,13 @@
 ---
 title: "XOR で隠した中身を取り出して読む｜BSides Algiers 2k26 Edge_echo writeup"
 slug: bsides-2k26-rev-edge-echo
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "Edge に機械語を注入する Windows の exe の問題。exe は動かさず、XOR で隠された中身を取り出して逆アセンブルし、xorshift32 と RC4 を順に戻してフラグを出すまでの記録。"
 comment: "exe は動かさずに、中身を取り出して読むだけで解く。xorshift32 と RC4 を順にはがしていくのは、玉ねぎむいてる気分だった。"
-draft: true
-status: "⏳ 2027/01/07 公開予定"
-queue: 17
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「Edge_echo」の writeup。ほかのプロセスに注入される機械語を取り出して、動かさずに読む。

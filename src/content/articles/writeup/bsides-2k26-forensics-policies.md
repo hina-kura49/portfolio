@@ -1,14 +1,13 @@
 ---
 title: "cpassword を公開の鍵で戻す｜BSides Algiers 2k26 Policies writeup"
 slug: bsides-2k26-forensics-policies
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "Windows のグループポリシーの基本設定（GPP）に残った cpassword を、公開されている AES-256 の鍵で復号し、出てきたパスワードで zip を開ける forensics の問題の記録。"
 comment: "cpassword の鍵が公開されてるの、知ってると一瞬で終わる。昔の設定が残ってるだけで危ないっていう典型だと思う。"
-draft: true
-status: "⏳ 2027/01/15 公開予定"
-queue: 29
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の forensics の問題「Policies」の writeup。グループポリシーの設定に残った cpassword は、鍵が公開されているので誰でも元のパスワードに戻せる。

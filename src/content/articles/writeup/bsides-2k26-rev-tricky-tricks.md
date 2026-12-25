@@ -1,14 +1,13 @@
 ---
 title: "隠しセクションを自分で復号する｜BSides Algiers 2k26 TrickyTricks writeup"
 slug: bsides-2k26-rev-tricky-tricks
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "実行中に自分のコードを復号する、デバッガー嫌いの暗号化プログラムの問題。隠されたコードと文字列を動かさずに戻し、RC4 の鍵が OS 名の SHA-256 だと読み取って、名前の候補から当てるまでの記録。"
 comment: "デバッガー嫌いのプログラムは、動かさずに読めばいい。鍵が OS 名のハッシュだったのは、当てられてちょっとうれしかった。"
-draft: true
-status: "⏳ 2026/12/26 公開予定"
-queue: 1
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「TrickyTricks」の writeup。実行時に復号されるコードを動かさずに戻し、環境から来る鍵を当てる。

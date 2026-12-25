@@ -1,14 +1,13 @@
 ---
 title: "Hermes から復号を読む｜BSides Algiers 2k26 SignalTa3Bladi writeup"
 slug: bsides-2k26-rev-signal-ta3-bladi
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "Android 端末の写しから、メッセージアプリの暗号化された本文を読む問題。Hermes のバイトコードを逆コンパイルして鍵の作り方を読み、保存されないはずのリンクコードを画面の写しから拾って復号するまでの記録。"
 comment: "保存されないはずのリンクコードが、画面の写しに残ってた。暗号が強くても、周りから漏れるんだよな。"
-draft: true
-status: "⏳ 2026/12/28 公開予定"
-queue: 3
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の reverse の問題「SignalTa3Bladi」の writeup。アプリが保存しない秘密が、OS の残した画面の写しから漏れる。

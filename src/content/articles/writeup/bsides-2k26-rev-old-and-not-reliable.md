@@ -1,14 +1,13 @@
 ---
 title: "XOR を外して読む｜BSides Algiers 2k26 Old and Not Reliable writeup"
 slug: bsides-2k26-rev-old-and-not-reliable
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "落ちた画像処理サービスのコンテナを調べる問題。細工された画像の ROP とシェルコードを読み、AES-CTR・UPX・AES-CTR の順に中身を戻して、最後の JPEG に描かれたフラグを読むまでの記録。"
 comment: "AES-CTR と UPX が何重にも重なってて、はがすたびに次が出てくる。最後が JPEG の絵っていうオチが好き。"
-draft: true
-status: "⏳ 2027/02/02 公開予定"
-queue: 50
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の rev の問題「Old and Not Reliable」の writeup。落ちたサービスに残った画像から、失敗した攻撃の中身を 1 段ずつ戻す。

@@ -1,14 +1,13 @@
 ---
 title: "CSS のアンカー配置でボタンを動かす｜BSides Algiers 2k26 Margin Call writeup"
 slug: bsides-2k26-web-margin-call
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "注入がすべてふさがれた確認画面で、ボットに押させるボタンを入れ替える問題。CSS のアンカー配置と reading-flow の動きを注釈の並べ方と右から左の見出しで操り、Tab の順を変えた記録。"
 comment: "注入が全部ふさがれてても、CSS でボタンの順番を入れ替えられる。reading-flow みたいな新しい仕様は、攻撃にも使えるんだよな。"
-draft: true
-status: "⏳ 2027/02/04 公開予定"
-queue: 52
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Margin Call」の writeup。HTML も CSS も入れられない画面で、置いてある CSS の動きだけを使い、ボットが Tab で選ぶボタンを入れ替える。
