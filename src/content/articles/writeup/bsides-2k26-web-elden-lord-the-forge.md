@@ -1,14 +1,13 @@
 ---
 title: "かけらごとの 3 つの穴を突く｜BSides Algiers 2k26 The Forge writeup"
 slug: bsides-2k26-web-elden-lord-the-forge
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "配布物なしのサイトから 3 つのかけらを集める問題。種の分かるミニゲームの先読み、選択肢に出ない番号の台詞、同時に斬る競合状態の 3 つの穴を順に突いてフラグを組み立てた記録。"
 comment: "配布物なしで 3 つの穴を順に見つけるのは、本物の診断にちょっと近い。競合状態のかけらが一番手こずった。"
-draft: true
-status: "⏳ 2026/12/30 公開予定"
-queue: 5
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Forge」の writeup。フラグが 3 つのかけらに分かれていて、かけらごとに別の穴（先読みできるゲーム・隠れた番号・競合状態）を突く。

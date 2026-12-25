@@ -1,14 +1,13 @@
 ---
 title: "スマグリングの見立て・途中まで｜BSides Algiers 2k26 Hidden Dimension writeup"
 slug: bsides-2k26-web-elden-lord-hidden-dimension
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "自作のプロキシが閉ざしているパスに届かせる問題の、解き切れていない途中までの記録。確かめられたことと、問題文から立てた HTTP リクエストスマグリングの見立て、次の手順をまとめた。"
 comment: "スマグリングの見立てまでは立てたけど、届かなかった。次に似た構成を見たら、ここから続きをやりたい。"
-draft: true
-status: "⏳ 2027/01/31 公開予定"
-queue: 48
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Hidden Dimension」の writeup。この問題は解き切れていない。途中までの記録で、プロキシとバックエンドで要求の区切りの数え方が食い違う点（HTTP リクエストスマグリング）を狙う、という見立てまでをまとめる。

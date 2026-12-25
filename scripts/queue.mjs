@@ -9,7 +9,7 @@
 //
 // <name> is the file name without the extension (for articles, the slug).
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { commentIn, held, japanDay, needsComment, plan, queues, status, waiting } from './queue-core.mjs'
+import { commentIn, held, japanDay, limitOn, needsComment, plan, queues, status, waiting } from './queue-core.mjs'
 
 const root = new URL('../', import.meta.url)
 
@@ -72,7 +72,7 @@ const find = given => {
 function writePlan() {
   let changed = 0
   for (const [queue, items] of Object.entries(all)) {
-    const days = plan(items.map(asPlanItem), Date.now(), queues[queue].perDay)
+    const days = plan(items.map(asPlanItem), Date.now(), queue)
     ordered(items).forEach((item, index) => { item.queueNumber = index + 1 })
     for (const item of items) {
       const waits = item.draft && item.queueNumber !== undefined
@@ -86,9 +86,10 @@ if (command === 'publish-next') {
   const today = japanDay()
   const published = []
   for (const [queue, items] of Object.entries(all)) {
-    const room = queues[queue].perDay - items.filter(item => !item.draft && item.date === today).length
+    const limit = limitOn(queue, today)
+    const room = limit - items.filter(item => !item.draft && item.date === today).length
     const next = ordered(items).filter(item => !held(item)).slice(0, Math.max(0, room))
-    if (room <= 0) console.log(`${queue} ${today}: already has ${queues[queue].perDay}; nothing to publish`)
+    if (room <= 0) console.log(`${queue} ${today}: already has ${limit}; nothing to publish`)
     else if (!next.length) console.log(`${queue} ${today}: the queue is empty`)
     for (const item of next) {
       write(item, { draft: false, queue: undefined, updated: undefined, [queues[queue].dateField]: today })
@@ -104,7 +105,7 @@ if (command === 'publish-next') {
 } else if (command === 'list') {
   for (const [queue, items] of Object.entries(all)) {
     if (names.length && !names.includes(queue)) continue
-    const days = plan(items.map(asPlanItem), Date.now(), queues[queue].perDay)
+    const days = plan(items.map(asPlanItem), Date.now(), queue)
     const list = ordered(items)
     console.log(`\n# ${queues[queue].label}（公開待ち ${list.length} 本・列の外の下書き ${items.filter(item => item.draft && item.queueNumber === undefined).length} 本・公開済み ${items.filter(item => !item.draft).length} 本）`)
     for (const [index, item] of list.entries()) console.log(`${String(index + 1).padStart(3)}  ${days.get(item.id) ?? '書きかけ  '}  ${item.id}  ${item.title}`)

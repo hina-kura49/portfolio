@@ -8,7 +8,7 @@ summary: "Rust の依存の一覧（Cargo.lock）を読み、悪意のある cra
 comment: "依存の中に何が紛れ込んでるか、PR のたびに目で追うのは無理がある。日本語で教えてくれるだけで、読む気になるかどうかが全然違う。"
 draft: true
 status: "✍️ 書きかけ（書き終えると順番が来ます）"
-queue: 16
+queue: 7
 ---
 
 RustSecJP check は、Rust のプロジェクトの `Cargo.lock`（依存している crate と版の一覧）を読み、問題のある crate が入っていないかを調べる道具です。結果はプルリクエストのコメントに日本語で出ます。GitHub Action としても、手元のコマンド `rustsecjp-check` としても使えます。

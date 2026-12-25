@@ -27,7 +27,7 @@ const items: Item[] = [
 const builtNow = Date.now()
 for (const queue of ['guides', 'articles'] as const) {
   const mine = items.filter(item => item.queue === queue)
-  const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date, blocked: item.blocked })), builtNow, queues[queue].perDay)
+  const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date, blocked: item.blocked })), builtNow, queue)
   for (const item of mine) item.day = days.get(item.id)
 }
 const builtAt = new Date()

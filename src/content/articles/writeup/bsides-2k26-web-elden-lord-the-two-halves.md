@@ -1,14 +1,13 @@
 ---
 title: "Prisma の絞り込みで当てる｜BSides Algiers 2k26 The Two Halves writeup"
 slug: bsides-2k26-web-elden-lord-the-two-halves
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "検索条件をそのまま Prisma に渡す API の問題。つながった表のパスワードで絞り込めることを使い、商品が返るかどうかを手がかりに 1 文字ずつ二分探索して、ログインするまでの記録。"
 comment: "検索条件をそのまま Prisma に渡すと、つながった表のパスワードまで絞り込める。ORM を使ってても安全とは限らないんだよな。"
-draft: true
-status: "⏳ 2027/02/05 公開予定"
-queue: 53
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「Elden Lord: The Two Halves」の writeup。利用者の検索条件がそのまま ORM に渡るので、商品が返るかどうかだけを手がかりに、売り手のパスワードを 1 文字ずつ読み出せる。

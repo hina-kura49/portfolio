@@ -1,14 +1,13 @@
 ---
 title: "近似公約数を LLL で解く｜BSides Algiers 2k26 Camel writeup"
 slug: bsides-2k26-camel
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "フラグの整数 a に 256 ビットの素数を掛け、128 ビットの素数を足した値が 15 個与えられる問題。近似公約数の問題と見て 7 次元の格子を作り、自作の LLL で a を取り出すまでの記録。"
 comment: "近似公約数と気づけば、あとは格子を組むだけ。LLL を自分で書いたのは、仕組みを手で確かめたかったからなんだよね。"
-draft: true
-status: "⏳ 2027/02/01 公開予定"
-queue: 49
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の crypto の問題「Camel」の writeup。共通の数に小さな誤差が足された「近似公約数」を、格子の簡約（LLL）で解く。

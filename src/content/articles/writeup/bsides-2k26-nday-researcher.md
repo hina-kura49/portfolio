@@ -1,14 +1,13 @@
 ---
 title: "翻訳文で書式文字列攻撃｜BSides Algiers 2k26 NDayResearcher writeup"
 slug: bsides-2k26-nday-researcher
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "setuid の道具が翻訳文を printf の書式に使っている問題。glibc が消し忘れる環境変数 OUTPUT_CHARSET で翻訳文を ISO-2022-JP に変換させ、カタカナを %s に化けさせてフラグの全文を読むまでの記録。"
 comment: "翻訳文を printf の書式に使うのは怖すぎる。文字コードの変換でカタカナが %s に化けるの、知ったときちょっと笑った。"
-draft: true
-status: "⏳ 2027/01/25 公開予定"
-queue: 40
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「NDayResearcher」の writeup。文字コードの変換で、翻訳文の中に `%s` が生まれてしまう。

@@ -1,14 +1,13 @@
 ---
 title: "nonce の使い回しで秘密鍵を出す｜BSides Algiers 2k26 Baby ECC writeup"
 slug: bsides-2k26-warmup-baby-ecc
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "同じ nonce で 2 回署名してしまった ECDSA の問題。2 つの署名の式を引き算して nonce を求め、そこから秘密鍵（フラグそのもの）を計算するまでの記録。"
 comment: "nonce を使い回すと、署名 2 つで秘密鍵が出てくる。ECDSA で一番やっちゃいけないやつを、ちゃんと体で覚えられる問題。"
-draft: true
-status: "⏳ 2027/01/10 公開予定"
-queue: 22
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の warmup の問題「Baby ECC」の writeup。ECDSA で同じ nonce を 2 回使うと、秘密鍵が計算で出てしまう。

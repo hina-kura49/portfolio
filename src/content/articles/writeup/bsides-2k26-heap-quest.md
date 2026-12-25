@@ -1,14 +1,13 @@
 ---
 title: "解放済みの領域に重なる文字列を書き換える｜BSides Algiers 2k26 Heap Quest writeup"
 slug: bsides-2k26-heap-quest
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "C++ の値渡しで起きる解放後使用の問題（glibc 2.39）。解放済みの宝箱に Hero を重ね、std::string のポインターと長さを書き換えて任意の読み書きを作り、戻り番地に ROP を書いてシェルを取るまでの記録。"
 comment: "C++ の値渡しで解放後使用が起きるの、気づかないうちに踏みそう。std::string の中身を書き換えて任意の読み書きにつなぐ流れがきれい。"
-draft: true
-status: "⏳ 2027/01/12 公開予定"
-queue: 24
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の pwn の問題「Heap Quest」の writeup。C++ の値渡しが生む解放後使用を、std::string を重ねることで任意の読み書きに変える。

@@ -1,14 +1,13 @@
 ---
 title: "隣のチャンクを書き換えるヒープのあふれ｜BSides Algiers 2k26 BabyHeap writeup"
 slug: bsides-2k26-baby-heap
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "malloc(0x20) の領域に 0x100 バイト読み込む、ヒープのあふれの入門問題。チャンクのサイズ欄を元の値で書き戻しつつ、隣のチャンクのユーザー名を admin に書き換えるまでの記録。"
 comment: "サイズ欄を元の値で書き戻すのを忘れると、そこで落ちる。ヒープは周りを壊さずに書く丁寧さが大事なんだよな。"
-draft: true
-status: "⏳ 2026/12/31 公開予定"
-queue: 6
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の warmup / pwn の問題「BabyHeap」の writeup。ヒープの上で隣り合うチャンクを、あふれで書き換える。

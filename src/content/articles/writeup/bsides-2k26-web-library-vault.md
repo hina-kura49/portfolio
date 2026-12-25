@@ -1,14 +1,13 @@
 ---
 title: "並べ替えの列でハッシュを当てる｜BSides Algiers 2k26 LibraryVault writeup"
 slug: bsides-2k26-web-library-vault
-date: 2026-12-19
+date: 2026-12-25
 kind: writeup
 field: security
 summary: "返す列は絞るが並べ替えの列は絞らない API の問題。passwordhash での並び順を手がかりに admin のハッシュを二分探索で絞り、10 億通りの総当たりと合わせてパスワードを割り出した記録。"
 comment: "返す列は絞っても、並べ替えの列を絞ってないと並び順から漏れる。地味だけど実務でもありそうな穴。"
-draft: true
-status: "⏳ 2027/01/29 公開予定"
-queue: 46
+draft: false
+status: "🟢 公開中（2026/12/25）"
 ---
 
 BSides Algiers 2k26 CTF の web の問題「LibraryVault」の writeup。値は返さなくても、その列で並べ替えられるだけで、並び順から中身が漏れる。
