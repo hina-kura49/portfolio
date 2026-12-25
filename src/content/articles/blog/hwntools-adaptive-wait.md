@@ -1,14 +1,13 @@
 ---
 title: "20 ミリ秒の待ちをやめて、速くなった所と変わらなかった所｜hwntools"
 slug: hwntools-adaptive-wait
-date: 2026-12-24
+date: 2026-12-26
 kind: blog
 field: development
 summary: "U-Boot にコマンドを送るたびに入れていた 20 ミリ秒の待ちを、必要なときだけに変えた話です。hwntools 0.3.0 と 0.4.0 を同じベンチマークで測り、速くなった所と、回線が遅くて変わらなかった所を並べます。"
 comment: "模擬の環境で何十倍と出ても、115200 bps の線につないだら誤差みたいな差。そこを隠さずに書いておきたかった。"
-draft: true
-queue: 3
-status: "⏳ 2026/12/26 公開予定"
+draft: false
+status: "🟢 公開中（2026/12/26）"
 ---
 
 [hwntools](https://github.com/hina-kura49/hwntools) は、UART や U-Boot（機器の起動のときに動くプログラム）の操作を Python で書くためのライブラリです。0.4.0 で、コマンドを送る前に必ず入れていた 20 ミリ秒の待ちをやめました。

@@ -1,14 +1,13 @@
 ---
 title: "ハードウェアのための pwntools、hwntools を作った"
 slug: hwntools
-date: 2026-12-20
+date: 2026-12-26
 kind: blog
 field: security
 summary: "UART・U-Boot・SPI フラッシュ・JTAG の操作と、取り出したファームウェアの調査を、Python の 1 ファイルから書けるライブラリ hwntools の紹介です。"
 comment: "UART も SPI も JTAG も、毎回ツールが違うのが面倒だったんだよね。CTF の pwntools みたいに、1 ファイルで全部書けたら楽だろうなと思って。"
-draft: true
-status: "⏳ 2026/12/26 公開予定"
-queue: 4
+draft: false
+status: "🟢 公開中（2026/12/26）"
 ---
 
 hwntools は、「ハードウェアのための pwntools」です。UART（機器の中にあるシリアルの口）のコンソール、U-Boot（起動のときに動くプログラム）、Linux のシェル、JTAG、SPI フラッシュを Python の 1 ファイルから操作し、取り出したファームウェアの調査までを行います。MIT ライセンスで公開しています。
