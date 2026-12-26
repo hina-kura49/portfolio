@@ -2,7 +2,7 @@
 title: BootHole とは：GRUB2 の欠陥がセキュアブートを素通りさせた理由
 description: >-
   BootHole は、2020 年に Eclypsium が公表した、ブートローダー GRUB2 の設定ファイルの読み込みの欠陥です（CVE-2020-10713）。何が起き、どこが弱く、なぜ直すのが難しかったのか、作り手への教訓をまとめます。
-published: 2027-01-07
+published: 2026-12-27
 pillar: assessment
 audience: [maker]
 tags:
@@ -35,9 +35,8 @@ related:
   - secure-boot
   - uboot-secure-boot
   - pkfail
-draft: true
-queue: 2
-status: "⏳ 2026/12/27 公開予定"
+draft: false
+status: "🟢 公開中（2026/12/27）"
 ---
 BootHole（ブートホール）とは、2020 年 7 月に[ファームウェア](/guides/what-is-firmware/)のセキュリティの会社 Eclypsium が公表した、ブートローダー GRUB2 の脆弱性（CVE-2020-10713）です。[ブートローダー](/guides/bootloader/)は、電源を入れたあと OS を読み込んで動かすまでを受け持つプログラムで、GRUB2 は Linux のパソコンやサーバーで広く使われています。
 
