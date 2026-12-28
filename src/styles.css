@@ -1106,6 +1106,9 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 @media (max-width: 860px) { .more-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .hero-title .title-br { display: none; } }
 .work-note { display: inline-block; margin-top: 12px; padding: 3px 12px; font-size: 12px; font-weight: 600; color: #1a73e8; background: #e8f0fe; border-radius: 999px; }
+/* App Store などの入手先。カード全体がリンクなので、その下に別のリンクとして置く */
+.works a.work-store, .works a.work-store:visited { display: inline-block; margin-top: 10px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: #fff; background: #111; border-radius: 999px; text-decoration: none; }
+.works a.work-store:hover { background: #333; color: #fff; }
 
 /* hwntools: 12s loop on an illustrated backdrop. interrupt U-Boot over UART → printenv bootcmd → dump flash → hwn fw analyze findings */
 .scene-hwntools { background: radial-gradient(70% 70% at 100% 0%, #ece9ff 0%, transparent 60%), linear-gradient(160deg, #ffffff, #f8f7fd); }
