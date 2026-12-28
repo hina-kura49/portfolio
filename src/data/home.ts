@@ -156,10 +156,11 @@ export const featured = {
       icon: '/images/projects/kaihatsusha-shimbun-icon.svg',
       url: 'https://kaishin.dev/',
       media: { kind: 'video', src: '/images/projects/kaihatsusha-shimbun/demo.webm', poster: '/images/projects/kaihatsusha-shimbun/demo-poster.webp' },
-      tags: { en: ['News media', 'Web · iOS · Android'], ja: ['ニュースメディア', 'Web・iOS・Android'] },
+      tags: { en: ['News media', 'Web · iOS'], ja: ['ニュースメディア', 'Web・iOS'] },
       title: { en: 'Kaihatsusha Shimbun — News for the people who fix things', ja: '開発者新聞 — 直す人に、先に届く' },
       roles: { en: ['Vulnerabilities · incidents · OSS · AI', 'What to fix comes first', 'TypeScript · Swift · Kotlin'], ja: ['脆弱性・事件・OSS・AI', '直すために要ることから先に', 'TypeScript・Swift・Kotlin'] },
-      note: { en: 'iOS and Android apps in preparation', ja: 'iOS・Android 版を準備中' },
+      note: { en: 'Android app in preparation', ja: 'Android 版を準備中' },
+      store: { url: 'https://apps.apple.com/jp/app/id6852291576', label: { en: 'Download on the App Store', ja: 'App Store で入手' } },
     },
     {
       id: 'atlas',
@@ -190,7 +191,7 @@ export const featured = {
       roles: { en: ['UART · U-Boot · JTAG · SPI flash', 'Firmware triage', 'Simulator, no board needed', 'Python'], ja: ['UART・U-Boot・JTAG・SPI フラッシュ', 'ファームウェアの一次診断', '実機なしで試せる模擬機', 'Python'] },
     },
   ] as {
-    id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>; brand?: { logo: string; text: Record<Lang, string> }
+    id: string; icon: string; url: string; soon?: boolean; note?: Record<Lang, string>; store?: { url: string; label: Record<Lang, string> }; brand?: { logo: string; text: Record<Lang, string> }
     media: { kind: 'image'; src: string } | { kind: 'video'; src: string; poster: string } | { kind: 'scene'; scene: 'jot' | 'ccbar' | 'agentdoor' | 'hue' | 'liwin' | 'unforge' | 'check' | 'trail' | 'wpware' | 'hwntools' }
     tags: Record<Lang, string[]>; title: Record<Lang, string>; roles: Record<Lang, string[]>
   }[],

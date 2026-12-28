@@ -196,6 +196,7 @@ export function HomePage({ page = 'home', hasArticles = false }: { page?: 'home'
                   {work.note && <p className="work-note">{t(work.note)}</p>}
                   {work.brand && <p className="work-note work-brand"><img src={sitePath(work.brand.logo)} alt="" width="18" height="14" />{t(work.brand.text)}</p>}
                 </a>
+                {work.store && <a className="work-store" href={work.store.url} target="_blank" rel="noreferrer">{t(work.store.label)}</a>}
               </li>
             ))}
           </ul>
