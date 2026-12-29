@@ -2,7 +2,7 @@
 title: Rowhammer（ロウハンマー）とは：ビット反転の仕組みと攻撃
 description: >-
   Rowhammer（ロウハンマー）は、DRAM の同じ行を何度も読むだけで隣の行のビットが反転する現象と、それを使う攻撃です。権限を奪う実証から、守りを回り込む TRRespass まで、作り手が確かめることとあわせてまとめます。
-published: 2027-01-16
+published: 2026-12-30
 pillar: assessment
 audience: [maker]
 tags:
@@ -38,9 +38,8 @@ related:
   - fault-injection
   - side-channel-attack
   - tpm-fail
-draft: true
-queue: 2
-status: "⏳ 2026/12/30 公開予定"
+draft: false
+status: "🟢 公開中（2026/12/30）"
 ---
 Rowhammer（ロウハンマー）とは、DRAM（機器のメインのメモリ）の同じ行を短い間に何度も読み出すと、隣の行のビットが勝手に反転する現象と、それを使う攻撃です。メモリを「読むだけ」で、書き込む権限の無い場所の中身を変えられてしまうことが、この問題の怖さです。
 

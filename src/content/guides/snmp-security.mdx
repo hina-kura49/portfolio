@@ -2,7 +2,7 @@
 title: SNMP セキュリティ：機器の監視の口から情報と設定が漏れる理由
 description: >-
   機器の SNMP セキュリティを、v1・v2c の合言葉と v3 の認証・暗号化の違い、よくある設定の抜け、CISA の勧告と KEV に載った脆弱性から説明します。機器の作り手が出荷前に確かめることを RFC と公的機関の文書でまとめます。
-published: 2027-01-15
+published: 2026-12-30
 pillar: hardware-basics
 audience: [maker]
 tags:
@@ -36,9 +36,8 @@ related:
   - iot-open-ports
   - iot-default-password
   - kev
-draft: true
-queue: 1
-status: "⏳ 2026/12/30 公開予定"
+draft: false
+status: "🟢 公開中（2026/12/30）"
 ---
 
 ルーター・スイッチ・プリンター・UPS・カメラなど、網につながる機器の多くは、SNMP という仕組みで状態を見張れるようになっています。監視には欠かせない一方で、**SNMP は機器の情報をまとめて見せる口で、設定を変える口にもなります**。この記事では、SNMP の守りの仕組み、よくある設定の抜け、公開された弱点、作り手が確かめることをまとめます。
