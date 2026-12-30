@@ -179,7 +179,8 @@ export const featured = {
       tags: { en: ['People directory', 'Mac · iPhone · iPad'], ja: ['名鑑アプリ', 'Mac・iPhone・iPad'] },
       title: { en: 'Jinbutsu Meikan — A private directory of the people you meet', ja: '人物名鑑 — 会った人を残す、自分だけの名鑑' },
       roles: { en: ['Meetings and promises', 'Introductions', 'Works offline', 'Swift · SwiftUI'], ja: ['話したことと約束の記録', '人と人をつなぐ', '端末の中だけでも使える', 'Swift・SwiftUI'] },
-      note: { en: 'App Store version in preparation', ja: 'App Store 版を準備中' },
+      note: { en: 'Mac version in preparation', ja: 'Mac 版を準備中' },
+      store: { url: 'https://apps.apple.com/jp/app/id6851663945', label: { en: 'Download on the App Store', ja: 'App Store で入手' } },
     },
     {
       id: 'hwntools',
