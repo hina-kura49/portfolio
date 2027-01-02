@@ -3,7 +3,7 @@ title: "Atlas Deep Dive: Would I Invest in My Own Product?"
 summary: "If I'm going to take listed companies apart, it's only fair to look at my own product the same way. So here is Atlas, my case management tool for hardware security assessments. Revenue: zero. GitHub stars: one."
 ---
 
-I wrote about what's strong and weak at [Palantir](/en/articles/palantir/), so now my own product gets the same treatment. I can't be hard only on other people's companies.
+I've started a series that takes tech people and their companies apart, so my own product has to get the same treatment. I can't be hard only on other people's companies.
 
 > **The short version**
 >

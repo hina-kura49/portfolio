@@ -11,7 +11,7 @@ draft: true
 status: "📝 下書き"
 ---
 
-[Palantir の記事](/articles/palantir/)を書いていると、創業者の一人としてこの人の名前が出てきます。Facebook の最初の外部投資家でもあり、SpaceX にも早くから賭けていました。
+PayPal を作り、Palantir を作り、Facebook には最初の外部投資家として入り、SpaceX にも早くから賭けていました。
 
 ここまで続くと、未来が見えている人のように思えてきます。ところが、同じ時期に運用していたヘッジファンドでは、預かったお金が 9 割以上減っています。見えていたなら、こうはなりません。
 
@@ -91,6 +91,27 @@ Facebook も、見方によっては外しています。上場後の最初の�
 
 並べてみると、形がはっきりします。「世界はこう動く」に賭けると外し、「この人たちがやる」に賭けると当てています。
 
+## 今の本丸、Palantir
+
+投資した会社と違って、Palantir は自分で作り、20 年以上会長を続けている会社です。組織のあちこちに散らばったデータをつないで、現場の人が仕事に使えるようにするソフトウェアを売っています。最初の客は米国の情報機関でした。
+
+長いあいだ赤字でした。営業利益が初めて黒字になったのは 2023 年、創業から 20 年目です。そこから急に伸びています。
+
+| 12 月期 | 売上 | 伸び | 営業利益率 |
+| --- | ---: | ---: | ---: |
+| 2020 | 10.9 億ドル | +47% | −107% |
+| 2023 | 22.3 億ドル | +17% | 5% |
+| 2025 | 44.8 億ドル | +56% | 32% |
+| 2026 年 7〜9 月期 | 23.1 億ドル | +96% | 47% |
+
+伸ばしているのは米国の民間企業です。客の数は 1 年で 29% しか増えていませんが、1 社あたりの支払いが 88% 増えました。いったん入ると、社内で広がっていく商売です。
+
+危ないところもあります。売上の 84% は米国で、多くの契約は客の都合でやめられます。
+
+ティールは、2026 年 4 月の時点で約 9,800 万株を持っていました。全体の 4% ほどです。2020 年の上場からは売る側で、合わせて 26 億ドル近くを売っています。それが 2026 年 11 月、初めて市場で 1 億 2,200 万ドル分を買いました。強気になったように見えますが、8 月に決めておいた計画どおりの買いなので、気持ちまでは分かりません。
+
+売りながらも会長は降りず、20 年近く赤字の会社に居続けました。さっきの「人と会社に長く賭ける」を、いちばん長くやった例だと思います。
+
 ## どう考える人か
 
 2014 年の著書『ゼロ・トゥ・ワン』で、競争は避けるべきだと言い切っています。みんなと同じことをうまくやるより、ほかに誰もいない場所を独り占めしろ、という考え方です。
@@ -161,5 +182,7 @@ Facebook も、見方によっては外しています。上場後の最初の�
 - Gawker の裁判: [NPR（2016 年 5 月）](https://www.npr.org/sections/alltechconsidered/2016/05/25/479456534/reports-peg-tech-billionaire-as-funder-of-hulk-hogans-case-against-gawker)・[NPR（2016 年 11 月）](https://www.npr.org/sections/thetwo-way/2016/11/02/500389355/hulk-hogan-reaches-settlement-with-gawker-worth-over-31-million)
 - 政治への寄付: [The Conversation](https://theconversation.com/friday-essay-libertarian-tech-titan-peter-thiel-helped-make-jd-vance-the-republican-kingmakers-influence-is-growing-261856)・[Mother Jones](https://www.motherjones.com/politics/2025/07/peter-thiel-republican-donations-palantir-federal-contracts-house-control-trump/)
 - [2025 年の講演の報道（AFP、CTV News）](https://www.ctvnews.ca/world/article/tech-billionaire-thiel-says-greta-thunberg-servant-of-antichrist/)
+- Palantir の業績: [2026 年 7〜9 月期の四半期報告書](https://investors.palantir.com/files/2026%20Q3%20PLTR%2010-Q.pdf)・[同じ期の決算説明資料](https://investors.palantir.com/files/Palantir%20-%20Q3%202026%20Business%20Update.pdf)・[SEC の企業データ](https://data.sec.gov/api/xbrl/companyfacts/CIK0001321655.json)。割合と 1 社あたりの支払いは計算したもの
+- [ティールの Palantir 株の買い足し（Dealroom）](https://dealroom.co/news/176311-peter-thiel-buys-122m-of-palantir-shares-after-years-of-selling-as-the-s/)
 - [Palantir の株主の分析（sec-api.io）](https://sec-api.io/insights/who-holds-palantir-technologies-pltr-top-13f-holders-at-q3-2026-founder-shares-at-7-1-of-stock-and-49-999999-of-votes-sec-filing-analysis)・[Thiel Fellowship](https://thielfellowship.org/)
 - [Peter Thiel（Wikipedia）](https://en.wikipedia.org/wiki/Peter_Thiel): 生い立ちと経歴、資産の推定

@@ -3,7 +3,7 @@ title: "Peter Thiel Deep Dive: Not Right Every Time, Just Enormously Right"
 summary: "PayPal, Facebook, Palantir, SpaceX. Peter Thiel's name keeps turning up next to the biggest wins in tech. His misses are just as spectacular. I put the wins and the misses side by side, in numbers, to work out what he is actually good at."
 ---
 
-When I wrote about [Palantir](/en/articles/palantir/), his name came up as one of the founders. He was also Facebook's first outside investor, and he bet on SpaceX early.
+He built PayPal, built Palantir, got into Facebook as its first outside investor and bet on SpaceX early.
 
 With a run like that, you start to think he can see the future. But over some of those same years, the money he managed in his hedge fund shrank by more than 90%. Someone who could see the future wouldn't have let that happen.
 
@@ -83,6 +83,27 @@ You could call Facebook a miss too. In August 2012, the first time insiders were
 
 Lay them out and the pattern is clear. When he bets on "this is where the world is going", he loses. When he bets on "these people will do it", he wins.
 
+## The one he still runs: Palantir
+
+Unlike the companies he invested in, Palantir is one he helped build and has chaired for more than 20 years. It sells software that joins up data scattered around an organization so the people doing the work can use it. Its first customers were US intelligence agencies.
+
+It lost money for a long time. Its first year of operating profit was 2023, twenty years after it was founded. Then it took off.
+
+| Year to December | Revenue | Growth | Operating margin |
+| --- | ---: | ---: | ---: |
+| 2020 | $1.09 billion | +47% | −107% |
+| 2023 | $2.23 billion | +17% | 5% |
+| 2025 | $4.48 billion | +56% | 32% |
+| July–September 2026 | $2.31 billion | +96% | 47% |
+
+US companies are driving it. The number of those customers grew only 29% in a year, but what each one pays grew 88%. Once it gets in, it spreads.
+
+There are risks. The US is 84% of revenue, and many contracts let the customer leave for convenience.
+
+As of April 2026 Thiel held about 98 million shares, roughly 4% of the company. Since the 2020 listing he had been a seller, for nearly $2.6 billion in all. Then in November 2026 he bought on the open market for the first time, $122 million worth. It looks like a show of confidence, but it followed a plan set in August, so I can't say what he was feeling.
+
+Even while selling, he kept the chair, and he stayed through nearly 20 years of losses. To me that is the longest example of what I described above, betting on people and companies for a long time.
+
 ## How he thinks
 
 His 2014 book *Zero to One* says flatly that competition is something to avoid. Rather than doing what everyone does a little better, find a place where nobody else is and own it.
@@ -153,5 +174,7 @@ Checked on January 2, 2027.
 - The Gawker lawsuit: [NPR, May 2016](https://www.npr.org/sections/alltechconsidered/2016/05/25/479456534/reports-peg-tech-billionaire-as-funder-of-hulk-hogans-case-against-gawker) and [NPR, November 2016](https://www.npr.org/sections/thetwo-way/2016/11/02/500389355/hulk-hogan-reaches-settlement-with-gawker-worth-over-31-million)
 - Political donations: [The Conversation](https://theconversation.com/friday-essay-libertarian-tech-titan-peter-thiel-helped-make-jd-vance-the-republican-kingmakers-influence-is-growing-261856) and [Mother Jones](https://www.motherjones.com/politics/2025/07/peter-thiel-republican-donations-palantir-federal-contracts-house-control-trump/)
 - [Report on the 2025 talks (AFP, CTV News)](https://www.ctvnews.ca/world/article/tech-billionaire-thiel-says-greta-thunberg-servant-of-antichrist/)
+- Palantir's results: [quarterly report for July–September 2026](https://investors.palantir.com/files/2026%20Q3%20PLTR%2010-Q.pdf), [business update for the same quarter](https://investors.palantir.com/files/Palantir%20-%20Q3%202026%20Business%20Update.pdf) and [SEC company data](https://data.sec.gov/api/xbrl/companyfacts/CIK0001321655.json). Percentages and payment per customer are my calculations
+- [Thiel's purchase of Palantir shares (Dealroom)](https://dealroom.co/news/176311-peter-thiel-buys-122m-of-palantir-shares-after-years-of-selling-as-the-s/)
 - [Analysis of Palantir's shareholders (sec-api.io)](https://sec-api.io/insights/who-holds-palantir-technologies-pltr-top-13f-holders-at-q3-2026-founder-shares-at-7-1-of-stock-and-49-999999-of-votes-sec-filing-analysis) and the [Thiel Fellowship](https://thielfellowship.org/)
 - [Peter Thiel (Wikipedia)](https://en.wikipedia.org/wiki/Peter_Thiel): early life, career and estimated wealth
