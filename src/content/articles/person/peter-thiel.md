@@ -8,6 +8,7 @@ company: "Peter Thiel"
 subject: person
 summary: "PayPal、Facebook、Palantir、SpaceX。ピーター・ティールの名前は、テックの大当たりの近くに何度も出てきます。でも外れも派手です。当たりと外れを数字で並べて、この人が何で勝っているのかを考えます。"
 draft: true
+status: "📝 下書き"
 ---
 
 [Palantir の記事](/articles/palantir/)を書いていると、創業者の一人としてこの人の名前が出てきます。Facebook の最初の外部投資家でもあり、SpaceX にも早くから賭けていました。
