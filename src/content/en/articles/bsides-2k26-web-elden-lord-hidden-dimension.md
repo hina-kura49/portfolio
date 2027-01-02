@@ -1,6 +1,7 @@
 ---
 title: "Smuggling guess (partial) | BSides Algiers 2k26 Hidden Dimension writeup"
 summary: "A partial record of an unsolved challenge about reaching paths that a custom proxy blocks. It covers what I confirmed, my HTTP request smuggling hypothesis from the challenge text, and the next steps."
+comment: "I got as far as suspecting request smuggling, but couldn't get there. If I see a similar setup again, I want to pick it up from here."
 ---
 
 A writeup of "Elden Lord: The Hidden Dimension", a web challenge from BSides Algiers 2k26 CTF. I did not solve this challenge. This is a partial record. It goes as far as the hypothesis: target the gap where the proxy and the backend count request boundaries differently (HTTP request smuggling).

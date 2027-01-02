@@ -1,6 +1,7 @@
 ---
 title: "Bivariate Coppersmith on RSA | BSides Algiers 2k26 Zucker writeup"
 summary: "An e = 3 RSA challenge: the same flag, padded with different random bytes, encrypted under two different moduli. I merge them into one equation with CRT and solve it with bivariate Coppersmith, adding the difference of the random pads as an unknown."
+comment: "With e = 3, the same flag is encrypted twice under different moduli. The key was adding the difference in the randomness as an unknown and turning it into two-variable Coppersmith."
 ---
 
 A writeup for "Zucker", a crypto challenge from BSides Algiers 2k26 CTF. I merge two ciphertexts under different moduli into one equation with CRT, then solve it with bivariate Coppersmith.

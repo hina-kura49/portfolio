@@ -1,6 +1,7 @@
 ---
 title: "Overflow into the next variable | BSides Algiers 2k26 BabyBof writeup"
 summary: "An intro stack overflow challenge that reads 48 bytes into a 32-byte name. Without touching the return address, I overwrote the neighboring variable admin with a nonzero value to make it call win()."
+comment: "You don't even need to reach the return address. Overwriting the variable next door is enough to win. Probably the cleanest introduction to overflows there is."
 ---
 
 A writeup of "BabyBof", a warmup / pwn challenge from BSides Algiers 2k26 CTF. A stack overflow overwrites a neighboring variable, not the return address.

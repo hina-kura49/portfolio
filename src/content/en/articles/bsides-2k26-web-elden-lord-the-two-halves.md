@@ -1,6 +1,7 @@
 ---
 title: "Guessing via Prisma filters | BSides Algiers 2k26 The Two Halves writeup"
 summary: "An API challenge that passes search conditions straight to Prisma. A record of filtering on a related table's password, binary-searching one character at a time based on whether items come back, and logging in."
+comment: "Pass search conditions straight to Prisma and you can filter all the way down to passwords in a linked table. Using an ORM doesn't automatically make you safe."
 ---
 
 A writeup of "Elden Lord: The Two Halves", a web challenge from BSides Algiers 2k26 CTF. The user's search conditions go straight to the ORM, so we can read a seller's password one character at a time, using only whether items come back.

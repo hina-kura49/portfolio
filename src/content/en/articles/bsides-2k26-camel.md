@@ -1,6 +1,7 @@
 ---
 title: "Approximate common divisor with LLL | BSides Algiers 2k26 Camel writeup"
 summary: "The flag integer a is multiplied by a 256-bit prime, a 128-bit prime is added, and 15 such values are given. I treated it as an approximate common divisor problem, built a 7-dimensional lattice, and recovered a with my own LLL."
+comment: "Once you see it's approximate GCD, all that's left is building the lattice. I wrote LLL myself because I wanted to see how it works by hand."
 ---
 
 A writeup of "Camel", a crypto challenge from BSides Algiers 2k26 CTF. It solves an "approximate common divisor", a common number with small errors added, using lattice reduction (LLL).

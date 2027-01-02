@@ -1,6 +1,7 @@
 ---
 title: "RSA secrets from low bits | BSides Algiers 2k26 Gauloises writeup"
 summary: "A challenge where you must find p and q within 5 seconds from values that mix RSA's p, q, dp, and dq 32 bits at a time. Using the small e = 17, I solved it with a search that fixes one bit at a time from the low end and drops candidates that do not fit."
+comment: "Just because e is small, you can settle the bits one at a time from the bottom. The 5-second limit really teaches you why pruning the search matters."
 ---
 
 A writeup of "Gauloises", a crypto challenge from BSides Algiers 2k26 CTF. You recover four mixed secrets with a search that fixes one bit at a time from the low end (branch and prune).

@@ -1,6 +1,7 @@
 ---
 title: "Sliding the preview window | BSides Algiers 2k26 shellbox writeup"
 summary: "A challenge about pulling a full paid video from a streaming site through a preview endpoint that lets you pick any time range. A record of rendering the subtitle X with the fonts embedded in the video, which reveals the flag characters."
+comment: "Just being able to choose the preview range freely gets you the whole paid video. Having the flag come out of a subtitle font was a stylish touch."
 ---
 
 A writeup of "shellbox", a misc challenge from BSides Algiers 2k26 CTF. We pull a paid video through a preview endpoint with weak permission checks, then read the characters hidden in its embedded fonts.

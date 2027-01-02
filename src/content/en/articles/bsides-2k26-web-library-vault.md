@@ -1,6 +1,7 @@
 ---
 title: "Hash leak via sort column | BSides Algiers 2k26 LibraryVault writeup"
 summary: "An API that limits the returned columns but not the sort column. I used the order by passwordhash to binary-search the admin hash, then combined it with a brute force over 1 billion candidates to find the password."
+comment: "You can limit the returned columns, but if you don't limit the sort column, the order leaks them. Not flashy, but a hole that could easily turn up in real work."
 ---
 
 A writeup of "LibraryVault", a web challenge from BSides Algiers 2k26 CTF. Even if a value is never returned, being able to sort by that column leaks its content through the order.

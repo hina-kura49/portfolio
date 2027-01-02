@@ -1,6 +1,7 @@
 ---
 title: "Moving buttons with CSS anchors | BSides Algiers 2k26 Margin Call writeup"
 summary: "A challenge about swapping the button a bot presses on a review page where every injection is blocked. A record of steering CSS anchor positioning and reading-flow through the annotation layout and a right-to-left heading to change the Tab order."
+comment: "Every injection was blocked, and you could still reorder the buttons with CSS. New specs like reading-flow can be used for attacks too."
 ---
 
 A writeup of "Margin Call", a web challenge from BSides Algiers 2k26 CTF. On a page that accepts neither HTML nor CSS, we use only the behavior of the CSS already on the page to swap the button the bot picks with Tab.

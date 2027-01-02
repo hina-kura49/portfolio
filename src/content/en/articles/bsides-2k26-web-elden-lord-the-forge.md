@@ -1,6 +1,7 @@
 ---
 title: "Three bugs for three fragments | BSides Algiers 2k26 The Forge writeup"
 summary: "A challenge about collecting three fragments from a site with no source given. A record of exploiting three bugs in turn: predicting a mini-game from its seed, a dialogue line with a number not shown in the choices, and a race condition from simultaneous strikes, then assembling the flag."
+comment: "Finding three holes in a row with no files handed out is a bit like a real assessment. The race condition piece gave me the most trouble."
 ---
 
 A writeup of "Elden Lord: The Forge", a web challenge from BSides Algiers 2k26 CTF. The flag is split into three fragments, and each fragment needs a different bug (a predictable game, a hidden number, a race condition).

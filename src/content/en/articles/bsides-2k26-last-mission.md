@@ -1,6 +1,7 @@
 ---
 title: "Unpacking UPX by hand | BSides Algiers 2k26 LastMission writeup"
 summary: "Extracting a flag hidden in a photo from an AppImage holding a Qt GUI app. On a Mac with no Linux machine and no upx, I opened the AppImage without running it and unpacked UPX myself."
+comment: "I had a Mac and no real Linux machine, so I ended up opening the AppImage without running it. You can read what's inside even without the right tools. That was my biggest lesson here."
 ---
 
 A writeup of "LastMission", a reverse challenge from BSides Algiers 2k26 CTF. I did not have the intended tools, so I took a detour: read the formats and unpack things myself.

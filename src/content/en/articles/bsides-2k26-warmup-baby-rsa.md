@@ -1,6 +1,7 @@
 ---
 title: "Fermat on close primes | BSides Algiers 2k26 Baby RSA writeup"
 summary: "An RSA challenge where the two primes are very close. I rewrote n as a difference of squares with Fermat's method, split it into p and q, built the private key, and decrypted."
+comment: "If the primes are too close, Fermat's method splits them instantly. The clearest way to see why choosing RSA primes matters."
 ---
 
 A writeup of "Baby RSA", a warmup challenge from BSides Algiers 2k26 CTF. RSA with two primes that are too close can be split quickly with Fermat's method.

@@ -1,6 +1,7 @@
 ---
 title: "Unchaining self-decrypting code | BSides Algiers 2k26 Chained Wordle writeup"
 summary: "A word-guessing challenge where each stage decrypts and runs its own code. A record of decrypting every stage using the fact that the next seed comes from an embedded MD5, then finding the three words by brute force, a dictionary, and guessing."
+comment: "It decrypts itself stage by stage, so reading it takes patience. I liked how it suddenly turns into a game at the end, when you guess the word."
 ---
 
 A writeup of "Chained Wordle", a rev challenge from BSides Algiers 2k26 CTF. The code is encrypted stage by stage, and we decrypt it all the way to the end without knowing the input.

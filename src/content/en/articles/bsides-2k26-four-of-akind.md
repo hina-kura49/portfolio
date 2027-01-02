@@ -1,6 +1,7 @@
 ---
 title: "Wagner's birthday attack | BSides Algiers 2k26 Four Of A Kind writeup"
 summary: "With SHA-256 truncated to 64 bits, answer within 120 seconds with four distinct inputs whose hashes XOR to 0. I implemented Wagner's generalized birthday attack in C to find the four."
+comment: "I knew about Wagner's generalized birthday attack, but this was my first time writing it. With a 120-second limit, I think choosing C was the right call."
 ---
 
 A writeup of "Four Of A Kind", a crypto challenge from BSides Algiers 2k26 CTF. With a hash truncated to 64 bits, I use Wagner's generalized birthday attack to find four values whose XOR is 0.

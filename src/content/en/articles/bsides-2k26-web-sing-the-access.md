@@ -1,6 +1,7 @@
 ---
 title: "Log read plus IDOR | BSides Algiers 2k26 Sing the Access writeup"
 summary: "A challenge about stealing someone else's private document from a document conversion service. A record of rewriting a reference inside a document to read the worker log, then using a job ID found there to fetch a conversion result from an endpoint that does not check ownership."
+comment: "You can read the logs, you can find the job ID, and there's an endpoint that doesn't check the owner. Small holes become a big one once they connect."
 ---
 
 A writeup of "Sing the Access", a web challenge from BSides Algiers 2k26 CTF. It chains two bugs: one that lets you read the worker log, and a fetch endpoint that does not check ownership.

@@ -1,6 +1,7 @@
 ---
 title: "Private key from a reused nonce | BSides Algiers 2k26 Baby ECC writeup"
 summary: "An ECDSA challenge that signs twice with the same nonce. I subtracted the two signature equations to get the nonce, then computed the private key, which is the flag itself."
+comment: "Reuse a nonce and two signatures give you the private key. A good challenge for learning, hands on, the one thing you must never do with ECDSA."
 ---
 
 A writeup of "Baby ECC", a warmup challenge from BSides Algiers 2k26 CTF. If ECDSA uses the same nonce twice, the private key can be computed.

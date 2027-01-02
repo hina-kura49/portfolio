@@ -1,6 +1,7 @@
 ---
 title: "I built an app that keeps Claude Code's 7-day limit in the menu bar"
 summary: "I built ccbar, a small app that always shows how much of your Claude Code usage limit is left in the macOS menu bar. Here is why I made it and how it works."
+comment: "Hitting the limit in the middle of something is the worst. Just having what's left always in view changed how I pace my work quite a bit."
 ---
 
 ## Why I built it

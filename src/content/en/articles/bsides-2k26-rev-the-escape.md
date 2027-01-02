@@ -1,6 +1,7 @@
 ---
 title: "Collect the keys added en route | BSides Algiers 2k26 TheEscape writeup"
 summary: "A pygame car game with source. I found that the AES-GCM key depends only on the values at 4 points, not on how you drive, then rebuilt the key without playing and decrypted the flag."
+comment: "If the key doesn't depend on how you drive, you don't have to play. I kind of like solving a game challenge without playing the game."
 ---
 
 A writeup of "TheEscape", a warmup challenge from BSides Algiers 2k26 CTF. I rebuild the decryption key from the source without playing the game.

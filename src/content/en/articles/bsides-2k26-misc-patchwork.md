@@ -1,6 +1,7 @@
 ---
 title: "Images from gradients | BSides Algiers 2k26 Patchwork writeup"
 summary: "A challenge about recovering the training images from gradients sent by 10 federated learning clients. A record of finding each position from the last layer's bias gradient, searching for images with matching gradients using L-BFGS, lining them up, and reading the text."
+comment: "This one really shows that sending only gradients doesn't make you safe. Getting the training image back is a little scary."
 ---
 
 A writeup of "Patchwork", a misc challenge from BSides Algiers 2k26 CTF. From a gradient computed on a single image, we recover that image (gradient inversion).

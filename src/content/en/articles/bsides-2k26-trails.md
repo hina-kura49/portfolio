@@ -1,6 +1,7 @@
 ---
 title: "Rebuilding RSA primes from traces | BSides Algiers 2k26 Trails writeup"
 summary: "An RSA challenge that says x, y and z are gone, so p and q cannot be recovered. A record of solving x, y and z back from the leftover trace formulas, rebuilding the primes, and decrypting."
+comment: "Tell me it can't be recovered because it was thrown away, and I want to recover it. If the expressions are still in the trace, it was never thrown away."
 ---
 
 A writeup of "Trails", a crypto challenge from BSides Algiers 2k26 CTF. The values that were supposed to be deleted can all be recovered from the formulas left in the output.

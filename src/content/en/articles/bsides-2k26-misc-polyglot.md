@@ -1,6 +1,7 @@
 ---
 title: "One file, four languages | BSides Algiers 2k26 Polyglot writeup"
 summary: "A challenge that runs the same file with python3, node, ruby, and bash, and expects a different fixed output from each. I used how each language reads the file differently to build a 9-line polyglot."
+comment: "Making four languages do different things at the same time is just plain fun as a puzzle. I like hunting down each little difference in how they read the code."
 ---
 
 A writeup of "Polyglot", a misc challenge from BSides Algiers 2k26 CTF. You write one file (a polyglot) that runs correctly in four languages at once.

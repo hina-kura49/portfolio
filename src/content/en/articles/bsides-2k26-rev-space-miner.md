@@ -1,6 +1,7 @@
 ---
 title: "Reporting a score without mining | BSides Algiers 2k26 Space Miner writeup"
 summary: "A game where mining 1000 asteroids wins. From the disassembly I saw that it just reports the score to a server, so I sent the same HTTP requests with curl, without running the game, and got the flag."
+comment: "If the game just reports your score to the server, you can win without mining. A classic example of why you can't trust what the client says."
 ---
 
 A writeup of "Space Miner", a reverse challenge from BSides Algiers 2k26 CTF. Only the game side counts the score, so you just imitate its report.

@@ -1,6 +1,7 @@
 ---
 title: "Reading the JS inside asar | BSides Algiers 2k26 CodeCracker writeup"
 summary: "A safe app built with Electron. I extracted the squashfs and app.asar from the AppImage without running it, then reversed a XOR with a 3-digit code in JavaScript to get the flag."
+comment: "With an Electron app, you don't need to launch it. Open the asar and the JS is right there to read. Something to remember when I'm the one building the app."
 ---
 
 A writeup of "CodeCracker", a warmup (reverse) challenge from BSides Algiers 2k26 CTF. I pull the JavaScript out of an Electron app without launching it, and work out the safe's code.

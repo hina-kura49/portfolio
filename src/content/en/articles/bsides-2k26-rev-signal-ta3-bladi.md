@@ -1,6 +1,7 @@
 ---
 title: "Reversing Hermes to decrypt | BSides Algiers 2k26 SignalTa3Bladi writeup"
 summary: "A challenge to read a messaging app's encrypted messages from an Android device image. A record of decompiling Hermes bytecode to read how the key is made, then recovering a link code that is never stored from a screen snapshot and decrypting."
+comment: "The linking code that's never supposed to be saved was left in a screen capture. However strong the crypto is, things leak around it."
 ---
 
 A writeup of "SignalTa3Bladi", a reverse challenge from BSides Algiers 2k26 CTF. A secret the app never stores leaks from a screen snapshot left by the OS.
