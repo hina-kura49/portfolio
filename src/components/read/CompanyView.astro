@@ -1,0 +1,111 @@
+---
+// The body of a company analysis (企業大解剖), laid out like an MkDocs (Material) page. ArticleView keeps the head of the page.
+import type { MarkdownHeading } from 'astro'
+import PageToc from '../PageToc.astro'
+import { companyPieces, companyText, subjects } from '../../company'
+import type { Lang } from '../../i18n'
+
+interface Props { id: string; lang: Lang; headings: MarkdownHeading[] }
+const { id, lang, headings } = Astro.props
+const t = companyText[lang]
+const pieces = await companyPieces(lang)
+const groups = (Object.keys(subjects) as (keyof typeof subjects)[])
+  .map(subject => ({ label: subjects[subject][lang], items: pieces.filter(piece => piece.subject === subject) }))
+  .filter(group => group.items.length)
+const at = pieces.findIndex(piece => piece.id === id)
+const before = pieces[at - 1]
+const after = pieces[at + 1]
+const list = `${lang === 'en' ? '/en' : ''}/articles/?kind=company`
+const toc = headings.filter(heading => heading.depth === 2)
+---
+<div class="mk">
+  <div class="mk-bar">
+    <div class="mk-bar-in">
+      <a class="mk-name" href={list}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 3.5C9.6 9.3 6.5 8 3 8v11c3.5 0 6.6 1.3 9 3.5 2.4-2.2 5.5-3.5 9-3.5V8c-3.5 0-6.6 1.3-9 3.5Z" /></svg>
+        {t.site}
+      </a>
+      <div class="mk-search" role="search">
+        <input type="search" id="mk-q" placeholder={t.search} aria-label={t.search} autocomplete="off" aria-controls="mk-hits" data-lang={lang} data-none={t.none} />
+        <ul id="mk-hits" class="mk-hits" hidden></ul>
+      </div>
+    </div>
+  </div>
+  <div class="mk-grid">
+    <nav class="mk-nav" aria-label={t.nav}>
+      {groups.map(group => (
+        <div>
+          <p class="mk-group">{group.label}</p>
+          <ul>{group.items.map(piece => <li><a href={piece.href} aria-current={piece.id === id ? 'page' : undefined}>{piece.short}</a></li>)}</ul>
+        </div>
+      ))}
+    </nav>
+    <div class="mk-main">
+      <details class="mk-drawer">
+        <summary>{t.contents}</summary>
+        <ol>{toc.map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol>
+      </details>
+      <slot />
+      {(before || after) && (
+        <nav class="mk-foot" aria-label={t.nav}>
+          {before && <a class="prev" href={before.href} rel="prev"><small>{t.prev}</small>{before.short}</a>}
+          {after && <a class="next" href={after.href} rel="next"><small>{t.next}</small>{after.short}</a>}
+        </nav>
+      )}
+    </div>
+    <PageToc headings={headings} />
+  </div>
+</div>
+<script>
+  type Entry = { page: string; title: string; href: string; text: string }
+  const input = document.querySelector<HTMLInputElement>('#mk-q')!
+  const hits = document.querySelector<HTMLUListElement>('#mk-hits')!
+  let index: Promise<Entry[]> | undefined
+  const load = () => index ??= fetch('/company-search.json').then(response => response.json()).then(all => all[input.dataset.lang!]).catch(() => { index = undefined; return [] })
+  const close = () => { hits.hidden = true }
+
+  async function search() {
+    const words = input.value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean)
+    if (!words.length) return close()
+    const asked = input.value
+    const entries = await load()
+    if (asked !== input.value) return
+    const found = entries
+      .map(entry => {
+        const title = `${entry.title} ${entry.page}`.normalize('NFKC').toLowerCase()
+        const text = entry.text.normalize('NFKC').toLowerCase()
+        return { entry, match: words.every(word => title.includes(word) || text.includes(word)), score: words.filter(word => title.includes(word)).length, at: Math.max(0, text.indexOf(words[0])) }
+      })
+      .filter(hit => hit.match).sort((a, b) => b.score - a.score).slice(0, 8)
+    hits.replaceChildren(...found.map(({ entry, at }) => {
+      const item = document.createElement('li')
+      const link = document.createElement('a')
+      link.href = entry.href
+      for (const [name, value] of [['page', entry.page], ['title', entry.title], ['text', `${at > 20 ? '…' : ''}${entry.text.slice(Math.max(0, at - 20), at + 90)}`]]) {
+        const line = document.createElement('span')
+        line.className = name
+        line.textContent = value
+        link.append(line)
+      }
+      link.addEventListener('click', close)
+      item.append(link)
+      return item
+    }))
+    if (!found.length) {
+      const item = document.createElement('li')
+      item.className = 'none'
+      item.textContent = input.dataset.none!
+      hits.append(item)
+    }
+    hits.hidden = false
+  }
+  input.addEventListener('focus', () => { void load(); if (input.value) void search() })
+  input.addEventListener('input', () => void search())
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { close(); input.blur() }
+    else if (event.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) { event.preventDefault(); input.focus() }
+    else if (event.key === 'Enter' && document.activeElement === input && !event.isComposing) hits.querySelector('a')?.click()
+  })
+  document.addEventListener('click', event => { if (!(event.target as Element).closest('.mk-search')) close() })
+  document.querySelector('.mk-drawer')?.addEventListener('click', event => { if ((event.target as Element).closest('a')) (event.currentTarget as HTMLDetailsElement).open = false })
+</script>

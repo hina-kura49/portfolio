@@ -161,6 +161,14 @@ collections:
       - *slug
       - *date
       - { label: 種類, name: kind, widget: hidden, default: company }
+      - { label: 会社・製品の名前, name: company, widget: string, hint: 左の一覧に出る短い名前 }
+      - label: 一覧のまとまり
+        name: subject
+        widget: select
+        default: listed
+        options:
+          - { label: S&P 500, value: listed }
+          - { label: 自分のプロダクト, value: product }
       - { <<: *field, default: business }
       - *summary
       - *comment

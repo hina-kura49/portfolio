@@ -1,0 +1,43 @@
+---
+// The words of one article: title, date, summary, the author's note and the text. ArticleView puts it in a page.
+import type { CollectionEntry } from 'astro:content'
+import { fields, formatDate, kindLabel } from '../../articles'
+import { readingIn, ui, type ArticleEn, type Lang } from '../../i18n'
+
+interface Props { article: CollectionEntry<'articles'>; words: CollectionEntry<'articles'> | ArticleEn; lang: Lang; alternates: { ja: string; en?: string } }
+const { article, words, lang, alternates } = Astro.props
+const t = ui[lang]
+const en = lang === 'en'
+const { title, summary } = words.data
+// The author's own short take (News). On English pages only when it has been translated.
+const comment = words.data.comment?.trim()
+const reading = readingIn(lang, words.body)
+const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(article.data.date).replaceAll('-', '/')
+---
+<article class="article-body read-body">
+  <h1>{title}</h1>
+  <div class="read-meta">
+    <time datetime={article.data.date.toISOString()}>{date}</time>
+    <span>{t.minutes(reading.minutes)}</span>
+    <span>{t.length(reading.size)}</span>
+    <span class="article-tags" style="margin-top: 0">
+      <span class="kind">{kindLabel(article.data.kind, lang)}</span>
+      <span>{fields[article.data.field]}</span>
+      {article.data.draft && <span>Draft</span>}
+    </span>
+  </div>
+  {!en && alternates.en && <p class="lang-note"><a href={alternates.en} hreflang="en" lang="en">Read this in English →</a></p>}
+  {en && <p class="lang-note"><a href={alternates.ja} hreflang="ja" lang="ja">日本語で読む →</a></p>}
+  <p class="article-lead">{summary}</p>
+  {comment && (
+    <aside class="author-comment" aria-label={en ? 'Author’s note' : '著者の一言'}>
+      <img src="/images/brand/kura-icon-square.svg" alt="" width="40" height="40" />
+      <div>
+        <p class="author-comment-head">{en ? 'Author’s note' : '著者の一言'}<span>{en ? 'Hinata Kurashina' : '蔵品 日向'}</span></p>
+        <p class="author-comment-body">{comment}</p>
+      </div>
+    </aside>
+  )}
+  <div class="prose"><slot /></div>
+  <slot name="after" />
+</article>

@@ -14,7 +14,7 @@ import { unfinished } from './queue-core.mjs'
 const root = new URL('../', import.meta.url)
 const store = new URL('src/content/en/synced.json', root)
 const synced = existsSync(store) ? JSON.parse(readFileSync(store, 'utf8')) : {}
-const notWords = ['draft', 'queue', 'status', 'date', 'published', 'updated', 'kind', 'field', 'slug', 'pillar', 'audience', 'tags', 'related']
+const notWords = ['draft', 'queue', 'status', 'date', 'published', 'updated', 'kind', 'field', 'slug', 'pillar', 'audience', 'tags', 'related', 'company', 'subject']
 
 const pieces = ['articles', 'guides'].flatMap(kind => readdirSync(new URL(`src/content/${kind}/`, root), { recursive: true }).map(String)
   .filter(name => /\.mdx?$/.test(name) && !name.split('/').pop().startsWith('_'))
