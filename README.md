@@ -4,11 +4,11 @@ Astro・React・TypeScript で作る個人サイトです。https://hkurashina.d
 
 - `/` … Home（実績・経歴・連絡先）
 - `/products/` … つくったもの
-- `/articles/` … 記事（News・Writeup・Blog・Interview）
+- `/articles/` … 記事（News・Writeup・Blog・Interview・企業大解剖）
 
 ## 記事を書く
 
-`src/content/articles/_template.md` を、種類のフォルダ（`writeup/`・`blog/`・`news/`・`interview/`）に複製して、ファイル名をアドレスにしたい英数字（例: `ccbar-menubar.md`）に変えます。先頭の欄で題・日付・種類（`kind`）・分野（`field`）・要約を書きます。`draft: true` のあいだは `npm run dev` でだけ見え、公開されません。公開された記事が 1 本以上あると、上のタブに Articles が出ます。
+`src/content/articles/_template.md` を、種類のフォルダ（`writeup/`・`blog/`・`news/`・`interview/`・`company/`）に複製して、ファイル名をアドレスにしたい英数字（例: `ccbar-menubar.md`）に変えます。先頭の欄で題・日付・種類（`kind`）・分野（`field`）・要約を書きます。`draft: true` のあいだは `npm run dev` でだけ見え、公開されません。公開された記事が 1 本以上あると、上のタブに Articles が出ます。
 
 ## 公開待ちの列（1 日 1 本ずつ公開）とダッシュボード
 

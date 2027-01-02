@@ -2,7 +2,7 @@
 // The fixed part is written here; products and published articles are added from the site's own data.
 import type { APIRoute } from 'astro'
 import { featured, moreProjects } from '../data/home'
-import { fields, formatDate, kinds, publishedArticles } from '../articles'
+import { fields, formatDate, kindLabel, publishedArticles } from '../articles'
 import { guideHref, pillars, publishedGuides } from '../guides'
 
 export const GET: APIRoute = async ({ site }) => {
@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
     '## Pages',
     `- [Home](${base}/): profile, vulnerability reports, penetration testing clients, career, open-source contributions, translations, contact`,
     `- [Products](${base}/products/): tools and products he builds`,
-    ...(articles.length ? [`- [Articles](${base}/articles/): news, writeups, blog posts and interviews (mostly in Japanese)`] : []),
+    ...(articles.length ? [`- [Articles](${base}/articles/): news, writeups, blog posts, interviews and company analyses (mostly in Japanese)`] : []),
     ...(guides.length ? [`- [Guides](${base}/guides/): ${guides.length} guides on hardware, IoT and embedded security (in Japanese)`] : []),
     '',
     '## Products',
@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ site }) => {
   if (articles.length) {
     lines.push('', '## Articles')
     for (const article of articles) {
-      const kind = kinds.find(k => k.id === article.data.kind)?.label
+      const kind = kindLabel(article.data.kind)
       lines.push(`- [${article.data.title}](${base}/articles/${article.id}/) (${kind}, ${fields[article.data.field]}, ${formatDate(article.data.date)}): ${article.data.summary}`)
     }
   }

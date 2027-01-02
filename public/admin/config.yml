@@ -68,6 +68,7 @@ collections:
         options:
           - { label: Security, value: security }
           - { label: Development, value: development }
+          - { label: Business, value: business }
       - &summary
         label: 要約
         name: summary
@@ -146,6 +147,61 @@ collections:
       - *queue
       - *status
       - *body
+
+  # One company per piece. A new entry opens with the outline below; each <!-- --> note is a part still to write,
+  # and a piece with one left is not published (scripts/check-articles.mjs, scripts/queue-core.mjs).
+  - <<: *articles
+    name: company
+    label: 企業大解剖
+    label_singular: 企業大解剖
+    description: 1 社ずつ、稼ぎ方・数字・強みと弱みを調べて書く
+    folder: /src/content/articles/company
+    fields:
+      - *title
+      - *slug
+      - *date
+      - { label: 種類, name: kind, widget: hidden, default: company }
+      - { <<: *field, default: business }
+      - *summary
+      - *comment
+      - *draft
+      - *queue
+      - *status
+      - label: 本文
+        name: body
+        widget: richtext
+        default: |
+          ## どんな会社か
+
+          <!-- 何をしている会社かを 2〜3 文で。設立・本社・社員数・上場の有無は表に -->
+
+          ## 何で稼いでいるか
+
+          <!-- 事業ごとの売上と割合。誰が、何に、お金を払っているか -->
+
+          ## 数字で見る
+
+          <!-- 売上・利益・成長率の 3〜5 年の動き。何年何月期の数字かを書く -->
+
+          ## 強み
+
+          <!-- 他社がまねしにくい点と、その根拠 -->
+
+          ## 弱みとリスク
+
+          <!-- 売上の偏り、規制、競合など -->
+
+          ## 競合との違い
+
+          <!-- 2〜3 社と、同じ項目で比べる表 -->
+
+          ## 自分の見立て
+
+          <!-- 事実と分けて、自分の考えを書く -->
+
+          ## 出典
+
+          <!-- 有価証券報告書・決算資料・公式サイトなどの名前とリンク、見た日 -->
 
   # English versions of the articles: only the words. The date, kind, draft switch and queue come from the Japanese file
   # of the same name, so an English page goes live together with its Japanese one. New ones are added in the repository.

@@ -1,7 +1,7 @@
 // The publishing queues, shared by the command (scripts/queue.mjs) and the dashboard (/admin/dashboard/).
 //
 // There are two queues: the guides (src/content/guides/), three a day, and the articles
-// (src/content/articles/: writeups, blog posts, news, interviews), one a day (`perDay`).
+// (src/content/articles/: writeups, blog posts, news, interviews, company analyses), one a day (`perDay`).
 // A piece waiting in a queue is a draft with a `queue:` number; the smallest number goes first.
 // A day that already has `perDay` published pieces in that queue is full.
 // A waiting piece whose body still has a `<!-- … -->` note (a part left for the author to write) keeps its place

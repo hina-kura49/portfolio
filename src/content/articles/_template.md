@@ -1,8 +1,8 @@
 ---
 title: 記事の題
 date: 2026-12-20
-kind: blog        # news | writeup | blog | interview
-field: development # security | development
+kind: blog        # news | writeup | blog | interview | company
+field: development # security | development | business
 summary: 一覧と共有のときに出る、1〜2 文の要約。
 draft: true       # true のあいだは公開されない（npm run dev でだけ見える）
 ---
