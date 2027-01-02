@@ -15,7 +15,7 @@ photo:
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
 queue: 18
-status: "⏳ 2027/01/11 公開予定"
+status: "⏳ 2027/01/12 公開予定"
 ---
 
 2024 年 12 月、ノーベル化学賞の記念講演で、デミス・ハサビスは 1 枚のスライドを見せました。AI で解くのに向いた問題の条件が、3 つ並んでいます。

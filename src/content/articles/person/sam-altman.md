@@ -15,7 +15,7 @@ photo:
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
 queue: 15
-status: "⏳ 2027/01/08 公開予定"
+status: "⏳ 2027/01/09 公開予定"
 ---
 
 2019 年、サム・アルトマンは OpenAI でどう稼ぐのかと聞かれ、まったく分からないと答えています。売上はゼロで、作る予定もないという話でした。

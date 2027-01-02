@@ -14,7 +14,7 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-status: "⏳ 2027/01/03 公開予定"
+status: "⏳ 2027/01/04 公開予定"
 queue: 1
 ---
 
