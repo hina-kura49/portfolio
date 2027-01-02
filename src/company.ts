@@ -10,8 +10,8 @@ export const subjects = {
 } as const
 
 export const companyText = {
-  ja: { site: '企業大解剖', nav: '記事の一覧', search: '企業大解剖の中を検索', none: '見つかりませんでした', contents: '目次', home: '記事の一覧へ', prev: '前の記事', next: '次の記事' },
-  en: { site: 'Company Deep Dive', nav: 'All pieces', search: 'Search the deep dives', none: 'No results', contents: 'Contents', home: 'All articles', prev: 'Previous', next: 'Next' },
+  ja: { site: '企業大解剖', nav: '記事の一覧', search: '企業大解剖の中を検索', none: '見つかりませんでした', contents: '目次・ほかの記事', page: 'このページ', home: '記事の一覧へ', prev: '前の記事', next: '次の記事' },
+  en: { site: 'Company Deep Dive', nav: 'All pieces', search: 'Search the deep dives', none: 'No results', contents: 'Contents and other pieces', page: 'On this page', home: 'All articles', prev: 'Previous', next: 'Next' },
 } as const
 
 /** Every piece in one language, grouped in the order of the list. */

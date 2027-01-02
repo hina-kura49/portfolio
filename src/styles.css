@@ -1448,7 +1448,7 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .mk-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 28px 0 72px; }
 .mk-main { min-width: 0; }
 .mk-nav { display: none; }
-.mk-nav ul, .mk-drawer ol { margin: 0; padding: 0; list-style: none; }
+.mk-nav ul, .mk-drawer :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
 .mk-nav div + div { margin-top: 22px; }
 .mk-group { font-size: 13px; font-weight: 700; color: var(--ink); }
 .mk-nav a { display: block; padding: 5px 0; font-size: 14px; line-height: 1.5; color: var(--sub); }
@@ -1456,7 +1456,11 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .mk-nav a[aria-current] { font-weight: 600; }
 .mk-drawer { margin-bottom: 24px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; }
 .mk-drawer summary { padding: 10px 14px; font-weight: 600; cursor: pointer; }
-.mk-drawer ol { padding: 0 14px 12px; }
+.mk-drawer > :not(summary) { padding: 0 14px; }
+.mk-drawer > ol { padding-bottom: 12px; }
+.mk-drawer-pieces { margin-top: 10px; padding-block: 12px !important; border-top: 1px solid var(--line); }
+.mk-drawer-pieces div + div { margin-top: 12px; }
+.mk-drawer a[aria-current] { font-weight: 600; }
 .mk-drawer a { display: block; padding: 5px 0; color: var(--mk); }
 .mk-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 600; }
 .mk-foot a:hover { color: var(--mk); }
@@ -1480,6 +1484,7 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .mk .prose blockquote > p:first-child > strong:first-child { display: block; margin: 0 -16px 12px; padding: 8px 16px; background: #448aff1a; }
 .mk .prose blockquote > :not(:has(strong)):first-child { margin-top: 14px; }
 @media (min-width: 900px) {
+  .mk-drawer-pieces { display: none; }
   .mk-grid { grid-template-columns: 200px minmax(0, 1fr); }
   .mk-nav { position: sticky; top: 80px; display: block; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; }
 }
