@@ -13,8 +13,8 @@ photo:
   page: "https://commons.wikimedia.org/wiki/File:260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_(3x4_cropped_on_Bezos_and_rotated).jpg"
   license: "Public domain"
 draft: true
-status: "⏳ 2027/01/18 公開予定"
-queue: 24
+status: "⏳ 2027/01/24 公開予定"
+queue: 30
 ---
 
 Amazon で売られる商品の半分以上は、Amazon ではない店が出しています。この仕組みは、最初から当たったわけではありません。

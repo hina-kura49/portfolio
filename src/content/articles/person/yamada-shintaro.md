@@ -14,8 +14,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-status: "⏳ 2027/01/19 公開予定"
-queue: 25
+status: "⏳ 2027/01/25 公開予定"
+queue: 31
 ---
 
 「会社の存在意義がなくなります」。2017 年 12 月、山田進太郎は、米国の調子が悪いからやめるとしたらどうなるかを、こう話していました。

@@ -13,8 +13,8 @@ photo:
   page: "https://commons.wikimedia.org/wiki/File:P20260929DT-1655_(55561811540)_(cropped_2).jpg"
   license: "Public domain"
 draft: true
-queue: 21
 status: "⏳ 2027/01/15 公開予定"
+queue: 21
 ---
 
 Meta には、眼鏡や VR を作る Reality Labs という部門があります。この部門の営業赤字を、数字が公表されている 2019 年から 2026 年 9 月まで足してみました。1,008.5 億ドルです。

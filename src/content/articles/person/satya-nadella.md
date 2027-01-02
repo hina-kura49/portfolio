@@ -14,8 +14,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-queue: 23
 status: "⏳ 2027/01/17 公開予定"
+queue: 23
 ---
 
 2022 年 4 月、Satya Nadella は社内のメールに心配ごとを書きました。OpenAI に 100 億ドルを追加で出す準備をしていたころです。

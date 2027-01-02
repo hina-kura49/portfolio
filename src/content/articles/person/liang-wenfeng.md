@@ -14,8 +14,8 @@ photo:
   license: "CC BY 3.0"
   licenseUrl: "https://creativecommons.org/licenses/by/3.0"
 draft: true
-status: "⏳ 2027/01/24 公開予定"
-queue: 30
+status: "⏳ 2027/01/27 公開予定"
+queue: 33
 ---
 
 2024 年 7 月、中国のメディアが梁文鋒（リャン・ウェンフォン）に、資金調達の予定を聞きました。短期的には無い、という答えのあとに、こう続きます。

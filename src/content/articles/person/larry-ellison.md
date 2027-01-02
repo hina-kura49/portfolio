@@ -14,8 +14,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-queue: 26
-status: "⏳ 2027/01/20 公開予定"
+status: "⏳ 2027/01/26 公開予定"
+queue: 32
 ---
 
 Oracle のデータベースが 1979 年に初めて世に出たとき、名前は「バージョン 2」でした。バージョン 1 は、どこにもありません。
