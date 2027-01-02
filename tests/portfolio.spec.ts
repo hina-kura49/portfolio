@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { chart, chartProblems, numberIn } from '../scripts/chart-core.mjs'
 import { updateStatuses } from '../scripts/sync-contributions.mjs'
 import { findNew, issueFor } from '../scripts/find-contributions.mjs'
 
@@ -43,7 +44,7 @@ test('home: sections, language switch and tabs', async ({ page }) => {
   await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Home')
   // The only internal pages are the tabs and the privacy page in the footer.
   const internal = await page.locator('a[href^="/"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href')))].sort())
-  expect(internal.filter(href => !['/', '/products/', '/articles/', '/privacy/'].includes(href!))).toEqual([])
+  expect(internal.filter(href => !['/', '/products/', '/inside/', '/articles/', '/privacy/'].includes(href!))).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('portfolio-home.png'), fullPage: true })
   await page.getByRole('button', { name: 'JA', exact: true }).click()
@@ -133,7 +134,7 @@ test('articles: cards carry a cover, and an article shows its cover', async ({ p
 })
 
 test('mobile layout does not overflow', async ({ page }) => {
-  for (const path of ['/?lang=en', '/products/?lang=en', '/articles/', '/guides/', '/guides/what-is-firmware/', '/en/articles/']) {
+  for (const path of ['/?lang=en', '/products/?lang=en', '/inside/', '/articles/', '/guides/', '/guides/what-is-firmware/', '/en/articles/']) {
     await page.goto(path)
     for (const width of [390, 375, 320]) {
       await page.setViewportSize({ width, height: 800 })
@@ -157,4 +158,25 @@ test('company analyses read like documentation, with a search that jumps to a he
   await expect(page.locator('#mk-hits')).toBeHidden()
   await page.setViewportSize({ width: 360, height: 800 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('charts: numbers are read from the cells of a table, and a bad block is reported', () => {
+  expect(['1,305 億ドル', '1 兆 2,000 億円', '−0.3 億ドル', '$2.7 billion', '-$45.0 billion', '+114%', 'なし'].map(numberIn))
+    .toEqual([1305e8, 1.2e12, -0.3e8, 2.7e9, -45e9, 114, undefined])
+  const html = chart({ title: 'x', column: '2', rows: '1-2' }, ['年', '売上'], [['2024', '10 億円'], ['2025', '−5 億円'], ['四半期', '4 億円']])
+  expect(html.match(/<li/g)).toHaveLength(2)
+  expect(html).toContain('class="minus"')
+  expect(chartProblems('```chart\ntitle: x\ncolumn: 9\n```\n\n| a | b |\n| --- | --- |\n| c | 1 |\n| d | 2 |\n')).toHaveLength(1)
+})
+
+test('inside: the products have their own list, apart from the articles, and the old address moves there', async ({ page }) => {
+  await page.goto('/inside/')
+  await expect(page.locator('.home-nav a[aria-current="page"]')).toHaveText('Inside')
+  await expect(page.locator('.news-tabs')).toBeHidden()
+  await expect(page.locator('.news-grid a[href="/inside/atlas-deep-dive/"]')).toBeVisible()
+  await page.goto('/articles/')
+  await expect(page.locator('.news-grid a[href*="atlas-deep-dive"]')).toHaveCount(0)
+  await page.goto('/articles/atlas-deep-dive/')
+  await expect(page).toHaveURL(/\/inside\/atlas-deep-dive\/$/)
+  await expect(page.locator('.mk-nav a')).not.toHaveCount(0)
 })
