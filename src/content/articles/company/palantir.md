@@ -8,6 +8,7 @@ company: "Palantir"
 subject: listed
 summary: "S&P 500 の 1 社目は Palantir です。2026 年 7〜9 月期に売上が前年の 1.96 倍になった会社の稼ぎ方・伸びの中身・リスクを、年次報告書と四半期報告書の数字から、VC の目線で分解します。"
 draft: true
+status: "📝 下書き"
 ---
 
 > **この記事の要点**
