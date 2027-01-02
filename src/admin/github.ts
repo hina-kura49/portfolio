@@ -4,6 +4,23 @@
 // The pages themselves are static files, so the gate hides the screen; what must stay secret
 // (the vulnerability reports) is never in these files and is read from a private repository after sign-in.
 
+//
+// On admin.hkurashina.dev the sign-in is Cloudflare Access (Google), and the worker in workers/admin keeps the
+// permissions for GitHub and Google. This screen only asks it for short-lived tokens.
+
+export const broker = globalThis.location?.hostname === 'admin.hkurashina.dev'
+// null: not connected yet. Throws when the Access sign-in has run out (reloading the page signs in again).
+export const session = async (kind: 'github' | 'google'): Promise<string | null> => {
+  const res = await fetch(`/session/${kind}`, { cache: 'no-store', redirect: 'error' })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`session ${res.status}`)
+  return ((await res.json()) as { token: string }).token
+}
+const connect = async (signed: Signed) => {
+  const res = await fetch('/session/github', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(signed) })
+  if (!res.ok) throw new Error(res.status === 403 ? 'このアカウントでは入れません' : 'GitHub とつなげませんでした。もう一度試してください')
+}
+
 export const owners = ['hina-kura49']
 const relay = 'https://sveltia-cms-auth.h-kurashina49.workers.dev'
 const key = 'sveltia-cms.user'
@@ -39,7 +56,8 @@ export const forget = () => {
 
 // "Sign in with GitHub" through the same relay the editor uses (the Netlify/Decap popup handshake):
 // the popup says `authorizing:github`, we answer with the same words, then it sends the token.
-export const signIn = () => new Promise<string>((resolve, reject) => {
+type Signed = { token: string; refresh?: string }
+const popupSignIn = () => new Promise<Signed>((resolve, reject) => {
   const origin = new URL(relay).origin
   const query = new URLSearchParams({ provider: 'github', site_id: location.hostname, scope: 'repo' })
   const popup = window.open(`${relay}/auth?${query}`, 'github-sign-in', 'width=600,height=720')
@@ -51,11 +69,17 @@ export const signIn = () => new Promise<string>((resolve, reject) => {
     const match = event.data.match(/^authorization:github:(success|error):([\s\S]+)$/)
     if (!match) return
     done()
-    let body: { token?: string; error?: string } = {}
+    let body: { token?: string; refreshToken?: string; error?: string } = {}
     try { body = JSON.parse(match[2]) } catch { /* handled below */ }
-    if (match[1] === 'success' && body.token) resolve(body.token)
+    if (match[1] === 'success' && body.token) resolve({ token: body.token, refresh: body.refreshToken })
     else reject(new Error(`ログインできませんでした（${body.error ?? '不明'}）`))
   }
   const timer = setInterval(() => { if (popup.closed) { done(); reject(new Error('ログインの窓が閉じられました')) } }, 600)
   addEventListener('message', onMessage)
 })
+
+export const signIn = async (): Promise<string> => {
+  const signed = await popupSignIn()
+  if (broker) await connect(signed)
+  return signed.token
+}
