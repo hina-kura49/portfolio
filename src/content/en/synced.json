@@ -60,6 +60,7 @@
   "articles/hwntools-adaptive-wait": {"hash":"273813df5f95763a","commit":"373b29a678"},
   "articles/lemmy-announce-community-takeover": {"hash":"3977a10dd2e3f224","commit":"373b29a678"},
   "articles/palantir": {"hash":"3cef5940b260838c","commit":"4646c6aa5a"},
+  "articles/peter-thiel": {"hash":"45308cfcca1c59c1","commit":"1ae981012c"},
   "articles/qsv-unwrap-unchecked-csv": {"hash":"5463c13ec85c54b3","commit":"373b29a678"},
   "articles/shaarli-ssrf-cgnat": {"hash":"f32fe8cea54bae71","commit":"373b29a678"},
   "articles/trojanpony-coding-agent-skills": {"hash":"d5b2df67a9e120cb","commit":"373b29a678"},
