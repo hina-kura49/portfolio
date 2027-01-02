@@ -15,7 +15,7 @@ photo:
   licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0"
 draft: true
 queue: 16
-status: "⏳ 2027/01/09 公開予定"
+status: "⏳ 2027/01/10 公開予定"
 ---
 
 2010 年 2 月、78 歳の稲盛和夫は、倒産したばかりの日本航空（JAL）の会長になりました。飛行機の会社で働いたことはありません。あとで、こう振り返っています。「自信なんてあるはずがなかったんですね」。
