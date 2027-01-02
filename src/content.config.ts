@@ -16,6 +16,9 @@ const articles = defineCollection({
     // The author's own short take, shown in a box near the top. Required before a News piece goes out.
     comment: z.string().optional(),
     summary: z.string(),
+    // Company analyses only: the short name in the list on the left, and which group it sits in (src/company.ts).
+    company: z.string().optional(),
+    subject: z.enum(['listed', 'product']).default('listed'),
     // Drafts show up in `npm run dev` only; they are never built for the public site.
     draft: z.boolean().default(false),
     // Place in the publishing queue and the state shown in the editor (scripts/queue.mjs).

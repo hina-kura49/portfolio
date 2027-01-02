@@ -125,7 +125,8 @@ test('english: a translated guide has its own page, linked both ways for search 
 test('articles: cards carry a cover, and an article shows its cover', async ({ page }) => {
   await page.goto('/articles/')
   expect(await page.locator('.news-grid .cover-frame img').count()).toBeGreaterThan(0)
-  const href = await page.locator('.news-grid a[href^="/articles/"]').first().getAttribute('href')
+  // Company analyses have no cover: they are laid out like documentation (see the test for them).
+  const href = await page.locator('.news-grid li:not([data-kind="company"]) a[href^="/articles/"]').first().getAttribute('href')
   await page.goto(href!)
   await expect(page.locator('.read-cover')).toBeVisible()
   await expect(page.locator('.read-meta')).toContainText('分')
@@ -142,4 +143,18 @@ test('mobile layout does not overflow', async ({ page }) => {
   await page.goto('/?lang=en')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: test.info().outputPath('portfolio-mobile.png'), fullPage: true })
+})
+
+test('company analyses read like documentation, with a search that jumps to a heading', async ({ page, request }) => {
+  const index = (await (await request.get('/company-search.json')).json()).ja as { title: string; href: string }[]
+  const entry = index.find(item => item.href.includes('#'))
+  test.skip(!entry, 'no company analysis is published yet')
+  await page.goto(entry!.href.split('#')[0])
+  await expect(page.locator('.mk-nav a[aria-current="page"]')).toHaveCount(1)
+  await page.locator('#mk-q').fill(entry!.title)
+  await page.locator('#mk-hits a', { hasText: entry!.title }).first().click()
+  await expect(page).toHaveURL(new RegExp('#'))
+  await expect(page.locator('#mk-hits')).toBeHidden()
+  await page.setViewportSize({ width: 360, height: 800 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })

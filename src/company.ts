@@ -1,0 +1,44 @@
+// The company analyses (企業大解剖) read as one documentation site: a list on the left, the text, headings on the right, a search on top.
+import { render } from 'astro:content'
+import { publishedArticles } from './articles'
+import { englishArticles, type Lang } from './i18n'
+
+/** The groups in the list on the left, in order. */
+export const subjects = {
+  listed: { ja: 'S&P 500', en: 'S&P 500' },
+  product: { ja: '自分のプロダクト', en: 'My products' },
+} as const
+
+export const companyText = {
+  ja: { site: '企業大解剖', nav: '記事の一覧', search: '企業大解剖の中を検索', none: '見つかりませんでした', contents: '目次', home: '記事の一覧へ', prev: '前の記事', next: '次の記事' },
+  en: { site: 'Company Deep Dive', nav: 'All pieces', search: 'Search the deep dives', none: 'No results', contents: 'Contents', home: 'All articles', prev: 'Previous', next: 'Next' },
+} as const
+
+/** Every piece in one language, grouped in the order of the list. */
+export async function companyPieces(lang: Lang) {
+  const english = await englishArticles()
+  const pieces = (await publishedArticles()).filter(article => article.data.kind === 'company' && (lang === 'ja' || english.has(article.id)))
+  return (Object.keys(subjects) as (keyof typeof subjects)[]).flatMap(subject => pieces
+    .filter(article => article.data.subject === subject)
+    .map(article => {
+      const words = lang === 'en' ? english.get(article.id)! : article
+      return { id: article.id, subject, title: words.data.title, short: article.data.company ?? words.data.title, href: `${lang === 'en' ? '/en' : ''}/articles/${article.id}/`, words }
+    }))
+}
+
+const plain = (markdown: string) => markdown
+  .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/^\s*\|?[\s:|-]+\|?\s*$/gm, '').replace(/^[\s>]*-\s/gm, ' ').replace(/[*`>|#]/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** What the search box looks through: one entry per heading, with the text under it. */
+export async function companySearch(lang: Lang) {
+  const entries = []
+  for (const piece of await companyPieces(lang)) {
+    const { headings } = await render(piece.words)
+    const [intro, ...sections] = (piece.words.body ?? '').split(/^#{2,3} .*$/m)
+    const heads = headings.filter(heading => heading.depth === 2 || heading.depth === 3)
+    entries.push({ page: piece.short, title: piece.title, href: piece.href, text: plain(`${piece.words.data.summary} ${intro}`) })
+    sections.forEach((text, index) => heads[index] && entries.push({ page: piece.short, title: heads[index].text, href: `${piece.href}#${heads[index].slug}`, text: plain(text) }))
+  }
+  return entries
+}

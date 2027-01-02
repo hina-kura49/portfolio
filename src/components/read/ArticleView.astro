@@ -5,8 +5,10 @@ import { render, type CollectionEntry } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import SiteHeader from '../SiteHeader.astro'
 import PageToc from '../PageToc.astro'
-import { fields, formatDate, kindLabel, publishedArticles } from '../../articles'
-import { englishArticles, readingIn, ui, type ArticleEn, type Lang } from '../../i18n'
+import ArticleText from './ArticleText.astro'
+import CompanyView from './CompanyView.astro'
+import { formatDate, publishedArticles } from '../../articles'
+import { englishArticles, ui, type ArticleEn, type Lang } from '../../i18n'
 
 interface Props { article: CollectionEntry<'articles'>; english?: ArticleEn; lang: Lang }
 const { article, english, lang } = Astro.props
@@ -16,9 +18,8 @@ const words = en ? english! : article
 const { Content, headings } = await render(words)
 const title = words.data.title
 const summary = words.data.summary
-// The author's own short take (News). On English pages only when it has been translated.
-const comment = words.data.comment?.trim()
-const reading = readingIn(lang, words.body)
+// Company analyses are laid out like documentation (MkDocs): no cover, a list on the left, a search on top.
+const company = article.data.kind === 'company'
 const prefix = en ? '/en' : ''
 const path = `${prefix}/articles/${article.id}/`
 const url = new URL(path, Astro.site).href
@@ -48,46 +49,30 @@ const posting = {
 }
 const hasEnglish = translations.has(article.id)
 const alternates = { ja: `/articles/${article.id}/`, en: hasEnglish ? `/en/articles/${article.id}/` : undefined }
-const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(article.data.date).replaceAll('-', '/')
 ---
 <Base title={`${title} — Hinata Kurashina`} description={summary} path={path} lang={lang} type="article" image={image} jsonLd={[posting]} alternates={alternates}>
-  <div class="home article-page read-page">
+  <div class:list={['home article-page read-page', { 'mk-page': company }]}>
     <SiteHeader current="articles" lang={lang} other={en ? alternates.ja : alternates.en} />
     <main>
-      <div class="read-hero">
-        <img class="read-cover" src={image} alt="" width="1200" height="630" />
-      </div>
-      <div class="read-grid">
-        <article class="article-body read-body">
-          <h1>{title}</h1>
-          <div class="read-meta">
-            <time datetime={article.data.date.toISOString()}>{date}</time>
-            <span>{t.minutes(reading.minutes)}</span>
-            <span>{t.length(reading.size)}</span>
-            <span class="article-tags" style="margin-top: 0">
-              <span class="kind">{kindLabel(article.data.kind, lang)}</span>
-              <span>{fields[article.data.field]}</span>
-              {article.data.draft && <span>Draft</span>}
-            </span>
+      {company ? (
+        <CompanyView id={article.id} lang={lang} headings={headings}>
+          <ArticleText article={article} words={words} lang={lang} alternates={alternates}><Content /></ArticleText>
+        </CompanyView>
+      ) : (
+        <>
+          <div class="read-hero">
+            <img class="read-cover" src={image} alt="" width="1200" height="630" />
           </div>
-          {!en && hasEnglish && <p class="lang-note"><a href={alternates.en} hreflang="en" lang="en">Read this in English →</a></p>}
-          {en && <p class="lang-note"><a href={alternates.ja} hreflang="ja" lang="ja">日本語で読む →</a></p>}
-          <p class="article-lead">{summary}</p>
-          {comment && (
-            <aside class="author-comment" aria-label={en ? 'Author’s note' : '著者の一言'}>
-              <img src="/images/brand/kura-icon-square.svg" alt="" width="40" height="40" />
-              <div>
-                <p class="author-comment-head">{en ? 'Author’s note' : '著者の一言'}<span>{en ? 'Hinata Kurashina' : '蔵品 日向'}</span></p>
-                <p class="author-comment-body">{comment}</p>
-              </div>
-            </aside>
-          )}
-          <div class="prose"><Content /></div>
-          <a class="article-back" href={`${prefix}/articles/`}>{t.back}</a>
-        </article>
-        <PageToc headings={headings} />
-      </div>
-      {related.length > 0 && (
+          <div class="read-grid">
+            <ArticleText article={article} words={words} lang={lang} alternates={alternates}>
+              <Content />
+              <a slot="after" class="article-back" href={`${prefix}/articles/`}>{t.back}</a>
+            </ArticleText>
+            <PageToc headings={headings} />
+          </div>
+        </>
+      )}
+      {!company && related.length > 0 && (
         <nav class="read-more" aria-label={t.more}>
           <h2>{t.more}</h2>
           <ul class="article-list cards">
