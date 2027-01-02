@@ -113,4 +113,11 @@ export default {
   async fetch(request, env) {
     try { return await handle(request, env) } catch (error) { console.error((error as Error).message); return reply({ error: 'trouble' }, 502) }
   },
+  // Once a week, renew both permissions. Left unused for about half a year they would lapse and need connecting again.
+  async scheduled(_event, env) {
+    const vault = env.VAULT.get(env.VAULT.idFromName('owner'))
+    for (const kind of ['github', 'google'] as const) {
+      try { console.log(kind, (await vault.token(kind)) ? 'ok' : 'not connected') } catch (error) { console.error(kind, (error as Error).message) }
+    }
+  },
 } satisfies ExportedHandler<Env>
