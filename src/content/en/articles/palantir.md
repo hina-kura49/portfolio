@@ -1,20 +1,25 @@
 ---
-title: "Palantir Deep Dive: Breaking Down a Year in Which Revenue Nearly Doubled"
-summary: "The first S&P 500 company in this series is Palantir. Its revenue in July–September 2026 was 1.96 times the year before. I break down how it earns money, where the growth comes from and what could go wrong, from its annual and quarterly reports and through a VC's eyes."
+title: "Palantir Deep Dive: What Is Going On When Revenue Nearly Doubles in a Year?"
+summary: "If you still think of Palantir as that mysterious government contractor, the current numbers are a surprise. Revenue grew 96% in a year. Who is paying, why are they paying more, and where is the danger? I take the company's own filings and start dividing."
 ---
 
-> **Key points**
+Companies usually slow down as they get bigger. Palantir did the opposite. Its growth had dropped to 17% in 2023, and in July–September 2026 it hit 96%.
+
+You could put that down to the AI boom and move on. But plenty of companies sell AI. I wanted to know why this one, so I took apart the numbers it files with the US Securities and Exchange Commission (SEC).
+
+> **The short version**
 >
-> - Revenue for July–September 2026 was $2.31 billion, up 96% from a year earlier, with an operating margin of 47%.
-> - US companies drive the growth. Revenue per customer (up about 88%) contributed more than the number of customers (up 29%).
-> - Gross margin was 83%, above the 82% of a year earlier but down for two quarters in a row from 87% in January–March 2026. Third-party cloud hosting makes up most of the added cost.
-> - The US accounts for 84% of revenue, and many contracts can be ended early at the customer's convenience.
+> - US companies are driving the growth. And it is less about new customers than about existing ones paying almost twice as much.
+> - Gross margin bothers me. It is higher than a year ago, but it has dropped two quarters running.
+> - The US is 84% of revenue. You can't yet say it sells well around the world.
 
-This piece is meant to explain the business from public documents. It is not a recommendation to buy or sell the stock, and it does not cover the share price or market value. Unless noted, the numbers come from the company's filings with the US Securities and Exchange Commission (SEC).
+I won't talk about the share price. This isn't a piece about whether to buy or sell.
 
-## What the company does
+## So what does it actually do?
 
-Palantir makes software that connects data scattered across an organization so that people can use it in decisions and daily operations. It was founded in 2003 and began with software that supported counterterrorism investigations by US intelligence agencies. It later expanded to private companies.
+In one line: it makes software that joins up the data scattered around an organization, so the people doing the work can use it directly.
+
+It started in 2003 with counterterrorism at US intelligence agencies. Connect records that sit in different places, and spot what looks wrong. It turned out that the same thing was useful in factories and hospitals too.
 
 | Item | Detail |
 | --- | --- |
@@ -25,11 +30,9 @@ Palantir makes software that connects data scattered across an organization so t
 | Employees | 4,429 full-time (end of 2025) |
 | Customers | 1,090 (organizations that generated revenue in the 12 months to September 2026) |
 
-Note how customers are counted. In a large government agency, each division that signs its own contract and is invoiced separately counts as one customer.
+Take the customer count with a pinch of salt. In a large agency, each division with its own contract counts as a separate customer.
 
-### Four products and the "Ontology"
-
-There are four products.
+### Four products, one idea
 
 | Product | Role |
 | --- | --- |
@@ -38,15 +41,15 @@ There are four products.
 | AIP | Connects large language models to the customer's data and operations. Launched in 2023 |
 | Apollo | Delivers and keeps updating software in the cloud, on customers' own servers and in disconnected environments |
 
-At the center of all four is a layer the company calls the Ontology. It defines real-world objects such as plants, parts, orders and patients, the relationships between them, and actions such as "place an order" or "approve", in one form shared across the organization.
+That's a lot of names, but the one worth remembering is the Ontology. It is a layer that settles, in one shared form, what the real things in a business are (plants, parts, orders, patients), how they relate, and what you can do to them, such as "place an order" or "approve".
 
-This layer is what lets AIP reach into operations. Given only the column names of a table, a language model cannot tell which column is stock or which action places an order. Once objects and actions are defined, the model can call those actions within the user's permissions.
+It sounds dull. Then AI came along, and it suddenly mattered a lot. Show a language model nothing but column names and it has no idea which one is stock, or what would place an order. If the things and the actions are already defined, all the model has to do is call them.
 
-## How it makes money
+## Who is paying?
 
-Revenue comes from software subscriptions and the maintenance and professional services that go with them. Contracts usually run one to five years, and revenue is generally spread evenly over the term.
+Customers pay a software subscription, with maintenance and support on top. Most contracts run one to five years, and the revenue is spread over the term.
 
-Customers are either government or commercial, each split into US and non-US.
+And who are they?
 
 | July–September 2026 | Revenue ($ million) | Share | Year over year |
 | --- | ---: | ---: | ---: |
@@ -56,21 +59,23 @@ Customers are either government or commercial, each split into US and non-US.
 | Non-US government | 193 | 8% | +31% |
 | Total | 2,313 | 100% | +96% |
 
-The two non-US rows are my estimates, calculated by subtracting the US figures from the totals.
+The company doesn't publish the two non-US rows. I got them by subtracting the US figures from the totals, so treat them as rough.
 
-In this quarter, US commercial revenue passed US government revenue for the first time. The image of a government contractor no longer matches where the money comes from.
+If you had Palantir filed under "government", this is the moment to update that. This quarter, US commercial revenue passed US government revenue for the first time.
 
 ![US commercial revenue by quarter, rising every quarter from $214 million in October–December 2024 to $984 million in July–September 2026](/images/articles/palantir-us-commercial-en.svg)
 
-### How it sells: show something working first
+### Going after the painful projects on purpose
 
-Palantir says it deliberately seeks projects that are hard to install and carry a high risk of failure. Fewer competitors go after work that others avoid, and the result is hard to replace once in place.
+The way it sells has changed as well. The annual report says it actively seeks out projects that are hard to install, easy to fail at and unattractive to everyone else. The logic is that nasty work has fewer competitors, and once you're in, you're hard to remove.
 
-The old weakness was that pilots took months, at Palantir's own expense. The company now uses short events called AIP bootcamps to build a working process on the customer's real data within days.
+There was a catch. Pilots used to take months, and Palantir paid for them.
 
-The share of revenue spent on selling fits this account. Sales and marketing fell from 61% of revenue in 2019 to 24% in 2025 and 18% in January–September 2026. Revenue itself grew a great deal over the same period, so bootcamps cannot take all the credit.
+That is where the AIP bootcamp comes in. Using the customer's real data, they build something that works within days. Showing beats pitching. That is obvious once you say it; getting the product to the point where days are enough is the impressive part.
 
-## The numbers
+The numbers fit. Sales and marketing ate 61% of revenue in 2019. It was 24% in 2025 and 18% in the first nine months of 2026. Some of that is simply revenue growing so fast, so bootcamps don't get all the credit.
+
+## Let's do some division
 
 ![Revenue by year from 2018 to 2025, rising from $0.6 billion to $4.5 billion](/images/articles/palantir-revenue-en.svg)
 
@@ -86,11 +91,13 @@ The share of revenue spent on selling fits this account. Sales and marketing fel
 
 Sales and marketing and stock compensation are shown as a share of revenue.
 
-Growth slowed to 17% in 2023, then sped up again after AIP launched. Growth usually slows as revenue gets larger, so this shape is rare. Stock compensation exceeded revenue in 2020 because of costs that came with the listing.
+Yes, stock compensation in 2020 really was 116%, more than the revenue itself. It's not a typo. Costs tied to the listing all landed in that year.
 
-### Breaking down the growth: more customers, or more per customer?
+Five years later, the operating margin had gone from −107% to 32%.
 
-Here US commercial revenue is split into the number of customers and the revenue from each. Both cover the 12 months to September.
+### More customers, or more from each one?
+
+This is the part I most wanted to know. Take US commercial, where the growth is, and divide revenue by the number of customers.
 
 | | To September 2025 | To September 2026 | Growth |
 | --- | ---: | ---: | ---: |
@@ -98,41 +105,51 @@ Here US commercial revenue is split into the number of customers and the revenue
 | Customers | 530 | 686 | +29% |
 | Revenue per customer ($ million) | 2.2 | 4.2 | +88% |
 
-Most of the growth comes from expansion within existing customers. The company's net dollar retention, which compares what last year's customers pay now with what they paid then, was 165%. Revenue from the same customers grew 1.65 times even after cancellations and cuts.
+The number of customers grew by only three tenths. The big move is in revenue per customer, which went from $2.2 million to $4.2 million in a year.
 
-Another clue points the same way. Of the $619 million increase in commercial revenue in July–September, $407 million (66%) came from organizations that were already customers at the end of 2025. For government the figure is 94%.
+The company's own net dollar retention says 165%. Take only the customers from a year ago, subtract everyone who left or cut back, and they still pay 1.65 times as much.
 
-### Quality of earnings
+You see the same thing in where the extra money came from. Commercial revenue rose by $619 million in July–September, and $407 million of it came from organizations that were already customers at the end of 2025. For government, existing customers made up 94%.
 
-- **It is profitable even after stock compensation.** The company leads with an "adjusted operating margin" of 62%, which leaves stock compensation out. With it included, the margin is 47%, and that is the figure I use here.
-- **It pays almost no tax.** On pre-tax income of $1.15 billion for the quarter, tax was $14 million, or about 1%. Nothing guarantees that this will last, so operating income is a safer measure than net income.
-- **It has plenty of cash.** It holds $10.4 billion in cash, cash equivalents and US Treasury securities, and has no debt.
+So the engine is less about winning new customers than about spreading once inside.
 
-## Strengths
+### How far can you trust the profit?
 
-**Definitions of the work build up inside each customer.** The more departments use the product, the richer the definitions of objects, relationships and actions become. Switching away means rebuilding those definitions, the permissions and the screens, on top of moving the data. The steady rise in revenue per customer is consistent with this.
+The results deck says "adjusted operating margin 62%" in large type. That leaves out the cost of the stock given to employees. Stock is a real cost, so I use the figure that includes it. That is still 47%, which is plainly strong.
 
-**It can stand apart from the race between language models.** AIP connects to both commercial and open models. Whichever model is best, something has to connect it to the customer's data and operations.
+Net income needs more care. On $1.15 billion of pre-tax income for the quarter, tax was just $14 million, about 1%. It's hard to imagine that lasting, so operating income is the safer number to watch.
 
-**It runs in difficult environments.** The software can be delivered to customers' own servers and to networks cut off from the outside. What was built for defense also works in heavily regulated industries.
+Money isn't a worry for now. It has $10.4 billion in cash, cash equivalents and US Treasuries, and no debt.
 
-## Weaknesses and risks
+## Where it's strong
 
-**Gross margin has fallen for two quarters in a row.** In 2026 it was 87% in January–March, 85% in April–June and 83% in July–September. It is still above the 82% of a year earlier, so it is too early to call this a decline. Cost of revenue for July–September rose by $176 million from a year earlier, and $135 million of that was third-party cloud hosting. The filing gives no further breakdown, but more AI processing may be part of it. If costs rise with use, gross margin will settle below today's level.
+To me, the biggest strength is how annoying it would be to leave.
 
-**It depends on the US.** The US share of revenue is 84%, up from 75% a year earlier. Non-US commercial revenue grew only about 21%.
+The more departments use it, the more "this is how our company works" piles up inside Palantir. Leaving isn't just a matter of moving the data. The definitions, the permissions and the screens all have to be rebuilt. That would explain why revenue per customer keeps going up.
 
-**Contracts are only so strong.** Many contracts let customers terminate for convenience. Noncancelable contracted revenue not yet recognized was $4.9 billion at the end of September 2026, about two quarters of revenue at the July–September level.
+It also stays out of the fight over AI models. AIP connects to commercial models and open ones. Whoever wins, somebody has to connect the model to the company's data and work.
 
-**It relies on large customers.** The top 20 customers averaged $146 million over 12 months. No customer exceeds 10% of revenue, but one accounts for 27% of accounts receivable.
+And it runs where there is no internet. It was hardened in military settings, which makes it an easier sell in heavily regulated industries.
 
-**Shareholders have little power over management.** As long as their holdings stay above a set threshold, the three founders have special shares whose votes adjust to bring their combined voting power to 49.999999%. The company itself says the founders effectively control matters put to shareholders.
+## Where it could go wrong
 
-**Reputation and ethics.** The software is used in defense, intelligence and public safety. Criticism of those uses could affect hiring and commercial sales.
+Gross margin is what bothered me most. In 2026 it went 87%, 85%, 83%. The same quarter a year earlier was 82%, so it's too early to say things are getting worse. Still, cost of revenue for July–September rose by $176 million, and $135 million of that was third-party cloud hosting.
 
-## How it differs from competitors
+The filing doesn't say what is in there. I suspect the cost of running AI is part of it. If costs rise every time people use the product more, today's margin won't hold.
 
-The first competitor Palantir names is not another software company but the customer's own internal development. The table lists the rivals named in its annual report as options a customer could choose. The "What the customer takes on" column is my own reading.
+Then there's the lean toward the US. It was 75% of revenue a year ago and is 84% now. Non-US commercial grew only about 21%. That would look fine on its own, but next to 148% in the US it's a wide gap.
+
+The contracts are softer than they look, too. Many let the customer leave for convenience. Revenue still to come from contracts that can't be cancelled is $4.9 billion, or about two quarters at the current pace.
+
+It also leans on big accounts. The top 20 customers pay an average of $146 million a year each. No single one is over 10% of revenue, but one of them accounts for 27% of the money still owed to Palantir.
+
+Shareholders don't get much of a say, either. As long as their holdings stay above a set line, the three founders have stock that adjusts to keep their combined votes at 49.999999%. That many nines makes you look twice. The company itself says the founders effectively decide what shareholders vote on.
+
+Last, there is what it's used for. Militaries and intelligence agencies use this software, and some people will always object to that. It could hurt hiring and commercial sales.
+
+## Who is it up against?
+
+The first competitor in the annual report isn't another software company. It's customers building their own.
 
 | Option | What the customer gets | What the customer takes on |
 | --- | --- | --- |
@@ -141,21 +158,23 @@ The first competitor Palantir names is not another software company but the cust
 | A systems integrator or government contractor | People and industry knowledge | Custom work for each project, and its later cost |
 | Palantir | A base that covers operations, and a fast start | Price, dependence on one company |
 
-In-house development matters more as a rival as AI writes more code. If building becomes cheaper, the reason to buy should move from screens and integration work to the parts that cannot be allowed to fail, such as permissions, audit and operations.
+The right-hand column is my own take, not something from the report.
 
-## My view
+I think the do-it-yourself rival is going to matter more. If AI writes the code, more companies will decide to build it themselves. For plain screens, that's already enough. What's left is the stuff that hurts when it fails: permissions, audit, operations. The question is whether people will pay for that.
 
-From here on, this is my opinion rather than fact.
+## How I see it
 
-I see Palantir's current growth less as a product of AI demand itself than as the result of spending more than ten years on a layer that defines the customer's work, before AI arrived. AIP came out only in 2023, but the base it sits on was already inside its customers.
+From here on, it's all opinion.
 
-Applied to a startup, an investor could ask:
+Palantir looks like a company that hit it big with AI. I think it's winning on the ten-plus years of preparation before AI showed up. AIP came out in 2023, but the base it sits on was already inside the customers. Put the same AI on top without that base and you don't get the same result.
 
-- Is the company building up something inside its customers that stays when the language model is swapped out?
-- Does revenue per customer grow without extra selling?
-- Can the price reflect costs that rise with use?
+I'd ask the same things of a startup.
 
-If this view is wrong, these numbers should move first.
+- Swap out the AI model. What is still left inside the customer?
+- Does revenue per customer grow without anyone selling?
+- When use pushes costs up, can the price follow?
+
+If I'm wrong, it should show up here first.
 
 | Number to watch | Now | Worrying sign |
 | --- | --- | --- |
@@ -164,18 +183,21 @@ If this view is wrong, these numbers should move first.
 | US commercial customers | 686, +5% from the previous quarter | Stops growing |
 | Non-US commercial revenue | About +21% year over year | The gap with the US keeps widening |
 
-Quarterly growth in the number of US commercial customers has eased over the last four quarters: 8%, 8%, 6% and 5%. Whether customer numbers alone can carry growth once revenue per customer levels off is still unknown.
+The customer count is the one I'd watch. Quarter-on-quarter growth has gone 8%, 8%, 6%, 5%, shrinking a little each time. When revenue per customer stops climbing, can new customers carry it alone? I don't know yet.
 
-## What I take from it for my own product
+## What this means for my own product
 
-I make [Atlas](https://github.com/hina-kura49/atlas), a case management tool for hardware security assessments. The scale could not be more different, but I can use four things from Palantir.
+I make [Atlas](https://github.com/hina-kura49/atlas), a case management tool for hardware security assessments. Putting it next to Palantir is a stretch, but a few things carry over.
 
-- **Decide who the real competitor is.** Palantir's first competitor is in-house development. For Atlas it is spreadsheets and notes. Before comparing feature lists with specialist tools, it has to feel easier than a spreadsheet on day one.
-- **Show it on their data, within days.** This is the idea behind bootcamps. Atlas has sample data but no way to import a list of findings you already have. That is what I should build first.
-- **Treat the definitions of objects and relationships as an asset.** Atlas links engagements, devices, findings and tasks from the start, and you can add fields and types. The more of a team's way of working builds up there, the harder it is to replace.
-- **Decide who bears the cost of AI.** At Palantir, most of the increase in cost of revenue was third-party cloud hosting. Atlas never calls an AI service; users connect their own. It carries no AI cost, and it cannot earn from AI use either.
+First, the real competitor. If Palantir's is the customer's own code, mine is spreadsheets and notes. Comparing feature counts with specialist tools misses the point. If it doesn't feel easier than a spreadsheet on day one, I've lost.
 
-I also [broke down Atlas itself in the same format](/en/articles/atlas-deep-dive/).
+Next, bootcamps. Showing something that works on the customer's own data is powerful, and Atlas can't import the findings you already have. All you can do is play with sample data. That has to come first.
+
+Atlas has a little of the Ontology idea in it. Engagements, devices, findings and tasks are linked from the start, and you can add fields and types. The more of a team's way of working settles in there, the harder it should be to leave.
+
+On AI costs I went the other way. Atlas never calls an AI; you connect your own. So my costs don't grow, and I don't earn anything from the AI part either. I don't know yet which choice is right.
+
+I [took Atlas apart the same way](/en/articles/atlas-deep-dive/). That one is about a product with no revenue yet.
 
 ## Sources
 

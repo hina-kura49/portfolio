@@ -1,20 +1,21 @@
 ---
-title: "Atlas Deep Dive: Looking at My Own Product as an Investor Would"
-summary: "I break down Atlas, the case management tool I make for hardware security assessments, in the same format I use for listed companies. It has no revenue yet. I cover whose problem it solves, the competition, what is missing and what I need to find out next."
+title: "Atlas Deep Dive: Would I Invest in My Own Product?"
+summary: "If I'm going to take listed companies apart, it's only fair to look at my own product the same way. So here is Atlas, my case management tool for hardware security assessments. Revenue: zero. GitHub stars: one."
 ---
 
-> **Key points**
+I wrote about what's strong and weak at [Palantir](/en/articles/palantir/), so now my own product gets the same treatment. I can't be hard only on other people's companies.
+
+> **The short version**
 >
-> - Atlas lets hardware security teams manage engagements, devices, findings and tasks as linked records. It is open source under the MIT License.
-> - It has no billing and earns no revenue. Three weeks after release, there is no evidence yet of wide use.
-> - The tailwind is the EU Cyber Resilience Act, which requires device makers to keep handling vulnerabilities.
-> - The biggest gaps are report output and importing existing data. These are the exit and the entrance of assessment work.
+> - Revenue is zero. There is no evidence yet that people use it.
+> - The timing isn't bad, I think. A new EU law means device makers have to keep vulnerability records for the long run.
+> - But it can't produce a report and it can't import your existing data. Until it does both, it's hard to use for real work.
 
-I wrote this about my own product, so there is a risk of going easy on it. To avoid that, I use the same headings as the [Palantir piece](/en/articles/palantir/) and say so when a number does not exist.
+I made this thing, so I'm bound to go easy on it. The one rule I'll keep is to say so when a number doesn't exist.
 
-## What the product is
+## What it is
 
-In a hardware assessment, one engagement covers several devices, each device produces findings, and each finding creates work to reproduce, report and retest. Atlas holds these four as linked records from the start.
+Atlas is a case management tool for teams that do hardware security assessments.
 
 | Item | Detail |
 | --- | --- |
@@ -24,19 +25,21 @@ In a hardware assessment, one engagement covers several devices, each device pro
 | Languages | Japanese and English |
 | Revenue | None |
 
-The full list of features is in the [introduction](/en/articles/atlas/).
+Records from a hardware assessment branch quickly. One engagement has several devices, each device has findings, and each finding needs to be reproduced, reported and retested. Atlas keeps engagements, devices, findings and tasks linked from the start.
 
-## Whose problem it solves
+What it can do is covered in the [introduction](/en/articles/atlas/). Here I look at it as a business.
 
-The intended users are teams of a few to a dozen or so people who assess hardware and embedded devices, both at security firms and inside manufacturers.
+## Who has the problem?
 
-Their trouble is that records live in different places. With findings in a spreadsheet, evidence in folders and work in an issue tracker, someone has to match up by hand which board revision a finding belongs to and whether the fix was retested.
+I have in mind teams of a few to a dozen or so people who do assessments, at a security firm or inside a manufacturer.
 
-Unlike web testing, the target is a physical object. Unless a finding is tied to the board revision, the individual unit and the firmware taken from it, the same state cannot be reproduced at a retest months later.
+Findings in a spreadsheet, evidence in folders, work in an issue tracker. Split up like that, somebody ends up asking "which board was this again?" and "did we retest after the fix?" and matching it all up by hand.
 
-## How it could make money
+Unlike web testing, the target is a physical thing. Unless you tie a finding to the board revision, the unit and the firmware you pulled from it, you can't get back to the same state at a retest months later. I think that is hard for an ordinary issue tracker to cover.
 
-Today it does not. The code is under the MIT License, so the code itself cannot be what I sell. There are three possible forms.
+## How would it make money?
+
+Right now it doesn't. The code is out under the MIT License, so I can't sell the code itself. These are the options I can think of.
 
 | Form | Who pays | Difficulty |
 | --- | --- | --- |
@@ -44,11 +47,11 @@ Today it does not. The code is under the MIT License, so the code itself cannot 
 | Setup and customization | Manufacturers and security firms that want it in-house | Scales with my hours, so it stays small |
 | Paid features for large organizations | Companies that need audit and access control | The line between free and paid can cause a backlash |
 
-I would try setup services first. Not wanting to hand undisclosed vulnerabilities to an outsider should be a strong concern in this field. I have not yet confirmed that with users.
+If I try one, it will be help with setup. Not many companies would want to leave undisclosed vulnerabilities on the server of someone they don't know. That's my guess, though. I haven't checked it with users.
 
 ## The numbers
 
-These are only the numbers that can be checked, as of January 2, 2027.
+This is all I have to show, as of January 2, 2027.
 
 | Metric | Value |
 | --- | ---: |
@@ -57,42 +60,46 @@ These are only the numbers that can be checked, as of January 2, 2027.
 | People who viewed the repository (last 14 days) | 3 |
 | Paying customers | 0 |
 
-The honest reading is that nothing here shows demand yet. Clone counts are available too, but they include automated collection, so I do not treat them as users.
+As you can see, nothing here says people want it.
 
-## Why now
+The clone count is a bit higher, but it includes bots, so I left it out. It's tempting to show only the flattering numbers. I'm resisting.
 
-The EU Cyber Resilience Act is changing the work of device makers.
+## Even so, the timing isn't bad
+
+The EU Cyber Resilience Act has started to apply. It asks makers of software and connected devices to look after vulnerabilities even after the product is sold.
 
 | Date | What starts |
 | --- | --- |
 | September 11, 2026 | Duty to report actively exploited vulnerabilities and severe incidents |
 | December 11, 2027 | The main obligations, including design, vulnerability handling and documentation |
 
-The reporting duty also covers products already on the market. Makers need to be able to say at any time which version of which product has which vulnerability and whether it was fixed. Records once thrown away at the end of an engagement become records kept for the life of the product.
+The reporting duty covers products that have already been sold. So a maker has to be able to say, at any time, what is wrong in which version of which product and whether it was fixed. Records that used to be thrown away when an engagement ended now have to live as long as the product does.
 
-Complying with this law will not automatically turn into demand for Atlas. Makers may first buy tools for software bills of materials or vulnerability monitoring.
+That doesn't mean Atlas will sell. A tool for tracking software components, or a service that watches for vulnerabilities, may well get bought first.
 
-## Strengths
+## What's good about it
 
-**It is built in the language of hardware.** Devices are records of their own from the start, findings carry an attack surface and CVSS, and every evidence file is stored with its SHA-256 fingerprint.
+Devices are the main character. Each one is a record of its own, findings carry an attack surface and CVSS, and evidence files keep a fingerprint (SHA-256). That's a different starting point from a web testing tool with a device field bolted on.
 
-**You can host it yourself.** Teams that cannot let undisclosed vulnerabilities leave the building can still use it.
+You can also run it on your own server, which matters a lot for teams whose information can't go outside.
 
-**It carries no AI cost.** Atlas does not call an AI service. The AI on the user's machine reads and writes Atlas with that user's permissions. More use does not mean a higher AI bill, and the user decides whether data goes to an outside AI.
+And there's no AI bill. Atlas doesn't call an AI. The one on your machine reads and writes Atlas, and you decide whether an outside AI gets to see the data.
 
-## Weaknesses and risks
+## What's not
 
-**It cannot produce a report.** The deliverable of an assessment is the report. However well the findings are organized, if someone still has to copy them into a document at the end, there is less reason to switch. Dradis and PlexTrac, two of the tools compared below, both put report writing up front.
+This section is longer.
 
-**It cannot import existing data.** There is no way to load findings from a spreadsheet in bulk. On day one, a team cannot test its value on its own engagement.
+It can't produce a report. An assessment ends when you hand over the report. However tidy the findings are, if you still copy them out by hand at the end, half the reason to switch is gone. Dradis and PlexTrac, which I compare below, both put report writing up front.
 
-**The market is small.** Far fewer teams assess hardware than test websites. I have not calculated the size of the market. The place to start is counting security firms that do this work and manufacturers with product security staff.
+It can't import your data. Findings in a spreadsheet have to be typed in one at a time on the screen, or added by asking your own AI. Someone who came to give it a quick try will leave right there.
 
-**One person makes it.** Users will naturally wonder what happens if maintenance stops. Open code is a form of insurance, but not a full answer.
+The market is probably small. Far fewer teams test hardware than websites. I haven't counted how many. That starts with listing security firms that do this and manufacturers with product security staff.
 
-**It is easy to copy.** The code is public, and a general issue tracker could do much of what it does. Almost nothing in Atlas today can be defended by technology alone.
+It's just me. "What happens if this person quits?" is a fair question. The code is public, so in the worst case you could fix it yourself, but whether that reassures anyone is another matter.
 
-## How it differs from competitors
+And it can be copied. The code is open, and with some effort an ordinary issue tracker could do something similar. Almost nothing in Atlas today is protected by technology.
+
+## What else is out there
 
 | | Good at | Where it runs | Price |
 | --- | --- | --- | --- |
@@ -102,17 +109,17 @@ Complying with this law will not automatically turn into demand for Atlas. Maker
 | PlexTrac | Reporting and prioritizing fixes | Ask the vendor | By quote |
 | Atlas | Hardware engagement records built around devices | Your own server | Free (MIT) |
 
-PlexTrac has been acquired by Brinqa. I read that as a move from a reporting product toward managing vulnerabilities across a whole company.
+PlexTrac was bought by a company called Brinqa. I take that as a move beyond assessment reports, toward handling every vulnerability in a company.
 
-The real competitor is the spreadsheet in the first row. For a team with no specialist tool, it comes down to whether there is a reason to go to the trouble of switching.
+But the strongest rival is the spreadsheet in the top row. It's already open, everyone knows how to use it, and it costs next to nothing. If Atlas isn't worth the trouble of leaving it, comparing the other rows is pointless.
 
-## My view
+## Would I invest?
 
-As an investor, I would not put money into Atlas today. There is no evidence of demand, and both the entrance (import) and the exit (reports) of the work are missing.
+No. Not in Atlas as it is today.
 
-I keep going because device makers now need to hold vulnerability records for a long time, and I think the unit of those records will shift from the engagement to the product. Atlas is built around devices, which suits that change.
+There's no evidence that people want it, and the way in (import) and the way out (reports) are both missing.
 
-This is the order in which I will test it.
+I keep building it because I think the unit of these records is going to change from the engagement to the product. If makers have to keep vulnerability records for each product, a tool with the device at its center fits as it is. I can't find out whether that bet is right just by building. So I'll check, in order.
 
 | Step | What to find out | Keep going if |
 | --- | --- | --- |
@@ -121,7 +128,7 @@ This is the order in which I will test it.
 | 3 | Have 3 teams use it on real engagements | They use it again for a second one |
 | 4 | Offer paid setup | One company pays |
 
-If step 1 falls short of five, I will choose a different problem rather than add features.
+If I can't get to five out of those first ten, I won't add features. I'll go back and pick a different problem.
 
 ## Sources
 

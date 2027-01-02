@@ -43,7 +43,16 @@ const toc = headings.filter(heading => heading.depth === 2)
     <div class="mk-main">
       <details class="mk-drawer">
         <summary>{t.contents}</summary>
+        <p class="mk-group">{t.page}</p>
         <ol>{toc.map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol>
+        <div class="mk-drawer-pieces">
+          {groups.map(group => (
+            <div>
+              <p class="mk-group">{group.label}</p>
+              <ul>{group.items.map(piece => <li><a href={piece.href} aria-current={piece.id === id ? 'page' : undefined}>{piece.short}</a></li>)}</ul>
+            </div>
+          ))}
+        </div>
       </details>
       <slot />
       {(before || after) && (

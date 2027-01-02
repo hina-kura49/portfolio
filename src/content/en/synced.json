@@ -1,6 +1,6 @@
 {
   "articles/atlas": {"hash":"452f1bdcef6e978b","commit":"373b29a678"},
-  "articles/atlas-deep-dive": {"hash":"88ada441814109fc","commit":"d5662eb0d1"},
+  "articles/atlas-deep-dive": {"hash":"39529aac2bad812c","commit":"4646c6aa5a"},
   "articles/atlas-mcp-only": {"hash":"10e85fd40d960435","commit":"373b29a678"},
   "articles/bincode-next-soundness-bugs": {"hash":"b3f8a75f6d7297e7","commit":"373b29a678"},
   "articles/bsides-2k26-64-to-what": {"hash":"635280cbdbaef4b3","commit":"373b29a678"},
@@ -59,7 +59,7 @@
   "articles/hwntools": {"hash":"aba4d26b380a9bee","commit":"373b29a678"},
   "articles/hwntools-adaptive-wait": {"hash":"273813df5f95763a","commit":"373b29a678"},
   "articles/lemmy-announce-community-takeover": {"hash":"3977a10dd2e3f224","commit":"373b29a678"},
-  "articles/palantir": {"hash":"c0d3f0af75784038","commit":"d5662eb0d1"},
+  "articles/palantir": {"hash":"3cef5940b260838c","commit":"4646c6aa5a"},
   "articles/qsv-unwrap-unchecked-csv": {"hash":"5463c13ec85c54b3","commit":"373b29a678"},
   "articles/shaarli-ssrf-cgnat": {"hash":"f32fe8cea54bae71","commit":"373b29a678"},
   "articles/trojanpony-coding-agent-skills": {"hash":"d5b2df67a9e120cb","commit":"373b29a678"},
