@@ -20,6 +20,7 @@ export const coverColors: Record<string, [string, string]> = {
   news: ['#0c5c52', '#6fe0c8'],
   interview: ['#4a2a8a', '#c4b0ff'],
   company: ['#7a3412', '#ffc48a'],
+  person: ['#22304a', '#f2c14e'],
   'hardware-basics': ['#0b1730', '#4f8df7'],
   assessment: ['#123d7a', '#8fb8ff'],
   regulation: ['#0c5c52', '#6fe0c8'],

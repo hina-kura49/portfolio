@@ -1,23 +1,24 @@
-// The company analyses (企業大解剖) read as one documentation site: a list on the left, the text, headings on the right, a search on top.
+// The company and people analyses (企業大解剖・人物大解剖) read as one documentation site: a list on the left, the text, headings on the right, a search on top.
 import { render } from 'astro:content'
-import { publishedArticles } from './articles'
+import { isDeepDive, publishedArticles } from './articles'
 import { englishArticles, type Lang } from './i18n'
 
 /** The groups in the list on the left, in order. */
 export const subjects = {
-  listed: { ja: 'S&P 500', en: 'S&P 500' },
+  person: { ja: '人物', en: 'People' },
+  listed: { ja: 'テック企業', en: 'Tech companies' },
   product: { ja: '自分のプロダクト', en: 'My products' },
 } as const
 
 export const companyText = {
-  ja: { site: '企業大解剖', nav: '記事の一覧', search: '企業大解剖の中を検索', none: '見つかりませんでした', contents: '目次・ほかの記事', page: 'このページ', home: '記事の一覧へ', prev: '前の記事', next: '次の記事' },
-  en: { site: 'Company Deep Dive', nav: 'All pieces', search: 'Search the deep dives', none: 'No results', contents: 'Contents and other pieces', page: 'On this page', home: 'All articles', prev: 'Previous', next: 'Next' },
+  ja: { site: '大解剖', nav: '記事の一覧', search: '大解剖の中を検索', none: '見つかりませんでした', contents: '目次・ほかの記事', page: 'このページ', home: '記事の一覧へ', prev: '前の記事', next: '次の記事' },
+  en: { site: 'Deep Dives', nav: 'All pieces', search: 'Search the deep dives', none: 'No results', contents: 'Contents and other pieces', page: 'On this page', home: 'All articles', prev: 'Previous', next: 'Next' },
 } as const
 
 /** Every piece in one language, grouped in the order of the list. */
 export async function companyPieces(lang: Lang) {
   const english = await englishArticles()
-  const pieces = (await publishedArticles()).filter(article => article.data.kind === 'company' && (lang === 'ja' || english.has(article.id)))
+  const pieces = (await publishedArticles()).filter(article => isDeepDive(article.data.kind) && (lang === 'ja' || english.has(article.id)))
   return (Object.keys(subjects) as (keyof typeof subjects)[]).flatMap(subject => pieces
     .filter(article => article.data.subject === subject)
     .map(article => {

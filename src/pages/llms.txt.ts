@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
     '## Pages',
     `- [Home](${base}/): profile, vulnerability reports, penetration testing clients, career, open-source contributions, translations, contact`,
     `- [Products](${base}/products/): tools and products he builds`,
-    ...(articles.length ? [`- [Articles](${base}/articles/): news, writeups, blog posts, interviews and company analyses (mostly in Japanese)`] : []),
+    ...(articles.length ? [`- [Articles](${base}/articles/): news, writeups, blog posts, interviews, and analyses of companies and people (mostly in Japanese)`] : []),
     ...(guides.length ? [`- [Guides](${base}/guides/): ${guides.length} guides on hardware, IoT and embedded security (in Japanese)`] : []),
     '',
     '## Products',

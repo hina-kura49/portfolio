@@ -167,7 +167,7 @@ collections:
         widget: select
         default: listed
         options:
-          - { label: S&P 500, value: listed }
+          - { label: テック企業, value: listed }
           - { label: 自分のプロダクト, value: product }
       - { <<: *field, default: business }
       - *summary
@@ -210,6 +210,54 @@ collections:
           ## 出典
 
           <!-- 有価証券報告書・決算資料・公式サイトなどの名前とリンク、見た日 -->
+
+  # One person per piece, with the same page layout as the company analyses.
+  - <<: *articles
+    name: person
+    label: 人物大解剖
+    label_singular: 人物大解剖
+    description: テック業界の重要人物を 1 人ずつ、やったこと・当たり外れ・考え方から書く
+    folder: /src/content/articles/person
+    fields:
+      - *title
+      - *slug
+      - *date
+      - { label: 種類, name: kind, widget: hidden, default: person }
+      - { label: 人の名前, name: company, widget: string, hint: 左の一覧に出る短い名前 }
+      - { label: 一覧のまとまり, name: subject, widget: hidden, default: person }
+      - { <<: *field, default: business }
+      - *summary
+      - *comment
+      - *draft
+      - *queue
+      - *status
+      - label: 本文
+        name: body
+        widget: richtext
+        default: |
+          ## 何をした人か
+
+          <!-- 年表と、いまの立場 -->
+
+          ## 当てたもの、外したもの
+
+          <!-- 数字で。元手・結果・時期 -->
+
+          ## どう考える人か
+
+          <!-- 本人の文章や発言から。出典を付ける -->
+
+          ## 批判されているところ
+
+          <!-- 事実と意見を分ける -->
+
+          ## 私はこう見ている
+
+          <!-- 自分の考え -->
+
+          ## 出典
+
+          <!-- 名前とリンク、見た日 -->
 
   # English versions of the articles: only the words. The date, kind, draft switch and queue come from the Japanese file
   # of the same name, so an English page goes live together with its Japanese one. New ones are added in the repository.

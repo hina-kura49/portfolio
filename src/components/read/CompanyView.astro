@@ -1,12 +1,12 @@
 ---
-// The body of a company analysis (企業大解剖), laid out like an MkDocs (Material) page. ArticleView keeps the head of the page.
+// The body of a company or people analysis (企業大解剖・人物大解剖), laid out like an MkDocs (Material) page. ArticleView keeps the head of the page.
 import type { MarkdownHeading } from 'astro'
 import PageToc from '../PageToc.astro'
 import { companyPieces, companyText, subjects } from '../../company'
 import type { Lang } from '../../i18n'
 
-interface Props { id: string; lang: Lang; headings: MarkdownHeading[] }
-const { id, lang, headings } = Astro.props
+interface Props { id: string; kind: string; lang: Lang; headings: MarkdownHeading[] }
+const { id, kind, lang, headings } = Astro.props
 const t = companyText[lang]
 const pieces = await companyPieces(lang)
 const groups = (Object.keys(subjects) as (keyof typeof subjects)[])
@@ -15,7 +15,7 @@ const groups = (Object.keys(subjects) as (keyof typeof subjects)[])
 const at = pieces.findIndex(piece => piece.id === id)
 const before = pieces[at - 1]
 const after = pieces[at + 1]
-const list = `${lang === 'en' ? '/en' : ''}/articles/?kind=company`
+const list = `${lang === 'en' ? '/en' : ''}/articles/?kind=${kind}`
 const toc = headings.filter(heading => heading.depth === 2)
 ---
 <div class="mk">

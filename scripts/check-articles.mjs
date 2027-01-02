@@ -4,13 +4,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { commentIn, needsComment } from './queue-core.mjs'
 
 const dir = new URL('../src/content/articles/', import.meta.url)
-const kinds = ['news', 'writeup', 'blog', 'interview', 'company']
+const kinds = ['news', 'writeup', 'blog', 'interview', 'company', 'person']
 const fields = ['security', 'development', 'business']
 const length = text => [...text].length
 
 let failed = 0
 let draftNotes = 0
-// Articles live in one folder per kind (writeup/, blog/, news/, interview/, company/).
+// Articles live in one folder per kind (writeup/, blog/, news/, interview/, company/, person/).
 const files = readdirSync(dir, { recursive: true }).map(String)
   .filter(name => name.endsWith('.md') && !name.split('/').pop().startsWith('_')).sort()
 for (const name of files) {

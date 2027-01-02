@@ -7,7 +7,7 @@ import SiteHeader from '../SiteHeader.astro'
 import PageToc from '../PageToc.astro'
 import ArticleText from './ArticleText.astro'
 import CompanyView from './CompanyView.astro'
-import { formatDate, publishedArticles } from '../../articles'
+import { formatDate, isDeepDive, publishedArticles } from '../../articles'
 import { englishArticles, ui, type ArticleEn, type Lang } from '../../i18n'
 
 interface Props { article: CollectionEntry<'articles'>; english?: ArticleEn; lang: Lang }
@@ -18,8 +18,8 @@ const words = en ? english! : article
 const { Content, headings } = await render(words)
 const title = words.data.title
 const summary = words.data.summary
-// Company analyses are laid out like documentation (MkDocs): no cover, a list on the left, a search on top.
-const company = article.data.kind === 'company'
+// Company and people analyses are laid out like documentation (MkDocs): no cover, a list on the left, a search on top.
+const deepDive = isDeepDive(article.data.kind)
 const prefix = en ? '/en' : ''
 const path = `${prefix}/articles/${article.id}/`
 const url = new URL(path, Astro.site).href
@@ -36,7 +36,7 @@ const related = others
   .map(({ other }) => ({ id: other.id, date: other.data.date, title: en ? translations.get(other.id)!.data.title : other.data.title }))
 const posting = {
   '@context': 'https://schema.org',
-  '@type': article.data.kind === 'news' ? 'NewsArticle' : article.data.kind === 'blog' ? 'BlogPosting' : article.data.kind === 'company' ? 'Article' : 'TechArticle',
+  '@type': article.data.kind === 'news' ? 'NewsArticle' : article.data.kind === 'blog' ? 'BlogPosting' : deepDive ? 'Article' : 'TechArticle',
   headline: title,
   description: summary,
   datePublished: article.data.date.toISOString(),
@@ -51,11 +51,11 @@ const hasEnglish = translations.has(article.id)
 const alternates = { ja: `/articles/${article.id}/`, en: hasEnglish ? `/en/articles/${article.id}/` : undefined }
 ---
 <Base title={`${title} — Hinata Kurashina`} description={summary} path={path} lang={lang} type="article" image={image} jsonLd={[posting]} alternates={alternates}>
-  <div class:list={['home article-page read-page', { 'mk-page': company }]}>
+  <div class:list={['home article-page read-page', { 'mk-page': deepDive }]}>
     <SiteHeader current="articles" lang={lang} other={en ? alternates.ja : alternates.en} />
     <main>
-      {company ? (
-        <CompanyView id={article.id} lang={lang} headings={headings}>
+      {deepDive ? (
+        <CompanyView id={article.id} kind={article.data.kind} lang={lang} headings={headings}>
           <ArticleText article={article} words={words} lang={lang} alternates={alternates}><Content /></ArticleText>
         </CompanyView>
       ) : (
@@ -72,7 +72,7 @@ const alternates = { ja: `/articles/${article.id}/`, en: hasEnglish ? `/en/artic
           </div>
         </>
       )}
-      {!company && related.length > 0 && (
+      {!deepDive && related.length > 0 && (
         <nav class="read-more" aria-label={t.more}>
           <h2>{t.more}</h2>
           <ul class="article-list cards">
