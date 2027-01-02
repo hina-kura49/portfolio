@@ -101,6 +101,10 @@ const views = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
+    <script is:inline>
+      // The admin screen lives at admin.hkurashina.dev, behind the Google sign-in. The old address moves there and keeps the place.
+      if (location.hostname === 'hkurashina.dev') location.replace('https://admin.hkurashina.dev' + location.pathname + location.search + location.hash)
+    </script>
     <link rel="icon" type="image/svg+xml" href="/images/brand/kura-icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

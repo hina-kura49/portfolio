@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <script>
+      // The admin screen lives at admin.hkurashina.dev, behind the Google sign-in. The old address moves there and keeps the place.
+      if (location.hostname === 'hkurashina.dev') location.replace('https://admin.hkurashina.dev' + location.pathname + location.search + location.hash)
+    </script>
     <link rel="icon" href="/images/brand/kura-icon-square.svg" />
     <title>Admin — Hinata Kurashina</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
