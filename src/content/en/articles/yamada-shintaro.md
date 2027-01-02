@@ -60,6 +60,13 @@ It is also why quitting the US is hard. Being used around the world was the goal
 
 Here is the US business for the years I could confirm.
 
+```chart
+title: Result of Mercari's US business
+column: 3
+rows: 1-5
+type: columns
+```
+
 | Year to June | Sales volume | Segment profit or loss |
 | --- | ---: | ---: |
 | 2022 | $1.145 billion | −¥12.1 billion |

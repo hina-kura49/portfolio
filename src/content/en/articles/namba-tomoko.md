@@ -67,6 +67,13 @@ The two that went well, baseball and taxis, have something in common. They aren'
 
 ## DeNA in 2026
 
+```chart
+title: DeNA's operating profit
+column: 3
+rows: 1-5
+type: bars
+```
+
 | Period | Revenue (yen) | Operating profit (yen) | Operating margin |
 | --- | ---: | ---: | ---: |
 | Year to March 2011 (just before she stepped down) | 112.7 billion | 56.1 billion | 49.8% |

@@ -68,6 +68,12 @@ Its website says it has one goal and one product: a safe superintelligence, mean
 
 SSI is private and publishes no accounts. It has announced no revenue, so there is no margin to calculate. All we can see is the money it has raised.
 
+```chart
+title: Money raised by SSI
+column: 2
+type: bars
+```
+
 | When | Raised | Valuation | Who says so |
 | --- | ---: | ---: | --- |
 | September 2024 | $1 billion | $5 billion | Amount from the company, valuation from press reports |

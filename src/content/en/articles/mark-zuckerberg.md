@@ -19,6 +19,13 @@ At an ordinary company, the CEO would have been replaced somewhere along the way
 
 The losses look reckless by themselves, so here they are next to what the apps (Facebook, Instagram, WhatsApp and the rest) earned in the same years.
 
+```chart
+title: Operating result of Reality Labs
+column: 3
+rows: 1-7
+type: columns
+```
+
 | Period | Operating income, apps | Operating result, Reality Labs |
 | --- | ---: | ---: |
 | 2019 | $28.49 billion | −$4.50 billion |

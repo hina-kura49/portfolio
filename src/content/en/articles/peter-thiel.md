@@ -70,6 +70,12 @@ Clarium Capital was a hedge fund that bet on economies and currencies around the
 
 Then it fell apart fast.
 
+```chart
+title: Returns of the Clarium hedge fund
+column: 2
+type: bars
+```
+
 | Year | Clarium's result |
 | --- | ---: |
 | First half of 2008 | +57.9% |

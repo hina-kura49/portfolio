@@ -10,7 +10,7 @@ const articles = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     // What kind of piece it is: the filter on the list page.
-    kind: z.enum(['news', 'writeup', 'blog', 'interview', 'company', 'person']),
+    kind: z.enum(['news', 'writeup', 'blog', 'interview', 'company', 'person', 'product']),
     // Which field it belongs to: the small tag on each row.
     field: z.enum(['security', 'development', 'business']),
     // The author's own short take, shown in a box near the top. Required before a News piece goes out.
@@ -21,6 +21,8 @@ const articles = defineCollection({
     subject: z.enum(['person', 'listed', 'product']).default('listed'),
     // People analyses only: a portrait that may be reused, with the credit its license asks for.
     photo: z.object({ src: z.string(), by: z.string(), page: z.string().url(), license: z.string(), licenseUrl: z.string().url().optional() }).optional(),
+    // The logos of the companies a piece is about, each from a page that allows reuse (the marks stay their owners').
+    logos: z.array(z.object({ src: z.string(), name: z.string(), nameEn: z.string().optional(), page: z.string().url() })).default([]),
     // Drafts show up in `npm run dev` only; they are never built for the public site.
     draft: z.boolean().default(false),
     // Place in the publishing queue and the state shown in the editor (scripts/queue.mjs).

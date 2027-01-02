@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Larry Ellison"
 subject: person
+logos:
+  - src: /images/companies/oracle.webp
+    name: "Oracle"
+    page: "https://commons.wikimedia.org/wiki/File:Oracle_logo.svg"
 summary: "Oracle の最初の製品の名前は「バージョン 2」でした。1990 年には先の売上を数えて会社が傾き、2026 年には契約済みの 6,380 億ドルに向けて借りて建てています。エリソンの先回りは、いつ当たり、いつ外れたのかを数字で読みます。"
 photo:
   src: /images/people/larry-ellison.webp
@@ -77,6 +81,13 @@ Oracle のデータベースが 1979 年に初めて世に出たとき、名前�
 ## Oracle の 2026 年: 利益は伸び、現金は出ていく
 
 Oracle の年度は 6 月に始まり、翌年の 5 月に終わります。
+
+```chart
+title: Oracle の設備投資
+column: 4
+rows: 1-3
+type: columns
+```
 
 | 年度（5 月まで） | 売上 | 営業利益率 | 設備投資 | 自由に使えるお金 |
 | --- | --- | --- | --- | --- |

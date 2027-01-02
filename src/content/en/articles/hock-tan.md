@@ -59,6 +59,12 @@ It has even outrun the targets in his pay. A stock award set in September 2025 g
 
 It has two halves, chips and software. Its fiscal year ends around the start of November.
 
+```chart
+title: Broadcom revenue
+column: 2
+type: columns
+```
+
 | Fiscal year | Revenue | Growth | Operating margin | R&D as a share of revenue |
 | --- | ---: | ---: | ---: | ---: |
 | 2023 | $35.8 billion | +8% | 45% | 15% |

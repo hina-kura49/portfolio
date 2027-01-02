@@ -53,6 +53,12 @@ He also said a large loss keeps rivals out, because nobody else wants to lose ¥
 
 It did. These are the accounts of AbemaTV, the operating company.
 
+```chart
+title: Operating loss of the company that runs ABEMA
+column: 3
+type: columns
+```
+
 | Year to September | Sales | Operating loss |
 | --- | ---: | ---: |
 | 2022 | ¥36.5bn | ¥11.3bn |

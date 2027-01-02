@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Matthew Prince"
 subject: person
+logos:
+  - src: /images/companies/cloudflare.webp
+    name: "Cloudflare"
+    page: "https://commons.wikimedia.org/wiki/File:Cloudflare_Logo.svg"
 summary: "Cloudflare の創業者は 2017 年、自分の一存でサイトを締め出し、こんな力は誰も持つべきでないと書きました。8 年後、AI の巡回を止める設定を自分から広めています。矛盾なのか、違う種類の力なのか。会社の数字と一緒に考えます。"
 photo:
   src: /images/people/matthew-prince.webp
@@ -93,6 +97,13 @@ Google の予想は、インタビューで賭けを持ちかけたものです�
 11 月の障害は、ロボットを見分けるための設定ファイルが、いつもの倍の大きさになったのが原因でした。読み込む側に大きさの上限があり、超えたところで止まったのです。主な通信が戻るまで 3 時間ほどかかりました。Prince はその日のうちに、社外へ原因を説明する文章を出しています。
 
 ## 今の Cloudflare
+
+```chart
+title: Cloudflare の売上
+column: 2
+rows: 1-4
+type: columns
+```
 
 | 期間 | 売上 | 伸び | 粗利率 | 営業損益率 |
 | --- | ---: | ---: | ---: | ---: |

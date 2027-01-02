@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Tobi Lütke"
 subject: person
+logos:
+  - src: /images/companies/shopify.webp
+    name: "Shopify"
+    page: "https://commons.wikimedia.org/wiki/File:Shopify_logo_2018.svg"
 summary: "スノーボードの店のために書いたソフトが、Shopify になりました。21 億ドルで買った物流の会社は、約 1 年で手放すと決めました。自分で始めたものを自分で畳める理由と、社員を増やさず伸びた 2 年の数字を調べました。"
 photo:
   src: /images/people/tobi-lutke.webp
@@ -47,6 +51,12 @@ Tobi Lütke が 2004 年に開いたのは、スノーボードのネット店�
 ## 社員を増やさずに伸びた 2 年
 
 その後の数字を並べます。
+
+```chart
+title: Shopify の売上
+column: 2
+type: columns
+```
 
 | 年 | 売上 | 営業利益率 | 研究開発費 | 年末の社員 |
 | --- | ---: | ---: | ---: | ---: |

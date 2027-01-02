@@ -6,6 +6,11 @@ kind: person
 field: business
 company: "熊谷正寿"
 subject: person
+logos:
+  - src: /images/companies/gmo.webp
+    name: "GMO インターネットグループ"
+    nameEn: "GMO Internet Group"
+    page: "https://commons.wikimedia.org/wiki/File:GMO_logo.svg"
 summary: "GMO インターネットグループの熊谷正寿は、90 歳までの計画を手帳に書いた人です。一方で、消費者金融とマイニングの失敗からは 2 年以内に手を引きました。速かった撤退と、2026 年の不正アクセスで遅れた対応を、数字と本人の説明で並べます。"
 draft: true
 status: "⏳ 2027/02/06 公開予定"

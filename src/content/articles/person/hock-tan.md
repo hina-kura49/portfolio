@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Hock Tan"
 subject: person
+logos:
+  - src: /images/companies/broadcom.webp
+    name: "Broadcom"
+    page: "https://commons.wikimedia.org/wiki/File:Broadcom_logo_(2016-present).svg"
 summary: "Broadcom の Hock Tan は、会社を次々に買って費用を削る経営者として知られてきました。ところが 2026 年に会社を倍近くにしたのは、昔の買い物に小さく付いてきた特注チップの事業です。買収の数字と、新しく抱えた保証の大きさを見ます。"
 photo:
   src: /images/people/hock-tan.webp
@@ -73,6 +77,12 @@ AI の予想は、控えめなほうに外れました。2024 年 12 月に示�
 ## Broadcom は、何で稼いでいるのか
 
 半導体とソフトウェアの二本立てです。年度は 11 月の初めごろに終わります。
+
+```chart
+title: Broadcom の売上
+column: 2
+type: columns
+```
 
 | 年度 | 売上 | 伸び | 営業利益率 | 売上に占める研究開発費 |
 | --- | ---: | ---: | ---: | ---: |

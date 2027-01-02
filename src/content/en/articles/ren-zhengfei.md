@@ -66,6 +66,13 @@ In 2022 he was too gloomy. That was the year he told staff to shut unprofitable 
 
 Huawei makes network equipment, smartphones, AI chips and car components. It isn't listed, but it publishes audited annual reports.
 
+```chart
+title: Huawei revenue (yuan)
+column: 2
+rows: 1-4
+type: bars
+```
+
 | Period | Revenue (yuan) | Growth | Net profit | Net margin |
 | --- | ---: | ---: | ---: | ---: |
 | 2020 | 891.4 billion | +3.8% | 64.6 billion | 7.2% |

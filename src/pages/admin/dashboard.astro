@@ -7,12 +7,12 @@ import '../../dashboard.css'
 import { held, plan, queues, unfinished } from '../../../scripts/queue-core.mjs'
 import { analytics } from '../../data/dashboard'
 import { pillars } from '../../guides'
-import { kindLabel } from '../../articles'
+import { articlePath, kindLabel } from '../../articles'
 import { choices } from '../../admin/reports'
 
 const guides = await getCollection('guides')
 const articles = await getCollection('articles')
-type Item = { queue: 'guides' | 'articles'; id: string; title: string; path: string; group: string; draft: boolean; order?: number; date: string; day?: string; edit: string; blocked: boolean }
+type Item = { queue: 'guides' | 'articles' | 'products'; id: string; title: string; path: string; group: string; draft: boolean; order?: number; date: string; day?: string; edit: string; blocked: boolean }
 const ymd = (date: Date) => date.toISOString().slice(0, 10)
 const items: Item[] = [
   ...guides.map(guide => ({
@@ -20,12 +20,12 @@ const items: Item[] = [
     draft: guide.data.draft, order: guide.data.queue, date: ymd(guide.data.published), edit: `/admin/#/collections/guides/entries/${guide.id}`, blocked: unfinished(guide.body),
   })),
   ...articles.map(article => ({
-    queue: 'articles' as const, id: article.id, title: article.data.title, path: `/articles/${article.id}/`, group: kindLabel(article.data.kind),
+    queue: article.data.kind === 'product' ? 'products' as const : 'articles' as const, id: article.id, title: article.data.title, path: articlePath(article), group: kindLabel(article.data.kind),
     draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`, blocked: held({ kind: article.data.kind, body: article.body, comment: article.data.comment }),
   })),
 ]
 const builtNow = Date.now()
-for (const queue of ['guides', 'articles'] as const) {
+for (const queue of ['guides', 'articles', 'products'] as const) {
   const mine = items.filter(item => item.queue === queue)
   const days = plan(mine.map(item => ({ id: item.id, draft: item.draft, queue: item.order, date: item.date, blocked: item.blocked })), builtNow, queue)
   for (const item of mine) item.day = days.get(item.id)
@@ -35,7 +35,7 @@ const today = new Date(builtAt.getTime() + 9 * 3600e3).toISOString().slice(0, 10
 const live = (item: Item) => !item.draft && item.date <= today
 const waiting = (item: Item) => item.draft && item.day !== undefined
 const drafts = (item: Item) => item.draft && item.day === undefined
-const summary = (['guides', 'articles'] as const).map(queue => {
+const summary = (['guides', 'articles', 'products'] as const).map(queue => {
   const mine = items.filter(item => item.queue === queue)
   const upcoming = mine.filter(waiting).sort((a, b) => a.day!.localeCompare(b.day!))
   return { queue, label: queues[queue].label, live: mine.filter(live).length, waiting: upcoming.length + mine.filter(item => drafts(item) && item.order !== undefined).length, drafts: mine.filter(item => drafts(item) && item.order === undefined).length, next: upcoming[0], last: upcoming.at(-1) }
@@ -45,21 +45,21 @@ const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86400
 const calendar = Array.from({ length: 14 }, (_, n) => {
   const day = addDays(today, n)
   const out = (queue: Item['queue']) => items.find(item => item.queue === queue && (item.day === day || (!item.draft && item.date === day)))
-  return { day, guide: out('guides'), article: out('articles') }
+  return { day, guide: out('guides'), article: out('articles'), product: out('products') }
 })
 // Pieces out per week: the last 8 weeks and the next 8 (from the queue).
 const monday = (day: string) => { const d = new Date(day); return addDays(day, -((d.getUTCDay() + 6) % 7)) }
 const weeks = Array.from({ length: 16 }, (_, n) => addDays(monday(today), (n - 8) * 7)).map(week => {
   const inWeek = (day?: string) => day !== undefined && day >= week && day < addDays(week, 7)
   const count = (queue: Item['queue']) => items.filter(item => item.queue === queue && (item.draft ? inWeek(item.day) : inWeek(item.date))).length
-  return { week, guides: count('guides'), articles: count('articles'), future: week > today }
+  return { week, guides: count('guides'), articles: count('articles') + count('products'), future: week > today }
 })
 const peak = Math.max(1, ...weeks.map(week => week.guides + week.articles))
 const pages = items.filter(live).map(item => ({ path: item.path, title: item.title, queue: queues[item.queue].label, date: item.date }))
 const short = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`
 const weekday = (day: string) => '日月火水木金土'[new Date(day).getUTCDay()]
 const byDay = (a: Item, b: Item) => a.day!.localeCompare(b.day!)
-const lists = (['guides', 'articles'] as const).flatMap(queue => {
+const lists = (['guides', 'articles', 'products'] as const).flatMap(queue => {
   const label = queues[queue].label
   const mine = items.filter(item => item.queue === queue)
   return [
@@ -133,7 +133,7 @@ const views = [
       <a class="icon-btn" id="to-portal" href="https://portal.hkurashina.dev/" title="アプリの一覧" aria-label="アプリの一覧へ戻る" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4V4H4zm6 12h4v-4h-4zm-6 0h4v-4H4zm0-6h4v-4H4zm6 0h4v-4h-4zm6-10v4h4V4zm-6 4h4V4h-4zm6 6h4v-4h-4zm0 6h4v-4h-4z" /></svg></a>
       <a href="#home" class="appbar-logo" aria-label="ホームへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /><span>管理画面</span></a>
       <div class="appbar-where"><span class="small muted">hkurashina.dev</span><b id="view-title">ホーム</b></div>
-      <span class="appbar-note small muted hide-sm">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides 3 本・記事 1 本を公開</span>
+      <span class="appbar-note small muted hide-sm">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides 3 本・記事 1 本（プロダクトは 3 日に 1 本）を公開</span>
       <a class="icon-btn" href="https://hkurashina.dev/" target="_blank" rel="noopener" title="サイトを開く" aria-label="サイトを開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.open} /></svg></a>
     </header>
 
@@ -230,6 +230,7 @@ const views = [
                 <span class="d"><b>{short(row.day)}</b> {row.day === today ? '今日' : weekday(row.day)}</span>
                 <span class="what">
                   <span><span class="dot" title="Guides"></span>{row.guide ? <a href={row.guide.edit}>{row.guide.title}</a> : <span class="t muted">—</span>}</span>
+                  {row.product && <span><span class="dot a" title="プロダクト"></span><a href={row.product.edit}>{row.product.title}</a></span>}
                   {row.article && <span><span class="dot a" title="記事"></span><a href={row.article.edit}>{row.article.title}</a></span>}
                 </span>
               </li>
@@ -531,7 +532,7 @@ const views = [
         const delta = (now: number, before: number) => before === 0 ? (now ? '新' : '±0') : `${now >= before ? '↑' : '↓'} ${Math.abs(((now - before) / before) * 100).toFixed(1)}%`
         const deltaClass = (now: number, before: number) => before === 0 ? (now ? 'new' : 'flat') : now > before ? 'up' : now < before ? 'down' : 'flat'
         // Real pages only: no files (/assets/x.css), no admin, no underscore pages (templates).
-        const sectionNames: Record<string, string> = { '/': 'トップページ', '/articles/': '記事の一覧', '/guides/': 'Guides の一覧', '/products/': '作ったもの' }
+        const sectionNames: Record<string, string> = { '/': 'トップページ', '/articles/': '記事の一覧', '/inside/': 'プロダクト大解剖の一覧', '/guides/': 'Guides の一覧', '/products/': '作ったもの' }
         const isPage = (path: string) => !/\.[a-z0-9]+$/i.test(path) && !path.startsWith('/admin') && !path.includes('/_')
         const report = async (body: object) => {
           const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`, {
@@ -699,7 +700,7 @@ const views = [
               const i = dayIndex(row.dimensionValues[0].value, range)
               if (i >= 0 && i < days) {
                 if (path.startsWith('/guides/')) next.guides[range][i] += views
-                if (path.startsWith('/articles/')) next.articles[range][i] += views
+                if (path.startsWith('/articles/') || path.startsWith('/inside/')) next.articles[range][i] += views
               }
               const entry = perPage.get(path) ?? { now: 0, before: 0 }
               entry[range] += views

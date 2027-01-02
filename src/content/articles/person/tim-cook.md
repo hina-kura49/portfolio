@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Tim Cook"
 subject: person
+logos:
+  - src: /images/companies/apple.webp
+    name: "Apple"
+    page: "https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg"
 summary: "在庫を「悪」と呼び、Apple の倉庫を空にした Tim Cook。2026 年 8 月末に CEO を退いたとき、会社は逆に部品を大量に抱え始めていました。15 年の決算から、この人が何を減らし、何を減らせなかったのかを読みます。"
 photo:
   src: /images/people/tim-cook.webp
@@ -91,6 +95,13 @@ Apple の年度は 9 月に終わります。CEO になった 2011 年度と、�
 地図の失敗については、2026 年 4 月の社内の集まりで振り返ったと報じられました。未完成だったのに、できていると思い込んでいた。ほかの会社の地図を使うよう客に勧めて謝ったのは、利用者にとって正しかった、という話です。
 
 ## 2026 年の Apple
+
+```chart
+title: Apple の売上
+column: 2
+rows: 1-4
+type: columns
+```
 
 | 期間 | 売上 | 伸び | 営業利益率 |
 | --- | ---: | ---: | ---: |

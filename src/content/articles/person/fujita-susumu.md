@@ -6,6 +6,11 @@ kind: person
 field: business
 company: "藤田晋"
 subject: person
+logos:
+  - src: /images/companies/cyberagent.webp
+    name: "サイバーエージェント"
+    nameEn: "CyberAgent"
+    page: "https://commons.wikimedia.org/wiki/File:CyberAgentGroup_logo.png"
 summary: "サイバーエージェントを 27 年率いた藤田晋は、2025 年 12 月に社長を降りました。ただし代表権は残し、仕事は 2029 年までかけて渡す計画です。赤字が続いた ABEMA の収支と、引き継ぎの 1 年目の数字を確かめます。"
 photo:
   src: /images/people/fujita-susumu.webp
@@ -67,6 +72,12 @@ queue: 35
 もう 1 つ、大きな赤字には競合を遠ざける役目もあると話しています。年に 200 億円も損をする市場には、だれも入りたがらないからです。2019 年には、赤字の累計が 1,000 億円を超えることもありえると答えました。
 
 実際に超えました。運営会社 AbemaTV の決算です。
+
+```chart
+title: ABEMA の運営会社の営業損失
+column: 3
+type: columns
+```
 
 | 9 月期 | 売上 | 営業損失 |
 | --- | ---: | ---: |

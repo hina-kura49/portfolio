@@ -79,6 +79,13 @@ The November outage came from a settings file used to spot bots, which doubled i
 
 ## Cloudflare now
 
+```chart
+title: Cloudflare revenue
+column: 2
+rows: 1-4
+type: columns
+```
+
 | Period | Revenue | Growth | Gross margin | Operating margin |
 | --- | ---: | ---: | ---: | ---: |
 | 2022 | $0.98 billion | +49% | 76.1% | −20.6% |

@@ -164,11 +164,20 @@ collections:
       - { label: 会社・製品の名前, name: company, widget: string, hint: 左の一覧に出る短い名前 }
       - label: 一覧のまとまり
         name: subject
-        widget: select
+        widget: hidden
         default: listed
-        options:
-          - { label: テック企業, value: listed }
-          - { label: 自分のプロダクト, value: product }
+      - &logos
+        label: 会社のロゴ
+        name: logos
+        widget: list
+        required: false
+        collapsed: true
+        hint: 使ってよいロゴだけ（Wikimedia Commons など）
+        fields:
+          - { label: 画像の場所, name: src, widget: string, hint: /images/companies/ の下 }
+          - { label: 会社の名前, name: name, widget: string }
+          - { label: 会社の名前（英語）, name: nameEn, widget: string, required: false }
+          - { label: 元のページ, name: page, widget: string }
       - { <<: *field, default: business }
       - *summary
       - *comment
@@ -237,6 +246,7 @@ collections:
           - { label: 元のページ, name: page, widget: string }
           - { label: 利用条件, name: license, widget: string, hint: CC BY 4.0 など }
           - { label: 利用条件のページ, name: licenseUrl, widget: string, required: false }
+      - *logos
       - { <<: *field, default: business }
       - *summary
       - *comment
@@ -270,6 +280,29 @@ collections:
           ## 出典
 
           <!-- 名前とリンク、見た日 -->
+
+  # The author's own products, one per piece. They have their own page on the site (/inside/) and their own queue.
+  - <<: *articles
+    name: product
+    label: プロダクト大解剖
+    label_singular: プロダクト大解剖
+    description: 自分で作ったものを 1 つずつ分解する（Articles とは別の「Inside」に出る。3 日に 1 本）
+    folder: /src/content/articles/product
+    preview_path: /inside/{{slug}}/
+    fields:
+      - *title
+      - *slug
+      - *date
+      - { label: 種類, name: kind, widget: hidden, default: product }
+      - { label: プロダクトの名前, name: company, widget: string, hint: 左の一覧に出る短い名前 }
+      - *logos
+      - { <<: *field, default: development }
+      - *summary
+      - *comment
+      - *draft
+      - *queue
+      - *status
+      - *body
 
   # English versions of the articles: only the words. The date, kind, draft switch and queue come from the Japanese file
   # of the same name, so an English page goes live together with its Japanese one. New ones are added in the repository.

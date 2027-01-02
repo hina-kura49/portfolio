@@ -6,6 +6,13 @@ kind: person
 field: business
 company: "Peter Thiel"
 subject: person
+logos:
+  - src: /images/companies/palantir.webp
+    name: "Palantir"
+    page: "https://commons.wikimedia.org/wiki/File:Palantir_Technologies_logo.svg"
+  - src: /images/companies/paypal.webp
+    name: "PayPal"
+    page: "https://commons.wikimedia.org/wiki/File:PayPal_2024.svg"
 summary: "PayPal、Facebook、Palantir、SpaceX。ピーター・ティールの名前は、テックの大当たりの近くに何度も出てきます。でも外れも派手です。当たりと外れを数字で並べて、この人が何で勝っているのかを考えます。"
 photo:
   src: /images/people/peter-thiel.webp
@@ -84,6 +91,12 @@ SpaceX は、タイミングがすごいです。2008 年というと、ロケ�
 Clarium Capital は、世界の景気や通貨の動きに賭けるヘッジファンドでした。2008 年の前半だけで 57.9% も増え、6 月には 78 億ドルを預かるまでになります。
 
 そこから、あっという間でした。
+
+```chart
+title: ヘッジファンド Clarium の成績
+column: 2
+type: bars
+```
 
 | 年 | Clarium の成績 |
 | --- | ---: |

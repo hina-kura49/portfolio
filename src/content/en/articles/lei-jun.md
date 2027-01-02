@@ -87,6 +87,12 @@ Xiaomi said its net margin on hardware was under 1% every year from 2018 to 2020
 
 So where does the money come from? Here is 2025 by business.
 
+```chart
+title: Xiaomi's gross margin by business (2025)
+column: 3
+type: bars
+```
+
 | Business (2025) | Revenue | Gross margin |
 | --- | ---: | ---: |
 | Smartphones | 186.4 billion yuan | 10.9% |

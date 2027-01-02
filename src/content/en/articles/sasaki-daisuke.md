@@ -83,6 +83,12 @@ In the patent case, freee's patent covered choosing bookkeeping categories with 
 
 ## freee now
 
+```chart
+title: freee's operating result
+column: 4
+type: columns
+```
+
 | Period | Revenue | Growth | Operating profit | Operating margin |
 | --- | ---: | ---: | ---: | ---: |
 | Year ending June 2022 | 14.38 billion yen | +40.2% | −3.04 billion yen | −21.2% |

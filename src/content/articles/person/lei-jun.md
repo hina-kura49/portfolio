@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Lei Jun"
 subject: person
+logos:
+  - src: /images/companies/xiaomi.webp
+    name: "Xiaomi"
+    page: "https://commons.wikimedia.org/wiki/File:Xiaomi_logo_(2021-).svg"
 summary: "ハードのもうけは 5% までにする。Xiaomi の Lei Jun は 2018 年にそう約束しました。ところが数字を追うと、2025 年の実績は 2.3%。もうけの 3 割近くは別の場所から来ていました。売れないソフトを自分で店に立って売った 7 日間から、車で赤字に戻った 2026 年までを読みます。"
 photo:
   src: /images/people/lei-jun.webp
@@ -100,6 +104,12 @@ Lei は最初、危なすぎると思ったそうです。毎晩のように迷�
 会社が公表したハードの純利益率は、2018 年から 2020 年まで毎年 1% 未満。2025 年は 2.3% でした。2021 年から 2024 年の数字は、今回は元の資料で確認できていません。確認できた年に限れば、お客に返すほどもうけた年はありません。
 
 それで、どこで稼いでいるのか。2025 年の事業ごとの数字です。
+
+```chart
+title: Xiaomi の事業ごとの粗利率（2025 年）
+column: 3
+type: bars
+```
 
 | 事業（2025 年） | 売上 | 粗利率 |
 | --- | ---: | ---: |

@@ -33,6 +33,7 @@ export const audiencesEn = { maker: 'For makers', user: 'For users', management:
 export const ui = {
   ja: {
     articlesIntro: 'セキュリティの調査、CTF の writeup、作ったものの話を書いています。',
+    insideIntro: '自分で作ったプロダクトを、1 つずつ分解します。何のために作ったか、どう作ったか、どこが弱いか。',
     noArticles: 'まだ記事はありません。',
     minutes: (n: number) => `約 ${n} 分`,
     length: (chars: number) => `${chars.toLocaleString('ja-JP')} 文字`,
@@ -51,6 +52,7 @@ export const ui = {
   },
   en: {
     articlesIntro: 'Security research, CTF writeups, and notes on things I built.',
+    insideIntro: 'Taking my own products apart, one at a time: why I built them, how they work, and where they fall short.',
     noArticles: 'No articles in English yet.',
     minutes: (n: number) => `${n} min read`,
     length: (words: number) => `${words.toLocaleString('en-US')} words`,

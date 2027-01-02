@@ -19,6 +19,12 @@ Politics comes up below, but this isn't a piece for or against his. His co-found
 
 In February 2021, not long after going public, Palantir said it expected $4 billion in revenue in 2025. That went with a goal of growing more than 30% a year.
 
+```chart
+title: Palantir revenue
+column: 2
+type: columns
+```
+
 | Year | Revenue | Growth | Against the 30% goal |
 | --- | ---: | ---: | --- |
 | 2021 | $1.54 billion | +41% | Met |

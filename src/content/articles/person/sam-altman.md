@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Sam Altman"
 subject: person
+logos:
+  - src: /images/companies/openai.webp
+    name: "OpenAI"
+    page: "https://commons.wikimedia.org/wiki/File:OpenAI_logo_2025_(wordmark).svg"
 summary: "ChatGPT の OpenAI を率いるサム・アルトマン。この人の周りでは、いつも数字が先に発表され、実物があとから来ます。約束した額と実際の額、投資の当たり外れ、OpenAI の売上と赤字を並べて、何がうまいのか、どこが危ないのかを考えます。"
 photo:
   src: /images/people/sam-altman.webp

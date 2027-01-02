@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Palmer Luckey"
 subject: person
+logos:
+  - src: /images/companies/anduril.webp
+    name: "Anduril"
+    page: "https://commons.wikimedia.org/wiki/File:Anduril_Industries_Logo.svg"
 summary: "VR の Oculus と、防衛の Anduril。Palmer Luckey は 2 つの会社を作り、どちらも社長を別の人に任せました。本人の役目は、注文が来る前に実物を見せることです。非公開の会社の数字は、誰が言ったものかを分けて読みます。"
 photo:
   src: /images/people/palmer-luckey.webp

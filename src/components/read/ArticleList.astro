@@ -4,13 +4,15 @@
 // Japanese at /articles/ (and /guides/, which opens on the Guides tab); English at /en/articles/ with the translated pieces.
 import Base from '../../layouts/Base.astro'
 import SiteHeader from '../SiteHeader.astro'
-import { formatDate, kindLabel, kinds, publishedArticles } from '../../articles'
+import { articlePath, formatDate, kindLabel, kinds, publishedArticles, sectionOf } from '../../articles'
 import { publishedGuides, pillars } from '../../guides'
 import { firstPage, pageCount, pagerHtml } from '../../pager'
 import { englishArticles, englishGuides, pillarsEn, readingIn, ui, type Lang } from '../../i18n'
 
-interface Props { lang: Lang; start?: string; path?: string }
-const { lang, start = 'all', path } = Astro.props
+// section: 'inside' is the separate list of the author's own products (/inside/), drawn the same way without tabs.
+interface Props { lang: Lang; start?: string; path?: string; section?: 'articles' | 'inside' }
+const { lang, start = 'all', path, section = 'articles' } = Astro.props
+const inside = section === 'inside'
 const t = ui[lang]
 const en = lang === 'en'
 const prefix = en ? '/en' : ''
@@ -18,12 +20,12 @@ const articlesEn = await englishArticles()
 const guidesEn = await englishGuides()
 type Item = { kind: string; kindLabel: string; eyebrow: string; href: string; cover: string; title: string; summary: string; date: Date; minutes: number; draft: boolean }
 const items: Item[] = [
-  ...(await publishedArticles()).filter(article => !en || articlesEn.has(article.id)).map(article => {
+  ...(await publishedArticles()).filter(article => sectionOf(article.data.kind) === section && (!en || articlesEn.has(article.id))).map(article => {
     const words = en ? articlesEn.get(article.id)! : article
     const label = kindLabel(article.data.kind, lang)
-    return { kind: article.data.kind, kindLabel: label, eyebrow: label, href: `${prefix}/articles/${article.id}/`, cover: `/og/${en ? 'en/' : ''}${article.id}.png`, title: words.data.title, summary: words.data.summary, date: article.data.date, minutes: readingIn(lang, words.body).minutes, draft: article.data.draft }
+    return { kind: article.data.kind, kindLabel: label, eyebrow: label, href: articlePath(article, lang), cover: `/og/${en ? 'en/' : ''}${article.id}.png`, title: words.data.title, summary: words.data.summary, date: article.data.date, minutes: readingIn(lang, words.body).minutes, draft: article.data.draft }
   }),
-  ...(await publishedGuides()).filter(guide => !en || guidesEn.has(guide.id)).map(guide => {
+  ...(inside ? [] : await publishedGuides()).filter(guide => !en || guidesEn.has(guide.id)).map(guide => {
     const words = en ? guidesEn.get(guide.id)! : guide
     return { kind: 'guides', kindLabel: 'Guides', eyebrow: `Guides · ${(en ? pillarsEn : pillars)[guide.data.pillar].label}`, href: `${prefix}/guides/${guide.id}/`, cover: `/og/guides/${en ? 'en/' : ''}${guide.id}.png`, title: words.data.title, summary: words.data.description, date: guide.data.updated ?? guide.data.published, minutes: readingIn(lang, words.body).minutes, draft: guide.data.draft }
   }),
@@ -34,15 +36,16 @@ const firstShown = ofStart.slice(0, firstPage)
 const tabs = [{ id: 'guides', label: 'Guides' }, ...kinds.map(kind => ({ id: kind.id, label: kindLabel(kind.id, lang) }))].filter(tab => items.some(item => item.kind === tab.id))
 const shown = (date: Date) => (en ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(date).replaceAll('-', '/'))
 const description = en ? 'Hardware security guides, CTF writeups and notes by Hinata Kurashina, in English.' : 'ハードウェアセキュリティの解説、CTF の writeup、作ったものの話。蔵品日向の記事です。'
-const hasEnglish = articlesEn.size + guidesEn.size > 0
+const hasEnglish = inside || articlesEn.size + guidesEn.size > 0
+const name = inside ? 'Inside' : 'Articles'
 ---
-<Base title="Articles — Hinata Kurashina" description={description} path={path ?? `${prefix}/articles/`} lang={lang} alternates={{ ja: '/articles/', en: hasEnglish ? '/en/articles/' : undefined }}>
+<Base title={`${name} — Hinata Kurashina`} description={inside ? t.insideIntro : description} path={path ?? `${prefix}/${section}/`} lang={lang} alternates={{ ja: `/${section}/`, en: hasEnglish ? `/en/${section}/` : undefined }}>
   <div class="home articles-page news">
-    <SiteHeader current="articles" lang={lang} other={en ? '/articles/' : hasEnglish ? '/en/articles/' : undefined} />
+    <SiteHeader current={section} lang={lang} other={en ? `/${section}/` : hasEnglish ? `/en/${section}/` : undefined} />
     <main>
-      <h1 class="news-title">Articles</h1>
-      <p class="news-lead">{t.articlesIntro}</p>
-      <div class="news-tabs" role="tablist" aria-label="Kind">
+      <h1 class="news-title">{name}</h1>
+      <p class="news-lead">{inside ? t.insideIntro : t.articlesIntro}</p>
+      <div class="news-tabs" role="tablist" aria-label="Kind" hidden={inside}>
         <button type="button" role="tab" data-kind="all" aria-selected={String(start === 'all')}>{en ? 'All' : 'すべて'}</button>
         {tabs.map(tab => <button type="button" role="tab" data-kind={tab.id} aria-selected={String(start === tab.id)}>{tab.label}</button>)}
       </div>

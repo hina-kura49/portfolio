@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Sundar Pichai"
 subject: person
+logos:
+  - src: /images/companies/google.webp
+    name: "Google"
+    page: "https://commons.wikimedia.org/wiki/File:Google_2026_logo.svg"
 summary: "ツールバー、Chrome、Android、そして Apple への支払い。Sundar Pichai の仕事をたどると、いつも「検索の入り口」の話になります。その守り方は会社を大きくし、裁判では違法と言われました。AI で入り口が変わるなか、Alphabet の数字に何が起きているのかを読みます。"
 photo:
   src: /images/people/sundar-pichai.webp
@@ -90,6 +94,13 @@ Google に入ったのは 2004 年です。最終面接は 4 月 1 日。その�
 ## 今の Alphabet
 
 Google を中心に、YouTube、クラウド、自動運転の Waymo まで抱える会社です。
+
+```chart
+title: Alphabet の設備投資
+column: 5
+rows: 1-3
+type: bars
+```
 
 | 期間 | 売上 | 伸び | 営業利益率 | 設備投資 |
 | --- | ---: | ---: | ---: | ---: |

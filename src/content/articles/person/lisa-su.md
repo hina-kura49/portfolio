@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Lisa Su"
 subject: person
+logos:
+  - src: /images/companies/amd.webp
+    name: "AMD"
+    page: "https://commons.wikimedia.org/wiki/File:AMD_Logo.svg"
 summary: "AMD の CEO になって最初の 1 年、売上は 3 割近く減り、赤字は広がりました。Lisa Su はその間に何を決め、何を断ったのか。就任直後の悪い数字と、AI で急に伸びた今の数字を並べて、この人の勝ち方を考えます。"
 photo:
   src: /images/people/lisa-su.webp
@@ -31,6 +35,12 @@ Lisa Su が AMD の CEO になったのは 2014 年 10 月です。次の年の�
 > - AI では先頭ではありません。今の急成長は、大口の客に自社の株を受け取る権利を渡しながら取っている面があります。
 
 ## 就任してから 3 年、数字は悪いままだった
+
+```chart
+title: 立て直しの間の AMD の最終損益
+column: 3
+type: columns
+```
 
 | 年 | 売上 | 最終損益 | 研究開発費 |
 | --- | ---: | ---: | ---: |

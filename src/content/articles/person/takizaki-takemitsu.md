@@ -6,6 +6,11 @@ kind: person
 field: business
 company: "滝崎武光"
 subject: person
+logos:
+  - src: /images/companies/keyence.webp
+    name: "キーエンス"
+    nameEn: "Keyence"
+    page: "https://commons.wikimedia.org/wiki/File:Keyence.svg"
 summary: "キーエンスの粗利率は、1985年も2026年も8割強です。その間に売上は約277倍になりました。会社を2つなくした滝崎武光が、3つ目で何を断ったのか。決算と有価証券報告書を軸に、分からないことは分からないと書きながら見ていきます。"
 draft: true
 status: "⏳ 2027/01/23 公開予定"

@@ -33,6 +33,12 @@ In announcing it, Lütke split work into two kinds: the main quest, which is the
 
 Here is what the numbers did next.
 
+```chart
+title: Shopify revenue
+column: 2
+type: columns
+```
+
 | Year | Sales | Operating margin | R&D spending | Staff at year end |
 | --- | ---: | ---: | ---: | ---: |
 | 2021 | $4.61 billion | 6% | $0.85 billion | about 10,000 |

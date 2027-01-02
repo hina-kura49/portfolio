@@ -14,17 +14,17 @@ const hasPublishedArticles = readdirSync(articlesDir, { recursive: true })
 
 // The day each live page last changed, for <lastmod> in the sitemap (search engines come back sooner to pages that changed).
 // Guides: `updated`, else `published`. Articles: `updated`, else `date`. English pages share the Japanese date.
-// The lists (/guides/, /articles/) and the top page take the newest date of what they show.
+// The lists (/guides/, /articles/, /inside/) and the top page take the newest date of what they show.
 const frontMatter = path => readFileSync(path, 'utf8').split(/^---$/m)[1] ?? ''
 const field = (head, name) => head.match(new RegExp(`^${name}:\\s*['"]?([^'"\\n]+)`, 'm'))?.[1]?.trim()
 const lastmodByPath = new Map()
 const dayOf = value => value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : undefined
 const addLastmod = (path, day) => { if (day && (!lastmodByPath.has(path) || lastmodByPath.get(path) < day)) lastmodByPath.set(path, day) }
 const todayInJapan = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)
-for (const [dir, ext, dateName, base] of [['guides', '.mdx', 'published', '/guides/'], ['articles', '.md', 'date', '/articles/']]) {
+for (const [dir, ext, dateName, base] of [['guides', '.mdx', 'published', '/guides/'], ['articles', '.md', 'date', '/articles/'], ['articles/product', '.md', 'date', '/inside/']]) {
   const root = new URL(`./src/content/${dir}/`, import.meta.url)
   for (const name of readdirSync(root, { recursive: true }).map(String)) {
-    if (!name.endsWith(ext) || name.split('/').pop().startsWith('_')) continue
+    if (!name.endsWith(ext) || name.split('/').pop().startsWith('_') || (dir === 'articles' && name.startsWith('product/'))) continue
     const head = frontMatter(new URL(name, root))
     if (/^draft:\s*true\s*$/m.test(head)) continue
     const published = dayOf(field(head, dateName))
@@ -56,5 +56,8 @@ export default defineConfig({
       },
     }),
   ],
+  // ```chart blocks are drawn by src/charts.ts; to the highlighter they are plain text.
+  markdown: { shikiConfig: { langAlias: { chart: 'plaintext' } } },
+  redirects: { '/articles/atlas-deep-dive/': '/inside/atlas-deep-dive/', '/en/articles/atlas-deep-dive/': '/en/inside/atlas-deep-dive/' },
   devToolbar: { enabled: false },
 })

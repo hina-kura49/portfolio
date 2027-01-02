@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Robin Zeng"
 subject: person
+logos:
+  - src: /images/companies/catl.webp
+    name: "CATL"
+    page: "https://commons.wikimedia.org/wiki/File:Contemporary_Amperex_Technology_(2024)_logo.jpg"
 summary: "世界最大の電池メーカー CATL を作った曾毓群は、中国で「賭ける人」として知られています。ところが会社の中には、出荷を一存で止められる「対抗組」を置いています。賭けた先と断った先を並べて、どんな賭けに強く、どんな賭けに弱いのかを考えます。"
 photo:
   src: /images/people/robin-zeng.webp
@@ -85,6 +89,13 @@ Zeng が講演で紹介したチームは、社内で「対抗組」と呼ばれ
 これは会社の説明で、実際にどれだけ出荷を止めたのかは公表されていません。それでも、作る側から独立した人たちに拒否権を持たせるという形は、賭け好きの会長という評判とはだいぶ違います。
 
 ## 今の CATL
+
+```chart
+title: CATL の売上
+column: 2
+rows: 1-3
+type: columns
+```
 
 | 期間 | 売上 | 伸び | 純利益率 |
 | --- | ---: | ---: | ---: |

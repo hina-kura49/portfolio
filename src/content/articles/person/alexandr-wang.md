@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Alexandr Wang"
 subject: person
+logos:
+  - src: /images/companies/scaleai.webp
+    name: "Scale AI"
+    page: "https://commons.wikimedia.org/wiki/File:Scale_AI.svg"
 summary: "Scale AI の創業者 Alexandr Wang は、AI に見せる「正解」を人の手で作る商売で会社を大きくしました。2025 年に Meta が 143 億ドルを出し、本人は Meta の AI の責任者に移ります。売上、値段、残された会社のその後を数字で追います。"
 photo:
   src: /images/people/alexandr-wang.webp

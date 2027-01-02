@@ -71,6 +71,13 @@ This is the company's own account, and it hasn't said how many shipments the tea
 
 ## CATL now
 
+```chart
+title: CATL revenue
+column: 2
+rows: 1-3
+type: columns
+```
+
 | Period | Revenue | Growth | Net margin |
 | --- | ---: | ---: | ---: |
 | 2023 | 400.9 billion yuan | +22% | 11.0% |

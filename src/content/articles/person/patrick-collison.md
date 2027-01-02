@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Patrick Collison"
 subject: person
+logos:
+  - src: /images/companies/stripe.webp
+    name: "Stripe"
+    page: "https://commons.wikimedia.org/wiki/File:Stripe_Logo,_revised_2016.svg"
 summary: "Stripe の CEO、Patrick Collison は速さにこだわる人です。なのに上場は 2017 年から先送りしています。評価額が半分近くに落ちた 2023 年をどう越えたのか、非上場の会社の数字はどこまで信じてよいのかを、出どころを分けて調べました。"
 photo:
   src: /images/people/patrick-collison.webp
@@ -63,6 +67,13 @@ Fast Grants は、その考えを科学に持ち込んだものです。経済�
 困るのは社員です。株をもらっても、上場しなければ売る場所がありません。そこで Stripe は、投資家が社員の株を買い取る機会を会社が用意する形をとってきました。
 
 この仕組みが試されたのが 2023 年です。Stripe は 500 億ドルの評価額で 65 億ドル超を集めました。2021 年の 950 億ドルから、計算すると約 47% の下落です。会社は、事業を回すために要るお金ではないと説明しました。使い道は、社員の株の買い取りと、株の報酬にかかる税金です。
+
+```chart
+title: Stripe の評価額
+column: 2
+rows: 1-5
+type: columns
+```
 
 | 時期 | 評価額 | 数字の出どころ |
 | --- | --- | --- |

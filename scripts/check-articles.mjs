@@ -1,10 +1,11 @@
 // Checks every article before a build. Problems in a published article stop the build;
 // the same problems in a draft are only listed, so a draft never blocks a release.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { chartProblems } from './chart-core.mjs'
 import { commentIn, needsComment } from './queue-core.mjs'
 
 const dir = new URL('../src/content/articles/', import.meta.url)
-const kinds = ['news', 'writeup', 'blog', 'interview', 'company', 'person']
+const kinds = ['news', 'writeup', 'blog', 'interview', 'company', 'person', 'product']
 const fields = ['security', 'development', 'business']
 const length = text => [...text].length
 
@@ -44,6 +45,9 @@ for (const name of files) {
 
   const photo = head.match(/^photo:\n\s+src:\s*["']?([^"'\n]+)/m)?.[1]
   if (photo && !existsSync(new URL(`../public${photo}`, import.meta.url))) problems.push(`写真「${photo}」が public/ にありません`)
+
+  for (const [, src] of head.matchAll(/^\s+-?\s*src:\s*["']?(\/images\/companies\/[^"'\n]+)/gm)) if (!existsSync(new URL(`../public${src}`, import.meta.url))) problems.push(`ロゴ「${src}」が public/ にありません`)
+  problems.push(...chartProblems(body))
 
   if (!problems.length) continue
   if (draft) draftNotes += problems.length

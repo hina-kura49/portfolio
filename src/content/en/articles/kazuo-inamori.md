@@ -72,6 +72,12 @@ When he started DDI, Kyocera had no engineers who knew the telecom market. The o
 
 The company with the worst starting position won.
 
+```chart
+title: Ordinary profit of the three new carriers (first half of fiscal 1989)
+column: 3
+type: bars
+```
+
 | First half of fiscal 1989 | Ordinary revenue | Ordinary profit |
 | --- | ---: | ---: |
 | DDI | 39.9 billion yen | 7.0 billion yen |

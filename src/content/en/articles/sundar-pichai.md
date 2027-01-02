@@ -76,6 +76,13 @@ Pichai's company is quick to spot things and slow to ship them. I think that is 
 
 It is built around Google and also holds YouTube, the cloud business and Waymo's self-driving cars.
 
+```chart
+title: Alphabet's capital spending
+column: 5
+rows: 1-3
+type: bars
+```
+
 | Period | Revenue | Growth | Operating margin | Capital spending |
 | --- | ---: | ---: | ---: | ---: |
 | 2015 (becomes CEO of Google) | $75.0 billion | +13.6% | 25.8% | $10.0 billion |

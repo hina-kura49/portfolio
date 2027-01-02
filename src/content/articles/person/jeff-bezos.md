@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Jeff Bezos"
 subject: person
+logos:
+  - src: /images/companies/amazon.webp
+    name: "Amazon"
+    page: "https://commons.wikimedia.org/wiki/File:Amazon_2024.svg"
 summary: "Amazon の出品の場は、2 回失敗したあとの 3 度目で当たりました。同じ人が自分のお金で続けたロケットは、軌道に届くまで 24 年かかっています。何が違ったのかを、株主への手紙と 2026 年の決算から読みます。"
 photo:
   src: /images/people/jeff-bezos.webp

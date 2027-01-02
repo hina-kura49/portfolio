@@ -77,6 +77,13 @@ Whether or not that was the lesson, his companies have since tended to pair a de
 
 SpaceX went public on June 12, 2026 at $135 a share and raised about $75 billion, the largest IPO in history. Its accounts for the first nine months of the year show $85.7 billion coming in after costs.
 
+```chart
+title: SpaceX revenue
+column: 2
+rows: 1-3
+type: columns
+```
+
 | Period | Revenue | Growth | Operating margin |
 | --- | ---: | ---: | ---: |
 | 2023 | $10.39 billion | — | −34% |

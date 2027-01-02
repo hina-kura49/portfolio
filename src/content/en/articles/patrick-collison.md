@@ -49,6 +49,13 @@ That is a problem for employees. They are paid partly in shares, and without an 
 
 The arrangement was tested in 2023. Stripe raised more than $6.5 billion at a $50 billion valuation, down from $95 billion in 2021, a drop of about 47% by my calculation. The company said it didn't need the money to run the business. It was for buying employees' shares and covering tax on stock awards.
 
+```chart
+title: Stripe's valuation
+column: 2
+rows: 1-5
+type: columns
+```
+
 | When | Valuation | Source of the number |
 | --- | --- | --- |
 | 2021 | $95 billion | Press (CNBC) |

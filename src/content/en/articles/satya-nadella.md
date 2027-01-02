@@ -86,6 +86,13 @@ The phone business came from the purchase of Nokia's handset unit, which was agr
 
 ## Microsoft as a company
 
+```chart
+title: Microsoft revenue
+column: 2
+rows: 1-4
+type: bars
+```
+
 | Period | Revenue | Growth | Operating margin |
 | --- | ---: | ---: | ---: |
 | Year to June 2015 | $93.58 billion | +8% | 19% |

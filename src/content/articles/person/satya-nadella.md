@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Satya Nadella"
 subject: person
+logos:
+  - src: /images/companies/microsoft.webp
+    name: "Microsoft"
+    page: "https://commons.wikimedia.org/wiki/File:Microsoft_logo_(2012).svg"
 summary: "Windows の売上が減っても伸び、OpenAI に大きく賭けながら OpenAI なしでも動く形を急ぐ。Satya Nadella の Microsoft は、自分の一番の売り物を真ん中に置かない会社になりました。その代わりに背負った設備投資の重さまで、決算の数字で見ます。"
 photo:
   src: /images/people/satya-nadella.webp
@@ -100,6 +104,13 @@ Windows を売るために Office や開発の道具を使うのではなく、�
 スマートフォンの事業は、もともと前の社長の時代に決まった Nokia の買収が元です。Nadella は 2023 年の取材で、撤退を最も難しい決断の一つだったと振り返りました。パソコン、タブレット、電話の境目を作り直す形なら、続けられたかもしれないという話です。
 
 ## Microsoft という会社
+
+```chart
+title: Microsoft の売上
+column: 2
+rows: 1-4
+type: bars
+```
 
 | 期間 | 売上 | 伸び | 営業利益率 |
 | --- | ---: | ---: | ---: |

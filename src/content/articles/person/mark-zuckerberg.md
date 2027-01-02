@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Mark Zuckerberg"
 subject: person
+logos:
+  - src: /images/companies/meta.webp
+    name: "Meta"
+    page: "https://commons.wikimedia.org/wiki/File:Meta_Platforms_Inc._logo.svg"
 summary: "メタバースの部門の赤字を 2019 年から足すと、1,000 億ドルを超えます。普通の社長なら席がありません。Mark Zuckerberg はなぜ賭け続けられるのか。赤字、議決権、作り直しの速さを、会社の資料と訴状の数字から見ていきます。"
 photo:
   src: /images/people/mark-zuckerberg.webp
@@ -32,6 +36,13 @@ Meta には、眼鏡や VR を作る Reality Labs という部門があります
 ## Reality Labs の赤字を足してみる
 
 赤字だけを見ると無茶に見えるので、同じ年にアプリ（Facebook、Instagram、WhatsApp など）が稼いだ額と並べます。
+
+```chart
+title: Reality Labs の営業損益
+column: 3
+rows: 1-7
+type: columns
+```
 
 | 期間 | アプリの営業利益 | Reality Labs の営業損益 |
 | --- | ---: | ---: |

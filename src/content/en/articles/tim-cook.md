@@ -77,6 +77,13 @@ Cook was reported to have looked back on Maps at a staff meeting in April 2026. 
 
 ## Apple in 2026
 
+```chart
+title: Apple revenue
+column: 2
+rows: 1-4
+type: columns
+```
+
 | Period | Sales | Growth | Operating margin |
 | --- | ---: | ---: | ---: |
 | Fiscal 2023 | $383.3 billion | −3% | 30% |

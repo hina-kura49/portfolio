@@ -86,6 +86,12 @@ It started as a firewall company, making equipment that watches traffic between 
 
 Revenue for August–October 2026 was $3.44 billion. Broken down, it looks different.
 
+```chart
+title: Revenue growth by area
+column: 2
+type: bars
+```
+
 | Area | Growth |
 | --- | ---: |
 | Whole company | +39% |

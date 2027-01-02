@@ -19,6 +19,13 @@ And yet the target for the number of contracts was met about three years early. 
 
 One caution first. The ¥600 billion was money to be raised for equipment. The ¥2 trillion is a sum of operating losses, which also include staff, advertising and the cost of renting another carrier's network. They aren't the same thing. They do show the gap between the size of the plan as it was described and the weight of it in practice.
 
+```chart
+title: Operating loss of Rakuten's mobile business
+column: 3
+rows: 1-7
+type: columns
+```
+
 | Year | Mobile segment revenue | Mobile segment operating loss |
 | --- | ---: | ---: |
 | 2019 | ¥119.8 billion | ¥60.1 billion |

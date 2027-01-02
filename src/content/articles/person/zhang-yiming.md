@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Zhang Yiming"
 subject: person
+logos:
+  - src: /images/companies/bytedance.webp
+    name: "ByteDance"
+    page: "https://commons.wikimedia.org/wiki/File:ByteDance_logo_English.svg"
 summary: "TikTok を生んだ ByteDance の創業者、張一鳴（チャン・イーミン）。編集長は要らないと言って会社を大きくし、中国でも米国でも「では誰が責任を持つのか」と問われました。報じられた数字と本人の言葉から見ていきます。"
 draft: true
 status: "⏳ 2027/01/21 公開予定"

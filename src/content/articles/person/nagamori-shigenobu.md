@@ -6,6 +6,11 @@ kind: person
 field: business
 company: "永守重信"
 subject: person
+logos:
+  - src: /images/companies/nidec.webp
+    name: "ニデック"
+    nameEn: "Nidec"
+    page: "https://commons.wikimedia.org/wiki/File:Nidec_company_logo.svg"
 summary: "4 人で始めた会社を、売上 2 兆円を超えるニデックに育てた永守重信。同じ「待ち伏せ」の賭けが、HDD では当たり、EV では外れました。違いは何だったのか。第三者委員会の報告書と直したあとの決算から、外れたことを言い出せない会社の怖さを読みます。"
 photo:
   src: /images/people/nagamori-shigenobu.webp
@@ -121,6 +126,13 @@ HDD のときは、競争相手が増やさないあいだに増やして勝ち�
 ## 永守がいたニデック、いなくなったニデック
 
 ニデックは、モーターを中心に幅広く作る会社です。2025 年 9 月末で、子会社と関連会社が 354 社ありました。直したあとの成績はこうなります。
+
+```chart
+title: 計算し直したあとのニデックの営業利益
+column: 5
+rows: 1-4
+type: columns
+```
 
 | 期間 | 売上 | 伸び | 公表していた営業利益 | 直したあとの営業利益 |
 | --- | ---: | ---: | ---: | ---: |

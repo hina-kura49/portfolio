@@ -108,6 +108,13 @@ When he stepped down in December 2025, Nagamori apologized for the worry caused 
 
 Nidec makes motors of almost every kind. At the end of September 2025 it had 354 subsidiaries and affiliates. These are the results after the corrections.
 
+```chart
+title: Nidec's operating profit after the restatement
+column: 5
+rows: 1-4
+type: columns
+```
+
 | Period | Sales | Growth | Operating profit as first reported | Operating profit as corrected |
 | --- | ---: | ---: | ---: | ---: |
 | Year to March 2023 | 2.2288 trillion yen | +16.6% | 89.9 billion | −238.7 billion |
