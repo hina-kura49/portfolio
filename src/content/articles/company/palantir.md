@@ -7,7 +7,7 @@ field: business
 company: "Palantir"
 subject: listed
 summary: "政府向けの謎の会社、という印象のまま Palantir を見ると、今の数字に驚きます。売上は 1 年で 96% 増。誰が払っていて、なぜ増えていて、どこが危ないのか。会社の報告書の数字を割り算しながら見ていきます。"
-draft: false
+draft: true
 status: "🟢 公開中（2027/01/02）"
 ---
 
