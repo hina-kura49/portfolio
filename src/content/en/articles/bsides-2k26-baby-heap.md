@@ -1,6 +1,7 @@
 ---
 title: "Heap overflow into the next chunk | BSides Algiers 2k26 BabyHeap writeup"
 summary: "An intro heap overflow challenge that reads 0x100 bytes into a malloc(0x20) buffer. A record of writing the chunk size field back with its original value while overwriting the next chunk's username with admin."
+comment: "Forget to write the size field back with its original value and it crashes right there. With heaps, it's all about writing carefully without breaking the neighbors."
 ---
 
 A writeup of "BabyHeap", a warmup / pwn challenge from BSides Algiers 2k26 CTF. We overflow one heap chunk to overwrite the chunk next to it.

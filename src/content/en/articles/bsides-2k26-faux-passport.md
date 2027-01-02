@@ -1,6 +1,7 @@
 ---
 title: "Exploiting an off-by-one | BSides Algiers 2k26 FauxPassport writeup"
 summary: "A glibc 2.23 heap challenge. I used a one-byte overflow to build a fake chunk size inside a global variable, made malloc return it through a fastbin double free, and set cleared to 0x1337."
+comment: "One byte of overflow is enough to forge a chunk. That's the scary part of old glibc. It had been a while since I traced a fastbin double free by hand."
 ---
 
 A writeup of "FauxPassport", a pwn challenge from BSides Algiers 2k26 CTF. A one-byte overflow builds a fake chunk, and a fastbin double free allocates it.

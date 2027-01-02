@@ -1,6 +1,7 @@
 ---
 title: "Reading an XOR-hidden payload | BSides Algiers 2k26 Edge_echo writeup"
 summary: "A Windows exe challenge that injects machine code into Edge. A record of extracting the XOR-hidden payload without running the exe, disassembling it, and undoing xorshift32 and RC4 in turn to get the flag."
+comment: "Solved without ever running the exe, just by pulling out the contents and reading. Stripping off xorshift32 and then RC4 felt like peeling an onion."
 ---
 
 A writeup of "Edge_echo", a reverse challenge from BSides Algiers 2k26 CTF. We extract the machine code that gets injected into another process and read it without running it.

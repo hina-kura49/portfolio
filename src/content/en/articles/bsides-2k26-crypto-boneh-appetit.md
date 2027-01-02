@@ -1,6 +1,7 @@
 ---
 title: "HNP on leaked top bits | BSides Algiers 2k26 Boneh Appetit writeup"
 summary: "A big number divided by N comes back as a decimal 32 times. I collected the top 53 bits leaked by the floats, recovered f(flag) with a lattice as a hidden number problem (HNP), and found the flag with Coppersmith's method."
+comment: "Top bits leaking out of a float is already fun. And when HNP and Coppersmith click together like this, it feels great."
 ---
 
 A writeup of "Boneh Appetit", a crypto challenge from BSides Algiers 2k26 CTF. I collect the top bits leaked by a floating-point display and solve it in 2 stages: the hidden number problem and Coppersmith's method.

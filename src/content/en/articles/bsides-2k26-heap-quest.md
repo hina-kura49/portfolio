@@ -1,6 +1,7 @@
 ---
 title: "std::string over freed memory | BSides Algiers 2k26 Heap Quest writeup"
 summary: "A use-after-free from C++ pass-by-value (glibc 2.39). I placed a Hero over a freed chest, overwrote the std::string pointer and length for arbitrary read and write, and wrote a ROP chain to the return address to get a shell."
+comment: "A use-after-free from passing by value in C++ is something I could step on without noticing. The way rewriting a std::string leads to arbitrary read and write is beautiful."
 ---
 
 A writeup of "Heap Quest", a pwn challenge from BSides Algiers 2k26 CTF. A use-after-free caused by C++ pass-by-value is turned into arbitrary read and write by overlapping a std::string.

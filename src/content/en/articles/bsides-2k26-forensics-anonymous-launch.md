@@ -1,6 +1,7 @@
 ---
 title: "TLS via a carved key log | BSides Algiers 2k26 anonymous launch writeup"
 summary: "A forensics challenge where you carve a deleted TLS key log from a disk's free space to decrypt a pcap. A record of tracking down three things: the launch request that pointed a worker outside, the credentials it sent, and the leaked signing key."
+comment: "The key log that was supposed to be deleted was still sitting in free space. Thinking you deleted it doesn't mean it's gone. That's forensics 101."
 ---
 
 A writeup of "anonymous launch", a forensics challenge from BSides Algiers 2k26 CTF. Carve a deleted TLS key log from a disk image, decrypt the traffic, and follow it to a leaked signing key.

@@ -1,6 +1,7 @@
 ---
 title: "Path bypass with ....// (partial) | BSides Algiers 2k26 Pivot writeup"
 summary: "A partial record of a challenge I did not finish. I read files through a relative-path bypass in read, then found a weak destination check in fetch and an admin app listening inside, and stopped there."
+comment: "Not finishing it stings. But if I leave what I had, it should be a clue the next time I see the same shape."
 ---
 
 A writeup of "Pivot", a misc challenge from BSides Algiers 2k26 CTF. I did not solve it. This is a partial record, covering the file-read hole and the weak destination check that I confirmed.

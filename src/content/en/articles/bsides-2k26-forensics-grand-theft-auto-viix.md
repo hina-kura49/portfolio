@@ -1,6 +1,7 @@
 ---
 title: "A leak in the CAM lamp field | BSides Algiers 2k26 GTA VIIX writeup"
 summary: "A challenge where you find the record of sent CAMs in a memory dump of a V2X vehicle client and decode them as UPER. The flag was leaked through the low 4 bits of the lamp state field."
+comment: "Leaking data by hiding it in the field for a car's lights is such a fun idea. Reading UPER by hand was pretty rough, though."
 ---
 
 A writeup of "Grand Theft Auto VIIX", a forensics challenge from BSides Algiers 2k26 CTF. From a memory dump with no executable, I dug out the messages (CAMs) the car sent and read the data hidden in the lamp field.

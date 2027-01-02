@@ -1,6 +1,7 @@
 ---
 title: "Font-width flag leak | BSides Algiers 2k26 Cursor Parallax writeup"
 summary: "A challenge to read the flag one character at a time from a review page with scripts and outbound requests blocked. I turned the next character into a width with a ligature font and read it back from the cursor coordinates the app records itself."
+comment: "Scripts and network requests are both blocked, and it still leaks through font widths and cursor coordinates. It's really fun how far you can get with CSS alone."
 ---
 
 A writeup of "Cursor Parallax", a web challenge from BSides Algiers 2k26 CTF. A ligature font turns the flag's characters into a "width", and that width is read back from the cursor coordinates the app records itself.

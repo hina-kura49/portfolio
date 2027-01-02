@@ -1,6 +1,7 @@
 ---
 title: "Covert channel in frame timing | BSides Algiers 2k26 Dead Air writeup"
 summary: "Of 64 slow HTTP/2 connections, only 8 carried data by using 4 levels of gap between CONTINUATION frames. I turned the gaps into 2-bit symbols and read the table column by column to recover the hidden phrase."
+comment: "Putting information in the gaps between frames is so sneaky. Finding the 8 out of 64 was the hardest part."
 ---
 
 A writeup of "Dead Air", a misc challenge from BSides Algiers 2k26 CTF. I find and read a covert channel that carries data in frame gaps, hidden among a slow-header attack.

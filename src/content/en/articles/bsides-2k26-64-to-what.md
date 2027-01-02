@@ -1,6 +1,7 @@
 ---
 title: "Bypassing seccomp with int 0x80 | BSides Algiers 2k26 64ToWhat writeup"
 summary: "A challenge that blocks open, read, and execve with seccomp, then runs 40 bytes of machine code. The rules do not check arch, so I read the flag with 38 bytes of code that call 32-bit open, read, and write through int 0x80."
+comment: "The seccomp rules just forget to check arch, and the whole 64-bit ban goes right past them. One-line oversights like this are the ones that hurt most."
 ---
 
 A writeup of "64ToWhat", a pwn challenge from BSides Algiers 2k26 CTF. The seccomp rules look only at the system call number, so you can walk right through the 32-bit entry point `int 0x80`.

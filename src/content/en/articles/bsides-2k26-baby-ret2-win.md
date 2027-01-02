@@ -1,6 +1,7 @@
 ---
 title: "Overwriting the return to call win | BSides Algiers 2k26 BabyRet2Win writeup"
 summary: "An intro stack overflow challenge that reads 256 bytes into a 32-byte array. A record of checking the distance to the return address (40 bytes) in the disassembly and overwriting it with the address of win(), which nothing ever calls."
+comment: "Measure the distance properly and overwrite the return address. That's it. It's basic, but checking it by hand is a habit I want to keep."
 ---
 
 A writeup of "BabyRet2Win", a warmup / pwn challenge from BSides Algiers 2k26 CTF. It is the basic form of ret2win: overflow the stack, overwrite the return address, and jump to a function that is already there.

@@ -1,6 +1,7 @@
 ---
 title: "Periodic continued fraction | BSides Algiers 2k26 Ad Infinitum writeup"
 summary: "The value of a continued fraction that repeats the flag bytes forever is given as a quadratic irrational multiplied by a random k. I brute-forced k, re-expanded it into a continued fraction with integer-only math, and read the flag."
+comment: "An infinite continued fraction sounds scary, but redo the math with integers only and it comes back cleanly. Not relying on floats was the important part."
 ---
 
 A writeup of "Ad Infinitum", a crypto challenge from BSides Algiers 2k26 CTF. The link between periodic continued fractions and quadratic irrationals is the whole challenge.

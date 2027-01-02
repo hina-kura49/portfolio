@@ -1,6 +1,7 @@
 ---
 title: "Deflate dictionary on zip leftovers | BSides Algiers 2k26 Zippet2 writeup"
 summary: "A zip's local header and central directory disagree on the compressed size by 47 bytes. I inflate those extra 47 bytes with the extracted data.bin as the deflate history (dictionary) to get the flag."
+comment: "After noticing the 47-byte gap, the hard part was getting to the idea of decompressing with a dictionary. There's a lot going on inside a zip."
 ---
 
 A writeup for "Zippet2", a forensics challenge from BSides Algiers 2k26 CTF. I use deflate's history (references to data that appeared shortly before) to read extra data hidden inside a zip.

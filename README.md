@@ -71,6 +71,7 @@ GitHub Actionsでもビルドとブラウザテストを実行します。
 - ログインは「Sign In Using Access Token」から。このリポジトリに書き込める GitHub のアクセストークンを入れます。書き込みの権限が無いアカウントは入れません。
 - 保存すると `main` にコミットされ、サイトが作り直されます。「下書き」をオンにしているあいだは公開されません（ただしリポジトリは公開なので、下書きのファイルそのものは見えます）。
 - 英語版は「英語版」の一覧から直せます。公開・下書きは、同じ名前の日本語の記事に合わせて切り替わります。
+- 日本語を直したら、英語版も合わせます。`npm run translations` で、英語版が無い記事と、日本語だけが変わった記事が出ます（書きかけの `<!-- -->` がある記事は出ません）。英語を直したら `npm run translations -- done articles/<名前>` で記録します。記録は `src/content/en/synced.json` です。
 - 手元では、`npm run dev` のあと `http://localhost:5173/admin/index.html` を開き、「Work with Local Repository」でこのフォルダを選びます。
 
 ## 記事の点検

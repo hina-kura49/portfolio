@@ -1,6 +1,7 @@
 ---
 title: "Abusing /proc/self/mem | BSides Algiers 2k26 ReadWriteWhat writeup"
 summary: "A tiny editor that can read and write any file except flag.txt. I write to /proc/self/mem to patch the running code itself and read the flag."
+comment: "Banning flag.txt means nothing if you can write to /proc/self/mem. Rewriting the running code itself feels good every single time."
 ---
 
 A writeup for "ReadWriteWhat", a pwn challenge from BSides Algiers 2k26 CTF. It uses the fact that `/proc/self/mem` lets you write even to read-only pages.

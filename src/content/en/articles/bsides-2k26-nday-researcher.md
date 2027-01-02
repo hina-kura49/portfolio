@@ -1,6 +1,7 @@
 ---
 title: "Translated format string | BSides Algiers 2k26 NDayResearcher writeup"
 summary: "A setuid tool uses a translated string as a printf format. I used OUTPUT_CHARSET, an environment variable glibc forgets to clear, to convert the translation to ISO-2022-JP, turned a katakana character into %s, and read the full flag."
+comment: "Using translated text as a printf format is way too scary. I laughed a little when I learned that a charset conversion can turn katakana into %s."
 ---
 
 A writeup of "NDayResearcher", a pwn challenge from BSides Algiers 2k26 CTF. A character encoding conversion creates a `%s` inside a translated string.

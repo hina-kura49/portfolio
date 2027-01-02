@@ -1,6 +1,7 @@
 ---
 title: "Decrypting GPP cpassword | BSides Algiers 2k26 Policies writeup"
 summary: "A forensics challenge where a cpassword left in Windows Group Policy Preferences (GPP) is decrypted with the publicly known AES-256 key, and the recovered password opens a zip."
+comment: "The cpassword key is public, so if you know that, it's over in seconds. A classic case of old settings being dangerous just by still being there."
 ---
 
 A writeup of "Policies", a forensics challenge from BSides Algiers 2k26 CTF. The key for a cpassword left in Group Policy settings is public, so anyone can turn it back into the original password.

@@ -1,6 +1,7 @@
 ---
 title: "Lattice on partial bits | BSides Algiers 2k26 Rains of Castamere writeup"
 summary: "A challenge that gives only the middle 59 bits of a linear expression, five times. The modulus is 2^127 − 1, so I rotate the bits to make the unknowns one block, take differences to remove b, and enumerate close points in an 8-dimensional lattice to recover the secret."
+comment: "Because the modulus is 2^127 − 1, you can rotate the bits and fold everything into one unknown. Noticing that form took the longest."
 ---
 
 A writeup of "The Rains of Castamere", a crypto challenge from BSides Algiers 2k26 CTF. It is a hidden number problem: recover a secret with a lattice from five equations where only the middle bits are known.

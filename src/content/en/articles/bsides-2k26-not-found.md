@@ -1,6 +1,7 @@
 ---
 title: "ret2libc without libc | BSides Algiers 2k26 NotFound writeup"
 summary: "A ret2libc challenge with no libc provided. I leak the canary with a one-byte overflow, identify the libc version from the low 12 bits of function addresses, and call system(\"/bin/sh\")."
+comment: "Even without the libc, the low 12 bits tell you which version it is. Filling in what's missing by inference is a good instinct to have."
 ---
 
 A writeup for "NotFound", a pwn challenge from BSides Algiers 2k26 CTF. No libc is provided, so the main task is to identify the version from the last 3 hex digits of leaked addresses.

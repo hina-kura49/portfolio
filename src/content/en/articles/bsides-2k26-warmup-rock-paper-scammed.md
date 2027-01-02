@@ -1,6 +1,7 @@
 ---
 title: "Replaying an old cookie | BSides Algiers 2k26 rock paper scammed writeup"
 summary: "A challenge where you must win 7 rock-paper-scissors rounds in a row against an opponent who plays after seeing your hand. The match state lives in a signed cookie, so after a loss I rolled back to the old cookie and played a different hand."
+comment: "Lose, roll back to the old cookie, and you can retry as much as you like. It really shows how scary it is to let the client hold the state."
 ---
 
 A writeup of "rock paper scammed", a warmup challenge from BSides Algiers 2k26 CTF. A signed cookie cannot be modified, but nothing stops you from reusing an old value. That is the main point.

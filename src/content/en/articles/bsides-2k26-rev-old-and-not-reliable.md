@@ -1,6 +1,7 @@
 ---
 title: "Peeling off XOR | BSides Algiers 2k26 Old and Not Reliable writeup"
 summary: "A challenge about the container of a crashed image-processing service. A record of reading the ROP chain and shellcode in a crafted image, unwrapping AES-CTR, UPX, and AES-CTR in turn, and reading the flag drawn in the final JPEG."
+comment: "Layers and layers of AES-CTR and UPX, and every time you peel one off there's another. I love that it all ends in a JPEG."
 ---
 
 A writeup of "Old and Not Reliable", a rev challenge from BSides Algiers 2k26 CTF. Starting from the image left behind in a crashed service, we unwrap the failed attack one layer at a time.

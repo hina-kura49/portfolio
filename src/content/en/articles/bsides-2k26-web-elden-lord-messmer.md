@@ -1,6 +1,7 @@
 ---
 title: "SSTI and slipping past a blocklist | BSides Algiers 2k26 Messmer writeup"
 summary: "A Jinja2 template injection challenge with a blocklist. A record of winning a replay-verified bullet-hell game with a lookahead program to open the way, then moving blocked words into the query string to read flag.txt."
+comment: "It starts with beating a bullet-hell game by looking ahead. That's one elaborate front door. Hiding the banned words in the query string is a trick worth remembering."
 ---
 
 A writeup of "Elden Lord: Messmer the Impaler", a web challenge from BSides Algiers 2k26 CTF. The main theme is Jinja2 template injection that slips past a blocklist. Before you can reach it, you have to win a game that the server replays to verify.

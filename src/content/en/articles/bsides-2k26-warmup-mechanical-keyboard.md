@@ -1,6 +1,7 @@
 ---
 title: "Faking the reported time | BSides Algiers 2k26 mechanical keyboard writeup"
 summary: "A typing-speed page where you must beat the top score of 50,000 wpm. The client reports its own elapsed time, so I sent duration_ms as 1 straight to the API and got the flag."
+comment: "It's over the moment you let users report their own time. Just send 1 as duration_ms and you're in first place. I had to laugh."
 ---
 
 A writeup of "mechanical keyboard", a warmup challenge from BSides Algiers 2k26 CTF. The browser measures the elapsed time itself and sends it. So you can beat the record just by changing that value.

@@ -1,6 +1,7 @@
 ---
 title: "Tracing a breach in pcap | BSides Algiers 2k26 tidb ayayay writeup"
 summary: "A shared TiDB gets an all-privileges account that nobody created, traced through a pcap and logs. I identified the customer who used a bug where privilege checks stop working after a failed COM_CHANGE_USER, and the site whose settings were changed."
+comment: "Permission checks that stop working after a failed login could easily happen in a real incident, and that's scary. Matching the logs against the pcap was fun."
 ---
 
 A writeup of "tidb ayayay", a forensics challenge from BSides Algiers 2k26 CTF. Using a pcap and logs, I trace a compromise that abused a TiDB bug where privilege checks stop working after a failed user switch.

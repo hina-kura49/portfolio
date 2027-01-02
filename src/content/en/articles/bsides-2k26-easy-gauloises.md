@@ -1,6 +1,7 @@
 ---
 title: "Bit-by-bit from the lowest bit | BSides Algiers 2k26 Easy Gauloises writeup"
 summary: "A challenge that splits RSA's p and q into 32-bit limbs and gives only products, sums and XORs between limbs. A record of using the fact that every operation's low bits depend only on the input's low bits, recovering one bit at a time from the lowest, and decrypting."
+comment: "Products, sums and XOR: the low bits depend only on the low bits. Obvious once someone says it, but the moment you notice, the whole thing falls apart."
 ---
 
 A writeup of "Easy Gauloises", a crypto challenge from BSides Algiers 2k26 CTF. For products, sums and XORs, the low bits depend only on the low bits, so we can solve from the lowest bit up.

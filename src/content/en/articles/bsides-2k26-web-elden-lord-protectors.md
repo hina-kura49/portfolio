@@ -1,6 +1,7 @@
 ---
 title: "Prototype pollution opens the gate | BSides Algiers 2k26 Protectors writeup"
 summary: "A challenge that combines prototype pollution with Handlebars. I polluted Object.prototype through a recursive merge to get the first half, then ran an expression through a fake partial (a syntax tree) and read the second half from an exception message."
+comment: "Going from prototype pollution to the Handlebars syntax tree was really fun to put together. Reading the second half out of an exception message is sneaky too."
 ---
 
 A writeup of "Elden Lord: The Protectors of the Erdtree", a web challenge from BSides Algiers 2k26 CTF. Prototype pollution injected into one guardian becomes code execution in the other guardian's Handlebars, which runs in the same process.

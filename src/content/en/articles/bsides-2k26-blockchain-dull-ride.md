@@ -1,6 +1,7 @@
 ---
 title: "Taxicab number 1729 | BSides Algiers 2k26 Dull Ride writeup"
 summary: "A contract challenge where you must guess a number that is stored only as a hash. The answer is the taxicab number 1729. A record of solving the proof of work in Python, sending guess(1729), and getting the flag."
+comment: "The answer being 1729, the taxicab number, made me smile. The math puzzle before launch may have been more work than the contract."
 ---
 
 A writeup of "Dull Ride", a blockchain challenge from BSides Algiers 2k26 CTF. The answer is a famous number. The real work is the procedure to launch the chain and send the call.

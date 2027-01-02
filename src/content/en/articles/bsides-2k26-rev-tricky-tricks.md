@@ -1,6 +1,7 @@
 ---
 title: "Decrypting a hidden section | BSides Algiers 2k26 TrickyTricks writeup"
 summary: "A debugger-hating encryption program that decrypts its own code at runtime. A record of recovering the hidden code and strings without running it, finding that the RC4 key is the SHA-256 of the OS name, and guessing the name from candidates."
+comment: "If a program hates debuggers, just read it without running it. The key was a hash of the OS name, and I was a little pleased that I guessed it."
 ---
 
 A writeup of "TrickyTricks", a rev challenge from BSides Algiers 2k26 CTF. Recover code that is decrypted at runtime without running it, then guess a key that comes from the environment.

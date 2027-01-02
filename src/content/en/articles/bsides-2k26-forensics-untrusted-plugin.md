@@ -1,6 +1,7 @@
 ---
 title: "ext4 free-space recovery | BSides Algiers 2k26 untrusted plugin writeup"
 summary: "Using only an ext4 image of a node's /var, I link a maintenance job with no approved ticket to its target site and execution UUID. I recover deleted output from free space and show that a customer's PHP ran as root on the node."
+comment: "The conclusion, that a customer's PHP was running as root, is quietly chilling. Digging through ext4 free space was a test of patience."
 ---
 
 A writeup for "untrusted plugin", a forensics challenge from BSides Algiers 2k26 CTF. I link IDs that differ between pieces of evidence to find out where a customer plugin's PHP actually ran.
