@@ -7,6 +7,12 @@ field: business
 company: "Peter Thiel"
 subject: person
 summary: "PayPal、Facebook、Palantir、SpaceX。ピーター・ティールの名前は、テックの大当たりの近くに何度も出てきます。でも外れも派手です。当たりと外れを数字で並べて、この人が何で勝っているのかを考えます。"
+photo:
+  src: /images/people/peter-thiel.webp
+  by: "Kantei (The Prime Minister Office of Japan)"
+  page: "https://commons.wikimedia.org/wiki/File:Peter_Thiel_on_March_5_2026.jpg"
+  license: "CC BY 4.0"
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
 status: "⏳ 2027/01/03 公開予定"
 queue: 1

@@ -225,6 +225,18 @@ collections:
       - { label: 種類, name: kind, widget: hidden, default: person }
       - { label: 人の名前, name: company, widget: string, hint: 左の一覧に出る短い名前 }
       - { label: 一覧のまとまり, name: subject, widget: hidden, default: person }
+      - label: 写真
+        name: photo
+        widget: object
+        required: false
+        collapsed: true
+        hint: 再利用が許可された写真だけ（Wikimedia Commons など）。撮影者と利用条件は記事に必ず出ます
+        fields:
+          - { label: 画像の場所, name: src, widget: string, hint: /images/people/ の下 }
+          - { label: 撮影者, name: by, widget: string }
+          - { label: 元のページ, name: page, widget: string }
+          - { label: 利用条件, name: license, widget: string, hint: CC BY 4.0 など }
+          - { label: 利用条件のページ, name: licenseUrl, widget: string, required: false }
       - { <<: *field, default: business }
       - *summary
       - *comment

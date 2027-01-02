@@ -19,6 +19,8 @@ const articles = defineCollection({
     // Company and people analyses only: the short name in the list on the left, and which group it sits in (src/company.ts).
     company: z.string().optional(),
     subject: z.enum(['person', 'listed', 'product']).default('listed'),
+    // People analyses only: a portrait that may be reused, with the credit its license asks for.
+    photo: z.object({ src: z.string(), by: z.string(), page: z.string().url(), license: z.string(), licenseUrl: z.string().url().optional() }).optional(),
     // Drafts show up in `npm run dev` only; they are never built for the public site.
     draft: z.boolean().default(false),
     // Place in the publishing queue and the state shown in the editor (scripts/queue.mjs).
