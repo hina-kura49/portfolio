@@ -74,6 +74,28 @@ test('articles: the list page renders', async ({ page }) => {
   await expect(page.locator('.home-logo')).toBeVisible()
 })
 
+test('articles: page numbers turn the page, and Back returns', async ({ page }) => {
+  const titles = () => page.locator('.news-grid > li:not([hidden]) .news-card-title').allTextContents()
+  await page.goto('/articles/')
+  const first = await titles()
+  expect(first).toHaveLength(13)
+  await page.locator('.pager a', { hasText: /^2$/ }).click()
+  await expect(page).toHaveURL(/\?page=2$/)
+  await expect(page.locator('.pager [aria-current="page"]')).toHaveText('2')
+  const second = await titles()
+  expect(second.some(title => first.includes(title))).toBe(false)
+  await page.reload()
+  expect(await titles()).toEqual(second)
+  await page.goBack()
+  expect(await titles()).toEqual(first)
+  await page.locator('.news-tabs button[data-kind="writeup"]').click()
+  await page.locator('.pager a[rel="next"]').click()
+  await expect(page).toHaveURL(/\?kind=writeup&page=2$/)
+  await page.goto('/articles/?page=999')
+  await expect(page.locator('.pager a[rel="next"]')).toHaveCount(0)
+  expect((await titles()).length).toBeGreaterThan(0)
+})
+
 test('guides: a kind of article, and a guide renders its parts', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/guides/')
