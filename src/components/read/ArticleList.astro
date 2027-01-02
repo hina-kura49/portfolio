@@ -67,7 +67,7 @@ const hasEnglish = articlesEn.size + guidesEn.size > 0
           ))}
         </ul>
       )}
-      <nav class="pager" aria-label={en ? 'Pages' : 'ページ'} data-en={en ? '' : undefined} set:html={pagerHtml(start, 1, pageCount(ofStart.length), start, en)} />
+      <nav class="list-pager" aria-label={en ? 'Pages' : 'ページ'} data-en={en ? '' : undefined} set:html={pagerHtml(start, 1, pageCount(ofStart.length), start, en)} />
     </main>
   </div>
   <script>
@@ -77,7 +77,7 @@ const hasEnglish = articlesEn.size + guidesEn.size > 0
     const grid = document.querySelector<HTMLElement>('.news-grid')
     const rows = [...document.querySelectorAll<HTMLLIElement>('.news-grid > li')]
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('.news-tabs button')]
-    const pager = document.querySelector<HTMLElement>('.pager')!
+    const pager = document.querySelector<HTMLElement>('.list-pager')!
     const start = grid?.dataset.start ?? 'all'
     const draw = () => {
       const query = new URLSearchParams(location.search)

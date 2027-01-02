@@ -1394,20 +1394,20 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .news-grid > li.lead .news-card { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-bottom: 48px; border-bottom: 1px solid var(--line); }
 .news-grid > li.lead .news-card-title { font-size: clamp(24px, 2.6vw, 34px); line-height: 1.35; }
 .news-grid > li.lead .news-summary { -webkit-line-clamp: 4; font-size: 16px; }
-.list-loading .news-grid, .list-loading .pager { visibility: hidden; }
+.list-loading .news-grid, .list-loading .list-pager { visibility: hidden; }
 .news-tabs { scroll-margin-top: 88px; }
-.pager { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 56px 0 24px; font-size: 14px; font-weight: 500; }
-.pager:empty { display: none; }
-.pager a, .pager span { display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 999px; color: var(--blue); }
-.pager .step { padding: 0 14px; white-space: nowrap; }
-.pager a:hover { background: #f1f6fe; }
-.pager [aria-current] { background: var(--blue); color: #fff; }
+.list-pager { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 56px 0 24px; font-size: 14px; font-weight: 500; }
+.list-pager:empty { display: none; }
+.list-pager a, .list-pager span { display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 999px; color: var(--blue); }
+.list-pager .step { padding: 0 14px; white-space: nowrap; }
+.list-pager a:hover { background: #f1f6fe; }
+.list-pager [aria-current] { background: var(--blue); color: #fff; }
 .read-body .g-crumbs { margin-bottom: 14px; }
 @media (max-width: 1000px) { .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
-  .pager { gap: 0; }
-  .pager .far { display: none; }
-  .pager .step { padding: 0 10px; }
+  .list-pager { gap: 0; }
+  .list-pager .far { display: none; }
+  .list-pager .step { padding: 0 10px; }
   .news-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .news-grid > li.lead .news-card { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 36px; }
 }
