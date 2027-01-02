@@ -7,12 +7,17 @@ export const kinds: { id: string; label: string; labelEn?: string }[] = [
   { id: 'interview', label: 'Interview' },
   // One company per piece: how it makes money, its numbers, strengths and risks.
   { id: 'company', label: '企業大解剖', labelEn: 'Company Deep Dive' },
+  // One person per piece: what they did, what they got right and wrong, and how they think.
+  { id: 'person', label: '人物大解剖', labelEn: 'People Deep Dive' },
 ]
 
 export const kindLabel = (id: string, lang: 'ja' | 'en' = 'ja') => {
   const kind = kinds.find(kind => kind.id === id)
   return (lang === 'en' && kind?.labelEn) || (kind?.label ?? '')
 }
+
+/** Company and people analyses share one documentation-like layout (src/company.ts). */
+export const isDeepDive = (kind: string) => kind === 'company' || kind === 'person'
 
 export const fields = { security: 'Security', development: 'Development', business: 'Business' } as const
 

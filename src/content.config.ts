@@ -10,15 +10,15 @@ const articles = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     // What kind of piece it is: the filter on the list page.
-    kind: z.enum(['news', 'writeup', 'blog', 'interview', 'company']),
+    kind: z.enum(['news', 'writeup', 'blog', 'interview', 'company', 'person']),
     // Which field it belongs to: the small tag on each row.
     field: z.enum(['security', 'development', 'business']),
     // The author's own short take, shown in a box near the top. Required before a News piece goes out.
     comment: z.string().optional(),
     summary: z.string(),
-    // Company analyses only: the short name in the list on the left, and which group it sits in (src/company.ts).
+    // Company and people analyses only: the short name in the list on the left, and which group it sits in (src/company.ts).
     company: z.string().optional(),
-    subject: z.enum(['listed', 'product']).default('listed'),
+    subject: z.enum(['person', 'listed', 'product']).default('listed'),
     // Drafts show up in `npm run dev` only; they are never built for the public site.
     draft: z.boolean().default(false),
     // Place in the publishing queue and the state shown in the editor (scripts/queue.mjs).

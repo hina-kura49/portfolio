@@ -125,8 +125,8 @@ test('english: a translated guide has its own page, linked both ways for search 
 test('articles: cards carry a cover, and an article shows its cover', async ({ page }) => {
   await page.goto('/articles/')
   expect(await page.locator('.news-grid .cover-frame img').count()).toBeGreaterThan(0)
-  // Company analyses have no cover: they are laid out like documentation (see the test for them).
-  const href = await page.locator('.news-grid li:not([data-kind="company"]) a[href^="/articles/"]').first().getAttribute('href')
+  // Company and people analyses have no cover: they are laid out like documentation (see the test for them).
+  const href = await page.locator('.news-grid li:not([data-kind="company"], [data-kind="person"]) a[href^="/articles/"]').first().getAttribute('href')
   await page.goto(href!)
   await expect(page.locator('.read-cover')).toBeVisible()
   await expect(page.locator('.read-meta')).toContainText('分')
