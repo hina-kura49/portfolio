@@ -1,13 +1,20 @@
 import { getCollection } from 'astro:content'
 
-export const kinds = [
+export const kinds: { id: string; label: string; labelEn?: string }[] = [
   { id: 'news', label: 'News' },
   { id: 'writeup', label: 'Writeup' },
   { id: 'blog', label: 'Blog' },
   { id: 'interview', label: 'Interview' },
-] as const
+  // One company per piece: how it makes money, its numbers, strengths and risks.
+  { id: 'company', label: '企業大解剖', labelEn: 'Company Deep Dive' },
+]
 
-export const fields = { security: 'Security', development: 'Development' } as const
+export const kindLabel = (id: string, lang: 'ja' | 'en' = 'ja') => {
+  const kind = kinds.find(kind => kind.id === id)
+  return (lang === 'en' && kind?.labelEn) || (kind?.label ?? '')
+}
+
+export const fields = { security: 'Security', development: 'Development', business: 'Business' } as const
 
 /** Published articles, newest first. Drafts are included only while developing. */
 export async function publishedArticles() {

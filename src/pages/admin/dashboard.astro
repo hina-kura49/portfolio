@@ -7,7 +7,7 @@ import '../../dashboard.css'
 import { held, plan, queues, unfinished } from '../../../scripts/queue-core.mjs'
 import { analytics } from '../../data/dashboard'
 import { pillars } from '../../guides'
-import { kinds } from '../../articles'
+import { kindLabel } from '../../articles'
 import { choices } from '../../admin/reports'
 
 const guides = await getCollection('guides')
@@ -20,7 +20,7 @@ const items: Item[] = [
     draft: guide.data.draft, order: guide.data.queue, date: ymd(guide.data.published), edit: `/admin/#/collections/guides/entries/${guide.id}`, blocked: unfinished(guide.body),
   })),
   ...articles.map(article => ({
-    queue: 'articles' as const, id: article.id, title: article.data.title, path: `/articles/${article.id}/`, group: kinds.find(kind => kind.id === article.data.kind)?.label ?? '',
+    queue: 'articles' as const, id: article.id, title: article.data.title, path: `/articles/${article.id}/`, group: kindLabel(article.data.kind),
     draft: article.data.draft, order: article.data.queue, date: ymd(article.data.date), edit: `/admin/#/collections/${article.data.kind}/entries/${article.id}`, blocked: held({ kind: article.data.kind, body: article.body, comment: article.data.comment }),
   })),
 ]

@@ -4,13 +4,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { commentIn, needsComment } from './queue-core.mjs'
 
 const dir = new URL('../src/content/articles/', import.meta.url)
-const kinds = ['news', 'writeup', 'blog', 'interview']
-const fields = ['security', 'development']
+const kinds = ['news', 'writeup', 'blog', 'interview', 'company']
+const fields = ['security', 'development', 'business']
 const length = text => [...text].length
 
 let failed = 0
 let draftNotes = 0
-// Articles live in one folder per kind (writeup/, blog/, news/, interview/).
+// Articles live in one folder per kind (writeup/, blog/, news/, interview/, company/).
 const files = readdirSync(dir, { recursive: true }).map(String)
   .filter(name => name.endsWith('.md') && !name.split('/').pop().startsWith('_')).sort()
 for (const name of files) {
@@ -34,7 +34,7 @@ for (const name of files) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(get('date'))) problems.push('日付は 2026-12-20 の形で書いてください')
   if (folder !== get('kind')) problems.push(`種類「${get('kind')}」と、置いてあるフォルダ「${folder || '（直下）'}」が合っていません`)
   if (!kinds.includes(get('kind'))) problems.push(`種類は ${kinds.join('・')} のどれかにしてください`)
-  if (!fields.includes(get('field'))) problems.push(`分野は ${fields.join('・')} のどちらかにしてください`)
+  if (!fields.includes(get('field'))) problems.push(`分野は ${fields.join('・')} のどれかにしてください`)
   if (needsComment(get('kind')) && !commentIn(head)) problems.push('著者の一言（comment）がありません。News は、自分の一言を書かないと公開できません')
   if (length(body.replace(/```[\s\S]*?```/g, '')) < 400) problems.push('本文が短すぎます（コードを除いて 400 字以上）')
   if (!/^## /m.test(body)) problems.push('本文に見出し（## ）がありません')

@@ -10,9 +10,9 @@ const articles = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     // What kind of piece it is: the filter on the list page.
-    kind: z.enum(['news', 'writeup', 'blog', 'interview']),
+    kind: z.enum(['news', 'writeup', 'blog', 'interview', 'company']),
     // Which field it belongs to: the small tag on each row.
-    field: z.enum(['security', 'development']),
+    field: z.enum(['security', 'development', 'business']),
     // The author's own short take, shown in a box near the top. Required before a News piece goes out.
     comment: z.string().optional(),
     summary: z.string(),

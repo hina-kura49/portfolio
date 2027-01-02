@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { kinds, publishedArticles } from '../../../articles'
+import { kindLabel, publishedArticles } from '../../../articles'
 import { englishArticles, type ArticleEn } from '../../../i18n'
 import { cover } from '../../../covers'
 
@@ -11,5 +11,5 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute = async ({ props }) => {
   const { kind, english } = props as { kind: string; english: ArticleEn }
-  return cover({ title: english.data.title, label: kinds.find(item => item.id === kind)?.label ?? '', color: kind })
+  return cover({ title: english.data.title, label: kindLabel(kind, 'en'), color: kind })
 }
