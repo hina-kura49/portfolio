@@ -8,6 +8,7 @@ company: "Atlas"
 subject: product
 summary: "上場企業を分解するなら、自分のプロダクトも同じ目で見ないとずるい。ということで、ハードウェア診断の案件管理ツール Atlas を分解します。売上はゼロ、スターは 1 です。"
 draft: true
+status: "📝 下書き"
 ---
 
 [Palantir](/articles/palantir/) の強みだの弱みだのを書いたので、同じことを自分のプロダクトにもやります。人の会社にだけ厳しくするわけにはいきません。
