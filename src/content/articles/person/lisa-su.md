@@ -18,8 +18,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-queue: 20
-status: "⏳ 2027/01/14 公開予定"
+queue: 19
+status: "⏳ 2027/01/13 公開予定"
 ---
 
 Lisa Su が AMD の CEO になったのは 2014 年 10 月です。次の年の売上は 39.9 億ドル。前の年から 28% も減りました。最終赤字は 6.6 億ドルに広がっています。

@@ -18,8 +18,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-queue: 12
-status: "⏳ 2027/01/06 公開予定"
+queue: 11
+status: "⏳ 2027/01/05 公開予定"
 ---
 
 NVIDIA の 2008 年 1 月期の売上は 41 億ドルでした。8 年後の 2016 年 1 月期は 50 億ドル。8 年かけて 2 割しか増えていません。

@@ -18,8 +18,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/01/20 公開予定"
-queue: 26
+status: "⏳ 2027/01/19 公開予定"
+queue: 25
 ---
 
 「試してみます」と言った相手に、あとで案内のリンクを送る。ふつうの営業はこうです。

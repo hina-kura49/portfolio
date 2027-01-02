@@ -20,9 +20,8 @@ photo:
   page: "https://commons.wikimedia.org/wiki/File:Peter_Thiel_on_March_5_2026.jpg"
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
-draft: true
-status: "⏳ 2027/01/04 公開予定"
-queue: 1
+draft: false
+status: "🟢 公開中（2027/01/03）"
 ---
 
 PayPal を作り、Palantir を作り、Facebook には最初の外部投資家として入り、SpaceX にも早くから賭けていました。

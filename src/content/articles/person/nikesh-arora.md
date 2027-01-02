@@ -18,8 +18,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/01/28 公開予定"
-queue: 34
+status: "⏳ 2027/01/27 公開予定"
+queue: 33
 ---
 
 2018 年、Palo Alto Networks の CEO になったばかりのニケシュ・アローラは、製品の責任者に聞きました。600 人で何を作っているのか。答えは、次の大きな更新で、新しい機能が 60 個入るというものでした。

@@ -21,8 +21,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-queue: 17
-status: "⏳ 2027/01/11 公開予定"
+queue: 16
+status: "⏳ 2027/01/10 公開予定"
 ---
 
 9 月 28 日は、イーロン・マスクにとって不思議な日付です。

@@ -18,8 +18,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-status: "⏳ 2027/01/16 公開予定"
-queue: 22
+status: "⏳ 2027/01/15 公開予定"
+queue: 21
 ---
 
 アロハシャツにビーチサンダルで、自動で飛ぶ兵器を売る人。Palmer Luckey が記事になるときは、だいたいこの姿で出てきます。

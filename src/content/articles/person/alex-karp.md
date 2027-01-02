@@ -18,8 +18,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-queue: 13
-status: "⏳ 2027/01/07 公開予定"
+queue: 12
+status: "⏳ 2027/01/06 公開予定"
 ---
 
 2022 年 8 月、Palantir の株は 1 日で 15% ほど下がりました。その年の売上の見通しを下げ、毎年 30% 伸ばすという目標も繰り返さなかったからです。

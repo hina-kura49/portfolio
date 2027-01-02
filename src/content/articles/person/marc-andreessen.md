@@ -18,8 +18,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/01/22 公開予定"
-queue: 28
+status: "⏳ 2027/01/21 公開予定"
+queue: 27
 ---
 
 1996 年 1 月、ブラウザを使う人の 8 割以上が Netscape を使っていました。その約 2 年後、1997 年 11 月には 55% です。

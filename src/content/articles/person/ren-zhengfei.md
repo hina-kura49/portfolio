@@ -18,8 +18,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-status: "⏳ 2027/01/18 公開予定"
-queue: 24
+status: "⏳ 2027/01/17 公開予定"
+queue: 23
 ---
 
 Huawei は、米国の会社になっていたかもしれません。

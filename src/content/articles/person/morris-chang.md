@@ -18,8 +18,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-queue: 14
-status: "⏳ 2027/01/08 公開予定"
+queue: 13
+status: "⏳ 2027/01/07 公開予定"
 ---
 
 1985 年、台湾に来て数週間の研究所長が、政府の大物に呼び出されます。半導体の会社を作りたい。計画を 4 日で持ってきてほしい。
