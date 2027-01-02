@@ -11,10 +11,21 @@ const en = lang === 'en'
 const { title, summary } = words.data
 // The author's own short take (News). On English pages only when it has been translated.
 const comment = words.data.comment?.trim()
+// A portrait and its credit (people analyses). The credit always shows: the licenses require it.
+const photo = article.data.photo
 const reading = readingIn(lang, words.body)
 const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(article.data.date).replaceAll('-', '/')
 ---
 <article class="article-body read-body">
+  {photo && (
+    <figure class="person-photo">
+      <img src={photo.src} alt={en ? `Portrait of ${article.data.company}` : `${article.data.company} の写真`} width="480" height="640" />
+      <figcaption>
+        {en ? 'Photo: ' : '写真: '}<a href={photo.page}>{photo.by}</a>{' / '}
+        {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license}</a> : photo.license}{en ? ' (cropped)' : '（切り抜き）'}
+      </figcaption>
+    </figure>
+  )}
   <h1>{title}</h1>
   <div class="read-meta">
     <time datetime={article.data.date.toISOString()}>{date}</time>

@@ -1498,3 +1498,15 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
   .mk-name { font-size: 15px; gap: 8px; }
   .mk-page .home-header { height: 68px; }
 }
+
+/* The portrait at the top of a people analysis: beside the title, and a small one above it on phones. */
+.person-photo { float: right; width: 176px; margin: 14px 0 20px 28px; }
+.person-photo img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.person-photo figcaption { margin-top: 8px; font-size: 11px; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere; }
+.person-photo figcaption a { color: inherit; text-decoration: underline; }
+.person-photo ~ .prose { clear: right; }
+@media (max-width: 640px) {
+  .person-photo { float: none; display: flex; align-items: flex-end; gap: 12px; width: auto; margin: 14px 0 20px; }
+  .person-photo img { width: 112px; flex: none; }
+  .person-photo figcaption { margin: 0; }
+}

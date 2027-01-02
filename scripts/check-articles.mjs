@@ -1,6 +1,6 @@
 // Checks every article before a build. Problems in a published article stop the build;
 // the same problems in a draft are only listed, so a draft never blocks a release.
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { commentIn, needsComment } from './queue-core.mjs'
 
 const dir = new URL('../src/content/articles/', import.meta.url)
@@ -41,6 +41,9 @@ for (const name of files) {
   if (/^# /m.test(body.replace(/```[\s\S]*?```/g, ''))) problems.push('本文に「# 」の大見出しがあります。題と重なるので「## 」から始めてください')
   if (/<!--/.test(body)) problems.push('「<!-- -->」の書きかけの印が残っています')
   if (/!\[\]\(/.test(body)) problems.push('説明（alt）の無い画像があります')
+
+  const photo = head.match(/^photo:\n\s+src:\s*["']?([^"'\n]+)/m)?.[1]
+  if (photo && !existsSync(new URL(`../public${photo}`, import.meta.url))) problems.push(`写真「${photo}」が public/ にありません`)
 
   if (!problems.length) continue
   if (draft) draftNotes += problems.length
