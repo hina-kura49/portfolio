@@ -1506,7 +1506,7 @@ a.info-card:hover { box-shadow: 0 10px 24px #00000014; }
 .person-photo figcaption a { color: inherit; text-decoration: underline; }
 .person-photo ~ .prose { clear: right; }
 @media (max-width: 640px) {
-  .person-photo { float: none; display: flex; align-items: flex-end; gap: 12px; width: auto; margin: 14px 0 0; }
+  .person-photo { float: none; display: flex; align-items: flex-end; gap: 12px; width: auto; margin: 14px 0 20px; }
   .person-photo img { width: 112px; flex: none; }
   .person-photo figcaption { margin: 0; }
 }
