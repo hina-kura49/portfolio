@@ -25,7 +25,7 @@ npm run queue -- add <ファイル名> --next  # 列の先頭に入れる（次�
 npm run queue -- remove <ファイル名>    # 列から外す（下書きに戻る）
 ```
 
-ダッシュボードは `/admin/dashboard/`。本数・これからの 14 日・週ごとの本数・列と下書きの一覧と、Google アナリティクスのページビュー・伸び（ブラウザで Google にログインして読む。設定は `src/data/dashboard.ts`）。
+ダッシュボードは `https://admin.hkurashina.dev/`。本数・これからの 14 日・週ごとの本数・列と下書きの一覧と、Google アナリティクスのページビュー・伸び（ブラウザで Google にログインして読む。設定は `src/data/dashboard.ts`）。
 
 ## ローカルで起動
 
@@ -66,7 +66,7 @@ GitHub Actionsでもビルドとブラウザテストを実行します。
 
 ## 編集画面（/admin/）
 
-`https://hkurashina.dev/admin/` で、ブラウザから記事を書けます（[Sveltia CMS](https://sveltiacms.app/)）。設定は `public/admin/config.yml` です。
+`https://admin.hkurashina.dev/admin/` で、ブラウザから記事を書けます（[Sveltia CMS](https://sveltiacms.app/)）。設定は `public/admin/config.yml` です。
 
 - ログインは「Sign In Using Access Token」から。このリポジトリに書き込める GitHub のアクセストークンを入れます。書き込みの権限が無いアカウントは入れません。
 - 保存すると `main` にコミットされ、サイトが作り直されます。「下書き」をオンにしているあいだは公開されません（ただしリポジトリは公開なので、下書きのファイルそのものは見えます）。
