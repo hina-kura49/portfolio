@@ -14,8 +14,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-queue: 11
-status: "⏳ 2027/01/05 公開予定"
+queue: 10
+status: "⏳ 2027/01/04 公開予定"
 ---
 
 ソフトバンク・ビジョン・ファンドの 2 号は、これまでに 317 社へ投資しています。2026 年 9 月末の時点で、全体では 218 億ドルの利益が出ていました。

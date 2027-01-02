@@ -13,8 +13,8 @@ photo:
   page: "https://commons.wikimedia.org/wiki/File:%E9%84%AD%E5%B8%82%E9%95%B7%E6%AD%A1%E8%BF%8ERakuten_Monkeys%E6%A8%82%E5%A4%A9%E6%A1%83%E7%8C%BF%E9%9A%8A%E5%8A%A0%E5%85%A5%E4%B8%AD%E8%8F%AF%E8%81%B7%E6%A3%92%EF%BC%8C%E7%9B%BC%E6%8F%90%E5%8D%87%E6%95%B4%E9%AB%94%E8%A1%A8%E7%8F%BE(%E4%B8%89%E6%9C%A8%E8%B0%B7%E6%B5%A9%E5%8F%B2)(cropped).jpg"
   license: "Attribution"
 draft: true
-queue: 19
-status: "⏳ 2027/01/13 公開予定"
+queue: 18
+status: "⏳ 2027/01/12 公開予定"
 ---
 
 2018 年 2 月、三木谷浩史は携帯電話事業の計画を説明し、最大 6,000 億円あれば全国をカバーする通信網を作れると言い切りました。NTT ドコモが 1 年で使う設備投資と、あまり変わらない金額です。少なすぎるという声は、当時からありました。

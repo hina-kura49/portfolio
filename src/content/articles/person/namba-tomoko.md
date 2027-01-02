@@ -14,8 +14,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/01/19 公開予定"
-queue: 25
+status: "⏳ 2027/01/18 公開予定"
+queue: 24
 ---
 
 2026 年 6 月、DeNA が生んだタクシーアプリの会社 GO が、東京証券取引所に上場しました。DeNA は持っていた株の一部を売り、366 億円を受け取っています。つぎ込んだお金は約 100 億円でした。

@@ -14,8 +14,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/01/29 公開予定"
-queue: 35
+status: "⏳ 2027/01/28 公開予定"
+queue: 34
 ---
 
 社長を辞めた人は、たいてい「お疲れさまでした」と言われます。藤田晋も、2025 年 12 月 12 日に社長を退いたとき、そういう連絡をたくさん受け取りました。
