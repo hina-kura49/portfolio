@@ -17,6 +17,12 @@ Her story usually gets told as a great turnaround. Look only at the first few ye
 
 ## Three years in, the numbers were still bad
 
+```chart
+title: AMD's net result during the turnaround
+column: 3
+type: columns
+```
+
 | Year | Revenue | Net result | R&D spending |
 | --- | ---: | ---: | ---: |
 | 2014 | $5.51 billion | −$0.40 billion | $1.07 billion |

@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Jensen Huang"
 subject: person
+logos:
+  - src: /images/companies/nvidia.webp
+    name: "NVIDIA"
+    page: "https://commons.wikimedia.org/wiki/File:NVIDIA_logo.svg"
 summary: "AI の波に乗った人、と言われがちな NVIDIA の Jensen Huang。数字を並べると、波が来る前の 10 年のほうがこの人らしく見えます。外した賭け、2026 年 11 月の辞任と復帰、そして 1 人に頼る会社の弱さまで追いました。"
 photo:
   src: /images/people/jensen-huang.webp
@@ -66,6 +70,12 @@ NVIDIA の 2008 年 1 月期の売上は 41 億ドルでした。8 年後の 201
 
 CUDA は、GPU をグラフィックス以外の計算にも使えるようにする仕組みです。ゲーム用の製品すべてに載せたので、費用は全部にかかります。でも、使う人はほとんどいませんでした。
 
+```chart
+title: 賭けが実るまでの NVIDIA の純損益
+column: 4
+type: bars
+```
+
 | 1 月期 | 売上 | 粗利率 | 純損益 |
 | --- | ---: | ---: | ---: |
 | 2008 | 41.0 億ドル | 46% | +8.0 億ドル |
@@ -97,6 +107,13 @@ Arm の件には続きがあります。売れ残った Arm は、いま孫正�
 ## NVIDIA という会社
 
 待っていたものが来たあとの数字です。年度は 1 月末で締めます。
+
+```chart
+title: NVIDIA の売上
+column: 2
+rows: 1-4
+type: columns
+```
 
 | 1 月期 | 売上 | 伸び | 営業利益率 |
 | --- | ---: | ---: | ---: |

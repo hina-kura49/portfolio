@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Liang Wenfeng"
 subject: person
+logos:
+  - src: /images/companies/deepseek.webp
+    name: "DeepSeek"
+    page: "https://commons.wikimedia.org/wiki/File:DeepSeek_logo.svg"
 summary: "DeepSeek の創業者、梁文鋒。株の自動売買で稼いだお金で GPU を買い、外の投資を断って AI を作ってきました。ところが 2026 年に入ると、2 回で 1,565 億元を集めます。何が変わり、何を手放していないのかを、本人の発言と数字から見ていきます。"
 photo:
   src: /images/people/liang-wenfeng.webp

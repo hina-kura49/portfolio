@@ -70,6 +70,12 @@ Neither time had he given up on the company. **Both times he sold because he nee
 
 Here is how the Vision Funds have done since they started.
 
+```chart
+title: Vision Funds: returns and current value minus money put in
+column: 5
+type: bars
+```
+
 | To the end of September 2026 | Companies | Money in | Returned plus current value | Difference |
 | --- | ---: | ---: | ---: | ---: |
 | Fund 1 | 94 | $87.2 billion | $113.8 billion | +$26.6 billion |
@@ -86,6 +92,13 @@ Venture investing always relies on a few winners to carry the rest, so leaning o
 ## The company: SoftBank Group
 
 It is an investment company, so its profit depends on the price of what it holds far more than on sales.
+
+```chart
+title: SoftBank Group's net result
+column: 3
+rows: 1-5
+type: columns
+```
 
 | Year to March | Net sales | Net profit or loss |
 | --- | ---: | ---: |

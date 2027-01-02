@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Nikesh Arora"
 subject: person
+logos:
+  - src: /images/companies/paloalto.webp
+    name: "Palo Alto Networks"
+    page: "https://commons.wikimedia.org/wiki/File:PaloAltoNetworks_2020_Logo.svg"
 summary: "ソフトバンクで孫正義の後継者候補だったニケシュ・アローラは、セキュリティを知らないまま Palo Alto Networks の CEO になりました。会社を次々に買い、売上は 8 年で約 5 倍。その伸びのうち、どこまでが買ってきた分なのかも数字で見ます。"
 photo:
   src: /images/people/nikesh-arora.webp
@@ -100,6 +104,12 @@ Palo Alto Networks に来てからは、投資家ではなく経営者として�
 もとはファイアウォール（社内と外の通信を見張る装置）の会社です。いまはクラウド、攻撃の監視、利用者の本人確認まで扱います。2026 年 2 月に、本人確認と権限の管理が得意な CyberArk の買収を終えました。会社の歴史でいちばん大きな買い物です。
 
 2026 年 8〜10 月期の売上は 34.4 億ドル。中身を分けると、見え方が変わります。
+
+```chart
+title: 分野ごとの売上の伸び
+column: 2
+type: bars
+```
 
 | 分野 | 伸び |
 | --- | ---: |

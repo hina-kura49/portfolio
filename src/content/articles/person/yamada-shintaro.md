@@ -6,6 +6,11 @@ kind: person
 field: business
 company: "山田進太郎"
 subject: person
+logos:
+  - src: /images/companies/mercari.webp
+    name: "メルカリ"
+    nameEn: "Mercari"
+    page: "https://commons.wikimedia.org/wiki/File:Mercari_logo_2018.svg"
 summary: "メルカリの山田進太郎は、始めた事業をどんどん畳みます。例外が米国でした。3 年で 260 億円を超える赤字を出しても続け、2025 年 6 月期に黒字へ。続けた判断は正しかったのか、決算と本人の発言から考えます。"
 photo:
   src: /images/people/yamada-shintaro.webp
@@ -74,6 +79,13 @@ queue: 30
 ## 米国の 12 年を数字で見る
 
 確かめられた範囲で、米国事業を並べます。
+
+```chart
+title: 米国のメルカリの損益
+column: 3
+rows: 1-5
+type: columns
+```
 
 | 6 月期 | 取引額 | セグメント損益 |
 | --- | ---: | ---: |

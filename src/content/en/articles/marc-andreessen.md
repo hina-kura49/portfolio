@@ -75,6 +75,12 @@ As an investment firm, it doesn't publish revenue or margins. What you can look 
 
 In January 2026 the total it manages passed $90 billion. Its first fund, in 2009, was $300 million. These are the multiples after fees as of the end of September 2025.
 
+```chart
+title: Multiples of a16z funds (including gains not yet turned into cash)
+column: 2
+type: bars
+```
+
 | Fund year | Multiple |
 | --- | ---: |
 | 2012 (Fund III) | 11.3x |

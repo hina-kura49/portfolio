@@ -17,6 +17,7 @@ export const person = {
 export const siteNav = [
   { id: 'home', label: 'Home', href: '/' },
   { id: 'products', label: 'Products', href: '/products/' },
+  { id: 'inside', label: 'Inside', href: '/inside/' },
   { id: 'articles', label: 'Articles', href: '/articles/' },
 ] as const
 

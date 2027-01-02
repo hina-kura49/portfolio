@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "孫正義"
 subject: person
+logos:
+  - src: /images/companies/softbank.webp
+    name: "SoftBank Group"
+    page: "https://commons.wikimedia.org/wiki/File:SoftBank_Group_logo.svg"
 summary: "アリババ、Arm、OpenAI。孫正義さんの大勝ちは、いつも 1 社から来ています。反対に、たくさんの会社に配ったビジョン・ファンド 2 号は、OpenAI を除くと赤字でした。最新の決算から、この人の賭け方と、いま背負っている借金を読みます。"
 photo:
   src: /images/people/masayoshi-son.webp
@@ -85,6 +89,12 @@ NVIDIA は、買った時点では当たっていました。持ち続けられ�
 
 ビジョン・ファンドの成績を、始めてからの累計で見ます。
 
+```chart
+title: ビジョン・ファンドの「入れたお金」と「戻り＋今の評価」の差
+column: 5
+type: bars
+```
+
 | 2026 年 9 月末まで | 社数 | 入れたお金 | 戻り＋今の評価 | 差 |
 | --- | ---: | ---: | ---: | ---: |
 | 1 号 | 94 | 872 億ドル | 1,138 億ドル | +266 億ドル |
@@ -101,6 +111,13 @@ NVIDIA は、買った時点では当たっていました。持ち続けられ�
 ## ソフトバンクグループという会社
 
 投資会社なので、売上よりも、持っている株の値動きで損益が決まります。
+
+```chart
+title: ソフトバンクグループの純損益
+column: 3
+rows: 1-5
+type: columns
+```
 
 | 3 月期 | 売上高 | 純損益 |
 | --- | ---: | ---: |

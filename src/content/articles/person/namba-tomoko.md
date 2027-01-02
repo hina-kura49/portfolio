@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "南場智子"
 subject: person
+logos:
+  - src: /images/companies/dena.webp
+    name: "DeNA"
+    page: "https://commons.wikimedia.org/wiki/File:DeNA_Co_logo.svg"
 summary: "DeNA を作った南場智子は、2026 年 6 月に 15 年ぶりに社長へ戻りました。モバゲー、球団、タクシーアプリと当たりは多いのに、なぜ会社は大きくなり続けなかったのか。本人の反省と決算の数字から考えます。"
 photo:
   src: /images/people/namba-tomoko.webp
@@ -80,6 +84,13 @@ ngmoco は、携帯電話のゲームで稼いだお金で海外に出るため�
 逆に、うまくいった球団とタクシーには共通点があります。利用者が毎年入れ替わるヒット商品ではなく、地域や業界の中に根を張る事業でした。タクシーは、争っていた日本交通のグループと組んで、自分だけのものにすることをやめています。
 
 ## 2026 年の DeNA
+
+```chart
+title: DeNA の営業利益
+column: 3
+rows: 1-5
+type: bars
+```
 
 | 期間 | 売上 | 営業利益 | 営業利益率 |
 | --- | ---: | ---: | ---: |

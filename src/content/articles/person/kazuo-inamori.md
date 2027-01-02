@@ -6,6 +6,14 @@ kind: person
 field: business
 company: "稲盛和夫"
 subject: person
+logos:
+  - src: /images/companies/kyocera.webp
+    name: "京セラ"
+    nameEn: "Kyocera"
+    page: "https://commons.wikimedia.org/wiki/File:Kyocera_logo.svg"
+  - src: /images/companies/kddi.webp
+    name: "KDDI"
+    page: "https://commons.wikimedia.org/wiki/File:KDDI_logos.svg"
 summary: "京セラを作り、KDDI の前身を作り、倒産した日本航空を立て直した稲盛和夫。「経営の神様」の話は、心の持ち方の話になりがちです。再建の数字を分け、いまの 3 社を本人の「利益率 10%」の基準で見て、何が会社を変え、何が残ったのかを考えます。"
 photo:
   src: /images/people/kazuo-inamori.webp
@@ -86,6 +94,12 @@ JAL では、路線ごとの収支がそろうまでに 1、2 か月かかって
 第二電電を作ったとき、京セラに通信の市場を知る技術者はいませんでした。相手は巨人の NTT です。同じ時期に入ってきた 2 社は、鉄道と道路の会社を後ろに持ち、線を引く土地がありました。第二電電には無かったので、山の上に無線の中継所を建ててつないでいます。
 
 結果は、いちばん不利だった会社の勝ちでした。
+
+```chart
+title: 新しい電話会社 3 社の経常利益（1989 年度の上半期）
+column: 3
+type: bars
+```
 
 | 1989 年度の上半期 | 経常収入 | 経常利益 |
 | --- | ---: | ---: |

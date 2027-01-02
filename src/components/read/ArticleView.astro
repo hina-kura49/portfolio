@@ -7,7 +7,7 @@ import SiteHeader from '../SiteHeader.astro'
 import PageToc from '../PageToc.astro'
 import ArticleText from './ArticleText.astro'
 import CompanyView from './CompanyView.astro'
-import { formatDate, isDeepDive, publishedArticles } from '../../articles'
+import { articlePath, formatDate, isDeepDive, publishedArticles, sectionOf } from '../../articles'
 import { englishArticles, ui, type ArticleEn, type Lang } from '../../i18n'
 
 interface Props { article: CollectionEntry<'articles'>; english?: ArticleEn; lang: Lang }
@@ -21,13 +21,13 @@ const summary = words.data.summary
 // Company and people analyses are laid out like documentation (MkDocs): no cover, a list on the left, a search on top.
 const deepDive = isDeepDive(article.data.kind)
 const prefix = en ? '/en' : ''
-const path = `${prefix}/articles/${article.id}/`
+const path = articlePath(article, lang)
 const url = new URL(path, Astro.site).href
 const image = `/og/${en ? 'en/' : ''}${article.id}.png`
 const translations = await englishArticles()
 
 // Up to three other pieces to read next: same kind first, then same field, newest first (English ones only on English pages).
-const others = (await publishedArticles()).filter(other => other.id !== article.id && (!en || translations.has(other.id)))
+const others = (await publishedArticles()).filter(other => other.id !== article.id && other.data.kind !== 'product' && (!en || translations.has(other.id)))
 const score = (other: typeof article) => (other.data.kind === article.data.kind ? 2 : 0) + (other.data.field === article.data.field ? 1 : 0)
 const related = others
   .map((other, index) => ({ other, index }))
@@ -48,11 +48,11 @@ const posting = {
   publisher: { '@id': new URL('/#person', Astro.site).href },
 }
 const hasEnglish = translations.has(article.id)
-const alternates = { ja: `/articles/${article.id}/`, en: hasEnglish ? `/en/articles/${article.id}/` : undefined }
+const alternates = { ja: articlePath(article), en: hasEnglish ? articlePath(article, 'en') : undefined }
 ---
 <Base title={`${title} — Hinata Kurashina`} description={summary} path={path} lang={lang} type="article" image={image} jsonLd={[posting]} alternates={alternates}>
   <div class:list={['home article-page read-page', { 'mk-page': deepDive }]}>
-    <SiteHeader current="articles" lang={lang} other={en ? alternates.ja : alternates.en} />
+    <SiteHeader current={sectionOf(article.data.kind)} lang={lang} other={en ? alternates.ja : alternates.en} />
     <main>
       {deepDive ? (
         <CompanyView id={article.id} kind={article.data.kind} lang={lang} headings={headings}>

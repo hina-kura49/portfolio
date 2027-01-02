@@ -7,7 +7,7 @@ interface Props { current: string; lang?: 'ja' | 'en'; other?: string }
 // other: the same page in the other language (the switch links there). Without it, the switch goes to that language's list.
 const { current, lang = 'ja', other } = Astro.props
 const en = lang === 'en'
-const href = (tab: { id: string; href: string }) => (en ? (tab.id === 'articles' || tab.id === 'guides' ? `/en${tab.href}` : `${tab.href}?lang=en`) : tab.href)
+const href = (tab: { id: string; href: string }) => (en ? (tab.id === 'articles' || tab.id === 'inside' || tab.id === 'guides' ? `/en${tab.href}` : `${tab.href}?lang=en`) : tab.href)
 const jaHref = en ? other ?? `/${current}/` : Astro.url.pathname
 const enHref = en ? Astro.url.pathname : other ?? `/en/${current}/`
 const hasArticles = (await publishedArticles()).length > 0

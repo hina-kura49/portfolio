@@ -51,6 +51,12 @@ Put them together and you can see when he quits. He leaves a market, however big
 
 CUDA lets a GPU do work other than graphics. NVIDIA built it into its whole range of gaming products, so the cost landed on everything it sold. Hardly anyone used it.
 
+```chart
+title: NVIDIA's net result while the bet was paying off
+column: 4
+type: bars
+```
+
 | Year to January | Revenue | Gross margin | Net profit or loss |
 | --- | ---: | ---: | ---: |
 | 2008 | $4.10 billion | 46% | +$0.80 billion |
@@ -82,6 +88,13 @@ The Arm story has a sequel. The company that didn't get sold is now the biggest 
 ## The company: NVIDIA
 
 This is what it looks like now that the thing he waited for has arrived. The fiscal year ends in late January.
+
+```chart
+title: NVIDIA revenue
+column: 2
+rows: 1-4
+type: columns
+```
 
 | Year to January | Revenue | Growth | Operating margin |
 | --- | ---: | ---: | ---: |

@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Alex Karp"
 subject: person
+logos:
+  - src: /images/companies/palantir.webp
+    name: "Palantir"
+    page: "https://commons.wikimedia.org/wiki/File:Palantir_Technologies_logo.svg"
 summary: "Palantir の CEO、アレックス・カープは「毎年 30% 伸ばす」という約束を 3 年続けて外しました。ところが 5 年後の売上の目標には、ほぼぴったり届いています。約束と結果を並べて、この経営者の強さと危うさを考えます。"
 photo:
   src: /images/people/alex-karp.webp
@@ -33,6 +37,12 @@ status: "⏳ 2027/01/06 公開予定"
 ## 約束と結果を並べる
 
 2021 年 2 月、上場して間もない Palantir は、2025 年の売上を 40 億ドルにすると発表しました。年 30% を超える伸びを続ける、という目標とセットです。
+
+```chart
+title: Palantir の売上
+column: 2
+type: columns
+```
 
 | 年 | 売上 | 伸び | 30% の目標 |
 | --- | ---: | ---: | --- |

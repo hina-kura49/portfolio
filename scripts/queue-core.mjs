@@ -1,7 +1,8 @@
 // The publishing queues, shared by the command (scripts/queue.mjs) and the dashboard (/admin/dashboard/).
 //
-// There are two queues: the guides (src/content/guides/), three a day, and the articles
-// (src/content/articles/: writeups, blog posts, news, interviews, company and people analyses), one a day (`perDay`).
+// There are three queues: the guides (src/content/guides/), three a day, and the articles
+// (src/content/articles/: writeups, blog posts, news, interviews, company and people analyses), one a day (`perDay`);
+// and the author's own products (src/content/articles/product/), one every three days (`every`).
 // A piece waiting in a queue is a draft with a `queue:` number; the smallest number goes first.
 // A day that already has `perDay` published pieces in that queue is full.
 // A waiting piece whose body still has a `<!-- … -->` note (a part left for the author to write) keeps its place
@@ -12,11 +13,13 @@ export const japanDay = (offset = 0, now = Date.now()) => new Date(now + 9 * 360
 
 export const queues = {
   guides: { label: 'Guides', dir: 'src/content/guides', ext: '.mdx', dateField: 'published', cms: 'guides', perDay: 3 },
-  articles: { label: '記事', dir: 'src/content/articles', ext: '.md', dateField: 'date', cms: null, perDay: 1, days: { '2026-12-26': 4 } },
+  articles: { label: '記事', dir: 'src/content/articles', ext: '.md', dateField: 'date', cms: null, perDay: 1, days: { '2026-12-26': 4 }, skip: 'product/' },
+  // The author's own products (/inside/): one every three days, so the list lasts.
+  products: { label: 'プロダクト', dir: 'src/content/articles/product', ext: '.md', dateField: 'date', cms: 'product', perDay: 1, every: 3 },
 }
 
-/** How many pieces of a queue may go live on a day: `days` holds the exceptions to `perDay`. */
-export const limitOn = (queue, day) => queues[queue].days?.[day] ?? queues[queue].perDay
+/** How many pieces of a queue may go live on a day: `days` holds the exceptions to `perDay`, `every` leaves days out. */
+export const limitOn = (queue, day) => queues[queue].days?.[day] ?? (Date.parse(day) / 86400e3 % (queues[queue].every ?? 1) ? 0 : queues[queue].perDay)
 
 /** Whether a body still has a part left for the author to write. */
 export const unfinished = body => /<!--/.test(body ?? '')

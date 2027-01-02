@@ -63,6 +63,13 @@ Revenue hardly moved after that. It was $38.3 billion in fiscal 2014 and $40.5 b
 
 Oracle's fiscal year runs from June to the following May.
 
+```chart
+title: Oracle's capital spending
+column: 4
+rows: 1-3
+type: columns
+```
+
 | Fiscal year (to May) | Revenue | Operating margin | Capital spending | Free cash flow |
 | --- | --- | --- | --- | --- |
 | 2024 | $53.0 billion | 29.0% | $6.9 billion | +$11.8 billion |

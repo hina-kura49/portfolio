@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Demis Hassabis"
 subject: person
+logos:
+  - src: /images/companies/deepmind.webp
+    name: "Google DeepMind"
+    page: "https://commons.wikimedia.org/wiki/File:DeepMind_new_logo.svg"
 summary: "囲碁、タンパク質、ノーベル賞。Google DeepMind を作ったデミス・ハサビスの勝ち方には、はっきりした型があります。いま挑んでいる薬づくりは、その型が通じにくい相手です。英国の登記にある 2 社の決算と合わせて読みました。"
 photo:
   src: /images/people/demis-hassabis.webp

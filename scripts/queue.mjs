@@ -1,6 +1,6 @@
 // The publishing queues: three guides and one article go live each day (see scripts/queue-core.mjs).
 //
-//   npm run queue -- list [guides|articles]   each queue in order, with the day each piece goes live
+//   npm run queue -- list [guides|articles|products]   each queue in order, with the day each piece goes live
 //   npm run queue -- add <name>...            put pieces at the end of their queue (<name> or <queue>/<name>)
 //   npm run queue -- add <name> --next        put a piece at the front (it goes live the next day)
 //   npm run queue -- remove <name>...         take pieces out of the queue (they stay drafts)
@@ -49,9 +49,9 @@ function write(item, changes) {
 }
 
 function load(queue) {
-  const { dir, ext } = queues[queue]
+  const { dir, ext, skip } = queues[queue]
   return readdirSync(new URL(`${dir}/`, root), { recursive: true }).map(String)
-    .filter(name => name.endsWith(ext) && !name.split('/').pop().startsWith('_'))
+    .filter(name => name.endsWith(ext) && !(skip && name.startsWith(skip)) && !name.split('/').pop().startsWith('_'))
     .map(name => read(queue, `${dir}/${name}`))
 }
 const asPlanItem = item => ({ id: item.id, draft: item.draft, queue: item.queueNumber, date: item.date, blocked: held(item), noComment: needsComment(item.kind) && !item.comment })
@@ -124,6 +124,6 @@ if (command === 'publish-next') {
   writePlan()
   console.log('done; run `npm run queue -- list` to see the order')
 } else {
-  console.log('usage: npm run queue -- list [guides|articles] | add <name>... [--next] | remove <name>... | publish-next | plan')
+  console.log('usage: npm run queue -- list [guides|articles|products] | add <name>... [--next] | remove <name>... | publish-next | plan')
   process.exit(command ? 1 : 0)
 }

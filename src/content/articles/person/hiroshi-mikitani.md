@@ -6,6 +6,11 @@ kind: person
 field: business
 company: "三木谷浩史"
 subject: person
+logos:
+  - src: /images/companies/rakuten.webp
+    name: "楽天"
+    nameEn: "Rakuten"
+    page: "https://commons.wikimedia.org/wiki/File:Rakuten_Global_Brand_Logo.svg"
 summary: "6,000億円あれば足りると言って始めた携帯電話事業は、営業赤字の合計が約2兆円になりました。それでも契約は1,000万回線を超え、会社は続いています。三木谷浩史の見積もりのどこが当たり、どこが外れたのかを、楽天の決算資料で追いました。"
 photo:
   src: /images/people/hiroshi-mikitani.webp
@@ -32,6 +37,13 @@ status: "⏳ 2027/01/12 公開予定"
 ## 6,000 億円の計画と、その後の数字
 
 最初に断っておくと、6,000 億円は設備のために集めるお金の話で、2 兆円は営業赤字の合計です。同じものを比べてはいません。赤字には、人件費も宣伝費も、ほかの会社の電波を借りる費用も入っています。それでも、始める前に語られていた規模と、実際にのしかかった重さの差は分かります。
+
+```chart
+title: 楽天のモバイル部門の営業赤字
+column: 3
+rows: 1-7
+type: columns
+```
 
 | 年 | モバイル部門の売上 | モバイル部門の営業赤字 |
 | --- | ---: | ---: |

@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Marc Andreessen"
 subject: person
+logos:
+  - src: /images/companies/a16z.webp
+    name: "Andreessen Horowitz"
+    page: "https://commons.wikimedia.org/wiki/File:Andreessen_Horowitz_new_logo.svg"
 summary: "ブラウザもクラウドも、早くから見えていました。それでも作った会社は 2 つとも大手に売っています。マーク・アンドリーセンが投資会社 a16z で何を変えたのか、ファンドの数字と政治との関わりまで見ていきます。"
 photo:
   src: /images/people/marc-andreessen.webp
@@ -89,6 +93,12 @@ Instagram は 312 倍なのに、失敗の話でもあります。写真のア�
 投資会社なので、売上や利益率は公開されていません。代わりに見るのは、預かったお金が何倍になったかです。
 
 2026 年 1 月、預かっているお金の合計は 900 億ドルを超えました。最初のファンドは 2009 年の 3 億ドルです。次の数字は、2025 年 9 月末の時点で、手数料などを引いたあとの倍率です。
+
+```chart
+title: a16z のファンドの倍率（まだ現金になっていない分を含む）
+column: 2
+type: bars
+```
 
 | ファンドの年 | 倍率 |
 | --- | ---: |

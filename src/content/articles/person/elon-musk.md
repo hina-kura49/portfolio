@@ -6,6 +6,13 @@ kind: person
 field: business
 company: "Elon Musk"
 subject: person
+logos:
+  - src: /images/companies/tesla.webp
+    name: "Tesla"
+    page: "https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg"
+  - src: /images/companies/spacex.webp
+    name: "SpaceX"
+    page: "https://commons.wikimedia.org/wiki/File:SpaceX_logo_black.svg"
 summary: "「半年で軌道へ」と言った Starship が軌道に届いたのは 7 年後でした。予告を外し続けても SpaceX と Tesla が残っているのはなぜか。予告と結果、最新の決算を並べて、遅れている間のお金を誰が出してきたのかを調べました。"
 photo:
   src: /images/people/elon-musk.webp
@@ -91,6 +98,13 @@ Electrek はマスクにかなり厳しい媒体で、どの予告を数える�
 ## SpaceX: ロケットの会社に見えて、売上の半分が AI
 
 2026 年 6 月 12 日、SpaceX は 1 株 135 ドルで上場し、約 750 億ドルを集めました。史上最大の上場です。1〜9 月の決算では、費用を引いて 857 億ドルが入ったことになっています。
+
+```chart
+title: SpaceX の売上
+column: 2
+rows: 1-3
+type: columns
+```
 
 | 期間 | 売上 | 伸び | 営業利益率 |
 | --- | ---: | ---: | ---: |

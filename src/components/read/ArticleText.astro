@@ -2,6 +2,7 @@
 // The words of one article: title, date, summary, the author's note and the text. ArticleView puts it in a page.
 import type { CollectionEntry } from 'astro:content'
 import { fields, formatDate, kindLabel } from '../../articles'
+import { withCharts } from '../../charts'
 import { readingIn, ui, type ArticleEn, type Lang } from '../../i18n'
 
 interface Props { article: CollectionEntry<'articles'>; words: CollectionEntry<'articles'> | ArticleEn; lang: Lang; alternates: { ja: string; en?: string } }
@@ -13,16 +14,20 @@ const { title, summary } = words.data
 const comment = words.data.comment?.trim()
 // A portrait and its credit (people analyses). The credit always shows: the licenses require it.
 const photo = article.data.photo
+const logos = article.data.logos.map(logo => ({ ...logo, name: (en && logo.nameEn) || logo.name }))
+const html = withCharts(await Astro.slots.render('default'))
 const reading = readingIn(lang, words.body)
 const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : formatDate(article.data.date).replaceAll('-', '/')
 ---
 <article class="article-body read-body">
-  {photo && (
-    <figure class="person-photo">
-      <img src={photo.src} alt={en ? `Portrait of ${article.data.company}` : `${article.data.company} の写真`} width="480" height="640" />
+  {(photo || logos.length > 0) && (
+    <figure class:list={['person-photo', { 'logos-only': !photo }]}>
+      {photo && <img class="portrait" src={photo.src} alt={en ? `Portrait of ${article.data.company}` : `${article.data.company} の写真`} width="480" height="640" />}
+      {logos.length > 0 && <div class="company-logos">{logos.map(logo => <img src={logo.src} alt={en ? `${logo.name} logo` : `${logo.name} のロゴ`} />)}</div>}
       <figcaption>
-        {en ? 'Photo: ' : '写真: '}<a href={photo.page}>{photo.by}</a>{' / '}
-        {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license}</a> : photo.license}{en ? ' (cropped)' : '（切り抜き）'}
+        {photo && <>{en ? 'Photo: ' : '写真: '}<a href={photo.page}>{photo.by}</a>{' / '}
+        {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license}</a> : photo.license}{en ? ' (cropped)' : '（切り抜き）'}</>}
+        {logos.length > 0 && <span class="logo-credit">{en ? 'Logo: ' : 'ロゴ: '}{logos.map((logo, index) => <>{index > 0 && (en ? ', ' : '・')}<a href={logo.page}>{logo.name}</a></>)}{en ? ' (trademark of its owner)' : '（各社の商標）'}</span>}
       </figcaption>
     </figure>
   )}
@@ -49,6 +54,6 @@ const date = en ? article.data.date.toLocaleDateString('en-US', { year: 'numeric
       </div>
     </aside>
   )}
-  <div class="prose"><slot /></div>
+  <div class="prose"><Fragment set:html={html} /></div>
   <slot name="after" />
 </article>

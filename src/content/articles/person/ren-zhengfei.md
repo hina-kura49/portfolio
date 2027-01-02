@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Ren Zhengfei"
 subject: person
+logos:
+  - src: /images/companies/huawei.webp
+    name: "Huawei"
+    page: "https://commons.wikimedia.org/wiki/File:Huawei_wordmark_2019.svg"
 summary: "Huawei を作った Ren Zhengfei は、会社を米国の企業に売る寸前まで行きました。売れなかったあとに始めたのが、いつか来る米国との衝突への備えです。備えは会社を救いましたが、代金も払っています。本人の発言と決算を並べて確かめます。"
 photo:
   src: /images/people/ren-zhengfei.webp
@@ -81,6 +85,13 @@ Ren は先のことをよく口にします。答え合わせができるもの�
 ## 今の Huawei
 
 通信会社向けの設備、スマートフォン、AI 用の半導体、車の部品までを手がけます。上場していませんが、監査を受けた年次報告書を出しています。
+
+```chart
+title: Huawei の売上（人民元）
+column: 2
+rows: 1-4
+type: bars
+```
 
 | 期間 | 売上（人民元） | 伸び | 純利益 | 純利益率 |
 | --- | ---: | ---: | ---: | ---: |

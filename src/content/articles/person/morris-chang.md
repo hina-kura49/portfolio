@@ -6,6 +6,10 @@ kind: person
 field: business
 company: "Morris Chang"
 subject: person
+logos:
+  - src: /images/companies/tsmc.webp
+    name: "TSMC"
+    page: "https://commons.wikimedia.org/wiki/File:TSMC_wordmark.svg"
 summary: "TSMC を作ったモリス・チャンは、台湾に足りないものを消していって「作るだけの会社」にたどり着きました。その商売の大きさは、本人の予想もはるかに超えます。本人の証言と数字から、当たりと外れを見ていきます。"
 photo:
   src: /images/people/morris-chang.webp
