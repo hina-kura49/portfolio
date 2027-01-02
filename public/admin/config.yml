@@ -147,6 +147,26 @@ collections:
       - *status
       - *body
 
+  # English versions of the articles: only the words. The date, kind, draft switch and queue come from the Japanese file
+  # of the same name, so an English page goes live together with its Japanese one. New ones are added in the repository.
+  - name: articles-en
+    label: 英語版
+    label_singular: 英語版
+    description: 記事の英語版。公開・下書きは、同じ名前の日本語の記事に合わせて切り替わります
+    folder: /src/content/en/articles
+    extension: md
+    format: frontmatter
+    create: false
+    delete: false
+    summary: "{{title}}"
+    sortable_fields: [title]
+    preview_path: /en/articles/{{slug}}/
+    fields:
+      - { label: 題, name: title, widget: string }
+      - { label: 要約, name: summary, widget: text }
+      - { label: 著者の一言, name: comment, widget: text, required: false }
+      - *body
+
   # The hardware security guides (/guides/). MDX with parts like <Callout>, so the body is edited as plain text.
   # New guides are added in the repository, not here.
   - name: guides
