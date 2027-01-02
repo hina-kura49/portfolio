@@ -1,0 +1,23 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // admin.hkurashina.dev: the admin screen behind Cloudflare Access, one Google sign-in for everything.
+  // Secrets (wrangler secret put): OWNER_EMAIL, GOOGLE_CLIENT_SECRET
+  "name": "hkurashina-admin",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-11",
+  // Only the address Access guards; no workers.dev door beside it.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "admin.hkurashina.dev", "custom_domain": true }],
+  "vars": {
+    "SITE": "https://hkurashina.dev",
+    "ACCESS_TEAM": "reflex-hs",
+    "ACCESS_AUD": "3b95b04ee8e493c94ec0c0a02f21c28a38b9a79dfbaceb59a02e8185901e21a9",
+    "GITHUB_OWNER": "hina-kura49",
+    "GOOGLE_CLIENT_ID": "552009730777-iqjaq19s17v1fq5b82o7ro2ma57ickoq.apps.googleusercontent.com"
+  },
+  // The sign-in relay that already holds the GitHub App's secret.
+  "services": [{ "binding": "RELAY", "service": "sveltia-cms-auth" }],
+  "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "Vault" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vault"] }]
+}
