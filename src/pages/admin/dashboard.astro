@@ -126,6 +126,7 @@ const views = [
       </div>
     </div>
     <header class="appbar">
+      <a class="icon-btn" id="to-portal" href="https://portal.hkurashina.dev/" title="アプリの一覧" aria-label="アプリの一覧へ戻る" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4V4H4zm6 12h4v-4h-4zm-6 0h4v-4H4zm0-6h4v-4H4zm6 0h4v-4h-4zm6-10v4h4V4zm-6 4h4V4h-4zm6 6h4v-4h-4zm0 6h4v-4h-4z" /></svg></a>
       <a href="#home" class="appbar-logo" aria-label="ホームへ"><img src="/images/brand/kura-icon-square.svg" alt="" width="32" height="32" /><span>管理画面</span></a>
       <div class="appbar-where"><span class="small muted">hkurashina.dev</span><b id="view-title">ホーム</b></div>
       <span class="appbar-note small muted hide-sm">{today.replaceAll('-', '/')} の作り直しの時点 · 毎日 0 時に Guides 3 本・記事 1 本を公開</span>
@@ -403,6 +404,8 @@ const views = [
           lock((error as Error).message)
         }
       })
+      // Behind the Google sign-in, a way back to the list of apps.
+      document.getElementById('to-portal')!.hidden = !broker
       document.getElementById('sign-out')!.addEventListener('click', () => { forget(); if (broker) location.assign('/cdn-cgi/access/logout'); else location.reload() })
       check()
       // The GitHub token lasts 8 hours: ask for a fresh one now and then, so a tab left open keeps working.
