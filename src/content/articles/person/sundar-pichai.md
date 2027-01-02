@@ -18,8 +18,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-status: "⏳ 2027/02/03 公開予定"
-queue: 40
+status: "⏳ 2027/02/02 公開予定"
+queue: 39
 ---
 
 ほとんどの人は、初期設定を変えない。

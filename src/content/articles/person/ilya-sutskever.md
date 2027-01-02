@@ -14,8 +14,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-queue: 37
-status: "⏳ 2027/01/31 公開予定"
+queue: 36
+status: "⏳ 2027/01/30 公開予定"
 ---
 
 2025 年 11 月、Ilya Sutskever はインタビューでこう話しました。AI を大きくすれば賢くなる時代は、2025 年でおおむね終わった。今の規模を 100 倍にしても、すべてが変わるとは思わない。

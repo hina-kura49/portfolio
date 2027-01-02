@@ -18,8 +18,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-queue: 44
-status: "⏳ 2027/02/07 公開予定"
+queue: 43
+status: "⏳ 2027/02/06 公開予定"
 ---
 
 2025 年 4 月、Scale AI はその年の売上を 20 億ドルと見込んでいる、と Bloomberg が関係者の話として報じました。翌年 5 月に Forbes が会社から聞いた 2025 年の売上は、10 億ドルに少し届かない額です。見込みの、およそ半分でした。

@@ -72,6 +72,13 @@ Revenue went from 216.1 billion yuan in 2021 to 777.1 billion in 2024. What had 
 
 BYD is a carmaker that also makes its own batteries, motors and some of its own chips. It assembles smartphones for other companies too.
 
+```chart
+title: BYD revenue
+column: 2
+rows: 1-3
+type: bars
+```
+
 | Period | Revenue | Growth | Gross margin | Net margin |
 | --- | ---: | ---: | ---: | ---: |
 | 2022 | 424.1 billion yuan | +96% | 15.5% | 3.9% |

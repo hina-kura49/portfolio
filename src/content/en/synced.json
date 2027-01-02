@@ -1,6 +1,7 @@
 {
   "articles/alex-karp": {"hash":"643ba33897de2ae6","commit":"dfb1a3aba9"},
   "articles/alexandr-wang": {"hash":"1b7f98e9a3c65e49","commit":"3e54b70684"},
+  "articles/arthur-mensch": {"hash":"5bf61d13113bcabb","commit":"50cf9807e9"},
   "articles/atlas": {"hash":"452f1bdcef6e978b","commit":"373b29a678"},
   "articles/atlas-deep-dive": {"hash":"d2f96d21be82ac20","commit":"8e29d5588e"},
   "articles/atlas-mcp-only": {"hash":"10e85fd40d960435","commit":"373b29a678"},
@@ -61,6 +62,7 @@
   "articles/demis-hassabis": {"hash":"f49608f1ec2fd4f3","commit":"dfb1a3aba9"},
   "articles/elon-musk": {"hash":"0d53f8e6ec81a7ca","commit":"dfb1a3aba9"},
   "articles/fujita-susumu": {"hash":"d5ba754332e6c8c3","commit":"31d4037368"},
+  "articles/george-kurtz": {"hash":"6d97be1a5c2edcb3","commit":"50cf9807e9"},
   "articles/hiroshi-mikitani": {"hash":"0cfa38bfa47f2bda","commit":"dfb1a3aba9"},
   "articles/hock-tan": {"hash":"1d48e9b11aa55569","commit":"3e54b70684"},
   "articles/hwntools": {"hash":"aba4d26b380a9bee","commit":"373b29a678"},
@@ -69,6 +71,7 @@
   "articles/jeff-bezos": {"hash":"f3768ffb247ae8db","commit":"86e3c244bc"},
   "articles/jensen-huang": {"hash":"fde95c0422c5fc39","commit":"dfb1a3aba9"},
   "articles/kazuo-inamori": {"hash":"ca2478bef7aa1aa1","commit":"dfb1a3aba9"},
+  "articles/kitao-yoshitaka": {"hash":"636124481755772b","commit":"50cf9807e9"},
   "articles/kumagai-masatoshi": {"hash":"4df129fc429bea23","commit":"3e54b70684"},
   "articles/larry-ellison": {"hash":"a5965200ef500231","commit":"86e3c244bc"},
   "articles/lei-jun": {"hash":"a57e6da282e7e0cb","commit":"3e54b70684"},

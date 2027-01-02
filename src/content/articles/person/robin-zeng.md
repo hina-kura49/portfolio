@@ -18,8 +18,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-status: "⏳ 2027/02/08 公開予定"
-queue: 45
+status: "⏳ 2027/02/07 公開予定"
+queue: 44
 ---
 
 Robin Zeng（曾毓群）の師匠は、60 歳の誕生日に「賭性堅強」と書かれた書をもらいました。賭ける気性が強い、という意味です。

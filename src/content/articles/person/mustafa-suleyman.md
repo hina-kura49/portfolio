@@ -18,8 +18,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-status: "⏳ 2027/02/13 公開予定"
-queue: 50
+status: "⏳ 2027/02/12 公開予定"
+queue: 49
 ---
 
 2026 年 12 月 26 日、Microsoft AI の CEO であるムスタファ・スレイマンが、5 年前に書いたメモを全文公開しました。会社を始める前に、これから AI がどうなるかを予想したものです。1 つずつ引用し、当たりと外れを自分で書き込んでいます。

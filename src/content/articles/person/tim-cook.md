@@ -18,8 +18,8 @@ photo:
   license: "CC BY 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by/4.0"
 draft: true
-status: "⏳ 2027/01/30 公開予定"
-queue: 36
+status: "⏳ 2027/01/29 公開予定"
+queue: 35
 ---
 
 Tim Cook は、在庫を "fundamentally evil"（根っからの悪。私の訳）と呼んだ人です。1998 年に Apple に入ると、1 か月分あった在庫を、その年度の終わりには 6 日分まで減らしました。

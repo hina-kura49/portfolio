@@ -19,8 +19,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/02/02 公開予定"
-queue: 39
+status: "⏳ 2027/02/01 公開予定"
+queue: 38
 ---
 
 8,199 億円だったはずの利益が、2,354 億円になりました。

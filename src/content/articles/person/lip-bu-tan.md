@@ -17,8 +17,8 @@ photo:
   page: "https://commons.wikimedia.org/wiki/File:Howard_Lutnick_with_Intel_CEO_Lip-Bu_Tan_(2025)_(cropped3).jpg"
   license: "Public domain"
 draft: true
-status: "⏳ 2027/02/11 公開予定"
-queue: 48
+status: "⏳ 2027/02/10 公開予定"
+queue: 47
 ---
 
 2025 年 7 月、Intel の CEO になって 4 か月のリップブー・タンは、社員にこう書きました。
@@ -106,6 +106,12 @@ Intel は、パソコンとサーバーの CPU を設計し、自分の工場で
 **危ないところ。** 2026 年の設備投資は約 200 億ドルで、2027 年はさらに大きく増やす予定です。客の約束を待つと言っていた会社が、もう一度、先にお金を使う側へ戻りつつあります。
 
 ## 389 億ドルは誰が出したのか
+
+```chart
+title: Intel にお金を出した人と金額
+column: 3
+type: bars
+```
 
 | 出した人 | 発表 | 金額 | 1 株の値段 |
 | --- | --- | ---: | ---: |

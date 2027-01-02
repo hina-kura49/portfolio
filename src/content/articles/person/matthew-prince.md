@@ -18,8 +18,8 @@ photo:
   license: "CC BY 2.0"
   licenseUrl: "https://creativecommons.org/licenses/by/2.0"
 draft: true
-status: "⏳ 2027/02/09 公開予定"
-queue: 46
+status: "⏳ 2027/02/08 公開予定"
+queue: 45
 ---
 
 2017 年 8 月、Matthew Prince は、あるネオナチのサイトを Cloudflare から締め出しました。その日の社内メールには、朝から機嫌が悪かったので追い出すことにした、と書いています。そして、こう続けました。"No one should have that power."（誰も、そんな力を持つべきではない。私の訳）

@@ -18,8 +18,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-status: "⏳ 2027/02/05 公開予定"
-queue: 42
+status: "⏳ 2027/02/04 公開予定"
+queue: 41
 ---
 
 2013 年の暮れ、Avago という半導体の会社が、LSI を 66 億ドルで買うと発表しました。狙いはデータの保存装置（ストレージ）向けのチップです。スマートフォン向けに偏っていた売上を、ならしたかったのです。

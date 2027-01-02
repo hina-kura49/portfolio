@@ -88,6 +88,12 @@ I calculated the full-year growth rates and margins from the reported figures.
 
 ## Who put up the $38.9 billion
 
+```chart
+title: Who put money into Intel, and how much
+column: 3
+type: bars
+```
+
 | Investor | Announced | Amount | Price per share |
 | --- | --- | ---: | ---: |
 | SoftBank Group | August 2025 | $2 billion | $23 |

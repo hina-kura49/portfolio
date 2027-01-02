@@ -18,8 +18,8 @@ photo:
   license: "CC BY-SA 4.0"
   licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"
 draft: true
-queue: 38
-status: "⏳ 2027/02/01 公開予定"
+queue: 37
+status: "⏳ 2027/01/31 公開予定"
 ---
 
 Tobi Lütke が 2004 年に開いたのは、スノーボードのネット店でした。ところが、何枚か売れたところで気づきます。板よりも、店のために自分で書いたソフトのほうが欲しがられる。

@@ -17,8 +17,8 @@ photo:
   page: "https://commons.wikimedia.org/wiki/File:PM_Sanchez_with_Lei_Jun_(2026)_(cropped_2).jpg"
   license: "Attribution"
 draft: true
-queue: 41
-status: "⏳ 2027/02/04 公開予定"
+queue: 40
+status: "⏳ 2027/02/03 公開予定"
 ---
 
 もうけすぎたら、お客に返します。
