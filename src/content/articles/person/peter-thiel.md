@@ -8,7 +8,8 @@ company: "Peter Thiel"
 subject: person
 summary: "PayPal、Facebook、Palantir、SpaceX。ピーター・ティールの名前は、テックの大当たりの近くに何度も出てきます。でも外れも派手です。当たりと外れを数字で並べて、この人が何で勝っているのかを考えます。"
 draft: true
-status: "📝 下書き"
+status: "⏳ 2027/01/03 公開予定"
+queue: 1
 ---
 
 PayPal を作り、Palantir を作り、Facebook には最初の外部投資家として入り、SpaceX にも早くから賭けていました。
