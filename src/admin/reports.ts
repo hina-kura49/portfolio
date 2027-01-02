@@ -8,7 +8,7 @@ const repo = 'hina-kura49/vuln-tracker'
 const file = 'reports.json'
 const api = `https://api.github.com/repos/${repo}/contents/${file}`
 
-type Stage = 'idea' | 'submitted' | 'triage' | 'accepted' | 'published' | 'closed' | 'dropped'
+type Stage = 'idea' | 'submitted' | 'accepted' | 'published' | 'closed' | 'dropped'
 type Program = 'oss' | 'bounty' | 'vendor'
 export type Report = {
   id: string; title: string; product: string; program: Program; channel: string
@@ -20,7 +20,7 @@ export type Report = {
 type Data = { version: number; updated: string; reports: Report[] }
 
 export const stages: [Stage, string][] = [
-  ['idea', '候補'], ['submitted', '提出済み'], ['triage', '相手が確認中'], ['accepted', '受理'],
+  ['idea', '候補'], ['submitted', '返事待ち'], ['accepted', '受理'],
   ['published', '公開'], ['closed', '相手が閉じた'], ['dropped', '見送り・重複'],
 ]
 const stageLabel = Object.fromEntries(stages) as Record<Stage, string>
@@ -28,7 +28,7 @@ const programs: [Program, string][] = [['oss', 'OSS'], ['bounty', 'バグバウ�
 const programLabel = Object.fromEntries(programs) as Record<Program, string>
 const severities: [string, string][] = [['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['none', 'なし'], ['', '—']]
 const filters: { id: string; label: string; test: (r: Report) => boolean }[] = [
-  { id: 'active', label: '進行中', test: r => ['submitted', 'triage', 'accepted'].includes(r.stage) },
+  { id: 'active', label: '進行中', test: r => ['submitted', 'accepted'].includes(r.stage) },
   { id: 'published', label: '公開', test: r => r.stage === 'published' },
   { id: 'idea', label: '候補', test: r => r.stage === 'idea' },
   { id: 'ended', label: '終わった', test: r => r.stage === 'closed' || r.stage === 'dropped' },
@@ -54,7 +54,10 @@ const fetchData = async (): Promise<{ data: Data; sha: string }> => {
   if (res.status === 401) throw new Error('GitHub のログインの期限が切れました。左下の「ログアウト」から入り直してください')
   if (!res.ok) throw new Error(`GitHub が ${res.status} を返しました`)
   const body = await res.json() as { content: string; sha: string }
-  return { data: JSON.parse(fromBase64(body.content)), sha: body.sha }
+  const data = JSON.parse(fromBase64(body.content)) as Data
+  // 'triage' is GitHub's word for "sent, not accepted yet": the same thing as 'submitted'. Older entries still have it.
+  for (const r of data.reports) if ((r.stage as string) === 'triage') r.stage = 'submitted'
+  return { data, sha: body.sha }
 }
 const putData = async (data: Data, sha: string, message: string) => {
   const res = await fetch(api, {
@@ -123,9 +126,8 @@ export const mountReports = (root: HTMLElement) => {
     $('#rp-tiles').innerHTML = [
       tile('CVE', cves, cves ? '番号が付いた数' : 'まだ 0。公開済みの告知に付けてもらう', true),
       tile('公開', count('published'), 'GHSA などで公開済み'),
-      tile('受理', count('accepted'), '相手が認めた'),
-      tile('相手が確認中', count('triage')),
-      tile('提出済み', count('submitted'), '返事待ち'),
+      tile('受理', count('accepted'), '相手が認めた。公開はこれから'),
+      tile('返事待ち', count('submitted'), '報告したが、まだ認められていない'),
       tile('報奨金', money, 'これまでの合計'),
     ].join('')
   }

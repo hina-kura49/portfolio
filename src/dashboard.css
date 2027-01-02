@@ -368,7 +368,7 @@ button.rail-item { border: 0; background: none; cursor: pointer; text-align: lef
 /* 脆弱性の報告 */
 .rp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 #rp-body { display: grid; gap: 20px; }
-.rp-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.rp-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .rp-tile { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--surface-highest); border-radius: 12px; background: var(--surface-lowest); min-width: 0; }
 .rp-tile b { font-size: 28px; line-height: 36px; font-weight: 400; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp-tile.strong { background: var(--primary-fixed); border-color: transparent; color: var(--on-primary-fixed); }
@@ -390,7 +390,6 @@ button.rail-item { border: 0; background: none; cursor: pointer; text-align: lef
 .rp-ids .chip { height: 20px; margin: 1px 0; font-size: 11px; }
 .rp-stage { background: var(--surface-high); color: var(--on-surface-variant); }
 .rp-stage.submitted { background: var(--primary-fixed); color: var(--on-primary-fixed); }
-.rp-stage.triage { background: var(--secondary-container); color: var(--on-secondary-container); }
 .rp-stage.accepted { background: var(--tertiary-fixed); color: var(--on-tertiary-fixed); }
 .rp-stage.published { background: var(--green-container); color: var(--on-green-container); }
 .rp-stage.closed, .rp-stage.dropped { background: none; border: 1px solid var(--outline-variant); }
